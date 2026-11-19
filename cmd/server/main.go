@@ -21,6 +21,7 @@ import (
 	"baseball-sim/internal/engine"
 	"baseball-sim/internal/flavor"
 	"baseball-sim/internal/games"
+	"baseball-sim/internal/league"
 	"baseball-sim/internal/logging"
 	"baseball-sim/internal/narration"
 	"baseball-sim/internal/realtime"
@@ -55,6 +56,10 @@ func newHandler(a app, st *store.Store, gs gameServices) http.Handler {
 	if gs.hub != nil {
 		d.Hub, d.LiveState = gs.hub, gs.hub
 	}
+	if gs.scheduler != nil {
+		// Ready only while the season scheduler's loop keeps ticking (E11.4).
+		d.Checks = append(d.Checks, api.Check("scheduler", gs.scheduler.Healthy))
+	}
 	return api.New(d)
 }
 
@@ -66,6 +71,7 @@ type gameServices struct {
 	manager   *runner.Manager
 	games     *games.Service
 	recoverer *games.Recoverer
+	scheduler *league.SeasonScheduler // starts season games (E11.4)
 }
 
 func newGameServices(a app, st *store.Store) gameServices {
@@ -91,7 +97,11 @@ func newGameServices(a app, st *store.Store) gameServices {
 		Planner: games.Planners{games.GlobalEvents{Flavor: a.flavor}, games.RosterAbilities{Registry: a.abilities}}}
 	recoverer := &games.Recoverer{Store: st, Manager: manager, Builder: builder, Logger: a.logger}
 	svc := &games.Service{Store: st, Manager: manager, Logger: a.logger, Builder: builder, Recoverer: recoverer}
-	return gameServices{hub: hub, manager: manager, games: svc, recoverer: recoverer}
+	scheduler := league.NewSeasonScheduler(league.SchedulerDeps{
+		Store: st, Games: manager, Setups: league.BuilderSetups{Builder: builder}, Recovery: recoverer, Hub: hub,
+		Poll: cfg.SchedulerPollInterval, CatchUp: cfg.SchedulerCatchUpThreshold, Logger: a.logger,
+	})
+	return gameServices{hub: hub, manager: manager, games: svc, recoverer: recoverer, scheduler: scheduler}
 }
 
 // shutdown stops the games (each flushes its events; they stay in_progress
@@ -197,9 +207,11 @@ func main() {
 
 	gs := newGameServices(a, st)
 
-	// Games a crash or shutdown left in_progress carry on (E3.4): live, at
-	// the demo's pace in demo mode, else 1.0. The scheduler (E11.4) will
-	// pick live or fast per game.
+	// Games a crash or shutdown left in_progress carry on (E3.4). Season
+	// games first, through the scheduler (E11.4): live within their slot,
+	// fast after it. Then the rest (exhibitions): live, at the demo's pace
+	// in demo mode, else 1.0.
+	gs.scheduler.RecoverInProgress(context.Background())
 	pace := 1.0
 	if cfg.DemoGames > 0 {
 		pace = cfg.DemoPace
@@ -224,6 +236,17 @@ func main() {
 		go demo.Run(demoCtx)
 	}
 
+	// The season scheduler (E11.4): starts season games as their slots
+	// arrive. Stopped before the games, so it starts nothing while they
+	// shut down.
+	schedCtx, stopScheduler := context.WithCancel(context.Background())
+	defer stopScheduler()
+	schedDone := make(chan struct{})
+	go func() {
+		defer close(schedDone)
+		_ = gs.scheduler.Run(schedCtx)
+	}()
+
 	// The API's timeouts (E5.5): stream routes lift the read and write
 	// deadlines for their requests and set one per write instead.
 	srv := api.NewHTTPServer(cfg.HTTPAddr, newHandler(a, st, gs))
@@ -233,6 +256,8 @@ func main() {
 	srv.RegisterOnShutdown(gs.hub.Close)
 	err = serve(srv, cfg.TLSCertFile, cfg.TLSKeyFile, logger)
 	stopDemo()
+	stopScheduler()
+	<-schedDone
 	sctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	gs.shutdown(sctx, logger)
 	cancel()

@@ -64,6 +64,11 @@ type Config struct {
 	// between random teams running at DemoPace, so the UI always has games.
 	DemoGames int     `env:"DEMO_GAMES" envDefault:"0"`
 	DemoPace  float64 `env:"DEMO_PACE" envDefault:"1"`
+	// The season scheduler (E11.4): how often it looks for due games, and
+	// how late a game may start and still play live (0: the season's
+	// slotLength); later than that it catches up in fast mode.
+	SchedulerPollInterval     time.Duration `env:"SCHEDULER_POLL_INTERVAL" envDefault:"10s"`
+	SchedulerCatchUpThreshold time.Duration `env:"SCHEDULER_CATCHUP_THRESHOLD" envDefault:"0s"`
 }
 
 // RunnerPacing holds the RUNNER_PACING_* display times, in milliseconds.
@@ -186,6 +191,12 @@ func (c Config) validate(req Requirements, unparsed map[string]bool) error {
 	}
 	if !unparsed["NARRATION_COLOR_CHANCE"] && !(c.NarrationColorChance >= 0 && c.NarrationColorChance <= 1) {
 		errs = append(errs, fmt.Errorf("NARRATION_COLOR_CHANCE %v: want 0 to 1", c.NarrationColorChance))
+	}
+	if !unparsed["SCHEDULER_POLL_INTERVAL"] && c.SchedulerPollInterval <= 0 {
+		errs = append(errs, fmt.Errorf("SCHEDULER_POLL_INTERVAL %v: must be more than 0", c.SchedulerPollInterval))
+	}
+	if !unparsed["SCHEDULER_CATCHUP_THRESHOLD"] && c.SchedulerCatchUpThreshold < 0 {
+		errs = append(errs, fmt.Errorf("SCHEDULER_CATCHUP_THRESHOLD %v: must be 0 (the season's slotLength) or more", c.SchedulerCatchUpThreshold))
 	}
 	if !unparsed["SSE_KEEPALIVE"] && c.SSEKeepalive <= 0 {
 		errs = append(errs, fmt.Errorf("SSE_KEEPALIVE %v: must be more than 0", c.SSEKeepalive))
