@@ -1,0 +1,3526 @@
+{
+ "leagues": [
+  {
+   "id": "L1",
+   "name": ""
+  },
+  {
+   "id": "L2",
+   "name": ""
+  }
+ ],
+ "divisions": [
+  {
+   "id": "L1-D1",
+   "leagueId": "L1",
+   "name": ""
+  },
+  {
+   "id": "L2-D1",
+   "leagueId": "L2",
+   "name": ""
+  }
+ ],
+ "teams": [
+  {
+   "id": "t_1",
+   "city": "",
+   "name": "",
+   "abbrev": "",
+   "colors": [
+    "",
+    ""
+   ],
+   "leagueId": "L1",
+   "divisionId": "L1-D1",
+   "park": {
+    "name": "",
+    "dimensions": {
+     "points": [
+      {
+       "sprayDeg": -45,
+       "distanceFt": 330,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": -30,
+       "distanceFt": 350,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": -15,
+       "distanceFt": 375,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 0,
+       "distanceFt": 400,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 15,
+       "distanceFt": 375,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 30,
+       "distanceFt": 350,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 45,
+       "distanceFt": 330,
+       "wallHeightFt": 10
+      }
+     ]
+    },
+    "hrFactor": 1,
+    "hitFactor": 1,
+    "wind": {
+     "meanMph": 0,
+     "sdMph": 0
+    },
+    "dome": false
+   },
+   "roster": [
+    "p_1",
+    "p_2",
+    "p_3",
+    "p_4",
+    "p_5",
+    "p_6",
+    "p_7",
+    "p_8",
+    "p_9"
+   ],
+   "lineup": [
+    {
+     "playerId": "p_5",
+     "position": "3B"
+    },
+    {
+     "playerId": "p_1",
+     "position": "P"
+    },
+    {
+     "playerId": "p_2",
+     "position": "C"
+    },
+    {
+     "playerId": "p_6",
+     "position": "SS"
+    },
+    {
+     "playerId": "p_9",
+     "position": "RF"
+    },
+    {
+     "playerId": "p_7",
+     "position": "LF"
+    },
+    {
+     "playerId": "p_4",
+     "position": "2B"
+    },
+    {
+     "playerId": "p_3",
+     "position": "1B"
+    },
+    {
+     "playerId": "p_8",
+     "position": "CF"
+    }
+   ]
+  },
+  {
+   "id": "t_2",
+   "city": "",
+   "name": "",
+   "abbrev": "",
+   "colors": [
+    "",
+    ""
+   ],
+   "leagueId": "L2",
+   "divisionId": "L2-D1",
+   "park": {
+    "name": "",
+    "dimensions": {
+     "points": [
+      {
+       "sprayDeg": -45,
+       "distanceFt": 330,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": -30,
+       "distanceFt": 350,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": -15,
+       "distanceFt": 375,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 0,
+       "distanceFt": 400,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 15,
+       "distanceFt": 375,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 30,
+       "distanceFt": 350,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 45,
+       "distanceFt": 330,
+       "wallHeightFt": 10
+      }
+     ]
+    },
+    "hrFactor": 1,
+    "hitFactor": 1,
+    "wind": {
+     "meanMph": 0,
+     "sdMph": 0
+    },
+    "dome": false
+   },
+   "roster": [
+    "p_10",
+    "p_11",
+    "p_12",
+    "p_13",
+    "p_14",
+    "p_15",
+    "p_16",
+    "p_17",
+    "p_18"
+   ],
+   "lineup": [
+    {
+     "playerId": "p_17",
+     "position": "CF"
+    },
+    {
+     "playerId": "p_15",
+     "position": "SS"
+    },
+    {
+     "playerId": "p_12",
+     "position": "1B"
+    },
+    {
+     "playerId": "p_14",
+     "position": "3B"
+    },
+    {
+     "playerId": "p_13",
+     "position": "2B"
+    },
+    {
+     "playerId": "p_18",
+     "position": "RF"
+    },
+    {
+     "playerId": "p_11",
+     "position": "C"
+    },
+    {
+     "playerId": "p_16",
+     "position": "LF"
+    },
+    {
+     "playerId": "p_10",
+     "position": "P"
+    }
+   ]
+  },
+  {
+   "id": "t_3",
+   "city": "",
+   "name": "",
+   "abbrev": "",
+   "colors": [
+    "",
+    ""
+   ],
+   "leagueId": "L1",
+   "divisionId": "L1-D1",
+   "park": {
+    "name": "",
+    "dimensions": {
+     "points": [
+      {
+       "sprayDeg": -45,
+       "distanceFt": 330,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": -30,
+       "distanceFt": 350,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": -15,
+       "distanceFt": 375,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 0,
+       "distanceFt": 400,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 15,
+       "distanceFt": 375,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 30,
+       "distanceFt": 350,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 45,
+       "distanceFt": 330,
+       "wallHeightFt": 10
+      }
+     ]
+    },
+    "hrFactor": 1,
+    "hitFactor": 1,
+    "wind": {
+     "meanMph": 0,
+     "sdMph": 0
+    },
+    "dome": false
+   },
+   "roster": [
+    "p_19",
+    "p_20",
+    "p_21",
+    "p_22",
+    "p_23",
+    "p_24",
+    "p_25",
+    "p_26",
+    "p_27"
+   ],
+   "lineup": [
+    {
+     "playerId": "p_19",
+     "position": "P"
+    },
+    {
+     "playerId": "p_23",
+     "position": "3B"
+    },
+    {
+     "playerId": "p_24",
+     "position": "SS"
+    },
+    {
+     "playerId": "p_25",
+     "position": "LF"
+    },
+    {
+     "playerId": "p_27",
+     "position": "RF"
+    },
+    {
+     "playerId": "p_22",
+     "position": "2B"
+    },
+    {
+     "playerId": "p_20",
+     "position": "C"
+    },
+    {
+     "playerId": "p_26",
+     "position": "CF"
+    },
+    {
+     "playerId": "p_21",
+     "position": "1B"
+    }
+   ]
+  },
+  {
+   "id": "t_4",
+   "city": "",
+   "name": "",
+   "abbrev": "",
+   "colors": [
+    "",
+    ""
+   ],
+   "leagueId": "L2",
+   "divisionId": "L2-D1",
+   "park": {
+    "name": "",
+    "dimensions": {
+     "points": [
+      {
+       "sprayDeg": -45,
+       "distanceFt": 330,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": -30,
+       "distanceFt": 350,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": -15,
+       "distanceFt": 375,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 0,
+       "distanceFt": 400,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 15,
+       "distanceFt": 375,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 30,
+       "distanceFt": 350,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 45,
+       "distanceFt": 330,
+       "wallHeightFt": 10
+      }
+     ]
+    },
+    "hrFactor": 1,
+    "hitFactor": 1,
+    "wind": {
+     "meanMph": 0,
+     "sdMph": 0
+    },
+    "dome": false
+   },
+   "roster": [
+    "p_28",
+    "p_29",
+    "p_30",
+    "p_31",
+    "p_32",
+    "p_33",
+    "p_34",
+    "p_35",
+    "p_36"
+   ],
+   "lineup": [
+    {
+     "playerId": "p_31",
+     "position": "2B"
+    },
+    {
+     "playerId": "p_28",
+     "position": "P"
+    },
+    {
+     "playerId": "p_32",
+     "position": "3B"
+    },
+    {
+     "playerId": "p_30",
+     "position": "1B"
+    },
+    {
+     "playerId": "p_33",
+     "position": "SS"
+    },
+    {
+     "playerId": "p_34",
+     "position": "LF"
+    },
+    {
+     "playerId": "p_29",
+     "position": "C"
+    },
+    {
+     "playerId": "p_35",
+     "position": "CF"
+    },
+    {
+     "playerId": "p_36",
+     "position": "RF"
+    }
+   ]
+  },
+  {
+   "id": "t_5",
+   "city": "",
+   "name": "",
+   "abbrev": "",
+   "colors": [
+    "",
+    ""
+   ],
+   "leagueId": "L1",
+   "divisionId": "L1-D1",
+   "park": {
+    "name": "",
+    "dimensions": {
+     "points": [
+      {
+       "sprayDeg": -45,
+       "distanceFt": 330,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": -30,
+       "distanceFt": 350,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": -15,
+       "distanceFt": 375,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 0,
+       "distanceFt": 400,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 15,
+       "distanceFt": 375,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 30,
+       "distanceFt": 350,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 45,
+       "distanceFt": 330,
+       "wallHeightFt": 10
+      }
+     ]
+    },
+    "hrFactor": 1,
+    "hitFactor": 1,
+    "wind": {
+     "meanMph": 0,
+     "sdMph": 0
+    },
+    "dome": false
+   },
+   "roster": [
+    "p_37",
+    "p_38",
+    "p_39",
+    "p_40",
+    "p_41",
+    "p_42",
+    "p_43",
+    "p_44",
+    "p_45"
+   ],
+   "lineup": [
+    {
+     "playerId": "p_45",
+     "position": "RF"
+    },
+    {
+     "playerId": "p_39",
+     "position": "1B"
+    },
+    {
+     "playerId": "p_41",
+     "position": "3B"
+    },
+    {
+     "playerId": "p_38",
+     "position": "C"
+    },
+    {
+     "playerId": "p_43",
+     "position": "LF"
+    },
+    {
+     "playerId": "p_44",
+     "position": "CF"
+    },
+    {
+     "playerId": "p_37",
+     "position": "P"
+    },
+    {
+     "playerId": "p_40",
+     "position": "2B"
+    },
+    {
+     "playerId": "p_42",
+     "position": "SS"
+    }
+   ]
+  },
+  {
+   "id": "t_6",
+   "city": "",
+   "name": "",
+   "abbrev": "",
+   "colors": [
+    "",
+    ""
+   ],
+   "leagueId": "L2",
+   "divisionId": "L2-D1",
+   "park": {
+    "name": "",
+    "dimensions": {
+     "points": [
+      {
+       "sprayDeg": -45,
+       "distanceFt": 330,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": -30,
+       "distanceFt": 350,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": -15,
+       "distanceFt": 375,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 0,
+       "distanceFt": 400,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 15,
+       "distanceFt": 375,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 30,
+       "distanceFt": 350,
+       "wallHeightFt": 10
+      },
+      {
+       "sprayDeg": 45,
+       "distanceFt": 330,
+       "wallHeightFt": 10
+      }
+     ]
+    },
+    "hrFactor": 1,
+    "hitFactor": 1,
+    "wind": {
+     "meanMph": 0,
+     "sdMph": 0
+    },
+    "dome": false
+   },
+   "roster": [
+    "p_46",
+    "p_47",
+    "p_48",
+    "p_49",
+    "p_50",
+    "p_51",
+    "p_52",
+    "p_53",
+    "p_54"
+   ],
+   "lineup": [
+    {
+     "playerId": "p_51",
+     "position": "SS"
+    },
+    {
+     "playerId": "p_49",
+     "position": "2B"
+    },
+    {
+     "playerId": "p_52",
+     "position": "LF"
+    },
+    {
+     "playerId": "p_53",
+     "position": "CF"
+    },
+    {
+     "playerId": "p_47",
+     "position": "C"
+    },
+    {
+     "playerId": "p_54",
+     "position": "RF"
+    },
+    {
+     "playerId": "p_46",
+     "position": "P"
+    },
+    {
+     "playerId": "p_48",
+     "position": "1B"
+    },
+    {
+     "playerId": "p_50",
+     "position": "3B"
+    }
+   ]
+  }
+ ],
+ "players": [
+  {
+   "id": "p_1",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "P",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": [
+    {
+     "kind": "Sinker",
+     "grade": 50,
+     "usage": 0.2853085465315184,
+     "veloOff": 0
+    },
+    {
+     "kind": "Knuckle",
+     "grade": 50,
+     "usage": 0.19748626529407498,
+     "veloOff": -19.3
+    },
+    {
+     "kind": "Slider",
+     "grade": 50,
+     "usage": 0.13555609873268878,
+     "veloOff": -5.8
+    },
+    {
+     "kind": "Cutter",
+     "grade": 50,
+     "usage": 0.29315519665446904,
+     "veloOff": -1.7
+    },
+    {
+     "kind": "Curve",
+     "grade": 50,
+     "usage": 0.08849389278724877,
+     "veloOff": -11.5
+    }
+   ],
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_2",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "C",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_3",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "1B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_4",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "2B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_5",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "3B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_6",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "SS",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_7",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "LF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_8",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "CF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_9",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "RF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_10",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "P",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": [
+    {
+     "kind": "Sinker",
+     "grade": 50,
+     "usage": 0.05671991901860452,
+     "veloOff": 0
+    },
+    {
+     "kind": "Knuckle",
+     "grade": 50,
+     "usage": 0.34364414972818247,
+     "veloOff": -18.5
+    },
+    {
+     "kind": "Curve",
+     "grade": 50,
+     "usage": 0.31942893641867753,
+     "veloOff": -11.5
+    },
+    {
+     "kind": "Cutter",
+     "grade": 50,
+     "usage": 0.1726165818796092,
+     "veloOff": -2.1
+    },
+    {
+     "kind": "Slider",
+     "grade": 50,
+     "usage": 0.10759041295492641,
+     "veloOff": -8.4
+    }
+   ],
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_11",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "C",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_12",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "1B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_13",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "2B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_14",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "3B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_15",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "SS",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_16",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "LF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_17",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "CF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_18",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "RF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_19",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "P",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": [
+    {
+     "kind": "FourSeam",
+     "grade": 50,
+     "usage": 0.5994142042576509,
+     "veloOff": 0
+    },
+    {
+     "kind": "Splitter",
+     "grade": 50,
+     "usage": 0.4005857957423491,
+     "veloOff": -8.1
+    }
+   ],
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_20",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "C",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_21",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "1B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_22",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "2B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_23",
+   "firstName": "",
+   "lastName": "",
+   "bats": "S",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "3B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_24",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "SS",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_25",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "LF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_26",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "CF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_27",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "RF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_28",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "P",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": [
+    {
+     "kind": "FourSeam",
+     "grade": 50,
+     "usage": 0.160087776259551,
+     "veloOff": 0
+    },
+    {
+     "kind": "Knuckle",
+     "grade": 50,
+     "usage": 0.042648738537739816,
+     "veloOff": -19.4
+    },
+    {
+     "kind": "Slider",
+     "grade": 50,
+     "usage": 0.13922021869299223,
+     "veloOff": -5.6
+    },
+    {
+     "kind": "Splitter",
+     "grade": 50,
+     "usage": 0.32758768126718074,
+     "veloOff": -7.8
+    },
+    {
+     "kind": "Cutter",
+     "grade": 50,
+     "usage": 0.33045558524253626,
+     "veloOff": -3
+    }
+   ],
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_29",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "C",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_30",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "1B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_31",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "2B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_32",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "3B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_33",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "SS",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_34",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "LF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_35",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "CF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_36",
+   "firstName": "",
+   "lastName": "",
+   "bats": "S",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "RF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_37",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "P",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": [
+    {
+     "kind": "FourSeam",
+     "grade": 50,
+     "usage": 0.44825714999332544,
+     "veloOff": 0
+    },
+    {
+     "kind": "Slider",
+     "grade": 50,
+     "usage": 0.5517428500066746,
+     "veloOff": -8.2
+    }
+   ],
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_38",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "C",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_39",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "1B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_40",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "2B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_41",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "3B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_42",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "SS",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_43",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "LF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_44",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "CF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_45",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "RF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_46",
+   "firstName": "",
+   "lastName": "",
+   "bats": "S",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "P",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": [
+    {
+     "kind": "Sinker",
+     "grade": 50,
+     "usage": 0.5164451374724889,
+     "veloOff": 0
+    },
+    {
+     "kind": "Knuckle",
+     "grade": 50,
+     "usage": 0.2428339207601881,
+     "veloOff": -16.9
+    },
+    {
+     "kind": "Splitter",
+     "grade": 50,
+     "usage": 0.24072094176732303,
+     "veloOff": -7.2
+    }
+   ],
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_47",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "C",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_48",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "1B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_49",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "2B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_50",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "3B",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_51",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "SS",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_52",
+   "firstName": "",
+   "lastName": "",
+   "bats": "L",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "LF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_53",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "L",
+   "positions": [
+    {
+     "position": "CF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  },
+  {
+   "id": "p_54",
+   "firstName": "",
+   "lastName": "",
+   "bats": "R",
+   "throws": "R",
+   "positions": [
+    {
+     "position": "RF",
+     "proficiency": 50
+    }
+   ],
+   "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 50,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 50,
+    "VsLHP": 0,
+    "VsRHP": 0
+   },
+   "pitches": null,
+   "abilities": null,
+   "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.44,
+    "aggressiveness": 0.5
+   }
+  }
+ ]
+}
