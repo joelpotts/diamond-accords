@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math/rand/v2"
 	"slices"
 	"strconv"
 
@@ -84,7 +85,11 @@ func GenerateWith(cfg league.SeasonConfig, s league.Structure, opt Options) (Sch
 	if bestOver >= 0 {
 		return best, bestRep, nil
 	}
-	return Schedule{}, Report{}, fmt.Errorf("schedule: no schedule found in %d attempts: %w", opt.MaxAttempts, last)
+	hint := ""
+	if !odd && !evenBalanced(plan) {
+		hint = fmt.Sprintf(" (with %d games per team the series can't split evenly into home and away: an even number of games per team always can)", cfg.GamesPerTeam)
+	}
+	return Schedule{}, Report{}, fmt.Errorf("schedule: no schedule found in %d attempts: %w%s", opt.MaxAttempts, last, hint)
 }
 
 // lengthPlan says how many blocks of each length the season has. With an odd
@@ -95,7 +100,7 @@ func GenerateWith(cfg league.SeasonConfig, s league.Structure, opt Options) (Sch
 func lengthPlan(cfg league.SeasonConfig, odd bool) (map[int]int, error) {
 	lo, hi := cfg.SeriesLength[0], cfg.SeriesLength[1]
 	if !odd {
-		return planLengths(cfg.GameDays(), lo, hi, preferredSeries)
+		return planBalanced(cfg.GameDays(), lo, hi, preferredSeries)
 	}
 	if cfg.GameDays()%cfg.Teams != 0 {
 		return nil, fmt.Errorf("schedule: %d game-days cannot be shared evenly by %d teams", cfg.GameDays(), cfg.Teams)
@@ -120,11 +125,7 @@ func build(cfg league.SeasonConfig, s league.Structure, layout []slot, plan map[
 	w := weights(layout, ow)
 	var blocks []block
 	for _, l := range slices.Sorted(maps.Keys(plan)) { // sorted: map order is random
-		a, err := allocate(ideal(w, plan[l]), plan[l], src.Stream("allocate"))
-		if err != nil {
-			return Schedule{}, Report{}, err
-		}
-		matchings, err := decompose(a, plan[l], src.Stream("decompose"))
+		matchings, err := blocksOf(w, layout, plan[l], src)
 		if err != nil {
 			return Schedule{}, Report{}, err
 		}
@@ -142,4 +143,66 @@ func build(cfg league.SeasonConfig, s league.Structure, layout []slot, plan map[
 	}
 	sch := Schedule{Games: gamesOf(layout, ss), GameDays: cfg.GameDays()}
 	return sch, measure(sch, s), nil
+}
+
+// blocksOf allocates degree blocks of one length between the teams and
+// splits them into perfect matchings, one per block. The allocation follows
+// the opponent weights exactly (allocate, decompose); when that can't be
+// split, which happens with few blocks (with divisions of 3 and two blocks,
+// the weights put every block inside the division: a triangle, which has no
+// perfect matching), the blocks are built directly instead (greedyBlocks):
+// always solvable, and still close to the weights.
+func blocksOf(w [][]float64, layout []slot, degree int, src *rng.RNG) ([][]int, error) {
+	x := ideal(w, degree)
+	a, err := allocate(x, degree, src.Stream("allocate"))
+	if err == nil {
+		var m [][]int
+		if m, err = decompose(a, degree, src.Stream("decompose")); err == nil {
+			return m, nil
+		}
+	}
+	return greedyBlocks(x, layout, degree, src.Stream("greedy"))
+}
+
+// greedyBlocks builds degree perfect matchings one after another, each
+// time preferring the pairs furthest below their ideal count x. Every pair
+// may meet, so a perfect matching always exists. With an odd number of
+// teams the bye (the last slot) is dealt round robin, so every team sits out
+// exactly as often (degree is then a multiple of the number of teams).
+func greedyBlocks(x [][]float64, layout []slot, degree int, r *rand.Rand) ([][]int, error) {
+	n := len(x)
+	used := newMatrix(n)
+	bye := -1
+	if n > 0 && layout[n-1].bye {
+		bye = n - 1
+	}
+	turns := r.Perm(max(n-1, 1)) // who sits out in which round
+	var out [][]int
+	for k := range degree {
+		left := newMatrix(n)
+		for i := range n {
+			for j := range n {
+				if i != j {
+					// Higher is preferred; always at least 1, so every pair is allowed.
+					left[i][j] = max(1, 1_000_000+int(1000*(x[i][j]-float64(used[i][j]))))
+				}
+			}
+		}
+		if bye >= 0 {
+			sits := turns[k%len(turns)]
+			for j := range n {
+				left[bye][j], left[j][bye] = 0, 0
+			}
+			left[bye][sits], left[sits][bye] = 1, 1
+		}
+		m, ok := perfectMatching(left, r)
+		if !ok {
+			return nil, errStuck
+		}
+		for i, j := range m {
+			used[i][j]++
+		}
+		out = append(out, m)
+	}
+	return out, nil
 }

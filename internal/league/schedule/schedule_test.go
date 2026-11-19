@@ -256,11 +256,31 @@ func TestGenerateRefuses(t *testing.T) {
 		t.Errorf("odd league: %v", err)
 	}
 
-	// Two teams meet in every block, so no order avoids a repeat: it fails
-	// loudly rather than looping.
-	two := testConfig(t, 2, 1, 1, 10)
-	if _, _, err := Generate(two, testStructure(t, two)); err == nil || !strings.Contains(err.Error(), "attempts") {
-		t.Errorf("two teams: %v", err)
+	// 16 teams × 39 games: an odd number of games made of 2-, 3- and 4-game
+	// series can't split evenly into home and away for everyone, and every
+	// attempt fails; it says so after bounded attempts rather than looping.
+	hard := testConfig(t, 16, 1, 1, 39)
+	if _, _, err := Generate(hard, testStructure(t, hard)); err == nil || !strings.Contains(err.Error(), "25 attempts") || !strings.Contains(err.Error(), "an even number of games per team") {
+		t.Errorf("16 × 39: %v", err)
+	}
+}
+
+// Leagues that need the fallbacks: few blocks of a length (6 teams in
+// divisions of 3, 10 games: two blocks of 3, which the weights would put in
+// a triangle), an odd number of 3-game series (12 × 9), and a team whose
+// one division rival takes more than half its blocks (4 teams, divisions of
+// 2), where back-to-back series can't be avoided and are reported.
+func TestSmallAndAwkwardLeagues(t *testing.T) {
+	for _, tt := range []struct{ teams, leagues, divs, games int }{{6, 2, 1, 10}, {6, 1, 2, 8}, {12, 2, 2, 9}, {4, 2, 1, 12}, {2, 1, 1, 10}} {
+		cfg := testConfig(t, tt.teams, tt.leagues, tt.divs, tt.games)
+		for seed := 1; seed <= 5; seed++ {
+			cfg.Seed = league.Seed(seed)
+			generate(t, cfg) // fails the test on an error or a hard violation
+		}
+	}
+	_, rep, _ := generate(t, testConfig(t, 2, 1, 1, 10))
+	if rep.BackToBackSeries == 0 {
+		t.Error("two teams play nobody else, yet no back-to-back series were reported")
 	}
 }
 
@@ -273,5 +293,46 @@ func BenchmarkGenerateDefault(b *testing.B) {
 		if _, _, err := Generate(cfg, s); err != nil {
 			b.Fatal(err)
 		}
+	}
+}
+
+// Every league of 2 to 16 teams, in every shape that divides evenly, with
+// 4 to 40 games per team, schedules, except where it can't: an odd league
+// whose game-days can't be split into series of the allowed lengths (5 × 4
+// is 5 game-days: one each), or an odd number of games per team in an even
+// league, which can't always split into home and away for everyone.
+func TestManyLeagueShapes(t *testing.T) {
+	if testing.Short() {
+		t.Skip("schedules about 1,100 leagues")
+	}
+	tried, failed := 0, 0
+	for teams := 2; teams <= 16; teams++ {
+		for leagues := 1; leagues <= 2; leagues++ {
+			for divs := 1; divs <= 3; divs++ {
+				if teams%(leagues*divs) != 0 {
+					continue
+				}
+				for games := 4; games <= 40; games++ {
+					if teams*games%2 != 0 || teams%2 == 1 && games%(teams-1) != 0 {
+						continue // invalid: E11.1 or Generate refuses these up front
+					}
+					cfg := testConfig(t, teams, leagues, divs, games)
+					tried++
+					_, _, err := Generate(cfg, testStructure(t, cfg))
+					switch {
+					case err == nil:
+					case teams%2 == 1 && strings.Contains(err.Error(), "cannot be split into series"):
+					case teams%2 == 0 && games%2 == 1 && strings.Contains(err.Error(), "an even number of games per team"):
+						failed++
+					default:
+						t.Errorf("%d teams (%d×%d), %d games: %v", teams, leagues, divs, games, err)
+					}
+				}
+			}
+		}
+	}
+	t.Logf("%d leagues, %d with an odd number of games couldn't balance home and away", tried, failed)
+	if failed*20 > tried {
+		t.Errorf("%d of %d leagues failed", failed, tried)
 	}
 }
