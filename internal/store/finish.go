@@ -80,7 +80,8 @@ type FinalState struct {
 
 // FinishGame records a finished game in one transaction: flush the
 // remaining events, score the log (stats.FromEvents), write the stat
-// lines, update the season standings (season games only), and mark the
+// lines, update the season standings and stat totals (season games only,
+// E12.1), and mark the
 // game final with its final state. Either all of it happens or none.
 // A game already final returns ErrAlreadyFinal and changes nothing.
 func (s *Store) FinishGame(ctx context.Context, in FinishGameInput) error {
@@ -126,6 +127,12 @@ func (s *Store) FinishGame(ctx context.Context, in FinishGameInput) error {
 		}
 		if g.SeasonID != nil {
 			if err := applyResult(ctx, q, *g.SeasonID, g.AwayTeamID, g.HomeTeamID, box.Totals[0].R, box.Totals[1].R); err != nil {
+				return err
+			}
+			if err := fault("totals"); err != nil {
+				return err
+			}
+			if err := applySeasonTotals(ctx, q, *g.SeasonID, box); err != nil {
 				return err
 			}
 		}

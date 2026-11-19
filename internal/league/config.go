@@ -119,20 +119,24 @@ func (r Rules) Engine() engine.RuleSet {
 // the fully resolved config is stored with the season, so it never depends
 // on a file that changes later.
 type SeasonConfig struct {
-	Name               string           `json:"name"`
-	Seed               Seed             `json:"seed"`
-	StartsAt           time.Time        `json:"startsAt"`
-	Teams              int              `json:"teams"`
-	Leagues            int              `json:"leagues"`
-	DivisionsPerLeague int              `json:"divisionsPerLeague"`
-	GamesPerTeam       int              `json:"gamesPerTeam"`
-	SeasonDuration     Duration         `json:"seasonDuration"`
-	SlotLength         Duration         `json:"slotLength"`
-	RestDays           []Weekday        `json:"restDays"`       // UTC weekdays with no game-days
-	PaceMultiplier     float64          `json:"paceMultiplier"` // 1 is live; 0 is unpaced
-	SeriesLength       [2]int           `json:"seriesLength"`   // min, max games in a series
-	OpponentWeights    Weights          `json:"opponentWeights"`
-	MaxConcurrentGames int              `json:"maxConcurrentGames"` // passed to runner.Manager
+	Name               string    `json:"name"`
+	Seed               Seed      `json:"seed"`
+	StartsAt           time.Time `json:"startsAt"`
+	Teams              int       `json:"teams"`
+	Leagues            int       `json:"leagues"`
+	DivisionsPerLeague int       `json:"divisionsPerLeague"`
+	GamesPerTeam       int       `json:"gamesPerTeam"`
+	SeasonDuration     Duration  `json:"seasonDuration"`
+	SlotLength         Duration  `json:"slotLength"`
+	RestDays           []Weekday `json:"restDays"`       // UTC weekdays with no game-days
+	PaceMultiplier     float64   `json:"paceMultiplier"` // 1 is live; 0 is unpaced
+	SeriesLength       [2]int    `json:"seriesLength"`   // min, max games in a series
+	OpponentWeights    Weights   `json:"opponentWeights"`
+	MaxConcurrentGames int       `json:"maxConcurrentGames"` // passed to runner.Manager
+	// Leaders' qualification for rate stats (E12.1): plate appearances and
+	// outs per game the player's team has played.
+	QualifyPAPerGame   float64          `json:"qualifyPAPerGame"`
+	QualifyOutsPerGame float64          `json:"qualifyOutsPerGame"`
 	Rules              Rules            `json:"ruleset"`
 	Events             eventscfg.Config `json:"events"` // the wind and flavor events (E10.5)
 }
@@ -336,6 +340,14 @@ func (c SeasonConfig) Validate() error {
 		add("opponentWeights %+v: weights must not be negative", w)
 	case w.Division+w.League+w.Interleague == 0:
 		add("opponentWeights %+v: not all zero", w)
+	}
+	for _, q := range []struct {
+		key string
+		v   float64
+	}{{"qualifyPAPerGame", c.QualifyPAPerGame}, {"qualifyOutsPerGame", c.QualifyOutsPerGame}} {
+		if q.v < 0 || math.IsNaN(q.v) || math.IsInf(q.v, 0) {
+			add("%s (%v): want 0 or more", q.key, q.v)
+		}
 	}
 	if c.MaxConcurrentGames < 0 {
 		add("maxConcurrentGames (%d): want 0 or more", c.MaxConcurrentGames)

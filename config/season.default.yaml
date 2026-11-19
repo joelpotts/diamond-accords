@@ -19,5 +19,7 @@ paceMultiplier: 1.0     # 1 is live pace; 0 is fast mode (unpaced)
 seriesLength: [2, 4]
 opponentWeights: { division: 4, league: 2, interleague: 1 }
 maxConcurrentGames: 10  # passed to the runner manager
+qualifyPAPerGame: 3.1     # leaders: plate appearances per team game to rank in rate stats (E12.1)
+qualifyOutsPerGame: 3     # leaders: outs per team game to rank in ERA, WHIP, K/9
 ruleset: { innings: 9, extraInningRunner: false, infieldFly: true } # no DH: the pitcher bats
 # events: the wind and flavor events (config/events.yaml); omitted: its defaults.

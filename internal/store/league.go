@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"baseball-sim/internal/domain"
@@ -517,16 +519,27 @@ func scanPitching(row interface{ Scan(...any) error }) (PitchingTotals, error) {
 // final games of a season: the only ones whose lines count.
 const finalOf = `g.season_id = ? AND g.status = 'final'`
 
-// PlayerSeasonLines sums a player's lines over the season's final games;
-// a nil result means they have none of that kind.
+// seasonBattingSums and seasonPitchingSums total the summary tables' rows
+// (E12.1), in the order scanBatting and scanPitching read.
+const seasonBattingSums = `COALESCE(sum(g),0), COALESCE(sum(pa),0), COALESCE(sum(ab),0), COALESCE(sum(r),0), COALESCE(sum(h),0),
+ COALESCE(sum(d2b),0), COALESCE(sum(d3b),0), COALESCE(sum(hr),0), COALESCE(sum(rbi),0), COALESCE(sum(bb),0),
+ COALESCE(sum(so),0), COALESCE(sum(hbp),0), COALESCE(sum(sb),0), COALESCE(sum(cs),0), COALESCE(sum(sf),0)`
+
+const seasonPitchingSums = `COALESCE(sum(g),0), COALESCE(sum(outs),0), COALESCE(sum(bf),0), COALESCE(sum(h),0), COALESCE(sum(r),0),
+ COALESCE(sum(er),0), COALESCE(sum(bb),0), COALESCE(sum(so),0), COALESCE(sum(hbp),0), COALESCE(sum(hr),0),
+ COALESCE(sum(w),0), COALESCE(sum(l),0)`
+
+// PlayerSeasonLines is a player's season totals (the summary tables,
+// current as of the last final game); a nil result means they have none of
+// that kind.
 func (s *Store) PlayerSeasonLines(ctx context.Context, player, season string) (*BattingTotals, *PitchingTotals, error) {
-	b, err := scanBatting(s.reader.QueryRowContext(ctx, `SELECT `+battingSums+` FROM batting_lines bl JOIN games g ON g.id = bl.game_id
-WHERE bl.player_id = ? AND `+finalOf, player, season))
+	b, err := scanBatting(s.reader.QueryRowContext(ctx, `SELECT `+seasonBattingSums+` FROM season_batting
+WHERE season_id = ? AND player_id = ?`, season, player))
 	if err != nil {
 		return nil, nil, fmt.Errorf("store: batting of %s: %w", player, err)
 	}
-	p, err := scanPitching(s.reader.QueryRowContext(ctx, `SELECT `+pitchingSums+` FROM pitching_lines pl JOIN games g ON g.id = pl.game_id
-WHERE pl.player_id = ? AND `+finalOf, player, season))
+	p, err := scanPitching(s.reader.QueryRowContext(ctx, `SELECT `+seasonPitchingSums+` FROM season_pitching
+WHERE season_id = ? AND player_id = ?`, season, player))
 	if err != nil {
 		return nil, nil, fmt.Errorf("store: pitching of %s: %w", player, err)
 	}
@@ -541,15 +554,16 @@ WHERE pl.player_id = ? AND `+finalOf, player, season))
 	return bp, pp, nil
 }
 
-// TeamSeasonLines sums a team's lines over the season's final games.
+// TeamSeasonLines totals a team's players' season lines (G counts player
+// games, as the lines do).
 func (s *Store) TeamSeasonLines(ctx context.Context, team, season string) (BattingTotals, PitchingTotals, error) {
-	b, err := scanBatting(s.reader.QueryRowContext(ctx, `SELECT `+battingSums+` FROM batting_lines bl JOIN games g ON g.id = bl.game_id
-WHERE bl.team_id = ? AND `+finalOf, team, season))
+	b, err := scanBatting(s.reader.QueryRowContext(ctx, `SELECT `+seasonBattingSums+` FROM season_batting
+WHERE season_id = ? AND team_id = ?`, season, team))
 	if err != nil {
 		return BattingTotals{}, PitchingTotals{}, fmt.Errorf("store: batting of %s: %w", team, err)
 	}
-	p, err := scanPitching(s.reader.QueryRowContext(ctx, `SELECT `+pitchingSums+` FROM pitching_lines pl JOIN games g ON g.id = pl.game_id
-WHERE pl.team_id = ? AND `+finalOf, team, season))
+	p, err := scanPitching(s.reader.QueryRowContext(ctx, `SELECT `+seasonPitchingSums+` FROM season_pitching
+WHERE season_id = ? AND team_id = ?`, season, team))
 	if err != nil {
 		return BattingTotals{}, PitchingTotals{}, fmt.Errorf("store: pitching of %s: %w", team, err)
 	}
@@ -621,45 +635,44 @@ func (s *Store) PlayerGameLog(ctx context.Context, player, season string, limit,
 
 // ---------------------------------------------------------------- leaders
 
+// ErrUnknownStat is a leaders stat that isn't one of LeaderStats. It wraps
+// ErrBadArgument, which the API maps to 400.
+var ErrUnknownStat = fmt.Errorf("%w: unknown stat", ErrBadArgument)
+
 // LeaderStat is a stat leaders can be ranked by.
 type LeaderStat struct {
 	Key      string
 	Pitching bool
 	Rate     bool // a rate stat: only qualified players rank
-	// value is the SQL expression over the grouped lines, asc is the best
-	// first order, min is the HAVING qualification (rate stats).
-	value string
-	asc   bool
+	// column is the column of v_season_batting or v_season_pitching (E12.1)
+	// that holds the value; asc is the best-first order.
+	column string
+	asc    bool
 }
 
-// leaderStats is the whitelist for ?stat=.
+// leaderStats is the whitelist for ?stat=: each key maps to a fixed column,
+// so no request text ever reaches the SQL.
 var leaderStats = func() map[string]LeaderStat {
 	m := map[string]LeaderStat{}
 	for _, c := range []string{"hr", "rbi", "h", "r", "sb", "bb", "so", "d2b", "d3b"} {
-		m[c] = LeaderStat{Key: c, value: "sum(bl." + c + ")"}
+		m[c] = LeaderStat{Key: c, column: c}
 	}
-	obp := "(sum(bl.h) + sum(bl.bb) + sum(bl.hbp)) * 1.0 / NULLIF(sum(bl.ab) + sum(bl.bb) + sum(bl.hbp) + sum(bl.sf), 0)"
-	slg := "(sum(bl.h) + sum(bl.d2b) + 2 * sum(bl.d3b) + 3 * sum(bl.hr)) * 1.0 / NULLIF(sum(bl.ab), 0)"
-	m["avg"] = LeaderStat{Key: "avg", Rate: true, value: "sum(bl.h) * 1.0 / NULLIF(sum(bl.ab), 0)"}
-	m["obp"] = LeaderStat{Key: "obp", Rate: true, value: obp}
-	m["slg"] = LeaderStat{Key: "slg", Rate: true, value: slg}
-	m["ops"] = LeaderStat{Key: "ops", Rate: true, value: "(" + obp + ") + (" + slg + ")"}
-	m["k"] = LeaderStat{Key: "k", Pitching: true, value: "sum(pl.so)"}
-	m["w"] = LeaderStat{Key: "w", Pitching: true, value: "sum(pl.decision = 'W')"}
-	m["l"] = LeaderStat{Key: "l", Pitching: true, value: "sum(pl.decision = 'L')"}
-	m["era"] = LeaderStat{Key: "era", Pitching: true, Rate: true, asc: true, value: "27.0 * sum(pl.er) / NULLIF(sum(pl.outs), 0)"}
-	m["whip"] = LeaderStat{Key: "whip", Pitching: true, Rate: true, asc: true, value: "3.0 * (sum(pl.h) + sum(pl.bb)) / NULLIF(sum(pl.outs), 0)"}
+	for _, c := range []string{"avg", "obp", "slg", "ops"} {
+		m[c] = LeaderStat{Key: c, Rate: true, column: c}
+	}
+	// Pitching. Strikeouts are "k": "so" is the batters' strikeouts.
+	m["k"] = LeaderStat{Key: "k", Pitching: true, column: "so"}
+	m["w"] = LeaderStat{Key: "w", Pitching: true, column: "w"}
+	m["l"] = LeaderStat{Key: "l", Pitching: true, column: "l"}
+	m["pitches"] = LeaderStat{Key: "pitches", Pitching: true, column: "pitches"}
+	m["era"] = LeaderStat{Key: "era", Pitching: true, Rate: true, column: "era", asc: true}
+	m["whip"] = LeaderStat{Key: "whip", Pitching: true, Rate: true, column: "whip", asc: true}
+	m["k9"] = LeaderStat{Key: "k9", Pitching: true, Rate: true, column: "k9"}
 	return m
 }()
 
-// LeaderStats lists the stats Leaders accepts.
-func LeaderStats() []string {
-	var out []string
-	for k := range leaderStats {
-		out = append(out, k)
-	}
-	return out
-}
+// LeaderStats lists the stats Leaders accepts, sorted.
+func LeaderStats() []string { return slices.Sorted(maps.Keys(leaderStats)) }
 
 // LeaderRow is one ranked player.
 type LeaderRow struct {
@@ -670,42 +683,38 @@ type LeaderRow struct {
 	Value      float64
 }
 
-// Leaders ranks players by stat over the season's final games. Rate stats
-// rank only qualified players: at least 3.1 plate appearances (batters) or
-// one inning (pitchers) per game the most-played team has played. Ties share
-// a rank and end by player id.
+// Leaders ranks players by stat over the season, from the summary tables
+// (E12.1), so it is current as soon as a game's transaction commits. Rate
+// stats rank only qualified players: plate appearances at least
+// qualifyPAPerGame (3.1) per game their team has played, or outs at least
+// qualifyOutsPerGame (3) per team game, from the season config. Ties share a
+// rank and end by player id.
 func (s *Store) Leaders(ctx context.Context, season, stat string, limit int) (LeaderStat, []LeaderRow, error) {
 	st, ok := leaderStats[stat]
 	if !ok {
-		return LeaderStat{}, nil, fmt.Errorf("%w: stat %q", ErrBadArgument, stat)
+		return LeaderStat{}, nil, fmt.Errorf("%w %q (want one of %v)", ErrUnknownStat, stat, LeaderStats())
 	}
-	var teamGames int
-	if err := s.reader.QueryRowContext(ctx, `SELECT COALESCE(max(n), 0) FROM (
-SELECT count(*) AS n FROM (SELECT away_team_id AS t FROM games WHERE season_id = ? AND status = 'final'
-  UNION ALL SELECT home_team_id FROM games WHERE season_id = ? AND status = 'final') GROUP BY t)`, season, season).Scan(&teamGames); err != nil {
-		return st, nil, fmt.Errorf("store: leaders: %w", err)
-	}
-	table, alias, qualify := "batting_lines", "bl", fmt.Sprintf("sum(bl.pa) >= %d", (31*teamGames+9)/10)
+	view, qualify := "v_season_batting", "v.pa >= COALESCE(json_extract(se.config, '$.qualifyPAPerGame'), 3.1) * COALESCE(st.w + st.l, 0)"
 	if st.Pitching {
-		table, alias, qualify = "pitching_lines", "pl", fmt.Sprintf("sum(pl.outs) >= %d", 3*teamGames)
+		view, qualify = "v_season_pitching", "v.outs >= COALESCE(json_extract(se.config, '$.qualifyOutsPerGame'), 3) * COALESCE(st.w + st.l, 0)"
 	}
-	having := `value IS NOT NULL`
+	where := "v." + st.column + " IS NOT NULL"
 	if st.Rate {
-		having += ` AND ` + qualify
+		where += " AND " + qualify
 	}
 	order := "DESC"
 	if st.asc {
 		order = "ASC"
 	}
 	rows, err := s.reader.QueryContext(ctx, fmt.Sprintf(`
-SELECT p.id, p.first_name, p.last_name, COALESCE(t.abbrev, ''), %s AS value
-FROM %s %s
-JOIN games g ON g.id = %s.game_id AND g.season_id = ? AND g.status = 'final'
-JOIN players p ON p.id = %s.player_id
-LEFT JOIN teams t ON t.id = %s.team_id
-GROUP BY p.id
-HAVING %s
-ORDER BY value %s, p.id LIMIT ?`, st.value, table, alias, alias, alias, alias, having, order), season, limit)
+SELECT p.id, p.first_name, p.last_name, t.abbrev, v.%[1]s
+FROM %[2]s v
+JOIN seasons se ON se.id = v.season_id
+JOIN players p ON p.id = v.player_id
+JOIN teams t ON t.id = v.team_id
+LEFT JOIN standings st ON st.season_id = v.season_id AND st.team_id = v.team_id
+WHERE v.season_id = ? AND %[3]s
+ORDER BY v.%[1]s %[4]s, p.id LIMIT ?`, st.column, view, where, order), season, limit)
 	if err != nil {
 		return st, nil, fmt.Errorf("store: leaders: %w", err)
 	}
