@@ -293,3 +293,108 @@ export interface TeamSummaryDTO extends TeamRef {
 export interface TeamsResponse {
   teams: TeamSummaryDTO[]
 }
+
+/** A season's status (E11.1): draft → scheduled → running ⇄ paused → completed. */
+export type SeasonStatus = 'draft' | 'scheduled' | 'running' | 'paused' | 'completed'
+
+/** GET /seasons item (E12.6). */
+export interface SeasonDTO {
+  id: string
+  name: string
+  status: SeasonStatus
+  startsAt?: string
+  endsAt?: string
+}
+
+/** GET /seasons */
+export interface SeasonsResponse {
+  seasons: SeasonDTO[]
+}
+
+/** POST /admin/seasons body (E11.7): only the keys that change. */
+export interface SeasonCreateRequest {
+  name?: string
+  /** a string: seeds go up to 2^64−1 */
+  seed?: string
+  /** RFC 3339, on a slot boundary of a playing day */
+  startsAt?: string
+  teams?: number
+  leagues?: number
+  divisionsPerLeague?: number
+  gamesPerTeam?: number
+  /** a duration like "1h" */
+  slotLength?: string
+  seasonDuration?: string
+  /** UTC weekday names, e.g. ["saturday", "sunday"] */
+  restDays?: string[]
+  paceMultiplier?: number
+}
+
+/** POST /admin/seasons response */
+export interface SeasonCreatedDTO {
+  id: string
+  status: SeasonStatus
+  gameDays: number
+  totalGames: number
+  startsAt: string
+  endsAt: string
+  scheduleReport: string
+}
+
+/** POST /admin/seasons/{id}/start|pause|resume|speed response */
+export interface SeasonControlDTO {
+  id: string
+  status?: SeasonStatus
+  gamesBehind?: number
+  paceMultiplier?: number
+}
+
+/** POST /admin/seasons/{id}/fast-forward response */
+export interface FastForwardDTO {
+  id: string
+  /** 0: every remaining game-day */
+  throughGameDay: number
+  games: number
+}
+
+/** GET /admin/seasons/{id}/status */
+export interface SeasonStatusDTO {
+  id: string
+  name: string
+  status: SeasonStatus
+  startsAt: string
+  endsAt: string
+  gameDays: number
+  totalGames: number
+  /** the latest game-day with a started game; 0 before the first */
+  currentGameDay: number
+  /** the next scheduled start, or null when no game is left */
+  nextSlotAt: string | null
+  live: number
+  fast: number
+  /** due but not started */
+  queued: number
+  /** of those, late enough to catch up in fast mode */
+  behind: number
+  scheduled: number
+  final: number
+  failed: number
+  paceMultiplier: number
+}
+
+/** GET /admin/games?status=failed item */
+export interface FailedGameDTO {
+  id: string
+  /** null for an exhibition */
+  seasonId: string | null
+  gameDay: number | null
+  away: { id: string; abbrev: string }
+  home: { id: string; abbrev: string }
+  failureReason: string
+  endedAt: string
+}
+
+/** GET /admin/games?status=failed */
+export interface FailedGamesResponse {
+  games: FailedGameDTO[]
+}
