@@ -8,11 +8,13 @@ import { createAppRouter } from '@/router'
 import { AD_HOC_FINAL_TTL_MS } from '@/stores/liveBoardReducer'
 import { EXPIRE_EVERY_MS } from '@/realtime/useLiveStream'
 import { FakeEventSource } from '@/test/fakeEventSource'
+import { noSeasons, queryPlugin } from '@/test/queryPlugin'
 import { gameView, play, team } from '@/test/liveTiles'
 
 let pinia: Pinia
 
 beforeEach(() => {
+  vi.stubGlobal('fetch', noSeasons) // no season: no side panel (E12.2)
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-04-01T19:50:00Z'))
   FakeEventSource.reset()
@@ -36,7 +38,10 @@ function mountView() {
     },
   }
   const w = mount(LiveBoardView, {
-    global: { plugins: [pinia, createAppRouter(createMemoryHistory())], mixins: [counter] },
+    global: {
+      plugins: [pinia, createAppRouter(createMemoryHistory()), queryPlugin()],
+      mixins: [counter],
+    },
   })
   return { w, es: FakeEventSource.latest(), tileUpdates }
 }

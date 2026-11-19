@@ -16,6 +16,11 @@ import type { SseStatus } from '@/realtime/sse'
 export const useLiveBoardStore = defineStore('liveBoard', () => {
   const board = reactive(newBoardState()) as LiveBoardState
   const connection = ref<SseStatus>('closed')
+  /**
+   * when the latest game_end arrived (ms since the epoch), or null: the
+   * side panel refetches standings on it (E12.2) instead of polling
+   */
+  const lastGameEndAt = ref<number | null>(null)
 
   /** apply runs one Live stream message through the reducer. */
   function apply(msg: LiveMessage): void {
@@ -24,6 +29,7 @@ export const useLiveBoardStore = defineStore('liveBoard', () => {
         console.warn(`live board: ${msg.kind} for unknown game ${msg.data.g}; held`)
     }
     reduce(board, msg)
+    if (msg.kind === 'game_end') lastGameEndAt.value = Date.now()
   }
 
   /** expireFinals drops old exhibition finals (useLiveStream calls it on a timer). */
@@ -47,6 +53,7 @@ export const useLiveBoardStore = defineStore('liveBoard', () => {
     snapshotAt,
     staleIgnored,
     connection,
+    lastGameEndAt,
     phase,
     apply,
     expireFinals,

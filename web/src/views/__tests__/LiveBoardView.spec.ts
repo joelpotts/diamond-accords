@@ -5,11 +5,13 @@ import { createMemoryHistory } from 'vue-router'
 import LiveBoardView from '../LiveBoardView.vue'
 import { createAppRouter } from '@/router'
 import { FakeEventSource } from '@/test/fakeEventSource'
+import { noSeasons, queryPlugin } from '@/test/queryPlugin'
 import { gameView } from '@/test/liveTiles'
 
 let pinia: Pinia
 
 beforeEach(() => {
+  vi.stubGlobal('fetch', noSeasons) // no season: no side panel (E12.2)
   FakeEventSource.reset()
   vi.stubGlobal('EventSource', FakeEventSource)
   pinia = createPinia()
@@ -19,7 +21,7 @@ beforeEach(() => {
 
 function mountView() {
   return mount(LiveBoardView, {
-    global: { plugins: [pinia, createAppRouter(createMemoryHistory())] },
+    global: { plugins: [pinia, createAppRouter(createMemoryHistory()), queryPlugin()] },
   })
 }
 
