@@ -242,6 +242,14 @@ type SeasonDTO struct {
 	Config   json.RawMessage `json:"config"`
 }
 
+// SeasonDetail is GET /seasons/{id}: the season, how many game-days it has
+// and the one "now" falls in (the schedule page opens on it, E12.3).
+type SeasonDetail struct {
+	SeasonDTO
+	GameDays       int `json:"gameDays"`
+	CurrentGameDay int `json:"currentGameDay"`
+}
+
 // publicConfigKeys are the season config keys a public client may see.
 var publicConfigKeys = []string{"teams", "gamesPerTeam", "slotLength", "ruleset"}
 

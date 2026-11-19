@@ -35,11 +35,13 @@ export const qk = {
   game: (id: string) => ['games', id] as const,
   boxscore: (id: string) => ['games', id, 'boxscore'] as const,
   gameEvents: (id: string, after = 0) => ['games', id, 'events', after] as const,
-  schedule: (seasonId: string) => ['schedule', seasonId] as const,
+  schedule: (seasonId: string, params: object = {}) => ['schedule', seasonId, params] as const,
   standings: (seasonId: string) => ['standings', seasonId] as const,
-  leaders: (seasonId: string, stat: string) => ['leaders', seasonId, stat] as const,
+  leaders: (seasonId: string, stat: string, limit = 10) =>
+    ['leaders', seasonId, stat, limit] as const,
   runners: () => ['admin', 'runners'] as const,
   seasons: () => ['seasons'] as const,
+  season: (id: string) => ['seasons', id] as const,
   seasonStatus: (id: string) => ['admin', 'seasons', id, 'status'] as const,
   failedGames: (seasonId: string) => ['admin', 'games', 'failed', seasonId] as const,
 }

@@ -19,6 +19,7 @@ type LeagueReader interface {
 	DefaultSeason(ctx context.Context) (string, error)
 	Seasons(ctx context.Context) ([]store.SeasonInfo, error)
 	Season(ctx context.Context, id string) (store.SeasonInfo, error)
+	SeasonGameDays(ctx context.Context, season, now string) (current, total int, err error)
 	SeasonStandings(ctx context.Context, season string) ([]store.StandingRow, error)
 	SeasonSchedule(ctx context.Context, season string, f store.ScheduleFilter, limit, offset int) ([]store.ScheduleGame, int, error)
 	Leaders(ctx context.Context, season, stat string, limit int) (store.LeaderStat, []store.LeaderRow, error)
@@ -276,8 +277,13 @@ func (s *server) getSeason(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, leagueErr(err))
 		return
 	}
+	current, total, err := s.deps.League.SeasonGameDays(r.Context(), si.ID, time.Now().UTC().Format(time.RFC3339))
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	cached(w, 15)
-	httpx.WriteJSON(w, http.StatusOK, dto.NewSeasonDTO(si))
+	httpx.WriteJSON(w, http.StatusOK, dto.SeasonDetail{SeasonDTO: dto.NewSeasonDTO(si), GameDays: total, CurrentGameDay: current})
 }
 
 func (s *server) pathSeason(w http.ResponseWriter, r *http.Request) (string, bool) {

@@ -278,6 +278,12 @@ func TestLeagueSeasons(t *testing.T) {
 	if strings.Contains(e.get("/api/v1/seasons/"+storetest.Season).Body.String(), "987654321") {
 		t.Error("the season seed is public")
 	}
+	// The detail adds the game-days: the last game is on day 3, which is
+	// in the past, so "now" is in day 3.
+	d := getJSON[dto.SeasonDetail](t, e, "/api/v1/seasons/"+storetest.Season)
+	if d.GameDays != 3 || d.CurrentGameDay != 3 || d.ID != storetest.Season {
+		t.Errorf("season detail %+v", d)
+	}
 	errCode(t, e.get("/api/v1/seasons/nope"), 404, "not_found")
 }
 

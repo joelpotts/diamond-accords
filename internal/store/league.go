@@ -78,6 +78,20 @@ func (s *Store) Season(ctx context.Context, id string) (SeasonInfo, error) {
 	return si, nil
 }
 
+// SeasonGameDays is how many game-days a season has and which one "now"
+// falls in: the latest game-day whose games are scheduled at or before now
+// (an RFC3339 UTC time), else the first. Both are 0 for a season with no
+// games.
+func (s *Store) SeasonGameDays(ctx context.Context, season, now string) (current, total int, err error) {
+	err = s.reader.QueryRowContext(ctx, `SELECT COALESCE(max(game_day), 0),
+  COALESCE(max(CASE WHEN scheduled_at <= ? THEN game_day END), min(game_day), 0)
+FROM games WHERE season_id = ?`, now, season).Scan(&total, &current)
+	if err != nil {
+		return 0, 0, fmt.Errorf("store: game-days of %s: %w", season, err)
+	}
+	return current, total, nil
+}
+
 // DefaultSeason is the season pages show when none is asked for: the one
 // running, else paused, else scheduled, else the latest.
 func (s *Store) DefaultSeason(ctx context.Context) (string, error) {
