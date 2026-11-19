@@ -22,6 +22,24 @@ func (q *Queries) CountDueGames(ctx context.Context, scheduledAt *string) (int64
 	return count, err
 }
 
+const countDueSeasonGames = `-- name: CountDueSeasonGames :one
+SELECT count(*) FROM games
+WHERE season_id = ? AND status = 'scheduled' AND scheduled_at <= ?
+`
+
+type CountDueSeasonGamesParams struct {
+	SeasonID    *string `json:"season_id"`
+	ScheduledAt *string `json:"scheduled_at"`
+}
+
+// One season's games due by now but not started.
+func (q *Queries) CountDueSeasonGames(ctx context.Context, arg CountDueSeasonGamesParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countDueSeasonGames, arg.SeasonID, arg.ScheduledAt)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countOpenGames = `-- name: CountOpenGames :one
 SELECT count(*) FROM games
 WHERE season_id = ?1 AND status IN ('scheduled', 'in_progress')
@@ -37,6 +55,24 @@ type CountOpenGamesParams struct {
 // game-day when game_day is given, else in the whole season.
 func (q *Queries) CountOpenGames(ctx context.Context, arg CountOpenGamesParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, countOpenGames, arg.SeasonID, arg.GameDay)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countOpenGamesThrough = `-- name: CountOpenGamesThrough :one
+SELECT count(*) FROM games
+WHERE season_id = ? AND game_day <= ? AND status IN ('scheduled', 'in_progress')
+`
+
+type CountOpenGamesThroughParams struct {
+	SeasonID *string `json:"season_id"`
+	GameDay  *int64  `json:"game_day"`
+}
+
+// A season's games through a game-day that are not over yet.
+func (q *Queries) CountOpenGamesThrough(ctx context.Context, arg CountOpenGamesThroughParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countOpenGamesThrough, arg.SeasonID, arg.GameDay)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -72,6 +108,62 @@ func (q *Queries) GetSeasonGame(ctx context.Context, id string) (GetSeasonGameRo
 		&i.Seed,
 	)
 	return i, err
+}
+
+const listFailedGames = `-- name: ListFailedGames :many
+SELECT g.id, g.season_id, g.game_day, g.failure_reason, g.ended_at,
+       a.id AS away_id, a.abbrev AS away_abbrev, h.id AS home_id, h.abbrev AS home_abbrev
+FROM games g
+JOIN teams a ON a.id = g.away_team_id
+JOIN teams h ON h.id = g.home_team_id
+WHERE g.status = 'failed' AND (?1 IS NULL OR g.season_id = ?1)
+ORDER BY g.ended_at DESC, g.id
+`
+
+type ListFailedGamesRow struct {
+	ID            string  `json:"id"`
+	SeasonID      *string `json:"season_id"`
+	GameDay       *int64  `json:"game_day"`
+	FailureReason *string `json:"failure_reason"`
+	EndedAt       *string `json:"ended_at"`
+	AwayID        string  `json:"away_id"`
+	AwayAbbrev    string  `json:"away_abbrev"`
+	HomeID        string  `json:"home_id"`
+	HomeAbbrev    string  `json:"home_abbrev"`
+}
+
+// Failed games, newest first, of one season or (season_id NULL) all.
+func (q *Queries) ListFailedGames(ctx context.Context, seasonID interface{}) ([]ListFailedGamesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listFailedGames, seasonID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFailedGamesRow
+	for rows.Next() {
+		var i ListFailedGamesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SeasonID,
+			&i.GameDay,
+			&i.FailureReason,
+			&i.EndedAt,
+			&i.AwayID,
+			&i.AwayAbbrev,
+			&i.HomeID,
+			&i.HomeAbbrev,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listGameDayGames = `-- name: ListGameDayGames :many
@@ -275,6 +367,42 @@ func (q *Queries) NextScheduledAt(ctx context.Context, scheduledAt *string) (*st
 	var scheduled_at *string
 	err := row.Scan(&scheduled_at)
 	return scheduled_at, err
+}
+
+const seasonProgress = `-- name: SeasonProgress :one
+SELECT
+  CAST(coalesce(sum(CASE WHEN status = 'scheduled' THEN 1 ELSE 0 END), 0) AS INTEGER) AS scheduled,
+  CAST(coalesce(sum(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END), 0) AS INTEGER) AS in_progress,
+  CAST(coalesce(sum(CASE WHEN status = 'final' THEN 1 ELSE 0 END), 0) AS INTEGER) AS final,
+  CAST(coalesce(sum(CASE WHEN status = 'failed' THEN 1 ELSE 0 END), 0) AS INTEGER) AS failed,
+  CAST(coalesce(max(CASE WHEN status <> 'scheduled' THEN game_day END), 0) AS INTEGER) AS current_game_day,
+  CAST(coalesce(min(CASE WHEN status = 'scheduled' THEN scheduled_at END), '') AS TEXT) AS next_scheduled_at
+FROM games WHERE season_id = ?
+`
+
+type SeasonProgressRow struct {
+	Scheduled       int64  `json:"scheduled"`
+	InProgress      int64  `json:"in_progress"`
+	Final           int64  `json:"final"`
+	Failed          int64  `json:"failed"`
+	CurrentGameDay  int64  `json:"current_game_day"`
+	NextScheduledAt string `json:"next_scheduled_at"`
+}
+
+// A season's games by status, the latest game-day that has started, and
+// the next start time of a scheduled game (” when none).
+func (q *Queries) SeasonProgress(ctx context.Context, seasonID *string) (SeasonProgressRow, error) {
+	row := q.db.QueryRowContext(ctx, seasonProgress, seasonID)
+	var i SeasonProgressRow
+	err := row.Scan(
+		&i.Scheduled,
+		&i.InProgress,
+		&i.Final,
+		&i.Failed,
+		&i.CurrentGameDay,
+		&i.NextScheduledAt,
+	)
+	return i, err
 }
 
 const updateSeasonConfig = `-- name: UpdateSeasonConfig :execrows

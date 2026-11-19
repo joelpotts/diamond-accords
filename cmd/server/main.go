@@ -22,6 +22,7 @@ import (
 	"baseball-sim/internal/flavor"
 	"baseball-sim/internal/games"
 	"baseball-sim/internal/league"
+	"baseball-sim/internal/league/schedule"
 	"baseball-sim/internal/logging"
 	"baseball-sim/internal/narration"
 	"baseball-sim/internal/realtime"
@@ -56,6 +57,9 @@ func newHandler(a app, st *store.Store, gs gameServices) http.Handler {
 	if gs.hub != nil {
 		d.Hub, d.LiveState = gs.hub, gs.hub
 	}
+	if gs.seasons != nil {
+		d.Seasons = gs.seasons
+	}
 	if gs.scheduler != nil {
 		// Ready only while the season scheduler's loop keeps ticking (E11.4).
 		d.Checks = append(d.Checks, api.Check("scheduler", gs.scheduler.Healthy))
@@ -72,6 +76,7 @@ type gameServices struct {
 	games     *games.Service
 	recoverer *games.Recoverer
 	scheduler *league.SeasonScheduler // starts season games (E11.4)
+	seasons   *league.Admin           // the admin season controls (E11.7)
 }
 
 func newGameServices(a app, st *store.Store) gameServices {
@@ -101,7 +106,8 @@ func newGameServices(a app, st *store.Store) gameServices {
 		Store: st, Games: manager, Setups: league.BuilderSetups{Builder: builder}, Recovery: recoverer, Hub: hub,
 		Poll: cfg.SchedulerPollInterval, CatchUp: cfg.SchedulerCatchUpThreshold, Logger: a.logger,
 	})
-	return gameServices{hub: hub, manager: manager, games: svc, recoverer: recoverer, scheduler: scheduler}
+	seasons := &league.Admin{Store: st, Scheduler: scheduler, Generate: schedule.Games, Logger: a.logger}
+	return gameServices{hub: hub, manager: manager, games: svc, recoverer: recoverer, scheduler: scheduler, seasons: seasons}
 }
 
 // shutdown stops the games (each flushes its events; they stay in_progress

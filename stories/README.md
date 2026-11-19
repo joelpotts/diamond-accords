@@ -236,7 +236,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 | E11.4 | Scheduler service | 5 | Done | [E11-04-scheduler-service.md](E11-04-scheduler-service.md) |
 | E11.5 | ~~Between-game state~~ (cancelled) | 5 | Cancelled | [E11-05-between-game-state.md](E11-05-between-game-state.md) |
 | E11.6 | ~~Postponements & doubleheaders~~ (cancelled) | 3 | Cancelled | [E11-06-postponements-doubleheaders.md](E11-06-postponements-doubleheaders.md) |
-| E11.7 | Admin season controls | 3 | To do | [E11-07-admin-season-controls.md](E11-07-admin-season-controls.md) |
+| E11.7 | Admin season controls | 3 | Done | [E11-07-admin-season-controls.md](E11-07-admin-season-controls.md) |
 
 ### E12 — Stats & League UI (M4)
 | ID | Story | Pts | Status | File |

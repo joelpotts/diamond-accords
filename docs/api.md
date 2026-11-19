@@ -49,6 +49,8 @@ An `in_progress` game the server isn't running (left by a crash or a shutdown) i
 
 Errors: 404 `not_found`; 400 `bad_request` (mode or pace); 409 `already_running`; 409 `game_final`; 409 `game_failed` (use replay); 409 `game_aborted`; 503 `at_capacity`.
 
+A **season** game (E11.7) goes through the season scheduler instead: the same setup and claim as a scheduled start (E11.4), at the season's pace (`pace` is ignored), whatever its slot time or the season's status. It must be `scheduled` and its teams must have no earlier game still scheduled or in progress, else 409 `invalid_state`; a failed one is 409 `game_failed` (replay it).
+
 ### `POST /admin/games/{id}/replay?mode=live|fast&pace=1`
 
 Replays a `failed` game from the start: its events (and any stat lines) are deleted, it moves back to `scheduled` with the current engine version, and it runs from its stored setup (same teams and seed). `202` like `run`. Nothing replays automatically. Errors: 404 `not_found`, 409 `not_failed`, and those of `run`.
@@ -62,6 +64,25 @@ The games running now:
 ```
 
 `state` is `running` or `paused`.
+
+### Seasons (E11.7)
+
+Creating and operating a season. Status changes are stored before the scheduler acts, so a restart keeps a season paused or running. Every action is logged with `actor=admin`.
+
+| Method | Path | |
+|---|---|---|
+| POST | `/admin/seasons` | create a season: `201 {id, status: "scheduled", gameDays, totalGames, startsAt, endsAt, scheduleReport}` |
+| POST | `/admin/seasons/{id}/start` | `scheduled` → `running`: `200 {id, status, gamesBehind}` (games already due catch up in fast mode) |
+| POST | `/admin/seasons/{id}/pause` | `running` → `paused`: no new starts, live games paused |
+| POST | `/admin/seasons/{id}/resume` | `paused` → `running`; time spent paused is **not** added to the schedule, so games that fell due catch up in fast mode |
+| POST | `/admin/seasons/{id}/speed` | body `{"paceMultiplier": 0.5}`: stored in the season's config, applied to its live games and future starts (0: new games run fast) |
+| POST | `/admin/seasons/{id}/fast-forward` | body `{"throughGameDay": 40}`, or `{}` for every remaining game: those games run fast, in game-day order, as their teams free up; `202 {id, throughGameDay, games}` |
+| GET | `/admin/seasons/{id}/status` | `{id, name, status, startsAt, endsAt, gameDays, totalGames, currentGameDay, nextSlotAt, live, fast, queued, behind, scheduled, final, failed, paceMultiplier}`; `queued` is due but not started, `behind` the part of it late enough to run fast |
+| GET | `/admin/games?status=failed[&seasonId=]` | failed games, newest first: `{games: [{id, seasonId, gameDay, away, home, failureReason, endedAt}]}`; replay one with `POST /admin/games/{id}/replay` |
+
+The create body is the season config (see [league.md](league.md#the-config)) with only the keys that change, e.g. `{"teams": 6, "leagues": 2, "divisionsPerLeague": 1, "gamesPerTeam": 20, "slotLength": "2m", "seasonDuration": "48m", "restDays": [], "startsAt": "2027-01-04T00:00:00Z"}`. Creating the default season (20 × 114) takes about 30 ms, so it runs in the request.
+
+Repeating the current state (start on a running season, pause on a paused one) is a `200` no-op. Errors: 401 `unauthorized`; 404 `not_found`; 409 `invalid_state` (an illegal transition, e.g. resume on a scheduled season, or anything on a completed one); 422 `invalid_config` (the config fails validation, doesn't fit the stored league's shape, or can't be scheduled), with the validation messages; 422 `invalid_value` (a negative pace or game-day); 400 `bad_request` (malformed body, unknown key).
 
 ### `GET /admin/ping`
 

@@ -118,7 +118,13 @@ func modeAndPace(r *http.Request) (runner.Mode, *float64, error) {
 	return runner.Mode(q.Get("mode")), pace, nil
 }
 
+// runGame starts a stored game. A season game goes through the season
+// scheduler (E11.7: its claim, setup and team-order rules, E11.4); any
+// other game is run by the game service (E3.5).
 func (s *server) runGame(w http.ResponseWriter, r *http.Request) {
+	if s.forceRunSeasonGame(w, r) {
+		return
+	}
 	s.startGame(w, r, s.deps.Games.Run)
 }
 

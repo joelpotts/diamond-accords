@@ -2,9 +2,12 @@
 import AdminTokenGate from '@/components/admin/AdminTokenGate.vue'
 import ExhibitionForm from '@/components/admin/ExhibitionForm.vue'
 import LiveRunnersList from '@/components/admin/LiveRunnersList.vue'
+import SeasonControls from '@/components/admin/SeasonControls.vue'
+import { useAdminToken } from '@/composables/useAdminToken'
 
-// Route /admin (E7.7): start exhibitions and see what's running. Season
-// controls are E11.7.
+// Route /admin (E7.7): start exhibitions and see what's running; create and
+// operate seasons (E11.7). One token prompt serves both.
+const { hasToken } = useAdminToken()
 </script>
 
 <template>
@@ -25,8 +28,9 @@ import LiveRunnersList from '@/components/admin/LiveRunnersList.vue'
 
     <section aria-labelledby="season-heading" class="space-y-2">
       <h2 id="season-heading" class="text-lg font-semibold">Season</h2>
-      <p class="text-sm text-slate-500">
-        Season controls arrive with the season scheduler (E11.7).
+      <SeasonControls v-if="hasToken" />
+      <p v-else class="text-sm text-slate-500" data-test="season-needs-token">
+        Enter the admin token above to manage seasons.
       </p>
     </section>
   </div>
