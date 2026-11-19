@@ -30,6 +30,7 @@ type fakeGames struct {
 	pitches int
 	auto    bool
 	fail    map[string]error
+	lost    map[string]bool // IDs whose claim (MarkInProgress) another start won
 
 	mu    sync.Mutex
 	games map[string]*fakeGame
@@ -42,6 +43,9 @@ func (f *fakeGames) factory(setup engine.Setup, mode runner.Mode, pace float64, 
 	deps.Clock = g.clock
 	deps.NewEngine = script.Engine()
 	deps.NewNarrator = func(engine.Setup) runner.Narrator { return runnertest.FixedNarrator{} }
+	if f.lost[setup.GameID] {
+		deps.Lifecycle = lostClaim{g.rec}
+	}
 	r, err := runner.New(setup, deps, runner.Options{Mode: mode, Pace: pace})
 	if err != nil {
 		return nil, err
@@ -401,4 +405,37 @@ func TestManagerStartResumePassesSeq(t *testing.T) {
 	if f.game("R").fromSeq != 120 {
 		t.Errorf("factory got fromSeq %d", f.game("R").fromSeq)
 	}
+}
+
+// lostClaim is a lifecycle whose game was claimed by another start.
+type lostClaim struct{ *runnertest.Recorder }
+
+func (lostClaim) MarkInProgress(context.Context, string, time.Time) error {
+	return fmt.Errorf("%w: it is in_progress", runner.ErrClaimLost)
+}
+
+// A start that loses the claim (another start moved the game to
+// in_progress first) writes nothing and is not marked failed: the game is
+// the other start's.
+func TestManagerLostClaimIsNotAFailure(t *testing.T) {
+	f := &fakeGames{pitches: 3, auto: true, lost: map[string]bool{"A": true}}
+	m, lc := newManager(2, f)
+	fin := watch(m)
+	if err := m.Start(context.Background(), setupFor("A"), runner.ModeFast, 0); err != nil {
+		t.Fatal(err)
+	}
+	fin.wait(t, 1)
+	fin.mu.Lock()
+	err := fin.errs["A"]
+	fin.mu.Unlock()
+	if !errors.Is(err, runner.ErrClaimLost) {
+		t.Fatalf("finished with %v, want ErrClaimLost", err)
+	}
+	if reason, failed := lc.get("A"); failed {
+		t.Errorf("marked failed: %s", reason)
+	}
+	if n := len(f.game("A").rec.Appended()); n != 0 {
+		t.Errorf("%d events written", n)
+	}
+	shutdown(t, m)
 }

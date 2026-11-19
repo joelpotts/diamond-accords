@@ -274,3 +274,23 @@ func TestExhibitionValidation(t *testing.T) {
 		}
 	}
 }
+
+// The claim is MarkInProgress: a second one finds the game already in
+// progress and reports runner.ErrClaimLost (E11.4), not a failure.
+func TestLifecycleSecondClaimIsLost(t *testing.T) {
+	e := newEnv(t, 1)
+	ctx := context.Background()
+	if err := e.st.W.CreateGame(ctx, db.CreateGameParams{
+		ID: "G-CLAIM", Kind: "exhibition", AwayTeamID: e.teams[0], HomeTeamID: e.teams[1], Seed: 1,
+		EngineVersion: "test", SchemaVersion: events.SchemaVersion, Hooks: "[]", SetupSnapshot: "{}",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	lc := &games.Lifecycle{Store: e.st}
+	if err := lc.MarkInProgress(ctx, "G-CLAIM", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := lc.MarkInProgress(ctx, "G-CLAIM", time.Now()); !errors.Is(err, runner.ErrClaimLost) || !errors.Is(err, store.ErrNotScheduled) {
+		t.Errorf("second claim: %v", err)
+	}
+}

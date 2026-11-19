@@ -2,6 +2,7 @@ package runner
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"baseball-sim/internal/engine/events"
@@ -26,9 +27,18 @@ type Publisher interface {
 	Publish(env events.Envelope)
 }
 
+// ErrClaimLost is what Lifecycle.MarkInProgress returns (wrapped) when the
+// game is no longer scheduled: another start claimed it first (E11.4). The
+// runner stops before writing anything and the manager leaves the game as
+// it is, rather than marking someone else's running game failed.
+var ErrClaimLost = errors.New("runner: game already claimed")
+
 // Lifecycle records a game's status. E6.4's end-of-game transaction
 // implements it.
 type Lifecycle interface {
+	// MarkInProgress moves a scheduled game to in_progress: it is the claim
+	// that makes a start unique. A game that isn't scheduled any more
+	// returns an error wrapping ErrClaimLost.
 	MarkInProgress(ctx context.Context, gameID string, startedAt time.Time) error
 	Finalize(ctx context.Context, res GameResult) error
 	// MarkFailed is for games that broke (engine error, panic, replay
