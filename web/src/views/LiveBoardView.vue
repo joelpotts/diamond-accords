@@ -3,9 +3,11 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import BigPlaysTicker from '@/components/live/BigPlaysTicker.vue'
 import LiveBoard from '@/components/live/LiveBoard.vue'
+import LiveBoardSidePanel from '@/components/live/LiveBoardSidePanel.vue'
 import NextSlotCountdown from '@/components/live/NextSlotCountdown.vue'
 import { loadSort, saveSort, type BoardSort } from '@/components/live/tileSort'
 import { useLiveStream } from '@/realtime/useLiveStream'
+import { useBoardSeason } from '@/composables/useSeason'
 
 // Route `/`: every active game on one page, fed by the one Live stream.
 // Three phases: games live; between rounds (finals, and the countdown when
@@ -16,10 +18,15 @@ const sort = ref<BoardSort>(loadSort())
 watch(sort, saveSort)
 
 const loading = computed(() => store.snapshotAt === null)
+
+// The side panel (E12.2) shows the current season's standings and leaders;
+// with no season (exhibitions only) it isn't rendered and the grid takes
+// the full width.
+const season = useBoardSeason()
 </script>
 
 <template>
-  <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+  <div :class="['grid gap-6', season ? 'xl:grid-cols-[minmax(0,1fr)_20rem]' : '']">
     <section class="min-w-0 space-y-4" aria-labelledby="live-heading">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h1 id="live-heading" class="text-2xl font-semibold tracking-tight">Live</h1>
@@ -68,6 +75,6 @@ const loading = computed(() => store.snapshotAt === null)
       </div>
     </section>
 
-    <!-- E12.2: standings and leaders side panel -->
+    <LiveBoardSidePanel v-if="season" :season="season" />
   </div>
 </template>

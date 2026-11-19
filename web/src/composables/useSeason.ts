@@ -71,3 +71,18 @@ export function useQueryParams() {
     })
   return { set, param }
 }
+
+/**
+ * boardSeason is the season the Live Board's side panel shows (E12.2): the
+ * current one, but never a draft (the seed command's exhibition season, all
+ * there is before any season exists): null then, and the panel hides.
+ */
+export function boardSeason(seasons: readonly SeasonDTO[]): string | null {
+  return pickCurrentSeason(seasons.filter((s) => s.status !== 'draft')) || null
+}
+
+/** useBoardSeason is boardSeason over the season list (null while loading). */
+export function useBoardSeason() {
+  const { seasons } = useCurrentSeason()
+  return computed(() => boardSeason(seasons.data.value?.seasons ?? []))
+}
