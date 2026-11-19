@@ -9,13 +9,25 @@
 | **Blocks** | — |
 | **Plan refs** | §12.1, §13.1, §13.2, §14, §15.1 |
 | **Area** | frontend |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As a league follower, I want schedule, standings and leaderboard pages so that I can browse the season's games, the race in every division and the top performers.
 
 ## Context
+
+**Revised 2026-11-19 (implemented):** differences from the text below.
+
+- **One API addition:** `GET /seasons/{id}` now also returns `gameDays` and `currentGameDay` (`store.SeasonGameDays`), so the schedule opens on the game-day containing now without loading the whole season. The rest uses E12.6's endpoints as they are.
+- **No failure reason:** a `failed` (or `aborted`) row shows only "Not played" (the scope's newer rule: the reason is admin-only, E11.7; the schedule endpoint doesn't send it).
+- **Season picker:** `useSeason.ts` (`useCurrentSeason`, `useSeasonParam`, `useQueryParams`) picks the current season as the server does (running, paused, scheduled, then newest; a draft season last) and keeps the choice in `?season=`. The picker shows only when there is more than one season; switching drops `?gameDay=` (it belongs to the other season). E12.2 can reuse `useCurrentSeason`.
+- **Files:** as planned, plus `components/league/standingsSort.ts` (client-side sort, ties in server order), `leaderStats.ts` (categories and formats), `src/test/leagueFixtures.ts` (the 6 × 20 fixture shared by Vitest and Playwright). `qk.schedule` and `qk.leaders` keys gained their filter and limit.
+- **Leaders:** pitching strikeouts are `k` (E12.1). Values: AVG/OBP/SLG/OPS as `.312`, ERA and WHIP to 2 places, K/9 to 1, counts whole. "More" sets `?stat=` (limit 50), "‹ All … leaders" clears it; `?tab=` follows an expanded stat's tab.
+- **Schedule:** game-day mode fetches one day (`limit=200`) and refetches every 30 s while the day has a live game; team mode pages 50 at a time with "Load more" (`useInfiniteQuery`). Times use the viewer's zone with the weekday. Stale times: seasons 60 s, schedule 30 s (no separate 60 s for finals), standings 60 s, leaders 5 min.
+- **States:** loading and error messages, "No games scheduled.", "No standings yet.", "No one yet." for an empty leaderboard, "Couldn't load the seasons" when `/seasons` fails, and the 404 page for an unknown `?season=`. Loading is a line of text, not an animated skeleton (no animations, E7.3).
+- **Also fixed:** `src/layouts/__tests__/AppLayout.spec.ts` now installs Vue Query; it mounted real pages without it, which was an unhandled error before this story and a failing test with the new pages.
+- **Tests:** Vitest `src/api/__tests__/league.spec.ts` (query building), `src/composables/__tests__/useSeason.spec.ts`, `src/components/league/__tests__/standingsSort.spec.ts`, `src/views/__tests__/leagueViews.spec.ts` (day mode with final/extras/live/failed rows and links, stepping in the URL, team mode with 60 games paged 50 + 10, empty day, unknown season, standings values and `aria-sort`, leaders cards, qualified note, tab and `?stat=` sync, season switch). Playwright `e2e/league.spec.ts` (the same flows against `page.route` fixtures, reload keeping state, no sideways scroll at 375 px with RS/RA/L10 hidden, three leader cards a row at 1280 px). Go: the season detail in `TestLeagueSeasons`, `TestSeasonGameDays`.
 
 **Revised 2026-11-19 (planned, from E12.1):** leader stat keys are batting `avg obp slg ops hr rbi r h sb bb` (also `so d2b d3b`) and pitching `era whip w k9 pitches` (also `l`); pitching strikeouts are **`k`**, not `so` (`so` is the batters'). Qualification is per the player's team's games.
 
@@ -42,16 +54,16 @@ The placeholder views and routes already exist from [E7.10](E7-10-app-shell-and-
 
 ## Scope
 
-- [ ] Season selector (shared `SeasonPicker.vue`). It defaults to the active season from `useCurrentSeason` ([E12.2](E12-02-live-board-side-panel.md); create it here if E12.2 has not landed). The selection is kept in the `?season=` query param.
-- [ ] `web/src/views/ScheduleView.vue`:
+- [x] Season selector (shared `SeasonPicker.vue`). It defaults to the active season from `useCurrentSeason` ([E12.2](E12-02-live-board-side-panel.md); create it here if E12.2 has not landed). The selection is kept in the `?season=` query param.
+- [x] `web/src/views/ScheduleView.vue`:
   - Two modes in `?view=day|team`. **By game-day:** previous/next game-day stepper plus a picker. The page lists the games of that day (`gameDay=`). **By team:** a team select from `GET /teams`, and the page lists that team's games (`team=`), paginated in 50s with "Load more".
   - Row: local start time (`Intl.DateTimeFormat`), "BCN @ POR", and a status badge. Final games show the score plus "F/10" for extras and links to `/games/:id` and `/games/:id/replay`. In-progress games show a "Live" badge linking to `/games/:id`. `failed` games show a neutral "Not played" badge with no score (the failure reason is admin-only, E11.7).
   - Default: the game-day containing "now", otherwise the first game-day.
-- [ ] `web/src/views/StandingsView.vue`: one table per division, grouped by league. Columns: Team, W, L, PCT, GB, RS, RA, DIFF, STRK, L10. Team links go to `/teams/:id`. Sortable columns within a division (client-side; the default is server order). Less important columns hide on mobile (RS, RA, L10).
-- [ ] `web/src/views/LeadersView.vue`: tabs for Batting and Pitching. Each tab is a grid of category cards (top 10 per stat), with a "more" option that loads `limit=50` for one stat in `?stat=`. Each card shows a "Qualified players only" note for rate stats when `qualified` is true. Player links go to `/players/:id`.
-- [ ] Shared league query functions in `web/src/api/league.ts` (`getSeasons`, `getSchedule`, `getStandings`, `getLeaders`, `getTeams`) with `qk.*` keys. `staleTime`: schedule 30 s (60 s for finals), standings 60 s, leaders 5 min.
-- [ ] While the current game-day has live games, the schedule refetches every 30 s, so scores and status stay current.
-- [ ] Empty, loading and error states for each view. An unknown season id shows the 404 view.
+- [x] `web/src/views/StandingsView.vue`: one table per division, grouped by league. Columns: Team, W, L, PCT, GB, RS, RA, DIFF, STRK, L10. Team links go to `/teams/:id`. Sortable columns within a division (client-side; the default is server order). Less important columns hide on mobile (RS, RA, L10).
+- [x] `web/src/views/LeadersView.vue`: tabs for Batting and Pitching. Each tab is a grid of category cards (top 10 per stat), with a "more" option that loads `limit=50` for one stat in `?stat=`. Each card shows a "Qualified players only" note for rate stats when `qualified` is true. Player links go to `/players/:id`.
+- [x] Shared league query functions in `web/src/api/league.ts` (`getSeasons`, `getSchedule`, `getStandings`, `getLeaders`, `getTeams`) with `qk.*` keys. `staleTime`: schedule 30 s (60 s for finals), standings 60 s, leaders 5 min.
+- [x] While the current game-day has live games, the schedule refetches every 30 s, so scores and status stay current.
+- [x] Empty, loading and error states for each view. An unknown season id shows the 404 view.
 
 ## Out of scope
 
@@ -71,13 +83,13 @@ The placeholder views and routes already exist from [E7.10](E7-10-app-shell-and-
 
 ## Acceptance criteria
 
-- [ ] `/schedule?view=day&gameDay=3` lists exactly the games returned for game-day 3. Stepping to the next or previous day updates the URL and the list.
-- [ ] `/schedule?view=team&team=<id>` lists that team's games in order, paginated. Final rows link to the game and its replay, and live rows link to the live game.
-- [ ] `/standings` renders every league and division with W, L, PCT (`.613`), GB ("–" for the leader), STRK and L10, matching the API response. Column sort works and sets `aria-sort`.
-- [ ] `/leaders` shows the top 10 per category for batting and pitching. `?stat=era` expands ERA to 50. The qualified note appears for rate stats.
-- [ ] Switching seasons via the picker reloads all three views for the selected season.
-- [ ] At 375 px: one-column layouts, tables scroll inside their container, and there is no page-level horizontal scroll. At 1280 px the leaders cards show 3 or more per row.
-- [ ] Loading skeletons, empty states ("No games scheduled") and API error messages render correctly.
+- [x] `/schedule?view=day&gameDay=3` lists exactly the games returned for game-day 3. Stepping to the next or previous day updates the URL and the list.
+- [x] `/schedule?view=team&team=<id>` lists that team's games in order, paginated. Final rows link to the game and its replay, and live rows link to the live game.
+- [x] `/standings` renders every league and division with W, L, PCT (`.613`), GB ("–" for the leader), STRK and L10, matching the API response. Column sort works and sets `aria-sort`.
+- [x] `/leaders` shows the top 10 per category for batting and pitching. `?stat=era` expands ERA to 50. The qualified note appears for rate stats.
+- [x] Switching seasons via the picker reloads all three views for the selected season.
+- [x] At 375 px: one-column layouts, tables scroll inside their container, and there is no page-level horizontal scroll. At 1280 px the leaders cards show 3 or more per row.
+- [x] Loading skeletons, empty states ("No games scheduled") and API error messages render correctly.
 
 ## Test plan
 
