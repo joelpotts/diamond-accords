@@ -61,3 +61,16 @@ Every run a team allows is charged to its one pitcher.
   - pitcher outs = putouts = the outs actually played
   - one W and one L
 - **Malformed logs** (no `game_start`, no lineups, a seq gap) return `stats.ErrMalformed`, never a panic.
+
+## Season totals (E12.1)
+
+Per-game lines add up to season totals in two summary tables, `season_batting` and `season_pitching` (one row per season, player and team: counting stats only). SQLite has no materialized views, so the end-of-game transaction (`store.FinishGame`) adds each season game's lines to them along with the lines and standings: either all of it commits or none, so the totals never drift from the lines. Exhibitions (no season) and games that aren't final never count.
+
+- **Rates** are computed when read, by the views `v_season_batting` (AVG, OBP, SLG, OPS) and `v_season_pitching` (IP as `"54.1"`, ERA = 27·ER/outs, WHIP = 3·(BB+H)/outs, K/9 = 27·SO/outs). Divisions are `NULLIF`-guarded and done in REAL: a player with no at-bats or outs has NULL rates.
+- **Rebuilding.** `store.RecomputeSeasonTotals(season)` deletes a season's rows and rebuilds them from its final games' lines; the result equals the incrementally maintained rows (tested over 50 games). `cmd/recompute-stats` runs it after rewriting lines, with the standings. The migration that added the tables filled them for existing seasons.
+- **Leaders** (`store.Leaders`, `GET /seasons/{id}/leaders`) read the views. Rate stats rank only qualified players: plate appearances at least `qualifyPAPerGame` (3.1) per game the player's team has played (`standings.w + l`), or outs at least `qualifyOutsPerGame` (3) per team game, both from the season config. An unknown stat is `store.ErrUnknownStat`.
+- **Season lines** (`PlayerSeasonLines`, `TeamSeasonLines`) total the summary rows. A game log (`PlayerGameLog`) still reads the per-game lines.
+- **Standings** come from `standings`, kept by the same transaction. A division is ordered by win percentage, then run differential, then team id; games behind = ((leader W − W) + (L − leader L)) / 2.
+
+On a generated full season (20 teams × 114 games, M1): leaders take 0.1-0.4 ms, standings 0.1 ms, a full rebuild of the totals 40 ms (95 ms for 30 × 162). `go test ./internal/store -run XXX -bench SeasonReads -benchtime 20x`.
+

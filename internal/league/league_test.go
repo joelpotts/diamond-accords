@@ -67,6 +67,7 @@ func TestValidate(t *testing.T) {
 		{"starts on a rest day", `{startsAt: "2026-01-10T00:00:00Z"}`, "is on a Saturday, a rest day"},
 		{"starts off the hour", `{startsAt: "2026-01-05T00:30:00Z"}`, "not on a slot boundary"},
 		{"pace", `{paceMultiplier: -1}`, "paceMultiplier (-1): want 0 or more"},
+		{"qualification", `{qualifyPAPerGame: -1}`, "qualifyPAPerGame (-1): want 0 or more"},
 		{"series min", `{seriesLength: [0, 3]}`, "seriesLength [0 3]: want 1 <= min <= max"},
 		{"series order", `{seriesLength: [4, 2]}`, "seriesLength [4 2]: want 1 <= min <= max"},
 		{"weights negative", `{opponentWeights: {division: -1, league: 1, interleague: 1}}`, "weights must not be negative"},

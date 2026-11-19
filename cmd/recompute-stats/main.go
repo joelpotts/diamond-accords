@@ -165,7 +165,10 @@ func recompute(ctx context.Context, s *store.Store, f flags, out io.Writer) erro
 		if err := s.RecomputeStandings(ctx, season); err != nil {
 			return fmt.Errorf("standings of %s: %w", season, err)
 		}
-		fmt.Fprintf(out, "standings rebuilt: %s\n", season)
+		if err := s.RecomputeSeasonTotals(ctx, season); err != nil {
+			return fmt.Errorf("season totals of %s: %w", season, err)
+		}
+		fmt.Fprintf(out, "standings and season totals rebuilt: %s\n", season)
 	}
 	return nil
 }

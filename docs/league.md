@@ -17,6 +17,7 @@ A season's shape lives in one validated config (`internal/league`, E11.1). The s
 | `seriesLength` | [2, 4] | fewest and most games in a series |
 | `opponentWeights` | 4, 2, 1 | division, league, interleague; none negative, not all zero |
 | `maxConcurrentGames` | 10 | passed to the runner manager |
+| `qualifyPAPerGame`, `qualifyOutsPerGame` | 3.1, 3 | leaders: plate appearances and outs per team game a player needs to rank in rate stats (E12.1) |
 | `ruleset` | 9 innings, infield fly | no designated hitter (the pitcher bats); the automatic runner is off |
 | `events` | `config/events.yaml` | the wind and flavor events ([flavor.md](flavor.md#global-events-config-e105)); a season changes single values |
 

@@ -17,6 +17,8 @@ As a league follower, I want schedule, standings and leaderboard pages so that I
 
 ## Context
 
+**Revised 2026-11-19 (planned, from E12.1):** leader stat keys are batting `avg obp slg ops hr rbi r h sb bb` (also `so d2b d3b`) and pitching `era whip w k9 pitches` (also `l`); pitching strikeouts are **`k`**, not `so` (`so` is the batters'). Qualification is per the player's team's games.
+
 **Revised 2026-11-06:** no postponed or suspended games and no doubleheaders (no rain, README working assumption 11). A broken game has status `failed`; its row shows a "Not played" badge with the failure reason (public, decided 2026-11-06). Once an admin replays it to completion it shows its final score like any other game.
 
 **Routes (§15.1):**

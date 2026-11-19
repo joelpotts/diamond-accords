@@ -353,7 +353,7 @@ func streak(n int) string {
 
 // NewStandings groups rows (by league, division and id, as the store gives
 // them) into leagues and divisions, each division best first (win
-// percentage, then wins, then id), with games behind its leader.
+// percentage, then run differential, then id), with games behind its leader.
 func NewStandings(season string, rows []store.StandingRow) Standings {
 	out := Standings{Season: season, Leagues: []StandingsLeague{}}
 	type key struct{ league, division string }
@@ -409,11 +409,13 @@ func sortStandings(rows []store.StandingRow) {
 	// the order stable without importing sort for one use.
 	better := func(a, b store.StandingRow) bool {
 		pa, pb := float64(a.W)/float64(max(a.W+a.L, 1)), float64(b.W)/float64(max(b.W+b.L, 1))
-		switch {
+		// E12.1: win percentage, then run differential, then team id (so
+		// the order never depends on anything but the data).
+		switch da, db := a.RS-a.RA, b.RS-b.RA; {
 		case pa != pb:
 			return pa > pb
-		case a.W != b.W:
-			return a.W > b.W
+		case da != db:
+			return da > db
 		}
 		return a.Team.ID < b.Team.ID
 	}
