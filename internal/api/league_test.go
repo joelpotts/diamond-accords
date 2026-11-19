@@ -159,6 +159,31 @@ func TestLeagueTeams(t *testing.T) {
 	if d.Stats.Games != 2 || d.Stats.Batting.PA == 0 || d.Stats.Pitching.IP == "" || d.Stats.RS+d.Stats.RA == 0 {
 		t.Errorf("team stats %+v", d.Stats)
 	}
+	// E12.4: names, the place in the division, and each player's season lines.
+	if d.LeagueName == "" || d.DivisionRank < 1 || d.DivisionRank > 4 { // one unnamed division here
+		t.Errorf("team names and rank: %q %q %d", d.LeagueName, d.DivisionName, d.DivisionRank)
+	}
+	pitchers := 0
+	for _, l := range d.Lineup {
+		if l.Batting == nil || l.Batting.G != 2 {
+			t.Errorf("%s: season batting %+v", l.Player.ID, l.Batting)
+		}
+		if l.Abilities == nil {
+			t.Errorf("%s: abilities missing (want [] for none)", l.Player.ID)
+		}
+		if (l.Position == "P") != (len(l.Pitches) > 0) {
+			t.Errorf("%s (%s): %d pitches, want a repertoire on the pitcher only", l.Player.ID, l.Position, len(l.Pitches))
+		}
+		if l.Pitching != nil {
+			pitchers++
+			if l.Position != "P" || l.Player.ID != d.PitcherID || l.Pitching.G != 2 {
+				t.Errorf("pitching line on %s (%s)", l.Player.ID, l.Position)
+			}
+		}
+	}
+	if pitchers != 1 {
+		t.Errorf("%d pitching lines, want the pitcher's", pitchers)
+	}
 	errCode(t, e.get("/api/v1/teams/nope"), 404, "not_found")
 	errCode(t, e.get("/api/v1/teams/"+e.teams[0]+"?season=nope"), 404, "not_found")
 }
@@ -505,11 +530,14 @@ func TestLeagueResponseKeys(t *testing.T) {
 	e := newLeagueEnv(t)
 	team := getJSON[dto.TeamDetail](t, e, "/api/v1/teams/"+e.teams[0])
 	tm := raw(t, e, "/api/v1/teams/"+e.teams[0])
-	if got := keys(tm); got != "abbrev,city,colors,division,id,league,lineup,name,park,pitcherId,record,season,stats" {
+	delete(tm, "divisionName") // only a named division
+	if got := keys(tm); got != "abbrev,city,colors,division,divisionRank,id,league,leagueName,lineup,name,park,pitcherId,record,season,stats" {
 		t.Errorf("team keys %s", got)
 	}
 	player := tm["lineup"].([]any)[0].(map[string]any)
-	if got := keys(player); got != "player,position,slot" {
+	delete(player, "pitching") // the pitcher's entry only
+	delete(player, "pitches")
+	if got := keys(player); got != "abilities,batting,player,position,slot" {
 		t.Errorf("lineup keys %s", got)
 	}
 	lp := player["player"].(map[string]any)

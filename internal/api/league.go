@@ -104,24 +104,63 @@ func (s *server) getTeam(w http.ResponseWriter, r *http.Request) {
 		Stats: dto.TeamStats{Batting: dto.NewSeasonBatting(bt), Pitching: dto.NewSeasonPitching(pt), Games: pt.G},
 	}
 	for i, sl := range tp.Lineup {
-		out.Lineup = append(out.Lineup, dto.LineupEntry{Slot: i + 1, Position: sl.Position.String(), Player: dto.NewPlayerSummary(sl.Player)})
+		e := dto.LineupEntry{Slot: i + 1, Position: sl.Position.String(), Player: dto.NewPlayerSummary(sl.Player)}
+		extras, err := s.deps.League.PlayerExtras(r.Context(), sl.Player.ID)
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+		e.Abilities = abilityDTOs(extras)
 		if sl.Position.String() == "P" {
 			out.PitcherID = sl.Player.ID
+			e.Pitches = pitchDTOs(extras)
 		}
+		// Each player's season lines (summary tables, E12.1: a lookup each).
+		bat, pit, err := s.deps.League.PlayerSeasonLines(r.Context(), sl.Player.ID, season)
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+		if bat != nil {
+			b := dto.NewSeasonBatting(*bat)
+			e.Batting = &b
+		}
+		if pit != nil {
+			p := dto.NewSeasonPitching(*pit)
+			e.Pitching = &p
+		}
+		out.Lineup = append(out.Lineup, e)
 	}
-	// The record, runs scored and allowed come from the standings.
+	// The record, runs scored and allowed, the league and division names and
+	// the place in the division come from the standings.
 	rows, err := s.deps.League.SeasonStandings(r.Context(), season)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
 	for _, row := range rows {
-		if row.Team.ID == tp.ID && row.HasRecord {
+		if row.Team.ID != tp.ID {
+			continue
+		}
+		out.LeagueName, out.DivisionName = row.LeagueName, row.DivisionName
+		if row.HasRecord {
 			out.Record = &dto.Record{W: row.W, L: row.L}
 			out.Stats.RS, out.Stats.RA = row.RS, row.RA
 		}
 	}
-	cached(w, 300)
+	if out.Record != nil {
+		for _, l := range dto.NewStandings(season, rows).Leagues {
+			for _, d := range l.Divisions {
+				for i, t := range d.Teams {
+					if t.Team.ID == tp.ID {
+						out.DivisionRank = i + 1
+					}
+				}
+			}
+		}
+	}
+	// Short: the stats change with every game (the lineup doesn't).
+	cached(w, 15)
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
@@ -208,15 +247,9 @@ func (s *server) getPlayer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := dto.PlayerDetail{
-		PlayerSummary: dto.NewPlayerSummary(p), Pitches: []dto.PitchDTO{}, Abilities: []dto.AbilityDTO{},
+		PlayerSummary: dto.NewPlayerSummary(p), Pitches: pitchDTOs(extras), Abilities: abilityDTOs(extras),
 		Season:  dto.PlayerSeason{ID: season},
 		GameLog: dto.Page[dto.GameLogRow]{Items: []dto.GameLogRow{}, Limit: logLimit, Offset: logOffset, Total: total},
-	}
-	for _, pi := range extras.Pitches {
-		out.Pitches = append(out.Pitches, dto.PitchDTO{Kind: pi.Kind, Grade: pi.Grade})
-	}
-	for _, a := range extras.Abilities {
-		out.Abilities = append(out.Abilities, dto.AbilityDTO{ID: a.ID, Name: a.Name, Description: a.Description, Polarity: a.Polarity, Owner: a.Owner})
 	}
 	if bat != nil {
 		b := dto.NewSeasonBatting(*bat)
@@ -231,6 +264,24 @@ func (s *server) getPlayer(w http.ResponseWriter, r *http.Request) {
 	}
 	cached(w, 300)
 	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+// pitchDTOs is a player's repertoire, in order ([] for none).
+func pitchDTOs(x store.PlayerExtras) []dto.PitchDTO {
+	out := make([]dto.PitchDTO, 0, len(x.Pitches))
+	for _, p := range x.Pitches {
+		out = append(out, dto.PitchDTO{Kind: p.Kind, Grade: p.Grade})
+	}
+	return out
+}
+
+// abilityDTOs is a player's abilities ([] for none): never the lore.
+func abilityDTOs(x store.PlayerExtras) []dto.AbilityDTO {
+	out := make([]dto.AbilityDTO, 0, len(x.Abilities))
+	for _, a := range x.Abilities {
+		out = append(out, dto.AbilityDTO{ID: a.ID, Name: a.Name, Description: a.Description, Polarity: a.Polarity, Owner: a.Owner})
+	}
+	return out
 }
 
 // gameLogParams makes ?gameLogLimit= and ?gameLogOffset= look like the usual

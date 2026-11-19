@@ -177,7 +177,7 @@ Every team: `{"teams": [{id, abbrev, city, name, colors, league, division, recor
 
 ### `GET /teams/{id}[?season=]`
 
-`{...team, park, season, lineup: [{slot, position, player: PlayerSummary}], pitcherId, stats}`. The lineup is the season's fixed batting order, pitcher included (there is no bench or bullpen); `stats` has the season's `games`, `rs`, `ra`, and summed `batting` and `pitching` lines.
+`{...team, leagueName, divisionName, divisionRank, park, season, lineup: [{slot, position, player: PlayerSummary, abilities, pitches?, batting?, pitching?}], pitcherId, stats}`. The lineup is the season's fixed batting order, pitcher included (there is no bench or bullpen); each entry carries the player's `abilities` (as on `GET /players/{id}`, `[]` for none), their season `batting` line (the pitcher bats) and, for the pitcher, the repertoire (`pitches`) and the `pitching` line (the lines are absent before the player's first game). `divisionRank` is the team's place in its division as the standings order it (absent before any game). `stats` has the season's `games`, `rs`, `ra`, and summed `batting` and `pitching` lines. `max-age=15`.
 
 ### `GET /players[?team=&position=&sort=&season=&limit=&offset=]`
 

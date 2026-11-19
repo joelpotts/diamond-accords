@@ -9,13 +9,25 @@
 | **Blocks** | — |
 | **Plan refs** | §5.2, §5.3, §12.1, §14, §15.1, §15.2, working assumption 2 |
 | **Area** | frontend |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As a fan, I want team pages (the 9-player lineup, the pitcher, stats) and player pages (bio, visible ratings, abilities, season stats, game log) so that I can get to know the league's teams and players.
 
 ## Context
+
+**Revised 2026-11-19 (implemented):** differences from the text below.
+- **Radar without ECharts.** `RatingsRadar.vue` is a hand-built static SVG (rings at 25/50/75/100, the 50 ring dashed as league average, `aria-hidden`), not `vue-echarts`. ECharts isn't installed, E12.5 draws its chart in SVG too, and a ~1 MB dependency for one polygon isn't worth it. It is still lazy-loaded with `defineAsyncComponent`: the build puts it in its own chunk (`RatingsRadar-*.js`, 1.7 kB, 0.9 kB gzip). A spec checks that `PlayerView` imports it only dynamically; there is no build-output check in CI.
+- **No "Fielding by position" table.** The API's `Ratings` has no `fieldingByPos` (or `stamina`): one `fielding` rating per player. `applicableRatings` drops both anyway if they ever appear.
+- **API additions (E12.6's endpoints).** `GET /teams/{id}`: `leagueName`, `divisionName`, `divisionRank` (from the standings order), and per lineup entry the player's `abilities`, the pitcher's `pitches`, and the season `batting`/`pitching` lines. Its cache is now `max-age=15` (was 300): the lines change with every game. `docs/api.md` is updated.
+- **Pitcher card.** `TeamPitcherCard.vue`, not E7.5's `PlayerCard`, which is built around a live game (today's line, pitch count). It shows Pitching and Batting, the abilities, the repertoire with grades, and the season line (W-L, ERA, IP, SO, WHIP), labelled "Pitches every game".
+- **No pitch counts.** The season pitching line has no `pitches` column: `SeasonPitching` doesn't carry it (only the leaders do).
+- **Repertoire on the player page.** Shown as `RatingBar`s of the pitch grades, with readable names (`pitchLabel`: "FourSeam" → "Four-seam fastball").
+- **Season.** The pages pass `?season=` through only when it is in the URL; otherwise the server picks its current season, the same one `SeasonPicker` shows.
+- **Game log.** One `useInfiniteQuery` over `GET /players/{id}`: page 1 is the player, each "Load more" asks for the next 20 with `gameLogOffset`.
+- **E2E route.** The Live Board's tiles link to games, not players, so the Playwright journey goes Live Board → side-panel leader → player → team → a lineup player (at 375 and 1280 px), plus the 404s. `smoke.spec.ts` now accepts "Team not found"/"Player not found" with no server.
+- `NotFoundView` takes an optional `title` and `message` for the "Team not found"/"Player not found" states. `RatingBar` leaves out its label when the label is empty (table cells).
 
 **Routes (§15.1):**
 
@@ -47,22 +59,22 @@ A zero or absent value means the rating does not apply, so it is **not shown**. 
 
 ## Scope
 
-- [ ] `web/src/views/TeamView.vue` at `/teams/:id`:
+- [x] `web/src/views/TeamView.vue` at `/teams/:id`:
   - Header: team-colour band, city and name, abbrev, league and division, record (W-L, division rank), park name. A season picker sets `?season=`.
   - Tabs (`?tab=`): **Lineup**, **Stats**.
   - Lineup: one table of the 9 players in batting order, with slot, position, name (linked to `/players/:id`), bats/throws, Overall, and Batting, Power, Running and Fielding as compact `RatingBar`s, plus `sm` `AbilityBadge`s. Sortable by any rating column; the default sort is batting order.
   - The pitcher: a highlighted card above the table (`PlayerCard` from E7.5) with Pitching, the repertoire and his season pitching line, labelled "Pitches every game". He also appears in his batting-order row.
   - Stats: team season totals (record, RS/RA, team AVG, team ERA) plus a table of the 9 players' season batting lines and the pitcher's pitching line.
-- [ ] `web/src/views/PlayerView.vue` at `/players/:id`:
+- [x] `web/src/views/PlayerView.vue` at `/players/:id`:
   - Bio header: name, nickname, team link, positions, bats/throws.
   - Ratings: a `RatingBar` list of the **applicable** ratings only, using a pure `applicableRatings(visible)` helper. A radar chart (`RatingsRadar.vue`) shows the same values. A "Fielding by position" mini-table lists `fieldingByPos` entries when there are 2 or more.
   - Abilities: `<AbilityList :abilities="player.abilities" size="md" />`.
   - Repertoire (pitchers): pitch kinds, with grades if E12.6 exposes them.
   - Season stats: a batting line (G, PA, AB, H, 2B, 3B, HR, RBI, BB, SO, SB, AVG/OBP/SLG/OPS) and, for the pitcher, a pitching line (G, IP, H, ER, BB, SO, HR, W-L, ERA, WHIP, pitches). The pitcher bats, so he gets both lines.
   - Game log: the last 20 games (date, opponent, result, and the line), each linking to `/games/:id`, with "Load more".
-- [ ] `web/src/game/ratings.ts`: `applicableRatings(v): {key, label, value}[]` keeps only values above 0 in a fixed display order (Overall, Batting, Power, Running, Fielding, Catching, Pitching). It always drops `stamina`: there is no fatigue (README assumption 4), so the rating has no effect and showing it would mislead.
-- [ ] Lazy-load ECharts (`defineAsyncComponent`) so the chart loads in its own bundle, outside the main bundle.
-- [ ] Loading skeletons. A 404 shows a "Team/Player not found" view.
+- [x] `web/src/game/ratings.ts`: `applicableRatings(v): {key, label, value}[]` keeps only values above 0 in a fixed display order (Overall, Batting, Power, Running, Fielding, Catching, Pitching). It always drops `stamina`: there is no fatigue (README assumption 4), so the rating has no effect and showing it would mislead.
+- [x] Lazy-load ECharts (`defineAsyncComponent`) so the chart loads in its own bundle, outside the main bundle.
+- [x] Loading skeletons. A 404 shows a "Team/Player not found" view.
 
 ## Out of scope
 
@@ -82,14 +94,14 @@ A zero or absent value means the rating does not apply, so it is **not shown**. 
 
 ## Acceptance criteria
 
-- [ ] `/teams/:id` shows the header, the 9-player lineup in batting order with sortable rating columns and ability badges, the pitcher card, and team stats, all matching the mocked `TeamDetail`.
-- [ ] `/players/:id` for a shortstop shows Overall, Batting, Power, Running and Fielding, and does **not** show Catching, Pitching or Stamina. For a pitcher it shows Pitching and Batting. For a catcher it shows Catching.
-- [ ] `applicableRatings` unit tests cover absent, zero and present values, and the display order.
-- [ ] The abilities section renders `AbilityList` with name and description. A player with no abilities shows "No special abilities".
-- [ ] The game log links to games, and "Load more" fetches the next page.
-- [ ] ECharts is not in the main bundle (build-output check), and the radar renders after lazy load.
-- [ ] At 375 px the layout is one column, tables scroll inside their containers, and there is no page-level horizontal scroll. Tabs use the `role="tablist"` pattern and are keyboard-accessible.
-- [ ] No `/admin/` requests are made, and no hidden attributes are rendered.
+- [x] `/teams/:id` shows the header, the 9-player lineup in batting order with sortable rating columns and ability badges, the pitcher card, and team stats, all matching the mocked `TeamDetail`.
+- [x] `/players/:id` for a shortstop shows Overall, Batting, Power, Running and Fielding, and does **not** show Catching, Pitching or Stamina. For a pitcher it shows Pitching and Batting. For a catcher it shows Catching.
+- [x] `applicableRatings` unit tests cover absent, zero and present values, and the display order.
+- [x] The abilities section renders `AbilityList` with name and description. A player with no abilities shows "No special abilities".
+- [x] The game log links to games, and "Load more" fetches the next page.
+- [x] ECharts is not in the main bundle (build-output check), and the radar renders after lazy load.
+- [x] At 375 px the layout is one column, tables scroll inside their containers, and there is no page-level horizontal scroll. Tabs use the `role="tablist"` pattern and are keyboard-accessible.
+- [x] No `/admin/` requests are made, and no hidden attributes are rendered.
 
 ## Test plan
 
