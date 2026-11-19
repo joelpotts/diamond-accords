@@ -356,3 +356,17 @@ func TestFinishGameFailureLeavesTotalsUnchanged(t *testing.T) {
 		t.Errorf("%d batting, %d pitching rows after the game", len(bat), len(pit))
 	}
 }
+
+func TestSeasonGameDays(t *testing.T) {
+	m := newMiniSeason(t)
+	ctx := context.Background()
+	if cur, total, err := m.s.SeasonGameDays(ctx, season, "2026-04-01T00:00:00Z"); err != nil || cur != 0 || total != 0 {
+		t.Errorf("no games: %d of %d (%v)", cur, total, err)
+	}
+	m.play(t) // six game-days, all at 2026-04-01T19:05:00Z
+	for now, want := range map[string]int{"2026-04-01T00:00:00Z": 1, "2026-04-02T00:00:00Z": 6} {
+		if cur, total, err := m.s.SeasonGameDays(ctx, season, now); err != nil || cur != want || total != 6 {
+			t.Errorf("at %s: %d of %d (%v), want %d of 6", now, cur, total, err, want)
+		}
+	}
+}
