@@ -65,6 +65,9 @@ type Deps struct {
 	// detail, players, seasons, schedule, standings and leaders, and the
 	// admin attribute view. It also adds records to GET /teams.
 	League LeagueReader
+	// Seasons, when set, serves the admin season controls (E11.7) and
+	// force-runs season games through the scheduler.
+	Seasons SeasonAdmin
 }
 
 type server struct {
@@ -104,6 +107,7 @@ func New(d Deps) http.Handler {
 	s.handle("GET /api/v1/version", s.getVersion)
 	s.admin("GET /api/v1/admin/ping", s.adminPing)
 	s.gameRoutes()
+	s.seasonRoutes()
 	s.streamRoutes()
 	s.gameReadRoutes()
 	s.teamRoutes()
