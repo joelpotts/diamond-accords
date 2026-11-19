@@ -11,6 +11,8 @@
 | **Area** | infra / backend |
 | **Status** | To do |
 
+> **Revised 2026-11-19 (planned): content the binary needs.** If you embed `content/` rather than copy it, include `content/names` as well as `content/narration`: `cmd/seed` reads it, and after [E1.7](E1-07-lore-aligned-generation.md) it holds `teams.yaml` (sponsors, mascots, parks, league names) beside `first.txt`, `last.txt` and `nicknames.txt`. Any future in-season replacement of a removed player would also generate names from it on the server.
+
 ## User story
 
 As an operator, I want one Go binary (and one container image) that serves the Vue SPA, the REST API and the SSE streams, so that production deploys are a single artifact plus a persistent volume for the SQLite DB file.

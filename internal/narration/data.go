@@ -19,7 +19,13 @@ type Person struct {
 func (p *Person) String() string { return p.Full }
 
 // Team is a team as templates see it.
-type Team struct{ City, Name, Abbrev string }
+type Team struct {
+	// City is the first part of the team's name: a sponsor, subsidiary or
+	// district (E1.7: "Forge-Tek" of the Forge-Tek Smelters), not a place.
+	// Lines that need a place use Park.
+	City, Name, Abbrev string
+	Park               string // the home park's name, e.g. "The Foundry"
+}
 
 // PitchInfo describes the pitch on pitch events.
 type PitchInfo struct {
@@ -120,7 +126,7 @@ func NewDirectory(away, home engine.TeamSnapshot) *TeamDirectory {
 	d := &TeamDirectory{people: map[domain.PlayerID]*Person{}}
 	for side, ts := range []engine.TeamSnapshot{away, home} {
 		t := ts.Team
-		d.teams[side] = Team{City: t.City, Name: t.Name, Abbrev: t.Abbrev}
+		d.teams[side] = Team{City: t.City, Name: t.Name, Abbrev: t.Abbrev, Park: t.Park.Name}
 		for _, slot := range ts.Lineup() {
 			p := ts.Players[slot.PlayerID]
 			person := NewPerson(p, slot.Position)
@@ -313,9 +319,9 @@ func (fixtureDirectory) Person(id domain.PlayerID) *Person {
 
 func (fixtureDirectory) Team(side int) Team {
 	if side == 0 {
-		return Team{City: "Panama City", Name: "Badgers", Abbrev: "PAN"}
+		return Team{City: "OmniDyne", Name: "Ironclads", Abbrev: "ODI", Park: "The Foundry"}
 	}
-	return Team{City: "Prague", Name: "Mariachis", Abbrev: "PRA"}
+	return Team{City: "Gulp City", Name: "Snackhawks", Abbrev: "GCS", Park: "The Snack Bowl"}
 }
 
 func (d fixtureDirectory) Catcher(int) *Person { return d.Person("p_4499") }

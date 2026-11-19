@@ -1,17 +1,17 @@
 {
   "team": {
     "id": "t_1",
-    "city": "Guadalajara",
-    "name": "Bombers",
-    "abbrev": "GUA",
+    "city": "Forge-Tek",
+    "name": "Juggernauts",
+    "abbrev": "FTJ",
     "colors": [
-      "#A2AAAD",
-      "#2E6930"
+      "#D7262E",
+      "#1C1F22"
     ],
     "leagueId": "",
     "divisionId": "",
     "park": {
-      "name": "Guadalajara Stadium",
+      "name": "The Foundry",
       "dimensions": {
         "points": [
           {
@@ -112,8 +112,8 @@
   "players": [
     {
       "id": "p_1",
-      "firstName": "Ryan",
-      "lastName": "García",
+      "firstName": "Ike",
+      "lastName": "Logjam",
       "bats": "R",
       "throws": "R",
       "positions": [
@@ -181,8 +181,8 @@
     },
     {
       "id": "p_2",
-      "firstName": "Alex",
-      "lastName": "Castillo",
+      "firstName": "Ali",
+      "lastName": "Gauntlet",
       "bats": "L",
       "throws": "R",
       "positions": [
@@ -231,8 +231,8 @@
     },
     {
       "id": "p_3",
-      "firstName": "Dylan",
-      "lastName": "Foster",
+      "firstName": "Grace",
+      "lastName": "Dynamo",
       "bats": "R",
       "throws": "R",
       "positions": [
@@ -281,8 +281,8 @@
     },
     {
       "id": "p_4",
-      "firstName": "Ian",
-      "lastName": "Sullivan",
+      "firstName": "Lucia",
+      "lastName": "Bunting",
       "bats": "L",
       "throws": "R",
       "positions": [
@@ -331,8 +331,9 @@
     },
     {
       "id": "p_5",
-      "firstName": "Dmitri",
-      "lastName": "Brooks",
+      "firstName": "Freya",
+      "lastName": "Jagger",
+      "nickname": "Kung-Fu Glove",
       "bats": "S",
       "throws": "R",
       "positions": [
@@ -381,8 +382,9 @@
     },
     {
       "id": "p_6",
-      "firstName": "Ethan",
-      "lastName": "Torres",
+      "firstName": "Isaac",
+      "lastName": "Stitchwell",
+      "nickname": "Turbo",
       "bats": "L",
       "throws": "R",
       "positions": [
@@ -431,8 +433,8 @@
     },
     {
       "id": "p_7",
-      "firstName": "Joaquín",
-      "lastName": "Espinoza",
+      "firstName": "Mila",
+      "lastName": "Baudry",
       "bats": "S",
       "throws": "L",
       "positions": [
@@ -481,8 +483,8 @@
     },
     {
       "id": "p_8",
-      "firstName": "Javier",
-      "lastName": "Lara",
+      "firstName": "Mariana",
+      "lastName": "Nugget",
       "bats": "L",
       "throws": "R",
       "positions": [
@@ -531,8 +533,8 @@
     },
     {
       "id": "p_9",
-      "firstName": "Max",
-      "lastName": "Cardenas",
+      "firstName": "Teresa",
+      "lastName": "Striker",
       "bats": "L",
       "throws": "L",
       "positions": [

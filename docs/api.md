@@ -105,7 +105,7 @@ A game's metadata and result:
 ```json
 {"id": "EX-01M7...", "kind": "exhibition", "seasonId": null, "gameDay": null, "status": "final",
  "scheduledAt": "...", "startedAt": "...", "endedAt": "...", "engineVersion": "...", "schemaVersion": 1,
- "away": {"id": "t_1", "abbrev": "PAN", "city": "...", "name": "...", "colors": ["#002D72", "#000000"]}, "home": {...},
+ "away": {"id": "t_1", "abbrev": "ODI", "city": "OmniDyne", "name": "Ironclads", "colors": ["#4A4F55", "#D7262E"]}, "home": {...},
  "score": {"away": 5, "home": 4}, "innings": 10,
  "lineScore": {"away": [0, 1, 0, ...], "home": [...]},
  "rhe": {"away": {"r": 5, "h": 9, "e": 1}, "home": {...}},
@@ -124,7 +124,9 @@ Three more fields on every game:
 - **`asOfSeq`** is the latest event the response reflects (0 before any). A client adds live events after it, so nothing is counted twice. `/boxscore` has it too.
 - **`lineups`** is null before the game's `lineups_announced` event. Each side is a list of `{player: PlayerRef, order, pos, bats, throws, ratings}`. `ratings` holds the player's visible ratings `{batting, power, running, fielding?, catching?, pitching?, overall}` (no stamina; null when unknown). Hidden attributes are never read: the leak test allows only these keys inside `ratings`.
 
-`PlayerRef` is `{id, firstName, lastName, displayName}` (`Diego "Flash" Rivera` with a nickname). No response carries ratings, attributes, the seed or the setup snapshot; a test checks every key.
+A team (`TeamRef`) is `{id, abbrev, city, name, colors}`. Its full name is `city` then `name` (*OmniDyne Ironclads*). `city` is the first part of the name: a sponsor, subsidiary or district (E1.7, [generation.md](generation.md)), not necessarily a place. No response says which sponsor or faction a team belongs to.
+
+`PlayerRef` is `{id, firstName, lastName, displayName}` (`Rex "Hot Sauce" Voltz` with a nickname). No response carries ratings, attributes, the seed or the setup snapshot; a test checks every key.
 
 ### `GET /games/{id}/boxscore`
 

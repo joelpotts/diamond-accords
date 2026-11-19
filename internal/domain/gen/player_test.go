@@ -231,14 +231,15 @@ func TestUnknownOverridePanics(t *testing.T) {
 
 func TestNicknameRate(t *testing.T) {
 	nicked := 0
-	ps := generate(t, 4, 2000, Options{})
+	ps := generate(t, 4, 10_000, Options{})
 	for _, p := range ps {
 		if p.Nickname != "" {
 			nicked++
 		}
 	}
-	if share := float64(nicked) / float64(len(ps)); share < 0.07 || share > 0.13 {
-		t.Errorf("nickname share %.3f, want about 0.10", share)
+	// E1.7: lore §8.2 says "often a nickname".
+	if share := float64(nicked) / float64(len(ps)); share < 0.27 || share > 0.33 {
+		t.Errorf("nickname share %.3f, want about 0.30", share)
 	}
 }
 

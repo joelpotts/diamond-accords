@@ -9,11 +9,11 @@
 - key: game_start
   when: { inning_phase: [early, middle, late, extras] }
   text:
-    - "Welcome to {{.Home.City}}, where the {{.Home.Name}} host the {{.Away.Name}}."
-    - "It's a night in the Sprawl, and the {{.Away.Name}} have come to {{.Home.City}} to face the {{.Home.Name}}."
+    - "Welcome to {{.Home.Park}}, where the {{.Home.Name}} host the {{.Away.Name}}."
+    - "It's a night in the Sprawl, and the {{.Away.Name}} have come to {{.Home.Park}} to face the {{.Home.Name}}."
     - "Good evening, everyone. The {{.Away.Name}} visit the {{.Home.Name}}, and we're about to play ball."
-    - "72 degrees in {{.Home.City}}, as always, and the {{.Home.Name}} are ready for the {{.Away.Name}}."
-    - "Time for baseball: the {{.Away.Name}} against the {{.Home.Name}} in {{.Home.City}}."
+    - "72 degrees at {{.Home.Park}}, as always, and the {{.Home.Name}} are ready for the {{.Away.Name}}."
+    - "Time for baseball: the {{.Away.Name}} against the {{.Home.Name}} at {{.Home.Park}}."
 
 - key: lineups_announced
   when: { inning_phase: [early, middle, late, extras] }
@@ -79,8 +79,8 @@
     - "The {{.Loser.Name}} come up short tonight, and the {{.Winner.Name}} walk off with the win."
     - "That's the game: {{.Winner.Name}}, winners over the {{.Loser.Name}}."
     - "The last out is in. {{.Winner.Name}} win it, and the {{.Loser.Name}} head for the clubhouse."
-    - "All done in {{.Home.City}}: the {{.Winner.Name}} get the win."
-    - "A final from {{.Home.City}}. {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+    - "All done at {{.Home.Park}}: the {{.Winner.Name}} get the win."
+    - "A final from {{.Home.Park}}. {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
 
 - key: game_end
   when: { end_reason: [walk_off] }

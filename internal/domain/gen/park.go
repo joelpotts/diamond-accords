@@ -40,7 +40,10 @@ var windProfiles = []windProfile{
 	{name: "exposed", share: 0.05, meanMph: 15, sdMph: 6, prevailingRate: 0.3},
 }
 
-var parkSuffixes = []string{"Park", "Field", "Stadium"}
+// oldNameChoices is how many park-name suffixes there were before E1.7.
+// park still draws one number in [0, 3) first, so every later draw (the
+// park's physics) is what it was for a seed.
+const oldNameChoices = 3
 
 const (
 	tallWallRate  = 0.05
@@ -64,9 +67,11 @@ func NeutralPark(name string) domain.Park {
 	return p
 }
 
-// park generates a ballpark for a team based in city.
-func park(r *rand.Rand, city string) domain.Park {
-	p := domain.Park{Name: city + " " + parkSuffixes[r.IntN(len(parkSuffixes))]}
+// park generates a ballpark's physics, and says which wind profile it
+// drew ("dome" ... "exposed"). The team generator names it (parkName).
+func park(r *rand.Rand) (domain.Park, string) {
+	var p domain.Park
+	_ = r.IntN(oldNameChoices) // E1.7: the old name draw, kept so physics don't move
 
 	tall := -1
 	if r.Float64() < tallWallRate {
@@ -88,13 +93,15 @@ func park(r *rand.Rand, city string) domain.Park {
 	p.HRFactor = parkFactor(r)
 	p.HitFactor = parkFactor(r)
 
-	p.Wind, p.Dome = parkWind(r)
-	return p
+	var profile string
+	p.Wind, p.Dome, profile = parkWind(r)
+	return p, profile
 }
 
 // parkWind draws the park's wind profile: always three draws (profile,
-// prevailing chance, prevailing direction), so the stream is stable.
-func parkWind(r *rand.Rand) (domain.WindExposure, bool) {
+// prevailing chance, prevailing direction), so the stream is stable. It
+// returns the wind, whether it's a dome, and the profile's name.
+func parkWind(r *rand.Rand) (domain.WindExposure, bool, string) {
 	x, prevailing, dir := r.Float64(), r.Float64(), r.IntN(len(domain.WindDirs))
 	prof := windProfiles[len(windProfiles)-1]
 	for _, wp := range windProfiles {
@@ -105,13 +112,13 @@ func parkWind(r *rand.Rand) (domain.WindExposure, bool) {
 		x -= wp.share
 	}
 	if prof.name == "dome" {
-		return domain.WindExposure{}, true
+		return domain.WindExposure{}, true, prof.name
 	}
 	w := domain.WindExposure{MeanMph: prof.meanMph, SDMph: prof.sdMph}
 	if prevailing < prof.prevailingRate {
 		w.Prevailing = domain.WindDirs[dir]
 	}
-	return w, false
+	return w, false, prof.name
 }
 
 func parkFactor(r *rand.Rand) float64 {

@@ -217,7 +217,7 @@ func TestGenerateLeague(t *testing.T) {
 	for _, bad := range []LeagueOptions{
 		{Teams: 7, Leagues: 2, DivisionsPerLeague: 1},
 		{Teams: 0, Leagues: 1, DivisionsPerLeague: 1},
-		{Teams: 60, Leagues: 2, DivisionsPerLeague: 3}, // more teams than cities
+		{Teams: 70, Leagues: 2, DivisionsPerLeague: 5}, // more teams than mascots
 	} {
 		if _, err := GenerateLeague(bad, cfg); err == nil {
 			t.Errorf("%+v: want error", bad)

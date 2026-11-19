@@ -18,6 +18,8 @@
 > - Added AC (guard test `TestNothingIsOptimised`): over many teams, the best on-base hitter leads off no more often than chance, every position (pitcher included) sometimes leads off, and the pitcher is no better than the team average.
 > - Rain removed 2026-11-06 (no rain in the game for now): parks get no rain probability; `Climate` is only the temperature range, and a dome just means climate-controlled (README working assumption 11).
 
+> **Revised 2026-11-19 (planned): lore-aligned identity, [E1.7](E1-07-lore-aligned-generation.md).** E1.7 replaces `cities.txt` and `teams.txt` with `content/names/teams.yaml`: each team gets a sponsor (a megacorp or licensed independent faction, behind the scenes only), a `<prefix> <mascot>` name (the prefix stays in `City`), an abbreviation from the name, the sponsor's colours, and a park name that fits its wind profile. League and division names come from the same file. Park physics, rosters and batting orders for a seed don't change.
+
 ## User story
 
 As a league creator, I want a seeded generator that builds complete teams (a 26-man roster with position coverage, lineups vs LHP and RHP, a 5-man rotation, bullpen roles and a park) so that any two generated teams can play a legal game straight away.

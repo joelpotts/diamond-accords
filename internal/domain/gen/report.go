@@ -83,3 +83,26 @@ func (r Report) String() string {
 	}
 	return b.String()
 }
+
+// TeamsReport lists a league's teams, parks and sponsors, and how many
+// teams each sponsor has: for the seed command's dry run (developers only;
+// the sponsor never reaches the UI or the API).
+func TeamsReport(gl GeneratedLeague) string {
+	var b strings.Builder
+	counts := map[string]int{}
+	fmt.Fprintf(&b, "teams: %d\n", len(gl.Teams))
+	for i, t := range gl.Teams {
+		sponsor := ""
+		if i < len(gl.Sponsors) {
+			sponsor = gl.Sponsors[i]
+			counts[sponsor]++
+		}
+		fmt.Fprintf(&b, "  %-3s %-34s %-30s %s\n", t.Abbrev, t.City+" "+t.Name, t.Park.Name, sponsor)
+	}
+	b.WriteString("sponsors:")
+	for _, k := range slices.Sorted(maps.Keys(counts)) {
+		fmt.Fprintf(&b, " %s=%d", k, counts[k])
+	}
+	b.WriteString("\n")
+	return b.String()
+}
