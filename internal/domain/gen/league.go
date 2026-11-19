@@ -36,16 +36,10 @@ type GeneratedLeague struct {
 	Divisions []Division      `json:"divisions"`
 	Teams     []domain.Team   `json:"teams"`
 	Players   []domain.Player `json:"players"` // every team's roster, in team order
-}
-
-var leagueNames = []string{"Atlantic League", "Pacific League", "Continental League", "Coastal League"}
-
-// divisionNames for common division counts; others are numbered.
-var divisionNames = map[int][]string{
-	1: {""},
-	2: {"East", "West"},
-	3: {"East", "Central", "West"},
-	4: {"North", "South", "East", "West"},
+	// Sponsors are the teams' sponsor keys, in team order: for the seed
+	// command's dry-run report and tests only. Never stored or sent (lore
+	// stays behind the scenes).
+	Sponsors []string `json:"-"`
 }
 
 // GenerateLeague builds a complete league: leagues, divisions, and teams
@@ -58,9 +52,8 @@ func GenerateLeague(opts LeagueOptions, cfg Config) (GeneratedLeague, error) {
 	if opts.Teams%nDiv != 0 {
 		return GeneratedLeague{}, fmt.Errorf("gen: %d teams can't be split evenly into %d divisions", opts.Teams, nDiv)
 	}
-	if opts.Teams > len(cfg.Names.Cities) || opts.Teams > len(cfg.Names.Teams) {
-		return GeneratedLeague{}, fmt.Errorf("gen: %d teams need at least as many cities (%d) and nicknames (%d)",
-			opts.Teams, len(cfg.Names.Cities), len(cfg.Names.Teams))
+	if have := cfg.Names.Teams.mascotCount(); opts.Teams > have {
+		return GeneratedLeague{}, fmt.Errorf("gen: %d teams need more mascots than content/names/teams.yaml has (%d)", opts.Teams, have)
 	}
 	tg, err := NewTeamGenerator(opts.Seed, cfg)
 	if err != nil {
@@ -70,11 +63,11 @@ func GenerateLeague(opts LeagueOptions, cfg Config) (GeneratedLeague, error) {
 	var gl GeneratedLeague
 	for l := range opts.Leagues {
 		lg := League{ID: domain.LeagueID(fmt.Sprintf("L%d", l+1)), Name: fmt.Sprintf("League %d", l+1)}
-		if l < len(leagueNames) {
-			lg.Name = leagueNames[l]
+		if l < len(cfg.Names.Teams.Leagues) {
+			lg.Name = cfg.Names.Teams.Leagues[l]
 		}
 		gl.Leagues = append(gl.Leagues, lg)
-		names, ok := divisionNames[opts.DivisionsPerLeague]
+		names, ok := cfg.Names.Teams.Divisions[opts.DivisionsPerLeague]
 		for d := range opts.DivisionsPerLeague {
 			name := fmt.Sprintf("Division %d", d+1)
 			if ok {
@@ -88,8 +81,10 @@ func GenerateLeague(opts LeagueOptions, cfg Config) (GeneratedLeague, error) {
 		}
 	}
 
+	gl.Sponsors = tg.Deal(opts.Teams)
 	for i := range opts.Teams {
-		t, ps := tg.Team(TeamOptions{Mode: opts.Mode, NeutralPark: opts.NeutralParks})
+		t, ps, sponsor := tg.team(TeamOptions{Mode: opts.Mode, NeutralPark: opts.NeutralParks, Sponsor: gl.Sponsors[i]})
+		gl.Sponsors[i] = sponsor // differs from the deal only if its mascots ran out
 		div := gl.Divisions[i%nDiv]
 		t.LeagueID, t.DivisionID = div.LeagueID, div.ID
 		gl.Teams = append(gl.Teams, t)

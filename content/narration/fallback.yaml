@@ -6,7 +6,7 @@
 
 # Game flow
 - key: fallback.game_start
-  text: ["Welcome to {{.Home.City}}, where the {{.Home.Name}} host the {{.Away.Name}}."]
+  text: ["The {{.Home.Name}} host the {{.Away.Name}} tonight."]
 - key: fallback.lineups_announced
   text: ["Here are tonight's lineups for the {{.Away.Name}} and the {{.Home.Name}}."]
 - key: fallback.weather_report

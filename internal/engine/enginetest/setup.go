@@ -11,13 +11,34 @@ import (
 )
 
 // Built-in names, so RandomSetup needs no files (this package is under the
-// engine's purity rules).
+// engine's purity rules). A small copy of content/names in the lore's
+// style (E1.7): six sponsors, which is what the team generator needs.
 var testNames = gen.Names{
 	First:     []string{"Ana", "Ben", "Carmen", "Diego", "Eli", "Fatima", "Gus", "Hana", "Ivan", "Jo", "Kenji", "Lena"},
-	Last:      []string{"Rivera", "Okafor", "Lindqvist", "Jones", "Sato", "Ortega", "Price", "Moreau", "Park", "Duarte", "Ikeda", "Novak"},
-	Nicknames: []string{"Moonshot", "Rocket", "Tank", "Whiz"},
-	Cities:    []string{"Panama City", "Prague", "Montreal", "Osaka", "Lagos", "Lima", "Oslo", "Perth"},
-	Teams:     []string{"Badgers", "Mariachis", "Sultans", "Comets", "Owls", "Herons", "Yetis", "Gulls"},
+	Last:      []string{"Stryker", "Okafor", "Voltz", "Mustard", "Sato", "Gearhart", "Fang", "Moreau", "Vandersky", "Duarte", "Sparks", "Novak"},
+	Nicknames: []string{"Moonshot", "Hot Sauce", "Turbo", "Two-Step"},
+	Teams: gen.TeamNames{
+		Leagues:       []string{"Skyline League"},
+		Divisions:     map[int][]string{1: {""}},
+		NeutralPark:   "Accord Field",
+		ParkTemplates: map[string]string{"dome": "{prefix} Dome", "sheltered": "{prefix} Yard", "open": "{prefix} Field", "gusty": "{prefix} Park", "exposed": "{prefix} Skypark"},
+		Sponsors: []gen.Sponsor{
+			testSponsor("omnidyne", []string{"OmniDyne", "Rustline"}, []string{"Ironclads", "Juggernauts", "Piston Pounders", "Riveters", "Smelters", "Steel Fists", "Hammerheads", "Gearbreakers"}, "#4A4F55", "#D7262E", "The Foundry"),
+			testSponsor("synthexa", []string{"Synthexa", "Greenbelt"}, []string{"Splicers", "Mutagens", "Helix", "Greenhouse Gators", "Petri Dishes", "Hybrids", "Chimeras", "Lab Rats"}, "#8BD52A", "#6B2FA0", "The Greenhouse"),
+			testSponsor("novacast", []string{"NovaCast", "SSN"}, []string{"Spectacles", "Primetimers", "Ratings", "Broadcasters", "Highlights", "Static Kings", "Channel Surfers", "Reruns"}, "#E0218A", "#00B7EB", "Spectacle Stadium"),
+			testSponsor("aurelian", []string{"Aurelian", "Heights"}, []string{"Skyward", "Zephyrs", "Cloudkings", "Gold Wings", "Ascendants", "High Society", "Jet Set", "Hover-Yachts"}, "#9CC9F0", "#D4AF37", "Cloudtop Park"),
+			testSponsor("gulp", []string{"Gulp", "Gulp City"}, []string{"Snackhawks", "Nacho Kings", "Colas", "Franks", "Big Gulps", "Meatballs", "Crew", "Combo Meals"}, "#C8102E", "#FFC72C", "The Snack Bowl"),
+			testSponsor("helios", []string{"Helios", "Gridwatch"}, []string{"Blackout", "Surge", "Voltage", "Neon Knights", "Linemen", "Live Wires", "Generators", "Static Shock"}, "#14213D", "#F28C28", "The Reactor"),
+		},
+	},
+}
+
+// testSponsor is a corp whose one park suits any wind.
+func testSponsor(key string, prefixes, mascots []string, c1, c2, park string) gen.Sponsor {
+	return gen.Sponsor{
+		Key: key, Kind: gen.KindCorp, Prefixes: prefixes, Mascots: mascots, Colors: []string{c1, c2},
+		Parks: []gen.ParkEntry{{Name: park, Fits: []string{"dome", "sheltered", "open", "gusty", "exposed"}}},
+	}
 }
 
 // SetupOpt adjusts RandomSetup.

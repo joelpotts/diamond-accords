@@ -1,31 +1,88 @@
-# Occasional nicknames used in narration. Order matters (picked by index).
-Ace
-Bam-Bam
-Big Train
+# Nicknames, one per line (E1.7, lore.md §8.2): about a third of players
+# have one. A nickname is the player's short name in narration and on Live
+# Board tiles, so each reads as a sentence subject ("Hot Sauce grounds out
+# to short") and is at most 18 characters, with no double quotes.
+# Order matters (picked by index). No lore character's name (see
+# docs/generation.md); a test checks.
+
+# From the lore
+The Piston
+Hot Sauce
+Two-Step
+Static
+Brownout
+Moonshot
+Big Gulp
+Old Flannel
+Turbo
+Sky Daddy
+
+# Slang of the Sprawl (§7.8)
+Buffet Tier
+Repo
+Iron Arm
+Seven-Seven
+Hopper Luck
+Old Man Gust
+Perpetual May
+Chits
+Blank
+Observed
+Kick Dirt
+Neon Check
+Shuffled
+
+# Toy features
+Turbo Boost
+Power Punch
+Kung-Fu Glove
+Rocket Fist
+Hydraulic
+Overclock
+Chrome Dome
+Spring-Loaded
+Laser Eye
+Jet Pack
+Mega-Mitt
+Double Barrel
+
+# Corporate gear and products
+The Firewall
+Breakfast Soup
+Cheese Flood
+Volcanic Cola
+Gulp Points
+Grow-Gurt
+VitaPaste
+Kilowatt
+Live Feed
+Holo-Hype
+Doom Cam
+Kiss Cam
+Torque Token
+Night Shift
+Hard Hat
+Lunch Pail
+Shift Whistle
+
+# Plain old ballplayer
+Boom-Boom
 Bulldog
 Buzz
 Cannon
-Chief
 Doc
 Flash
-Gator
 Goose
 Hammer
 Hoss
 Iceman
-Jet
-Kid
-Lightning
+Lefty
 Moose
-Pockets
-Professor
+Pops
 Rocket
 Scooter
-Slick
-Smoke
+Slugger
+Smokey
 Sparky
-Tank
-The Cat
-The Wall
-Tiny
+Whiz
 Wheels

@@ -50,7 +50,7 @@ func DefaultConfig(names Names) Config {
 	return Config{
 		Bats:         BatsRatio{R: 0.60, L: 0.30, S: 0.10},
 		ThrowsL:      0.28,
-		NicknameRate: 0.10,
+		NicknameRate: 0.30, // lore §8.2: "often a nickname" (E1.7)
 		Names:        names,
 		Abilities:    AbilityConfig{One: 0.20, Two: 0.03},
 	}

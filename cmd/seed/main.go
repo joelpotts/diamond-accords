@@ -130,6 +130,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	}
 
 	if f.dryRun {
+		fmt.Fprint(stdout, gen.TeamsReport(gl))
 		fmt.Fprint(stdout, gen.Summarize(gl.Players).String())
 		return nil
 	}

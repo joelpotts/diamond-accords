@@ -1,44 +1,44 @@
-1 game_start [game_start#0.0@gameflow.yaml] Welcome to Lagos, where the Badgers host the Mariachis.
-2 lineups_announced [lineups_announced#1.0@gameflow.yaml] The lineups are in for the Mariachis and the Badgers, and nine players a side are ready to go.
-3 inning_start [inning_start#2.2@gameflow.yaml] The Badgers take the field for the top of the 1st.
-4 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Price steps in.
-5 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Price lets it go. 1-0.
-6 pitch [pitch.in_play#15.5@pitches.yaml] Price makes contact...
-7 ball_in_play [ball_in_play#5.2@running.yaml] Price makes contact, and the ball is in play.
-8 fielded [fielded#6.1@running.yaml] Ikeda gets to the ball.
-9 out [out.groundout#0.10@outs.yaml] A one-hopper to Ikeda, and that's an out.
+1 game_start [game_start#0.0@gameflow.yaml] Welcome to The Snack Bowl, where the Snackhawks host the Zephyrs.
+2 lineups_announced [lineups_announced#1.0@gameflow.yaml] The lineups are in for the Zephyrs and the Snackhawks, and nine players a side are ready to go.
+3 inning_start [inning_start#2.2@gameflow.yaml] The Snackhawks take the field for the top of the 1st.
+4 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Fang steps in.
+5 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Fang lets it go. 1-0.
+6 pitch [pitch.in_play#15.5@pitches.yaml] Fang makes contact...
+7 ball_in_play [ball_in_play#5.2@running.yaml] Fang makes contact, and the ball is in play.
+8 fielded [fielded#6.1@running.yaml] Sparks gets to the ball.
+9 out [out.groundout#0.10@outs.yaml] A one-hopper to Sparks, and that's an out.
 10 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's one away.
-11 plate_appearance_start [plate_appearance_start#25.6@pitches.yaml] Jones settles into the box.
+11 plate_appearance_start [plate_appearance_start#25.6@pitches.yaml] Mustard settles into the box.
 12 pitch [pitch.in_play#15.6@pitches.yaml] Swung on...
 13 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward shortstop.
-14 fielded [fielded#6.0@running.yaml] Ikeda fields it.
-15 out [out.groundout#0.8@outs.yaml] Ikeda charges, fields, and fires. Jones is out.
+14 fielded [fielded#6.0@running.yaml] Sparks fields it.
+15 out [out.groundout#0.8@outs.yaml] Sparks charges, fields, and fires. Mustard is out.
 16 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's two away.
-17 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Price steps in.
+17 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Fang steps in.
 18 pitch [pitch.foul#13.6@pitches.yaml] Sliced away, foul. 0-1.
-19 pitch [pitch.ball#0.12@pitches.yaml] Rivera can't find the zone with that one. 1-1.
+19 pitch [pitch.ball#0.12@pitches.yaml] Stryker can't find the zone with that one. 1-1.
 20 pitch [pitch.ball#0.9@pitches.yaml] The grid stays dark: ball, 2-1.
-21 pitch [pitch.called_strike#6.0@pitches.yaml] The knuckleball on the black, and Price freezes. 2-2.
+21 pitch [pitch.called_strike#6.0@pitches.yaml] The knuckleball on the black, and Fang freezes. 2-2.
 22 pitch [pitch.foul#14.8@pitches.yaml] Tipped, and Moreau can't hold it. Still 2-2.
 23 pitch [pitch.in_play#15.4@pitches.yaml] The knuckleball, and it's hit...
-24 ball_in_play [ball_in_play#5.0@running.yaml] Price puts it in play toward first base.
-25 fielded [fielded#6.2@running.yaml] Ortega picks it up.
+24 ball_in_play [ball_in_play#5.0@running.yaml] Fang puts it in play toward first base.
+25 fielded [fielded#6.2@running.yaml] Gearhart picks it up.
 26 out [out.groundout#14.2@outs.yaml] Ground ball, easy out, and the half-inning is done.
 27 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's three outs.
-28 inning_end [inning_end#6.0@gameflow.yaml] A scoreless top of the 1st. OSL 0, LAG 0.
-29 inning_start [inning_start#2.2@gameflow.yaml] The Mariachis take the field for the bottom of the 1st.
-30 plate_appearance_start [plate_appearance_start#25.2@pitches.yaml] Ortega digs in against Ikeda.
+28 inning_end [inning_end#6.0@gameflow.yaml] A scoreless top of the 1st. AZE 0, GSN 0.
+29 inning_start [inning_start#2.2@gameflow.yaml] The Zephyrs take the field for the bottom of the 1st.
+30 plate_appearance_start [plate_appearance_start#25.2@pitches.yaml] Gearhart digs in against Sparks.
 31 pitch [pitch.foul#13.2@pitches.yaml] Into the seats on the first-base side. 0-1.
 32 pitch [pitch.ball#3.8@pitches.yaml] Snapped off a splitter, but nowhere near the zone.
 33 pitch [pitch.foul#13.9@pitches.yaml] Hooked foul, well wide of the pole. 1-2.
-34 pitch [pitch.foul#14.0@pitches.yaml] Ortega spoils another one. Still 1-2.
+34 pitch [pitch.foul#14.0@pitches.yaml] Gearhart spoils another one. Still 1-2.
 35 pitch [pitch.swinging_strike#10.7@pitches.yaml] The bottom falls out of the slider. Swing and a miss.
-36 strikeout [strikeout.swinging#0.7@strikeouts.yaml] Ortega chases strike three.
-37 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Ben Ikeda.
-38 pitch [pitch.in_play#15.3@pitches.yaml] Ikeda goes after the knuckleball...
+36 strikeout [strikeout.swinging#0.7@strikeouts.yaml] Gearhart chases strike three.
+37 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Ben Sparks.
+38 pitch [pitch.in_play#15.3@pitches.yaml] Sparks goes after the knuckleball...
 39 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward the infield.
-40 catch [catch#8.1@running.yaml] Price squeezes it.
-41 out [out.popout#27.0@outs.yaml] Ikeda pops it up, and Price settles under it.
+40 catch [catch#8.1@running.yaml] Fang squeezes it.
+41 out [out.popout#27.0@outs.yaml] Sparks pops it up, and Fang settles under it.
 42 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's two away.
 43 plate_appearance_start [plate_appearance_start#25.1@pitches.yaml] Here's Kenji Okafor.
 44 pitch [pitch.called_strike#7.4@pitches.yaml] Okafor takes the first pitch for a strike.
@@ -48,146 +48,146 @@
 48 catch [catch#8.2@running.yaml] Caught by Novak.
 49 out [out.lineout#26.2@outs.yaml] Hit hard, caught, and the half-inning is over.
 50 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's three outs.
-51 inning_end [inning_end#6.0@gameflow.yaml] A scoreless bottom of the 1st. OSL 0, LAG 0.
-52 inning_start [inning_start#2.2@gameflow.yaml] The Badgers take the field for the top of the 2nd.
-53 plate_appearance_start [plate_appearance_start#25.6@pitches.yaml] Ikeda settles into the box.
+51 inning_end [inning_end#6.0@gameflow.yaml] A scoreless bottom of the 1st. AZE 0, GSN 0.
+52 inning_start [inning_start#2.2@gameflow.yaml] The Snackhawks take the field for the top of the 2nd.
+53 plate_appearance_start [plate_appearance_start#25.6@pitches.yaml] Sparks settles into the box.
 54 pitch [pitch.swinging_strike#9.1@pitches.yaml] Swing and a miss. 0-1.
-55 pitch [pitch.called_strike#6.4@pitches.yaml] Ikeda gambles and loses. Strike two, 0-2.
-56 pitch [pitch.swinging_strike#10.6@pitches.yaml] Ikeda chases the splitter off the plate.
-57 strikeout [strikeout.swinging#0.6@strikeouts.yaml] A swing and a miss, and Ikeda walks away.
-58 plate_appearance_start [plate_appearance_start#25.4@pitches.yaml] Lindqvist to the plate.
-59 pitch [pitch.in_play#15.0@pitches.yaml] Lindqvist swings at the sinker...
+55 pitch [pitch.called_strike#6.4@pitches.yaml] Sparks gambles and loses. Strike two, 0-2.
+56 pitch [pitch.swinging_strike#10.6@pitches.yaml] Sparks chases the splitter off the plate.
+57 strikeout [strikeout.swinging#0.6@strikeouts.yaml] A swing and a miss, and Sparks walks away.
+58 plate_appearance_start [plate_appearance_start#25.4@pitches.yaml] Voltz to the plate.
+59 pitch [pitch.in_play#15.0@pitches.yaml] Voltz swings at the sinker...
 60 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward the right-center gap.
-61 home_run [home_run#0.6@homeruns.yaml] Lindqvist connects, and it's a home run!
-62 runner_advance [runner_advance#4.3@running.yaml] Lindqvist is on the move, to home.
-63 run_scored [run_scored#1.1@running.yaml] Mariachis go ahead, thanks to Lindqvist scoring.
-64 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Price steps in.
-65 pitch [pitch.ball#0.4@pitches.yaml] Ball, 1-0. Price wasn't biting.
+61 home_run [home_run#0.6@homeruns.yaml] Voltz connects, and it's a home run!
+62 runner_advance [runner_advance#4.3@running.yaml] Voltz is on the move, to home.
+63 run_scored [run_scored#1.1@running.yaml] Zephyrs go ahead, thanks to Voltz scoring.
+64 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Fang steps in.
+65 pitch [pitch.ball#0.4@pitches.yaml] Ball, 1-0. Fang wasn't biting.
 66 pitch [pitch.ball#3.8@pitches.yaml] Snapped off a splitter, but nowhere near the zone.
-67 pitch [pitch.ball#1.1@pitches.yaml] Another miss. It's 3-0, and Rivera is in trouble.
+67 pitch [pitch.ball#1.1@pitches.yaml] Another miss. It's 3-0, and Stryker is in trouble.
 68 pitch [pitch.foul#13.6@pitches.yaml] Sliced away, foul. 3-1.
-69 pitch [pitch.in_play#15.5@pitches.yaml] Price makes contact...
-70 ball_in_play [ball_in_play#5.2@running.yaml] Price makes contact, and the ball is in play.
+69 pitch [pitch.in_play#15.5@pitches.yaml] Fang makes contact...
+70 ball_in_play [ball_in_play#5.2@running.yaml] Fang makes contact, and the ball is in play.
 71 catch [catch#8.2@running.yaml] Caught by Okafor.
 72 out [out.flyout#20.1@outs.yaml] A routine fly ball. Okafor waits for it and squeezes it.
 73 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's two away.
-74 plate_appearance_start [plate_appearance_start#25.1@pitches.yaml] Here's Eli Lindqvist.
+74 plate_appearance_start [plate_appearance_start#25.1@pitches.yaml] Here's Eli Voltz.
 75 pitch [pitch.called_strike#7.3@pitches.yaml] Over the plate to start. 0-1.
 76 pitch [pitch.ball#0.11@pitches.yaml] Up and in, ball. 1-1.
 77 pitch [pitch.foul#13.8@pitches.yaml] A souvenir for somebody along the third-base line. 1-2.
 78 pitch [pitch.called_strike#8.0@pitches.yaml] Called strike three on the sinker.
-79 strikeout [strikeout.looking#1.5@strikeouts.yaml] Lindqvist takes it for strike three.
-80 inning_end [inning_end#5.5@gameflow.yaml] End of the top of the 2nd. OSL 1, LAG 0.
-81 inning_start [inning_start#2.1@gameflow.yaml] Here we go, the bottom of the 2nd. Badgers at the plate.
-82 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Price takes a practice swing and steps in.
-83 pitch [pitch.ball#0.12@pitches.yaml] Ikeda can't find the zone with that one. 1-0.
+79 strikeout [strikeout.looking#1.5@strikeouts.yaml] Voltz takes it for strike three.
+80 inning_end [inning_end#5.5@gameflow.yaml] End of the top of the 2nd. AZE 1, GSN 0.
+81 inning_start [inning_start#2.1@gameflow.yaml] Here we go, the bottom of the 2nd. Snackhawks at the plate.
+82 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Fang takes a practice swing and steps in.
+83 pitch [pitch.ball#0.12@pitches.yaml] Sparks can't find the zone with that one. 1-0.
 84 pitch [pitch.in_play#15.6@pitches.yaml] Swung on...
 85 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward center field.
-86 hit [hit.single#0.8@hits.yaml] Price rips a single to center field.
-87 runner_advance [runner_advance#4.0@running.yaml] Price moves up to first.
+86 hit [hit.single#0.8@hits.yaml] Fang rips a single to center field.
+87 runner_advance [runner_advance#4.0@running.yaml] Fang moves up to first.
 88 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Gus Novak.
-89 pitch [pitch.ball#0.3@pitches.yaml] Ikeda misses high. 1-0.
-90 pitch [pitch.swinging_strike#11.1@pitches.yaml] Ikeda blows the fastball right by Novak. 93 mph.
+89 pitch [pitch.ball#0.3@pitches.yaml] Sparks misses high. 1-0.
+90 pitch [pitch.swinging_strike#11.1@pitches.yaml] Sparks blows the fastball right by Novak. 93 mph.
 91 pitch [pitch.foul#13.1@pitches.yaml] Novak gets a piece of it, foul. 1-2.
 92 pitch [pitch.called_strike#8.1@pitches.yaml] Strike three! Novak never moved.
 93 strikeout [strikeout.looking#1.8@strikeouts.yaml] The umpire punches out Novak.
-94 plate_appearance_start [plate_appearance_start#25.4@pitches.yaml] Rivera to the plate.
-95 pitch [pitch.called_strike#7.4@pitches.yaml] Rivera takes the first pitch for a strike.
-96 pitch [pitch.ball#3.9@pitches.yaml] The splitter skips past the plate. Price keeps it in front.
+94 plate_appearance_start [plate_appearance_start#25.4@pitches.yaml] Stryker to the plate.
+95 pitch [pitch.called_strike#7.4@pitches.yaml] Stryker takes the first pitch for a strike.
+96 pitch [pitch.ball#3.9@pitches.yaml] The splitter skips past the plate. Fang keeps it in front.
 97 pitch [pitch.foul#13.0@pitches.yaml] Fouled back. 1-2.
-98 pitch [pitch.foul#14.8@pitches.yaml] Tipped, and Price can't hold it. Still 1-2.
-99 pitch [pitch.in_play#15.5@pitches.yaml] Rivera makes contact...
-100 ball_in_play [ball_in_play#5.0@running.yaml] Rivera puts it in play toward third base.
+98 pitch [pitch.foul#14.8@pitches.yaml] Tipped, and Fang can't hold it. Still 1-2.
+99 pitch [pitch.in_play#15.5@pitches.yaml] Stryker makes contact...
+100 ball_in_play [ball_in_play#5.0@running.yaml] Stryker puts it in play toward third base.
 101 fielded [fielded#6.1@running.yaml] Sato gets to the ball.
 102 error [error#19.2@hits.yaml] Sato can't hold on, and it's an error.
-103 runner_advance [runner_advance#4.2@running.yaml] Price takes second.
-104 runner_advance [runner_advance#4.3@running.yaml] Rivera is on the move, to first.
-105 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Jones takes a practice swing and steps in.
-106 pitch [pitch.foul#13.5@pitches.yaml] Jones just gets under it. Foul, 0-1.
+103 runner_advance [runner_advance#4.2@running.yaml] Fang takes second.
+104 runner_advance [runner_advance#4.3@running.yaml] Stryker is on the move, to first.
+105 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Mustard takes a practice swing and steps in.
+106 pitch [pitch.foul#13.5@pitches.yaml] Mustard just gets under it. Foul, 0-1.
 107 pitch [pitch.called_strike#6.1@pitches.yaml] Strike two, looking. 0-2.
 108 pitch [pitch.ball#3.1@pitches.yaml] The slider breaks too early. Ball.
 109 pitch [pitch.ball#3.8@pitches.yaml] Snapped off a slider, but nowhere near the zone.
-110 pitch [pitch.foul#14.2@pitches.yaml] Jones fights it off. 2-2.
-111 pitch [pitch.foul#14.9@pitches.yaml] Jones keeps fouling them off. 2-2.
+110 pitch [pitch.foul#14.2@pitches.yaml] Mustard fights it off. 2-2.
+111 pitch [pitch.foul#14.9@pitches.yaml] Mustard keeps fouling them off. 2-2.
 112 pitch [pitch.ball#3.6@pitches.yaml] That splitter never had a chance. Ball.
-113 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Jones swings...
-114 ball_in_play [ball_in_play#5.2@running.yaml] Jones makes contact, and the ball is in play.
-115 hit [hit.single#0.9@hits.yaml] Jones serves one up to the mound for a base hit.
-116 runner_advance [runner_advance#4.1@running.yaml] Price advances to third.
-117 runner_advance [runner_advance#4.0@running.yaml] Rivera moves up to second.
-118 runner_advance [runner_advance#4.4@running.yaml] Jones gets to first.
-119 plate_appearance_start [plate_appearance_start#26.0@pitches.yaml] Bases loaded for Lindqvist.
-120 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Lindqvist lets it go. 1-0.
-121 wild_pitch [wild_pitch#11.3@running.yaml] The ball is in the dirt and past Price. Wild pitch.
-122 runner_advance [runner_advance#4.2@running.yaml] Price takes home.
-123 run_scored [run_scored#2.0@running.yaml] Price scores, and the game is tied!
-124 runner_advance [runner_advance#4.3@running.yaml] Rivera is on the move, to third.
-125 runner_advance [runner_advance#4.1@running.yaml] Jones advances to second.
+113 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Mustard swings...
+114 ball_in_play [ball_in_play#5.2@running.yaml] Mustard makes contact, and the ball is in play.
+115 hit [hit.single#0.9@hits.yaml] Mustard serves one up to the mound for a base hit.
+116 runner_advance [runner_advance#4.1@running.yaml] Fang advances to third.
+117 runner_advance [runner_advance#4.0@running.yaml] Stryker moves up to second.
+118 runner_advance [runner_advance#4.4@running.yaml] Mustard gets to first.
+119 plate_appearance_start [plate_appearance_start#26.0@pitches.yaml] Bases loaded for Voltz.
+120 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Voltz lets it go. 1-0.
+121 wild_pitch [wild_pitch#11.3@running.yaml] The ball is in the dirt and past Fang. Wild pitch.
+122 runner_advance [runner_advance#4.2@running.yaml] Fang takes home.
+123 run_scored [run_scored#2.0@running.yaml] Fang scores, and the game is tied!
+124 runner_advance [runner_advance#4.3@running.yaml] Stryker is on the move, to third.
+125 runner_advance [runner_advance#4.1@running.yaml] Mustard advances to second.
 126 pitch [pitch.called_strike#5.8@pitches.yaml] The four-seamer at the knees, called strike. 1-1.
 127 pitch [pitch.foul#13.8@pitches.yaml] A souvenir for somebody along the third-base line. 1-2.
 128 pitch [pitch.foul#14.3@pitches.yaml] Just enough to foul it away. Still 1-2.
-129 pickoff_attempt [pickoff_attempt.safe#22.1@pitches.yaml] A look, and a throw over. Jones gets back.
-130 pitch [pitch.foul#14.8@pitches.yaml] Tipped, and Price can't hold it. Still 1-2.
-131 pitch [pitch.ball#3.2@pitches.yaml] Ikeda buries the splitter, and Lindqvist spits on it.
+129 pickoff_attempt [pickoff_attempt.safe#22.1@pitches.yaml] A look, and a throw over. Mustard gets back.
+130 pitch [pitch.foul#14.8@pitches.yaml] Tipped, and Fang can't hold it. Still 1-2.
+131 pitch [pitch.ball#3.2@pitches.yaml] Sparks buries the splitter, and Voltz spits on it.
 132 pitch [pitch.ball#2.2@pitches.yaml] Misses, and the count runs full.
-133 pitch [pitch.foul#14.9@pitches.yaml] Lindqvist keeps fouling them off. 3-2.
+133 pitch [pitch.foul#14.9@pitches.yaml] Voltz keeps fouling them off. 3-2.
 134 pitch [pitch.in_play#15.4@pitches.yaml] The splitter, and it's hit...
-135 ball_in_play [ball_in_play#5.2@running.yaml] Lindqvist makes contact, and the ball is in play.
-136 throw [throw#7.1@running.yaml] The throw is on its way from Lindqvist.
-137 hit [hit.single#0.4@hits.yaml] Lindqvist gets the bat on it, and it falls in for a hit.
-138 runner_advance [runner_advance#4.0@running.yaml] Rivera moves up to home.
-139 run_scored [run_scored#0.1@running.yaml] Rivera comes around to score.
-140 runner_advance [runner_advance#4.4@running.yaml] Jones gets to home.
-141 run_scored [run_scored#0.4@running.yaml] Jones slides in with a run.
-142 runner_advance [runner_advance#4.2@running.yaml] Lindqvist takes first.
+135 ball_in_play [ball_in_play#5.2@running.yaml] Voltz makes contact, and the ball is in play.
+136 throw [throw#7.1@running.yaml] The throw is on its way from Voltz.
+137 hit [hit.single#0.4@hits.yaml] Voltz gets the bat on it, and it falls in for a hit.
+138 runner_advance [runner_advance#4.0@running.yaml] Stryker moves up to home.
+139 run_scored [run_scored#0.1@running.yaml] Stryker comes around to score.
+140 runner_advance [runner_advance#4.4@running.yaml] Mustard gets to home.
+141 run_scored [run_scored#0.4@running.yaml] Mustard slides in with a run.
+142 runner_advance [runner_advance#4.2@running.yaml] Voltz takes first.
 143 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Moreau takes a practice swing and steps in.
-144 pitch [pitch.ball#3.3@pitches.yaml] Bounced splitter. Price blocks it.
-145 wild_pitch [wild_pitch#11.0@running.yaml] Ikeda throws one away. Wild pitch!
-146 runner_advance [runner_advance#4.3@running.yaml] Lindqvist is on the move, to second.
+144 pitch [pitch.ball#3.3@pitches.yaml] Bounced splitter. Fang blocks it.
+145 wild_pitch [wild_pitch#11.0@running.yaml] Sparks throws one away. Wild pitch!
+146 runner_advance [runner_advance#4.3@running.yaml] Voltz is on the move, to second.
 147 pitch [pitch.called_strike#5.8@pitches.yaml] The four-seamer at the knees, called strike. 1-1.
 148 pitch [pitch.foul#13.7@pitches.yaml] Tipped foul. 1-2.
-149 pickoff_attempt [pickoff_attempt.safe#22.4@pitches.yaml] Ikeda checks the runner with a throw over.
+149 pickoff_attempt [pickoff_attempt.safe#22.4@pitches.yaml] Sparks checks the runner with a throw over.
 150 pitch [pitch.in_play#15.1@pitches.yaml] Moreau puts it in play...
 151 ball_in_play [ball_in_play#5.0@running.yaml] Moreau puts it in play toward the left-center gap.
-152 throw [throw#7.0@running.yaml] Price throws.
+152 throw [throw#7.0@running.yaml] Fang throws.
 153 hit [hit.double#11.3@hits.yaml] Moreau gets a double.
-154 runner_advance [runner_advance#4.1@running.yaml] Lindqvist advances to home.
-155 run_scored [run_scored#0.0@running.yaml] Lindqvist scores.
+154 runner_advance [runner_advance#4.1@running.yaml] Voltz advances to home.
+155 run_scored [run_scored#0.0@running.yaml] Voltz scores.
 156 runner_advance [runner_advance#4.0@running.yaml] Moreau moves up to second.
-157 plate_appearance_start [plate_appearance_start#25.2@pitches.yaml] Ortega digs in against Ikeda.
-158 pitch [pitch.in_play#15.7@pitches.yaml] Ikeda deals, Ortega swings...
+157 plate_appearance_start [plate_appearance_start#25.2@pitches.yaml] Gearhart digs in against Sparks.
+158 pitch [pitch.in_play#15.7@pitches.yaml] Sparks deals, Gearhart swings...
 159 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward the first-base line.
-160 throw [throw#7.1@running.yaml] The throw is on its way from Lindqvist.
-161 hit [hit.single#0.12@hits.yaml] Ortega drives it to the first-base line. Base hit.
+160 throw [throw#7.1@running.yaml] The throw is on its way from Voltz.
+161 hit [hit.single#0.12@hits.yaml] Gearhart drives it to the first-base line. Base hit.
 162 runner_advance [runner_advance#4.4@running.yaml] Moreau gets to home.
-163 run_scored [run_scored#0.2@running.yaml] A run for Badgers: Moreau crosses the plate.
-164 runner_advance [runner_advance#4.2@running.yaml] Ortega takes first.
-165 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Ikeda steps in.
+163 run_scored [run_scored#0.2@running.yaml] A run for Snackhawks: Moreau crosses the plate.
+164 runner_advance [runner_advance#4.2@running.yaml] Gearhart takes first.
+165 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Sparks steps in.
 166 pitch [pitch.called_strike#7.3@pitches.yaml] Over the plate to start. 0-1.
-167 stolen_base [stolen_base#9.4@running.yaml] Ortega is off with the pitch, and safe!
-168 runner_advance [runner_advance#4.3@running.yaml] Ortega is on the move, to second.
+167 stolen_base [stolen_base#9.4@running.yaml] Gearhart is off with the pitch, and safe!
+168 runner_advance [runner_advance#4.3@running.yaml] Gearhart is on the move, to second.
 169 pitch [pitch.foul#13.12@pitches.yaml] Off the end of the bat and foul. 0-2.
-170 pitch [pitch.foul#14.4@pitches.yaml] Ikeda won't go quietly. Another foul.
-171 pitch [pitch.foul#14.9@pitches.yaml] Ikeda keeps fouling them off. 0-2.
-172 pitch [pitch.ball#3.9@pitches.yaml] The splitter skips past the plate. Price keeps it in front.
+170 pitch [pitch.foul#14.4@pitches.yaml] Sparks won't go quietly. Another foul.
+171 pitch [pitch.foul#14.9@pitches.yaml] Sparks keeps fouling them off. 0-2.
+172 pitch [pitch.ball#3.9@pitches.yaml] The splitter skips past the plate. Fang keeps it in front.
 173 pitch [pitch.foul#14.5@pitches.yaml] A defensive swing, foul. 1-2 holds.
-174 pitch [pitch.swinging_strike#12.2@pitches.yaml] Ikeda goes after strike three and misses.
-175 strikeout [strikeout.swinging#0.5@strikeouts.yaml] Ikeda can't catch up to it, and strikes out.
+174 pitch [pitch.swinging_strike#12.2@pitches.yaml] Sparks goes after strike three and misses.
+175 strikeout [strikeout.swinging#0.5@strikeouts.yaml] Sparks can't catch up to it, and strikes out.
 176 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Kenji Okafor.
-177 pitch [pitch.ball#3.2@pitches.yaml] Ikeda buries the slider, and Okafor spits on it.
+177 pitch [pitch.ball#3.2@pitches.yaml] Sparks buries the slider, and Okafor spits on it.
 178 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Okafor lets it go. 2-0.
-179 pickoff_attempt [pickoff_attempt.safe#22.4@pitches.yaml] Ikeda checks the runner with a throw over.
+179 pickoff_attempt [pickoff_attempt.safe#22.4@pitches.yaml] Sparks checks the runner with a throw over.
 180 pitch [pitch.swinging_strike#11.0@pitches.yaml] 93 mph of heat, and Okafor is late.
 181 pitch [pitch.foul#13.7@pitches.yaml] Tipped foul. 2-2.
 182 pitch [pitch.in_play#15.0@pitches.yaml] Okafor swings at the knuckleball...
 183 ball_in_play [ball_in_play#5.0@running.yaml] Okafor puts it in play toward the mound.
-184 fielded [fielded#6.0@running.yaml] Ikeda fields it.
+184 fielded [fielded#6.0@running.yaml] Sparks fields it.
 185 out [out.groundout#14.0@outs.yaml] Okafor grounds out, and that will end the inning.
 186 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's three outs.
-187 inning_end [inning_end#7.0@gameflow.yaml] A big bottom of the 2nd: 5 runs across. It's OSL 1, LAG 5.
-188 inning_start [inning_start#2.0@gameflow.yaml] We're in the top of the 3rd, with Mariachis up.
+187 inning_end [inning_end#7.0@gameflow.yaml] A big bottom of the 2nd: 5 runs across. It's AZE 1, GSN 5.
+188 inning_start [inning_start#2.0@gameflow.yaml] We're in the top of the 3rd, with Zephyrs up.
 189 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Novak steps in.
-190 pitch [pitch.ball#0.3@pitches.yaml] Rivera misses high. 1-0.
+190 pitch [pitch.ball#0.3@pitches.yaml] Stryker misses high. 1-0.
 191 pitch [pitch.foul#13.1@pitches.yaml] Novak gets a piece of it, foul. 1-1.
 192 pitch [pitch.foul#13.4@pitches.yaml] Foul ball, back to the screen. 1-2.
 193 pitch [pitch.ball#0.9@pitches.yaml] The grid stays dark: ball, 2-2.
@@ -202,128 +202,128 @@
 202 ball_in_play [ball_in_play#5.2@running.yaml] Sato makes contact, and the ball is in play.
 203 hit [hit.single#0.11@hits.yaml] A single to right field, and Sato is on first.
 204 runner_advance [runner_advance#4.2@running.yaml] Sato takes first.
-205 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Lena Price.
+205 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Lena "Moonshot" Fang.
 206 pitch [pitch.called_strike#7.2@pitches.yaml] Strike one, looking.
-207 pitch [pitch.ball#0.4@pitches.yaml] Ball, 1-1. Price wasn't biting.
-208 pitch [pitch.called_strike#6.4@pitches.yaml] Price gambles and loses. Strike two, 1-2.
+207 pitch [pitch.ball#0.4@pitches.yaml] Ball, 1-1. Fang wasn't biting.
+208 pitch [pitch.called_strike#6.4@pitches.yaml] Fang gambles and loses. Strike two, 1-2.
 209 pitch [pitch.ball#0.10@pitches.yaml] In the dirt. Moreau smothers it. 2-2.
-210 pitch [pitch.foul#14.4@pitches.yaml] Price won't go quietly. Another foul.
-211 pitch [pitch.ball#2.3@pitches.yaml] That one's outside. Full count on Price.
-212 pitch [pitch.in_play#15.3@pitches.yaml] Price goes after the knuckleball...
-213 ball_in_play [ball_in_play#5.0@running.yaml] Price puts it in play toward the middle.
-214 diving_play [diving_play#21.1@hits.yaml] Ikeda lays out!
-215 fielded [fielded#6.1@running.yaml] Ikeda gets to the ball.
-216 out [out.groundout#0.5@outs.yaml] Ikeda scoops it up and throws Price out.
+210 pitch [pitch.foul#14.4@pitches.yaml] Fang won't go quietly. Another foul.
+211 pitch [pitch.ball#2.3@pitches.yaml] That one's outside. Full count on Fang.
+212 pitch [pitch.in_play#15.3@pitches.yaml] Fang goes after the knuckleball...
+213 ball_in_play [ball_in_play#5.0@running.yaml] Fang puts it in play toward the middle.
+214 diving_play [diving_play#21.1@hits.yaml] Sparks lays out!
+215 fielded [fielded#6.1@running.yaml] Sparks gets to the ball.
+216 out [out.groundout#0.5@outs.yaml] Sparks scoops it up and throws Fang out.
 217 runner_advance [runner_advance#4.4@running.yaml] Sato gets to second.
 218 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's two away.
-219 plate_appearance_start [plate_appearance_start#25.1@pitches.yaml] Here's Jo Jones.
-220 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Jones lets it go. 1-0.
-221 pitch [pitch.called_strike#5.1@pitches.yaml] Jones takes it for a strike. 1-1.
+219 plate_appearance_start [plate_appearance_start#25.1@pitches.yaml] Here's Jo Mustard.
+220 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Mustard lets it go. 1-0.
+221 pitch [pitch.called_strike#5.1@pitches.yaml] Mustard takes it for a strike. 1-1.
 222 pitch [pitch.foul#13.0@pitches.yaml] Fouled back. 1-2.
-223 pitch [pitch.in_play#15.1@pitches.yaml] Jones puts it in play...
-224 ball_in_play [ball_in_play#5.2@running.yaml] Jones makes contact, and the ball is in play.
-225 fielded [fielded#6.2@running.yaml] Lindqvist picks it up.
+223 pitch [pitch.in_play#15.1@pitches.yaml] Mustard puts it in play...
+224 ball_in_play [ball_in_play#5.2@running.yaml] Mustard makes contact, and the ball is in play.
+225 fielded [fielded#6.2@running.yaml] Voltz picks it up.
 226 out [out.groundout#14.1@outs.yaml] A grounder to the infield, a throw to first, and the inning is over.
 227 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's three outs.
-228 inning_end [inning_end#5.0@gameflow.yaml] That's the end of the top of the 3rd. OSL 1, LAG 5.
-229 inning_start [inning_start#2.0@gameflow.yaml] We're in the bottom of the 3rd, with Badgers up.
-230 plate_appearance_start [plate_appearance_start#25.6@pitches.yaml] Price settles into the box.
-231 pitch [pitch.swinging_strike#10.2@pitches.yaml] Fooled by the changeup. Price swings over the top.
-232 pitch [pitch.ball#0.1@pitches.yaml] Price lays off. Ball, 1-1.
+228 inning_end [inning_end#5.0@gameflow.yaml] That's the end of the top of the 3rd. AZE 1, GSN 5.
+229 inning_start [inning_start#2.0@gameflow.yaml] We're in the bottom of the 3rd, with Snackhawks up.
+230 plate_appearance_start [plate_appearance_start#25.6@pitches.yaml] Fang settles into the box.
+231 pitch [pitch.swinging_strike#10.2@pitches.yaml] Fooled by the changeup. Fang swings over the top.
+232 pitch [pitch.ball#0.1@pitches.yaml] Fang lays off. Ball, 1-1.
 233 pitch [pitch.ball#3.6@pitches.yaml] That splitter never had a chance. Ball.
-234 pitch [pitch.foul#13.10@pitches.yaml] Price is a little late, foul to the opposite side. 2-2.
+234 pitch [pitch.foul#13.10@pitches.yaml] Fang is a little late, foul to the opposite side. 2-2.
 235 pitch [pitch.ball#2.2@pitches.yaml] Misses, and the count runs full.
-236 pitch [pitch.foul#14.6@pitches.yaml] Price gets a piece. This at-bat goes on.
-237 pitch [pitch.ball#4.2@pitches.yaml] Four balls. Ikeda couldn't find it.
-238 walk [walk#19.1@pitches.yaml] Price wins the battle and walks.
-239 runner_advance [runner_advance#4.3@running.yaml] Price is on the move, to first.
+236 pitch [pitch.foul#14.6@pitches.yaml] Fang gets a piece. This at-bat goes on.
+237 pitch [pitch.ball#4.2@pitches.yaml] Four balls. Sparks couldn't find it.
+238 walk [walk#19.1@pitches.yaml] Fang wins the battle and walks.
+239 runner_advance [runner_advance#4.3@running.yaml] Fang is on the move, to first.
 240 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Gus Novak.
-241 pitch [pitch.in_play#15.7@pitches.yaml] Ikeda deals, Novak swings...
+241 pitch [pitch.in_play#15.7@pitches.yaml] Sparks deals, Novak swings...
 242 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward center field.
-243 catch [catch#8.0@running.yaml] Jones makes the catch.
-244 out [out.flyout#15.2@outs.yaml] Novak hits it in the air, and Jones makes the catch.
+243 catch [catch#8.0@running.yaml] Mustard makes the catch.
+244 out [out.flyout#15.2@outs.yaml] Novak hits it in the air, and Mustard makes the catch.
 245 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's one away.
-246 plate_appearance_start [plate_appearance_start#25.2@pitches.yaml] Rivera digs in against Ikeda.
-247 pitch [pitch.foul#13.5@pitches.yaml] Rivera just gets under it. Foul, 0-1.
+246 plate_appearance_start [plate_appearance_start#25.2@pitches.yaml] Stryker digs in against Sparks.
+247 pitch [pitch.foul#13.5@pitches.yaml] Stryker just gets under it. Foul, 0-1.
 248 pitch [pitch.ball#3.7@pitches.yaml] The slider hangs outside and stays there. Ball.
-249 pitch [pitch.ball#0.3@pitches.yaml] Ikeda misses high. 2-1.
-250 pitch [pitch.called_strike#6.6@pitches.yaml] Two strikes now. Rivera will have to protect. 2-2.
-251 pitch [pitch.foul#14.9@pitches.yaml] Rivera keeps fouling them off. 2-2.
-252 pitch [pitch.swinging_strike#12.0@pitches.yaml] Rivera swings through the knuckleball, 75 mph, for strike three.
-253 strikeout [strikeout.swinging#0.0@strikeouts.yaml] Rivera swings and misses. Strike three.
-254 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Jones takes a practice swing and steps in.
-255 pitch [pitch.ball#3.2@pitches.yaml] Ikeda buries the slider, and Jones spits on it.
+249 pitch [pitch.ball#0.3@pitches.yaml] Sparks misses high. 2-1.
+250 pitch [pitch.called_strike#6.6@pitches.yaml] Two strikes now. Stryker will have to protect. 2-2.
+251 pitch [pitch.foul#14.9@pitches.yaml] Stryker keeps fouling them off. 2-2.
+252 pitch [pitch.swinging_strike#12.0@pitches.yaml] Stryker swings through the knuckleball, 75 mph, for strike three.
+253 strikeout [strikeout.swinging#0.0@strikeouts.yaml] Stryker swings and misses. Strike three.
+254 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Mustard takes a practice swing and steps in.
+255 pitch [pitch.ball#3.2@pitches.yaml] Sparks buries the slider, and Mustard spits on it.
 256 pitch [pitch.called_strike#5.8@pitches.yaml] The splitter at the knees, called strike. 1-1.
 257 pitch [pitch.in_play#15.4@pitches.yaml] The four-seamer, and it's hit...
-258 ball_in_play [ball_in_play#5.0@running.yaml] Jones puts it in play toward the infield.
-259 catch [catch#8.1@running.yaml] Price squeezes it.
+258 ball_in_play [ball_in_play#5.0@running.yaml] Mustard puts it in play toward the infield.
+259 catch [catch#8.1@running.yaml] Fang squeezes it.
 260 out [out.popout#29.1@outs.yaml] A pop-up, a catch, and the half-inning is over.
 261 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's three outs.
-262 inning_end [inning_end#5.4@gameflow.yaml] That's three, and we'll change sides. The score is OSL 1, LAG 5.
-263 inning_start [inning_start#2.0@gameflow.yaml] We're in the top of the 4th, with Mariachis up.
-264 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Price steps in.
+262 inning_end [inning_end#5.4@gameflow.yaml] That's three, and we'll change sides. The score is AZE 1, GSN 5.
+263 inning_start [inning_start#2.0@gameflow.yaml] We're in the top of the 4th, with Zephyrs up.
+264 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Fang steps in.
 265 pitch [pitch.ball#0.11@pitches.yaml] Up and in, ball. 1-0.
-266 pitch [pitch.called_strike#5.5@pitches.yaml] Rivera paints the edge. 1-1.
-267 pitch [pitch.called_strike#6.3@pitches.yaml] Called strike. Rivera has Price at 1-2.
-268 pitch [pitch.ball#0.12@pitches.yaml] Rivera can't find the zone with that one. 2-2.
+266 pitch [pitch.called_strike#5.5@pitches.yaml] Stryker paints the edge. 1-1.
+267 pitch [pitch.called_strike#6.3@pitches.yaml] Called strike. Stryker has Fang at 1-2.
+268 pitch [pitch.ball#0.12@pitches.yaml] Stryker can't find the zone with that one. 2-2.
 269 pitch [pitch.swinging_strike#12.3@pitches.yaml] Strike three, swinging.
-270 strikeout [strikeout.swinging#0.7@strikeouts.yaml] Price chases strike three.
-271 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Carmen Ikeda.
-272 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Ikeda swings...
+270 strikeout [strikeout.swinging#0.7@strikeouts.yaml] Fang chases strike three.
+271 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Carmen "Turbo" Sparks.
+272 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Sparks swings...
 273 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward the mound.
-274 fielded [fielded#6.0@running.yaml] Lindqvist fields it.
-275 out [out.groundout#0.10@outs.yaml] A one-hopper to Lindqvist, and that's an out.
+274 fielded [fielded#6.0@running.yaml] Voltz fields it.
+275 out [out.groundout#0.10@outs.yaml] A one-hopper to Voltz, and that's an out.
 276 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's two away.
-277 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Lindqvist steps in.
+277 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Voltz steps in.
 278 pitch [pitch.in_play#15.4@pitches.yaml] The splitter, and it's hit...
-279 ball_in_play [ball_in_play#5.2@running.yaml] Lindqvist makes contact, and the ball is in play.
-280 catch [catch#8.0@running.yaml] Jones makes the catch.
-281 out [out.flyout#22.3@outs.yaml] That's the inning: Jones settles under it and puts it away.
+279 ball_in_play [ball_in_play#5.2@running.yaml] Voltz makes contact, and the ball is in play.
+280 catch [catch#8.0@running.yaml] Mustard makes the catch.
+281 out [out.flyout#22.3@outs.yaml] That's the inning: Mustard settles under it and puts it away.
 282 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's three outs.
-283 inning_end [inning_end#6.1@gameflow.yaml] Nothing across in the top of the 4th, and the score holds at OSL 1, LAG 5.
-284 inning_start [inning_start#2.2@gameflow.yaml] The Mariachis take the field for the bottom of the 4th.
-285 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Lindqvist.
-286 pitch [pitch.in_play#15.1@pitches.yaml] Lindqvist puts it in play...
-287 ball_in_play [ball_in_play#5.0@running.yaml] Lindqvist puts it in play toward the right-center gap.
-288 catch [catch#8.1@running.yaml] Jones squeezes it.
-289 out [out.flyout#15.7@outs.yaml] Jones tracks it down. Lindqvist is out.
+283 inning_end [inning_end#6.1@gameflow.yaml] Nothing across in the top of the 4th, and the score holds at AZE 1, GSN 5.
+284 inning_start [inning_start#2.2@gameflow.yaml] The Zephyrs take the field for the bottom of the 4th.
+285 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Voltz.
+286 pitch [pitch.in_play#15.1@pitches.yaml] Voltz puts it in play...
+287 ball_in_play [ball_in_play#5.0@running.yaml] Voltz puts it in play toward the right-center gap.
+288 catch [catch#8.1@running.yaml] Mustard squeezes it.
+289 out [out.flyout#15.7@outs.yaml] Mustard tracks it down. Voltz is out.
 290 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's one away.
 291 plate_appearance_start [plate_appearance_start#25.4@pitches.yaml] Moreau to the plate.
 292 pitch [pitch.foul#13.10@pitches.yaml] Moreau is a little late, foul to the opposite side. 0-1.
 293 pitch [pitch.foul#13.1@pitches.yaml] Moreau gets a piece of it, foul. 0-2.
 294 pitch [pitch.ball#0.11@pitches.yaml] Up and in, ball. 1-2.
-295 pitch [pitch.foul#14.8@pitches.yaml] Tipped, and Price can't hold it. Still 1-2.
+295 pitch [pitch.foul#14.8@pitches.yaml] Tipped, and Fang can't hold it. Still 1-2.
 296 pitch [pitch.foul#14.4@pitches.yaml] Moreau won't go quietly. Another foul.
 297 pitch [pitch.ball#0.1@pitches.yaml] Moreau lays off. Ball, 2-2.
 298 pitch [pitch.foul#14.0@pitches.yaml] Moreau spoils another one. Still 2-2.
 299 pitch [pitch.in_play#15.0@pitches.yaml] Moreau swings at the slider...
 300 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward right field.
-301 catch [catch#8.0@running.yaml] Lindqvist makes the catch.
-302 out [out.flyout#18.1@outs.yaml] Moreau lifts it to right field, and Lindqvist has it.
+301 catch [catch#8.0@running.yaml] Voltz makes the catch.
+302 out [out.flyout#18.1@outs.yaml] Moreau lifts it to right field, and Voltz has it.
 303 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's two away.
-304 plate_appearance_start [plate_appearance_start#25.6@pitches.yaml] Ortega settles into the box.
+304 plate_appearance_start [plate_appearance_start#25.6@pitches.yaml] Gearhart settles into the box.
 305 pitch [pitch.called_strike#7.2@pitches.yaml] Strike one, looking.
-306 pitch [pitch.called_strike#6.0@pitches.yaml] The knuckleball on the black, and Ortega freezes. 0-2.
+306 pitch [pitch.called_strike#6.0@pitches.yaml] The knuckleball on the black, and Gearhart freezes. 0-2.
 307 pitch [pitch.called_strike#8.2@pitches.yaml] The knuckleball on the corner. That's strike three.
-308 strikeout [strikeout.looking#1.2@strikeouts.yaml] Called strike three on Ortega, who doesn't swing.
-309 inning_end [inning_end#5.5@gameflow.yaml] End of the bottom of the 4th. OSL 1, LAG 5.
-310 inning_start [inning_start#2.3@gameflow.yaml] Rivera takes the mound for the top of the 5th.
-311 plate_appearance_start [plate_appearance_start#25.7@pitches.yaml] Rivera looks in at Price.
-312 pitch [pitch.ball#3.5@pitches.yaml] Price recognizes the splitter and lets it go.
-313 pitch [pitch.ball#0.4@pitches.yaml] Ball, 2-0. Price wasn't biting.
-314 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Price swings...
-315 ball_in_play [ball_in_play#5.0@running.yaml] Price puts it in play toward shortstop.
-316 fielded [fielded#6.2@running.yaml] Ikeda picks it up.
-317 out [out.groundout#0.1@outs.yaml] A routine grounder from Price. Ikeda fields it cleanly and makes the throw.
+308 strikeout [strikeout.looking#1.2@strikeouts.yaml] Called strike three on Gearhart, who doesn't swing.
+309 inning_end [inning_end#5.5@gameflow.yaml] End of the bottom of the 4th. AZE 1, GSN 5.
+310 inning_start [inning_start#2.3@gameflow.yaml] Stryker takes the mound for the top of the 5th.
+311 plate_appearance_start [plate_appearance_start#25.7@pitches.yaml] Stryker looks in at Fang.
+312 pitch [pitch.ball#3.5@pitches.yaml] Fang recognizes the splitter and lets it go.
+313 pitch [pitch.ball#0.4@pitches.yaml] Ball, 2-0. Fang wasn't biting.
+314 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Fang swings...
+315 ball_in_play [ball_in_play#5.0@running.yaml] Fang puts it in play toward shortstop.
+316 fielded [fielded#6.2@running.yaml] Sparks picks it up.
+317 out [out.groundout#0.1@outs.yaml] A routine grounder from Fang. Sparks fields it cleanly and makes the throw.
 318 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's one away.
-319 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Lindqvist steps in.
+319 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Voltz steps in.
 320 pitch [pitch.ball#0.6@pitches.yaml] Taken for a ball. 1-0.
 321 pitch [pitch.in_play#15.6@pitches.yaml] Swung on...
 322 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward center field.
-323 hit [hit.single#0.11@hits.yaml] A single to center field, and Lindqvist is on first.
-324 runner_advance [runner_advance#4.3@running.yaml] Lindqvist is on the move, to first.
+323 hit [hit.single#0.11@hits.yaml] A single to center field, and Voltz is on first.
+324 runner_advance [runner_advance#4.3@running.yaml] Voltz is on the move, to first.
 325 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Novak takes a practice swing and steps in.
-326 pitch [pitch.called_strike#7.0@pitches.yaml] First-pitch strike. Rivera gets ahead.
+326 pitch [pitch.called_strike#7.0@pitches.yaml] First-pitch strike. Stryker gets ahead.
 327 pitch [pitch.foul#13.9@pitches.yaml] Hooked foul, well wide of the pole. 0-2.
 328 pitch [pitch.foul#14.3@pitches.yaml] Just enough to foul it away. Still 0-2.
 329 pitch [pitch.in_play#15.4@pitches.yaml] The knuckleball, and it's hit...
@@ -331,29 +331,29 @@
 331 diving_play [diving_play#21.0@hits.yaml] Novak dives for it!
 332 fielded [fielded#6.1@running.yaml] Novak gets to the ball.
 333 out [out.groundout#0.5@outs.yaml] Novak scoops it up and throws Novak out.
-334 runner_advance [runner_advance#4.1@running.yaml] Lindqvist advances to second.
+334 runner_advance [runner_advance#4.1@running.yaml] Voltz advances to second.
 335 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's two away.
 336 plate_appearance_start [plate_appearance_start#25.4@pitches.yaml] Sato to the plate. / With two outs, the runner in scoring position is the whole story of this at-bat.
-337 pitch [pitch.ball#0.3@pitches.yaml] Rivera misses high. 1-0.
+337 pitch [pitch.ball#0.3@pitches.yaml] Stryker misses high. 1-0.
 338 pitch [pitch.foul#13.5@pitches.yaml] Sato just gets under it. Foul, 1-1.
 339 pitch [pitch.in_play#15.5@pitches.yaml] Sato makes contact...
 340 ball_in_play [ball_in_play#5.0@running.yaml] Sato puts it in play toward the right-center gap.
-341 throw [throw#7.1@running.yaml] The throw is on its way from Lindqvist.
+341 throw [throw#7.1@running.yaml] The throw is on its way from Voltz.
 342 hit [hit.double#12.3@hits.yaml] Sato finds the gap, and the ball is all the way to the wall.
-343 runner_advance [runner_advance#4.0@running.yaml] Lindqvist moves up to home.
-344 run_scored [run_scored#0.2@running.yaml] A run for Mariachis: Lindqvist crosses the plate.
+343 runner_advance [runner_advance#4.0@running.yaml] Voltz moves up to home.
+344 run_scored [run_scored#0.2@running.yaml] A run for Zephyrs: Voltz crosses the plate.
 345 runner_advance [runner_advance#4.3@running.yaml] Sato is on the move, to second.
-346 plate_appearance_start [plate_appearance_start#25.7@pitches.yaml] Rivera looks in at Price.
-347 pitch [pitch.called_strike#7.4@pitches.yaml] Price takes the first pitch for a strike.
+346 plate_appearance_start [plate_appearance_start#25.7@pitches.yaml] Stryker looks in at Fang.
+347 pitch [pitch.called_strike#7.4@pitches.yaml] Fang takes the first pitch for a strike.
 348 caught_stealing [caught_stealing#37.3@outs.yaml] Caught stealing! Sato didn't get the jump.
 349 runner_advance [runner_advance.out#17.0@baseline.yaml] Sato is out at third.
-350 inning_end [inning_end#5.2@gameflow.yaml] And that does it for the top of the 5th. OSL 2, LAG 5.
+350 inning_end [inning_end#5.2@gameflow.yaml] And that does it for the top of the 5th. AZE 2, GSN 5.
 351 inning_start [inning_start#2.5@gameflow.yaml] The bottom of the 5th is underway.
-352 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Ikeda steps in.
+352 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Sparks steps in.
 353 pitch [pitch.called_strike#7.3@pitches.yaml] Over the plate to start. 0-1.
-354 pitch [pitch.called_strike#6.6@pitches.yaml] Two strikes now. Ikeda will have to protect. 0-2.
-355 pitch [pitch.swinging_strike#11.3@pitches.yaml] Ikeda can't catch up to 94 mph.
-356 strikeout [strikeout.swinging#0.5@strikeouts.yaml] Ikeda can't catch up to it, and strikes out.
+354 pitch [pitch.called_strike#6.6@pitches.yaml] Two strikes now. Sparks will have to protect. 0-2.
+355 pitch [pitch.swinging_strike#11.3@pitches.yaml] Sparks can't catch up to 94 mph.
+356 strikeout [strikeout.swinging#0.5@strikeouts.yaml] Sparks can't catch up to it, and strikes out.
 357 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Okafor steps in.
 358 pitch [pitch.foul#13.9@pitches.yaml] Hooked foul, well wide of the pole. 0-1.
 359 pitch [pitch.foul#13.10@pitches.yaml] Okafor is a little late, foul to the opposite side. 0-2.
@@ -363,363 +363,363 @@
 363 pitch [pitch.ball#3.4@pitches.yaml] The slider dives below the knees. Ball.
 364 pitch [pitch.swinging_strike#10.4@pitches.yaml] Okafor was looking fastball and got the slider.
 365 strikeout [strikeout.swinging#0.4@strikeouts.yaml] Okafor waves at it. That's a strikeout.
-366 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Lena Price.
+366 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Lena Fang.
 367 pitch [pitch.called_strike#7.2@pitches.yaml] Strike one, looking.
-368 pitch [pitch.ball#0.4@pitches.yaml] Ball, 1-1. Price wasn't biting.
+368 pitch [pitch.ball#0.4@pitches.yaml] Ball, 1-1. Fang wasn't biting.
 369 pitch [pitch.ball#0.11@pitches.yaml] Up and in, ball. 2-1.
-370 pitch [pitch.in_play#15.0@pitches.yaml] Price swings at the four-seamer...
-371 ball_in_play [ball_in_play#5.0@running.yaml] Price puts it in play toward the upper deck.
+370 pitch [pitch.in_play#15.0@pitches.yaml] Fang swings at the four-seamer...
+371 ball_in_play [ball_in_play#5.0@running.yaml] Fang puts it in play toward the upper deck.
 372 home_run [home_run#6.1@homeruns.yaml] That one lands in the upper deck. Nobody is catching that.
-373 runner_advance [runner_advance#4.2@running.yaml] Price takes home.
-374 run_scored [run_scored#0.7@running.yaml] Price is home, and the run counts.
+373 runner_advance [runner_advance#4.2@running.yaml] Fang takes home.
+374 run_scored [run_scored#0.7@running.yaml] Fang is home, and the run counts.
 375 plate_appearance_start [plate_appearance_start#25.6@pitches.yaml] Novak settles into the box.
 376 pitch [pitch.ball#0.0@pitches.yaml] The knuckleball misses low. 1-0.
 377 pitch [pitch.in_play#15.1@pitches.yaml] Novak puts it in play...
 378 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward shortstop.
-379 fielded [fielded#6.2@running.yaml] Price picks it up.
+379 fielded [fielded#6.2@running.yaml] Fang picks it up.
 380 out [out.groundout#14.1@outs.yaml] A grounder to the infield, a throw to first, and the inning is over.
 381 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's three outs.
-382 inning_end [inning_end#5.5@gameflow.yaml] End of the bottom of the 5th. OSL 2, LAG 6.
-383 inning_start [inning_start#2.2@gameflow.yaml] The Badgers take the field for the top of the 6th.
-384 plate_appearance_start [plate_appearance_start#25.4@pitches.yaml] Price to the plate.
+382 inning_end [inning_end#5.5@gameflow.yaml] End of the bottom of the 5th. AZE 2, GSN 6.
+383 inning_start [inning_start#2.2@gameflow.yaml] The Snackhawks take the field for the top of the 6th.
+384 plate_appearance_start [plate_appearance_start#25.4@pitches.yaml] Fang to the plate.
 385 pitch [pitch.in_play#15.6@pitches.yaml] Swung on...
-386 ball_in_play [ball_in_play#5.2@running.yaml] Price makes contact, and the ball is in play.
-387 fielded [fielded#12.0@baseline.yaml] Off the wall, and Price plays the carom.
-388 hit [hit.double#11.6@hits.yaml] Price hits one hard and stops at second with a double.
-389 runner_advance [runner_advance#4.3@running.yaml] Price is on the move, to second.
-390 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Jo Jones.
-391 pitch [pitch.foul#13.1@pitches.yaml] Jones gets a piece of it, foul. 0-1.
-392 pitch [pitch.ball#0.4@pitches.yaml] Ball, 1-1. Jones wasn't biting.
-393 pitch [pitch.called_strike#6.6@pitches.yaml] Two strikes now. Jones will have to protect. 1-2.
-394 stolen_base [stolen_base#9.0@running.yaml] Price steals the base!
-395 runner_advance [runner_advance#4.0@running.yaml] Price moves up to third.
-396 pitch [pitch.in_play#15.7@pitches.yaml] Rivera deals, Jones swings...
-397 ball_in_play [ball_in_play#5.0@running.yaml] Jones puts it in play toward second base.
-398 fielded [fielded#6.0@running.yaml] Lindqvist fields it.
-399 out [out.groundout#0.1@outs.yaml] A routine grounder from Jones. Lindqvist fields it cleanly and makes the throw.
-400 runner_advance [runner_advance#4.2@running.yaml] Price takes home.
-401 run_scored [run_scored#0.4@running.yaml] Price slides in with a run.
+386 ball_in_play [ball_in_play#5.2@running.yaml] Fang makes contact, and the ball is in play.
+387 fielded [fielded#12.0@baseline.yaml] Off the wall, and Fang plays the carom.
+388 hit [hit.double#11.6@hits.yaml] Fang hits one hard and stops at second with a double.
+389 runner_advance [runner_advance#4.3@running.yaml] Fang is on the move, to second.
+390 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Jo Mustard.
+391 pitch [pitch.foul#13.1@pitches.yaml] Mustard gets a piece of it, foul. 0-1.
+392 pitch [pitch.ball#0.4@pitches.yaml] Ball, 1-1. Mustard wasn't biting.
+393 pitch [pitch.called_strike#6.6@pitches.yaml] Two strikes now. Mustard will have to protect. 1-2.
+394 stolen_base [stolen_base#9.0@running.yaml] Fang steals the base!
+395 runner_advance [runner_advance#4.0@running.yaml] Fang moves up to third.
+396 pitch [pitch.in_play#15.7@pitches.yaml] Stryker deals, Mustard swings...
+397 ball_in_play [ball_in_play#5.0@running.yaml] Mustard puts it in play toward second base.
+398 fielded [fielded#6.0@running.yaml] Voltz fields it.
+399 out [out.groundout#0.1@outs.yaml] A routine grounder from Mustard. Voltz fields it cleanly and makes the throw.
+400 runner_advance [runner_advance#4.2@running.yaml] Fang takes home.
+401 run_scored [run_scored#0.4@running.yaml] Fang slides in with a run.
 402 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's one away.
-403 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Price.
-404 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Price swings...
+403 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Fang.
+404 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Fang swings...
 405 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward the left-center gap.
-406 catch [catch#8.1@running.yaml] Jones squeezes it.
-407 out [out.popout#27.2@outs.yaml] Price gets under it, and Jones makes it an easy out.
+406 catch [catch#8.1@running.yaml] Mustard squeezes it.
+407 out [out.popout#27.2@outs.yaml] Fang gets under it, and Mustard makes it an easy out.
 408 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's two away.
-409 plate_appearance_start [plate_appearance_start#25.4@pitches.yaml] Ikeda to the plate.
+409 plate_appearance_start [plate_appearance_start#25.4@pitches.yaml] Sparks to the plate.
 410 pitch [pitch.called_strike#7.3@pitches.yaml] Over the plate to start. 0-1.
 411 pitch [pitch.foul#13.6@pitches.yaml] Sliced away, foul. 0-2.
-412 pitch [pitch.ball#0.1@pitches.yaml] Ikeda lays off. Ball, 1-2.
-413 pitch [pitch.ball#0.12@pitches.yaml] Rivera can't find the zone with that one. 2-2.
-414 pitch [pitch.in_play#15.5@pitches.yaml] Ikeda makes contact...
-415 ball_in_play [ball_in_play#5.2@running.yaml] Ikeda makes contact, and the ball is in play.
-416 fielded [fielded#6.2@running.yaml] Lindqvist picks it up.
+412 pitch [pitch.ball#0.1@pitches.yaml] Sparks lays off. Ball, 1-2.
+413 pitch [pitch.ball#0.12@pitches.yaml] Stryker can't find the zone with that one. 2-2.
+414 pitch [pitch.in_play#15.5@pitches.yaml] Sparks makes contact...
+415 ball_in_play [ball_in_play#5.2@running.yaml] Sparks makes contact, and the ball is in play.
+416 fielded [fielded#6.2@running.yaml] Voltz picks it up.
 417 out [out.groundout#14.2@outs.yaml] Ground ball, easy out, and the half-inning is done.
 418 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's three outs.
-419 inning_end [inning_end#5.0@gameflow.yaml] That's the end of the top of the 6th. OSL 3, LAG 6.
-420 inning_start [inning_start#2.4@gameflow.yaml] On to the bottom of the 6th, with Badgers batting.
-421 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Rivera steps in.
-422 pitch [pitch.ball#3.9@pitches.yaml] The slider skips past the plate. Price keeps it in front.
+419 inning_end [inning_end#5.0@gameflow.yaml] That's the end of the top of the 6th. AZE 3, GSN 6.
+420 inning_start [inning_start#2.4@gameflow.yaml] On to the bottom of the 6th, with Snackhawks batting.
+421 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Stryker steps in.
+422 pitch [pitch.ball#3.9@pitches.yaml] The slider skips past the plate. Fang keeps it in front.
 423 pitch [pitch.in_play#15.4@pitches.yaml] The splitter, and it's hit...
-424 ball_in_play [ball_in_play#5.0@running.yaml] Rivera puts it in play toward third base.
+424 ball_in_play [ball_in_play#5.0@running.yaml] Stryker puts it in play toward third base.
 425 fielded [fielded#6.1@running.yaml] Sato gets to the ball.
-426 out [out.groundout#0.4@outs.yaml] Rivera puts it on the ground, and Sato gets the out.
+426 out [out.groundout#0.4@outs.yaml] Stryker puts it on the ground, and Sato gets the out.
 427 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's one away.
-428 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Jones.
-429 pitch [pitch.foul#13.1@pitches.yaml] Jones gets a piece of it, foul. 0-1.
-430 pitch [pitch.ball#3.3@pitches.yaml] Bounced splitter. Price blocks it.
-431 pitch [pitch.in_play#15.3@pitches.yaml] Jones goes after the knuckleball...
+428 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Mustard.
+429 pitch [pitch.foul#13.1@pitches.yaml] Mustard gets a piece of it, foul. 0-1.
+430 pitch [pitch.ball#3.3@pitches.yaml] Bounced splitter. Fang blocks it.
+431 pitch [pitch.in_play#15.3@pitches.yaml] Mustard goes after the knuckleball...
 432 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward the left-center gap.
-433 hit [hit.single#0.2@hits.yaml] Jones drops one in for a single.
-434 runner_advance [runner_advance#4.4@running.yaml] Jones gets to first.
-435 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Lindqvist takes a practice swing and steps in.
+433 hit [hit.single#0.2@hits.yaml] Mustard drops one in for a single.
+434 runner_advance [runner_advance#4.4@running.yaml] Mustard gets to first.
+435 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Voltz takes a practice swing and steps in.
 436 pitch [pitch.ball#3.7@pitches.yaml] The slider hangs outside and stays there. Ball.
-437 pitch [pitch.ball#0.12@pitches.yaml] Ikeda can't find the zone with that one. 2-0.
+437 pitch [pitch.ball#0.12@pitches.yaml] Sparks can't find the zone with that one. 2-0.
 438 pitch [pitch.in_play#15.6@pitches.yaml] Swung on...
-439 ball_in_play [ball_in_play#5.2@running.yaml] Lindqvist makes contact, and the ball is in play.
-440 home_run [home_run#2.2@homeruns.yaml] Lindqvist drives in two with a home run.
-441 runner_advance [runner_advance#4.1@running.yaml] Jones advances to home.
-442 run_scored [run_scored#0.4@running.yaml] Jones slides in with a run.
-443 runner_advance [runner_advance#4.3@running.yaml] Lindqvist is on the move, to home.
-444 run_scored [run_scored#0.3@running.yaml] Lindqvist touches home.
-445 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Kenji "Tank" Moreau.
+439 ball_in_play [ball_in_play#5.2@running.yaml] Voltz makes contact, and the ball is in play.
+440 home_run [home_run#2.2@homeruns.yaml] Voltz drives in two with a home run.
+441 runner_advance [runner_advance#4.1@running.yaml] Mustard advances to home.
+442 run_scored [run_scored#0.4@running.yaml] Mustard slides in with a run.
+443 runner_advance [runner_advance#4.3@running.yaml] Voltz is on the move, to home.
+444 run_scored [run_scored#0.3@running.yaml] Voltz touches home.
+445 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Kenji "Turbo" Moreau.
 446 pitch [pitch.called_strike#7.3@pitches.yaml] Over the plate to start. 0-1.
-447 pitch [pitch.ball#3.9@pitches.yaml] The slider skips past the plate. Price keeps it in front.
+447 pitch [pitch.ball#3.9@pitches.yaml] The slider skips past the plate. Fang keeps it in front.
 448 pitch [pitch.ball#3.1@pitches.yaml] The slider breaks too early. Ball.
 449 pitch [pitch.ball#3.4@pitches.yaml] The slider dives below the knees. Ball.
 450 pitch [pitch.ball#4.0@pitches.yaml] Ball four, the knuckleball just misses.
 451 walk [walk#18.0@pitches.yaml] Moreau draws the walk.
 452 runner_advance [runner_advance#4.2@running.yaml] Moreau takes first.
-453 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Ortega steps in.
+453 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Gearhart steps in.
 454 pitch [pitch.ball#0.0@pitches.yaml] The four-seamer misses low. 1-0.
-455 pitch [pitch.foul#13.10@pitches.yaml] Ortega is a little late, foul to the opposite side. 1-1.
-456 pitch [pitch.foul#13.11@pitches.yaml] Foul, straight back. Ortega was right on it. 1-2.
+455 pitch [pitch.foul#13.10@pitches.yaml] Gearhart is a little late, foul to the opposite side. 1-1.
+456 pitch [pitch.foul#13.11@pitches.yaml] Foul, straight back. Gearhart was right on it. 1-2.
 457 pitch [pitch.ball#0.5@pitches.yaml] Wide of the mark. That's 2-2.
-458 pitch [pitch.in_play#15.5@pitches.yaml] Ortega makes contact...
-459 ball_in_play [ball_in_play#5.0@running.yaml] Ortega puts it in play toward shortstop.
-460 fielded [fielded#6.2@running.yaml] Price picks it up.
-461 throw [throw#7.2@running.yaml] Price fires it in.
+458 pitch [pitch.in_play#15.5@pitches.yaml] Gearhart makes contact...
+459 ball_in_play [ball_in_play#5.0@running.yaml] Gearhart puts it in play toward shortstop.
+460 fielded [fielded#6.2@running.yaml] Fang picks it up.
+461 throw [throw#7.2@running.yaml] Fang fires it in.
 462 throw [throw#7.0@running.yaml] Novak throws.
 463 out [out.force#30.3@outs.yaml] The force is on, and the throw gets there first.
 464 runner_advance [runner_advance.out#17.0@baseline.yaml] Moreau is out at second.
-465 runner_advance [runner_advance#4.1@running.yaml] Ortega advances to first.
-466 plate_appearance_start [plate_appearance_start#25.6@pitches.yaml] Ikeda settles into the box.
+465 runner_advance [runner_advance#4.1@running.yaml] Gearhart advances to first.
+466 plate_appearance_start [plate_appearance_start#25.6@pitches.yaml] Sparks settles into the box.
 467 pitch [pitch.in_play#15.4@pitches.yaml] The knuckleball, and it's hit...
 468 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward shortstop.
-469 fielded [fielded#6.1@running.yaml] Price gets to the ball.
+469 fielded [fielded#6.1@running.yaml] Fang gets to the ball.
 470 out [out.groundout#14.2@outs.yaml] Ground ball, easy out, and the half-inning is done.
 471 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's three outs.
-472 inning_end [inning_end#5.2@gameflow.yaml] And that does it for the bottom of the 6th. OSL 3, LAG 8.
+472 inning_end [inning_end#5.2@gameflow.yaml] And that does it for the bottom of the 6th. AZE 3, GSN 8.
 473 inning_start [inning_start#3.1@gameflow.yaml] We're into the top of the 7th, and every out counts a little more.
-474 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Ivan Lindqvist.
+474 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Ivan Voltz.
 475 pitch [pitch.ball#0.13@pitches.yaml] Misses inside. The count goes to 1-0.
-476 pitch [pitch.foul#13.5@pitches.yaml] Lindqvist just gets under it. Foul, 1-1.
-477 pitch [pitch.called_strike#6.3@pitches.yaml] Called strike. Rivera has Lindqvist at 1-2.
-478 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Lindqvist lets it go. 2-2.
-479 pitch [pitch.called_strike#8.3@pitches.yaml] Lindqvist takes strike three.
-480 strikeout [strikeout.looking#1.7@strikeouts.yaml] Lindqvist never moves. Strikeout, looking.
-481 plate_appearance_start [plate_appearance_start#25.7@pitches.yaml] Rivera looks in at Price.
-482 pitch [pitch.foul#13.1@pitches.yaml] Price gets a piece of it, foul. 0-1.
+476 pitch [pitch.foul#13.5@pitches.yaml] Voltz just gets under it. Foul, 1-1.
+477 pitch [pitch.called_strike#6.3@pitches.yaml] Called strike. Stryker has Voltz at 1-2.
+478 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Voltz lets it go. 2-2.
+479 pitch [pitch.called_strike#8.3@pitches.yaml] Voltz takes strike three.
+480 strikeout [strikeout.looking#1.7@strikeouts.yaml] Voltz never moves. Strikeout, looking.
+481 plate_appearance_start [plate_appearance_start#25.7@pitches.yaml] Stryker looks in at Fang.
+482 pitch [pitch.foul#13.1@pitches.yaml] Fang gets a piece of it, foul. 0-1.
 483 pitch [pitch.foul#13.2@pitches.yaml] Into the seats on the first-base side. 0-2.
-484 pitch [pitch.swinging_strike#10.0@pitches.yaml] Price chases the splitter in the dirt.
-485 strikeout [strikeout.swinging#0.7@strikeouts.yaml] Price chases strike three.
-486 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Lindqvist steps in.
-487 pitch [pitch.ball#0.1@pitches.yaml] Lindqvist lays off. Ball, 1-0.
+484 pitch [pitch.swinging_strike#10.0@pitches.yaml] Fang chases the splitter in the dirt.
+485 strikeout [strikeout.swinging#0.7@strikeouts.yaml] Fang chases strike three.
+486 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Voltz steps in.
+487 pitch [pitch.ball#0.1@pitches.yaml] Voltz lays off. Ball, 1-0.
 488 pitch [pitch.ball#0.6@pitches.yaml] Taken for a ball. 2-0.
-489 pitch [pitch.foul#13.10@pitches.yaml] Lindqvist is a little late, foul to the opposite side. 2-1.
+489 pitch [pitch.foul#13.10@pitches.yaml] Voltz is a little late, foul to the opposite side. 2-1.
 490 pitch [pitch.ball#0.9@pitches.yaml] The grid stays dark: ball, 3-1.
 491 pitch [pitch.called_strike#6.1@pitches.yaml] Strike two, looking. 3-2.
-492 pitch [pitch.foul#14.0@pitches.yaml] Lindqvist spoils another one. Still 3-2.
+492 pitch [pitch.foul#14.0@pitches.yaml] Voltz spoils another one. Still 3-2.
 493 pitch [pitch.ball#4.0@pitches.yaml] Ball four, the knuckleball just misses.
-494 walk [walk#19.2@pitches.yaml] Lindqvist works the full count and takes the base.
-495 runner_advance [runner_advance#4.0@running.yaml] Lindqvist moves up to first.
+494 walk [walk#19.2@pitches.yaml] Voltz works the full count and takes the base.
+495 runner_advance [runner_advance#4.0@running.yaml] Voltz moves up to first.
 496 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Novak.
 497 pitch [pitch.ball#0.4@pitches.yaml] Ball, 1-0. Novak wasn't biting.
 498 pitch [pitch.ball#3.1@pitches.yaml] The splitter breaks too early. Ball.
-499 pitch [pitch.ball#1.3@pitches.yaml] 3-0. Rivera needs a strike in a hurry.
+499 pitch [pitch.ball#1.3@pitches.yaml] 3-0. Stryker needs a strike in a hurry.
 500 pitch [pitch.ball#4.1@pitches.yaml] That's ball four. Novak drops the bat.
 501 walk [walk#18.4@pitches.yaml] Patience pays off for Novak. Ball four.
-502 runner_advance [runner_advance#4.1@running.yaml] Lindqvist advances to second.
+502 runner_advance [runner_advance#4.1@running.yaml] Voltz advances to second.
 503 runner_advance [runner_advance#4.2@running.yaml] Novak takes first.
 504 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Sato steps in.
 505 pitch [pitch.foul#13.6@pitches.yaml] Sliced away, foul. 0-1.
-506 pitch [pitch.swinging_strike#9.12@pitches.yaml] Whiff. Rivera is ahead, 0-2.
+506 pitch [pitch.swinging_strike#9.12@pitches.yaml] Whiff. Stryker is ahead, 0-2.
 507 pitch [pitch.foul#14.5@pitches.yaml] A defensive swing, foul. 0-2 holds.
 508 pitch [pitch.swinging_strike#10.7@pitches.yaml] The bottom falls out of the splitter. Swing and a miss.
 509 strikeout [strikeout.swinging#6.1@strikeouts.yaml] Runners in scoring position, and Sato strikes out to end the inning.
-510 inning_end [inning_end#5.0@gameflow.yaml] That's the end of the top of the 7th. OSL 3, LAG 8.
-511 inning_start [inning_start#2.3@gameflow.yaml] Ikeda takes the mound for the bottom of the 7th.
+510 inning_end [inning_end#5.0@gameflow.yaml] That's the end of the top of the 7th. AZE 3, GSN 8.
+511 inning_start [inning_start#2.3@gameflow.yaml] Sparks takes the mound for the bottom of the 7th.
 512 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Okafor steps in.
 513 pitch [pitch.ball#0.11@pitches.yaml] Up and in, ball. 1-0.
 514 pitch [pitch.called_strike#5.2@pitches.yaml] The grid lights up: strike. 1-1.
 515 pitch [pitch.foul#13.3@pitches.yaml] Pulled foul. 1-2.
-516 pitch [pitch.foul#14.7@pitches.yaml] Foul again. Ikeda will have to try something else.
-517 pitch [pitch.foul#14.8@pitches.yaml] Tipped, and Price can't hold it. Still 1-2.
+516 pitch [pitch.foul#14.7@pitches.yaml] Foul again. Sparks will have to try something else.
+517 pitch [pitch.foul#14.8@pitches.yaml] Tipped, and Fang can't hold it. Still 1-2.
 518 pitch [pitch.swinging_strike#12.3@pitches.yaml] Strike three, swinging.
-519 strikeout [strikeout.swinging#0.2@strikeouts.yaml] Ikeda gets Okafor to swing through it for the strikeout.
-520 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Price.
-521 pitch [pitch.called_strike#7.1@pitches.yaml] Ikeda starts Price off with a called strike.
+519 strikeout [strikeout.swinging#0.2@strikeouts.yaml] Sparks gets Okafor to swing through it for the strikeout.
+520 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Fang.
+521 pitch [pitch.called_strike#7.1@pitches.yaml] Sparks starts Fang off with a called strike.
 522 pitch [pitch.ball#3.7@pitches.yaml] The splitter hangs outside and stays there. Ball.
-523 pitch [pitch.swinging_strike#11.3@pitches.yaml] Price can't catch up to 94 mph.
-524 pitch [pitch.in_play#15.5@pitches.yaml] Price makes contact...
-525 ball_in_play [ball_in_play#5.0@running.yaml] Price puts it in play toward the mound.
-526 fielded [fielded#6.2@running.yaml] Price picks it up.
-527 out [out.groundout#0.9@outs.yaml] Nothing fancy: Price grounds out to Price.
+523 pitch [pitch.swinging_strike#11.3@pitches.yaml] Fang can't catch up to 94 mph.
+524 pitch [pitch.in_play#15.5@pitches.yaml] Fang makes contact...
+525 ball_in_play [ball_in_play#5.0@running.yaml] Fang puts it in play toward the mound.
+526 fielded [fielded#6.2@running.yaml] Fang picks it up.
+527 out [out.groundout#0.9@outs.yaml] Nothing fancy: Fang grounds out to Fang.
 528 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's two away.
 529 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Novak steps in.
-530 pitch [pitch.ball#3.3@pitches.yaml] Bounced slider. Price blocks it.
+530 pitch [pitch.ball#3.3@pitches.yaml] Bounced slider. Fang blocks it.
 531 pitch [pitch.ball#0.9@pitches.yaml] The grid stays dark: ball, 2-0.
 532 pitch [pitch.ball#1.2@pitches.yaml] Three balls, no strikes. Novak has the advantage.
 533 pitch [pitch.ball#3.8@pitches.yaml] Snapped off a splitter, but nowhere near the zone.
 534 walk [walk#18.7@pitches.yaml] Novak jogs to first on the walk.
 535 runner_advance [runner_advance#4.4@running.yaml] Novak gets to first.
-536 plate_appearance_start [plate_appearance_start#25.7@pitches.yaml] Ikeda looks in at Rivera.
-537 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Rivera swings...
-538 ball_in_play [ball_in_play#5.2@running.yaml] Rivera makes contact, and the ball is in play.
-539 catch [catch#8.2@running.yaml] Caught by Price.
-540 out [out.flyout#22.0@outs.yaml] Rivera flies out to end the inning.
+536 plate_appearance_start [plate_appearance_start#25.7@pitches.yaml] Sparks looks in at Stryker.
+537 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Stryker swings...
+538 ball_in_play [ball_in_play#5.2@running.yaml] Stryker makes contact, and the ball is in play.
+539 catch [catch#8.2@running.yaml] Caught by Fang.
+540 out [out.flyout#22.0@outs.yaml] Stryker flies out to end the inning.
 541 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's three outs.
-542 inning_end [inning_end#5.0@gameflow.yaml] That's the end of the bottom of the 7th. OSL 3, LAG 8.
-543 inning_start [inning_start#2.4@gameflow.yaml] On to the top of the 8th, with Mariachis batting.
-544 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Price takes a practice swing and steps in.
+542 inning_end [inning_end#5.0@gameflow.yaml] That's the end of the bottom of the 7th. AZE 3, GSN 8.
+543 inning_start [inning_start#2.4@gameflow.yaml] On to the top of the 8th, with Zephyrs batting.
+544 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Fang takes a practice swing and steps in.
 545 pitch [pitch.foul#13.12@pitches.yaml] Off the end of the bat and foul. 0-1.
-546 pitch [pitch.ball#0.12@pitches.yaml] Rivera can't find the zone with that one. 1-1.
+546 pitch [pitch.ball#0.12@pitches.yaml] Stryker can't find the zone with that one. 1-1.
 547 pitch [pitch.ball#0.10@pitches.yaml] In the dirt. Moreau smothers it. 2-1.
 548 pitch [pitch.foul#13.2@pitches.yaml] Into the seats on the first-base side. 2-2.
 549 pitch [pitch.ball#2.0@pitches.yaml] Ball three. Full count.
-550 pitch [pitch.foul#14.1@pitches.yaml] Fouled off. Price stays alive.
+550 pitch [pitch.foul#14.1@pitches.yaml] Fouled off. Fang stays alive.
 551 pitch [pitch.ball#4.3@pitches.yaml] Ball four, outside.
-552 walk [walk#19.2@pitches.yaml] Price works the full count and takes the base.
-553 runner_advance [runner_advance#4.3@running.yaml] Price is on the move, to first.
-554 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Jones.
-555 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Jones lets it go. 1-0.
-556 pitch [pitch.ball#0.1@pitches.yaml] Jones lays off. Ball, 2-0.
-557 pitch [pitch.in_play#15.5@pitches.yaml] Jones makes contact...
+552 walk [walk#19.2@pitches.yaml] Fang works the full count and takes the base.
+553 runner_advance [runner_advance#4.3@running.yaml] Fang is on the move, to first.
+554 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Mustard.
+555 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Mustard lets it go. 1-0.
+556 pitch [pitch.ball#0.1@pitches.yaml] Mustard lays off. Ball, 2-0.
+557 pitch [pitch.in_play#15.5@pitches.yaml] Mustard makes contact...
 558 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward the infield.
-559 fielded [fielded#6.2@running.yaml] Rivera picks it up.
-560 throw [throw#7.1@running.yaml] The throw is on its way from Rivera.
-561 sacrifice [sacrifice.bunt#36.2@outs.yaml] Jones gives up the at-bat to move the runner over.
-562 runner_advance [runner_advance#4.1@running.yaml] Price advances to second.
+559 fielded [fielded#6.2@running.yaml] Stryker picks it up.
+560 throw [throw#7.1@running.yaml] The throw is on its way from Stryker.
+561 sacrifice [sacrifice.bunt#36.2@outs.yaml] Mustard gives up the at-bat to move the runner over.
+562 runner_advance [runner_advance#4.1@running.yaml] Fang advances to second.
 563 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's one away.
-564 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Diego Price.
-565 pitch [pitch.swinging_strike#10.0@pitches.yaml] Price chases the splitter in the dirt.
-566 pitch [pitch.in_play#15.7@pitches.yaml] Rivera deals, Price swings...
-567 ball_in_play [ball_in_play#5.2@running.yaml] Price makes contact, and the ball is in play.
-568 diving_play [diving_play#21.2@hits.yaml] A full-extension dive by Lindqvist!
-569 throw [throw#7.2@running.yaml] Jones fires it in.
-570 hit [hit.double#11.7@hits.yaml] A two-base hit for Price.
-571 runner_advance [runner_advance#4.2@running.yaml] Price takes home.
-572 run_scored [run_scored#0.6@running.yaml] Mariachis get a run, with Price scoring.
-573 runner_advance [runner_advance#4.0@running.yaml] Price moves up to second.
-574 plate_appearance_start [plate_appearance_start#25.7@pitches.yaml] Rivera looks in at Ikeda.
+564 plate_appearance_start [plate_appearance_start#25.3@pitches.yaml] Now batting, Diego Fang.
+565 pitch [pitch.swinging_strike#10.0@pitches.yaml] Fang chases the splitter in the dirt.
+566 pitch [pitch.in_play#15.7@pitches.yaml] Stryker deals, Fang swings...
+567 ball_in_play [ball_in_play#5.2@running.yaml] Fang makes contact, and the ball is in play.
+568 diving_play [diving_play#21.2@hits.yaml] A full-extension dive by Voltz!
+569 throw [throw#7.2@running.yaml] Mustard fires it in.
+570 hit [hit.double#11.7@hits.yaml] A two-base hit for Fang.
+571 runner_advance [runner_advance#4.2@running.yaml] Fang takes home.
+572 run_scored [run_scored#0.6@running.yaml] Zephyrs get a run, with Fang scoring.
+573 runner_advance [runner_advance#4.0@running.yaml] Fang moves up to second.
+574 plate_appearance_start [plate_appearance_start#25.7@pitches.yaml] Stryker looks in at Sparks.
 575 pitch [pitch.ball#0.10@pitches.yaml] In the dirt. Moreau smothers it. 1-0.
-576 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Ikeda lets it go. 2-0.
-577 pitch [pitch.foul#13.11@pitches.yaml] Foul, straight back. Ikeda was right on it. 2-1.
+576 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Sparks lets it go. 2-0.
+577 pitch [pitch.foul#13.11@pitches.yaml] Foul, straight back. Sparks was right on it. 2-1.
 578 pitch [pitch.foul#13.3@pitches.yaml] Pulled foul. 2-2.
-579 pitch [pitch.foul#14.6@pitches.yaml] Ikeda gets a piece. This at-bat goes on.
+579 pitch [pitch.foul#14.6@pitches.yaml] Sparks gets a piece. This at-bat goes on.
 580 pitch [pitch.ball#2.0@pitches.yaml] Ball three. Full count.
 581 pitch [pitch.ball#4.0@pitches.yaml] Ball four, the knuckleball just misses.
-582 walk [walk#19.1@pitches.yaml] Ikeda wins the battle and walks.
-583 runner_advance [runner_advance#4.1@running.yaml] Ikeda advances to first.
-584 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Lindqvist steps in.
+582 walk [walk#19.1@pitches.yaml] Sparks wins the battle and walks.
+583 runner_advance [runner_advance#4.1@running.yaml] Sparks advances to first.
+584 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Voltz steps in.
 585 pitch [pitch.ball#3.4@pitches.yaml] The splitter dives below the knees. Ball.
 586 pitch [pitch.foul#13.8@pitches.yaml] A souvenir for somebody along the third-base line. 1-1.
-587 pitch [pitch.in_play#15.1@pitches.yaml] Lindqvist puts it in play...
-588 ball_in_play [ball_in_play#5.2@running.yaml] Lindqvist makes contact, and the ball is in play.
-589 home_run [home_run#0.0@homeruns.yaml] Lindqvist hits it out of here! Home run!
-590 runner_advance [runner_advance#4.4@running.yaml] Price gets to home.
-591 run_scored [run_scored#0.5@running.yaml] Price trots home.
-592 runner_advance [runner_advance#4.3@running.yaml] Ikeda is on the move, to home.
-593 run_scored [run_scored#0.0@running.yaml] Ikeda scores.
-594 runner_advance [runner_advance#4.0@running.yaml] Lindqvist moves up to home.
-595 run_scored [run_scored#0.7@running.yaml] Lindqvist is home, and the run counts.
-596 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Price steps in.
+587 pitch [pitch.in_play#15.1@pitches.yaml] Voltz puts it in play...
+588 ball_in_play [ball_in_play#5.2@running.yaml] Voltz makes contact, and the ball is in play.
+589 home_run [home_run#0.0@homeruns.yaml] Voltz hits it out of here! Home run!
+590 runner_advance [runner_advance#4.4@running.yaml] Fang gets to home.
+591 run_scored [run_scored#0.5@running.yaml] Fang trots home.
+592 runner_advance [runner_advance#4.3@running.yaml] Sparks is on the move, to home.
+593 run_scored [run_scored#0.0@running.yaml] Sparks scores.
+594 runner_advance [runner_advance#4.0@running.yaml] Voltz moves up to home.
+595 run_scored [run_scored#0.7@running.yaml] Voltz is home, and the run counts.
+596 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Fang steps in.
 597 pitch [pitch.ball#0.6@pitches.yaml] Taken for a ball. 1-0.
 598 pitch [pitch.ball#0.5@pitches.yaml] Wide of the mark. That's 2-0.
 599 pitch [pitch.foul#13.6@pitches.yaml] Sliced away, foul. 2-1.
 600 pitch [pitch.ball#0.10@pitches.yaml] In the dirt. Moreau smothers it. 3-1.
-601 pitch [pitch.called_strike#6.3@pitches.yaml] Called strike. Rivera has Price at 3-2.
-602 pitch [pitch.in_play#15.5@pitches.yaml] Price makes contact...
+601 pitch [pitch.called_strike#6.3@pitches.yaml] Called strike. Stryker has Fang at 3-2.
+602 pitch [pitch.in_play#15.5@pitches.yaml] Fang makes contact...
 603 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward center field.
-604 hit [hit.single#7.1@hits.yaml] A line drive, and it's a single for Price.
-605 runner_advance [runner_advance#4.2@running.yaml] Price takes first.
-606 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Lindqvist steps in. / Runners on in a tight game, late. Nobody in the park is sitting down.
+604 hit [hit.single#7.1@hits.yaml] A line drive, and it's a single for Fang.
+605 runner_advance [runner_advance#4.2@running.yaml] Fang takes first.
+606 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Voltz steps in. / Runners on in a tight game, late. Nobody in the park is sitting down.
 607 pitch [pitch.ball#3.9@pitches.yaml] The splitter skips past the plate. Moreau keeps it in front.
 608 pitch [pitch.foul#13.7@pitches.yaml] Tipped foul. 1-1.
-609 pickoff_attempt [pickoff_attempt.safe#22.2@pitches.yaml] Rivera spins and throws to the base.
+609 pickoff_attempt [pickoff_attempt.safe#22.2@pitches.yaml] Stryker spins and throws to the base.
 610 pitch [pitch.ball#0.11@pitches.yaml] Up and in, ball. 2-1.
-611 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Lindqvist swings...
-612 ball_in_play [ball_in_play#5.0@running.yaml] Lindqvist puts it in play toward center field.
-613 catch [catch#8.2@running.yaml] Caught by Jones.
-614 out [out.flyout#17.2@outs.yaml] Jones has plenty of room in center and makes the catch.
+611 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Voltz swings...
+612 ball_in_play [ball_in_play#5.0@running.yaml] Voltz puts it in play toward center field.
+613 catch [catch#8.2@running.yaml] Caught by Mustard.
+614 out [out.flyout#17.2@outs.yaml] Mustard has plenty of room in center and makes the catch.
 615 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's two away.
 616 plate_appearance_start [plate_appearance_start#25.1@pitches.yaml] Here's Diego Novak.
 617 pitch [pitch.ball#0.2@pitches.yaml] Just off the plate. 1-0.
 618 passed_ball [passed_ball#12.4@running.yaml] It gets away from Moreau, and the runners take a base on the passed ball.
-619 runner_advance [runner_advance#4.3@running.yaml] Price is on the move, to second.
+619 runner_advance [runner_advance#4.3@running.yaml] Fang is on the move, to second.
 620 pitch [pitch.ball#3.3@pitches.yaml] Bounced splitter. Moreau blocks it.
 621 pitch [pitch.foul#13.4@pitches.yaml] Foul ball, back to the screen. 2-1.
-622 pitch [pitch.ball#0.12@pitches.yaml] Rivera can't find the zone with that one. 3-1.
-623 pitch [pitch.swinging_strike#9.12@pitches.yaml] Whiff. Rivera is ahead, 3-2.
+622 pitch [pitch.ball#0.12@pitches.yaml] Stryker can't find the zone with that one. 3-1.
+623 pitch [pitch.swinging_strike#9.12@pitches.yaml] Whiff. Stryker is ahead, 3-2.
 624 pitch [pitch.called_strike#8.1@pitches.yaml] Strike three! Novak never moved.
-625 strikeout [strikeout.looking#11.0@strikeouts.yaml] Rivera strikes out Novak to leave the runners stranded.
-626 inning_end [inning_end#7.1@gameflow.yaml] That was a crooked number in the top of the 8th, and the score is OSL 7, LAG 8.
-627 inning_start [inning_start#3.0@gameflow.yaml] Late in the game now: the bottom of the 8th, with Badgers up.
-628 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Jones takes a practice swing and steps in.
-629 pitch [pitch.ball#3.2@pitches.yaml] Ikeda buries the slider, and Jones spits on it.
+625 strikeout [strikeout.looking#11.0@strikeouts.yaml] Stryker strikes out Novak to leave the runners stranded.
+626 inning_end [inning_end#7.1@gameflow.yaml] That was a crooked number in the top of the 8th, and the score is AZE 7, GSN 8.
+627 inning_start [inning_start#3.0@gameflow.yaml] Late in the game now: the bottom of the 8th, with Snackhawks up.
+628 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Mustard takes a practice swing and steps in.
+629 pitch [pitch.ball#3.2@pitches.yaml] Sparks buries the slider, and Mustard spits on it.
 630 pitch [pitch.in_play#15.4@pitches.yaml] The slider, and it's hit...
 631 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward the right-center gap.
-632 hit [hit.single#0.10@hits.yaml] Jones gets on with a single.
-633 runner_advance [runner_advance#4.2@running.yaml] Jones takes first.
-634 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Lindqvist steps in.
-635 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Lindqvist lets it go. 1-0.
-636 pickoff_attempt [pickoff_attempt.safe#22.1@pitches.yaml] A look, and a throw over. Jones gets back.
+632 hit [hit.single#0.10@hits.yaml] Mustard gets on with a single.
+633 runner_advance [runner_advance#4.2@running.yaml] Mustard takes first.
+634 plate_appearance_start [plate_appearance_start#25.9@pitches.yaml] Another 72-degree evening in the Sprawl, and Voltz steps in.
+635 pitch [pitch.ball#0.8@pitches.yaml] Outside, and Voltz lets it go. 1-0.
+636 pickoff_attempt [pickoff_attempt.safe#22.1@pitches.yaml] A look, and a throw over. Mustard gets back.
 637 pitch [pitch.ball#3.8@pitches.yaml] Snapped off a slider, but nowhere near the zone.
-638 pitch [pitch.ball#1.0@pitches.yaml] Ball three. Ikeda is behind 3-0.
-639 pitch [pitch.called_strike#5.3@pitches.yaml] Right down the middle, and Lindqvist watches it. 3-1.
-640 pitch [pitch.called_strike#6.6@pitches.yaml] Two strikes now. Lindqvist will have to protect. 3-2.
+638 pitch [pitch.ball#1.0@pitches.yaml] Ball three. Sparks is behind 3-0.
+639 pitch [pitch.called_strike#5.3@pitches.yaml] Right down the middle, and Voltz watches it. 3-1.
+640 pitch [pitch.called_strike#6.6@pitches.yaml] Two strikes now. Voltz will have to protect. 3-2.
 641 pitch [pitch.ball#3.4@pitches.yaml] The slider dives below the knees. Ball.
-642 walk [walk#19.2@pitches.yaml] Lindqvist works the full count and takes the base.
-643 runner_advance [runner_advance#4.3@running.yaml] Jones is on the move, to second.
-644 runner_advance [runner_advance#4.4@running.yaml] Lindqvist gets to first.
-645 plate_appearance_start [plate_appearance_start#25.2@pitches.yaml] Moreau digs in against Ikeda.
+642 walk [walk#19.2@pitches.yaml] Voltz works the full count and takes the base.
+643 runner_advance [runner_advance#4.3@running.yaml] Mustard is on the move, to second.
+644 runner_advance [runner_advance#4.4@running.yaml] Voltz gets to first.
+645 plate_appearance_start [plate_appearance_start#25.2@pitches.yaml] Moreau digs in against Sparks.
 646 pitch [pitch.called_strike#7.2@pitches.yaml] Strike one, looking.
-647 pitch [pitch.ball#0.3@pitches.yaml] Ikeda misses high. 1-1.
+647 pitch [pitch.ball#0.3@pitches.yaml] Sparks misses high. 1-1.
 648 pitch [pitch.in_play#15.6@pitches.yaml] Swung on...
 649 ball_in_play [ball_in_play#5.2@running.yaml] Moreau makes contact, and the ball is in play.
 650 hit [hit.double#11.11@hits.yaml] Double for Moreau, and a runner at second.
-651 runner_advance [runner_advance#4.0@running.yaml] Jones moves up to home.
-652 run_scored [run_scored#0.1@running.yaml] Jones comes around to score.
-653 runner_advance [runner_advance#4.1@running.yaml] Lindqvist advances to third.
+651 runner_advance [runner_advance#4.0@running.yaml] Mustard moves up to home.
+652 run_scored [run_scored#0.1@running.yaml] Mustard comes around to score.
+653 runner_advance [runner_advance#4.1@running.yaml] Voltz advances to third.
 654 runner_advance [runner_advance#4.2@running.yaml] Moreau takes second.
-655 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Ortega.
+655 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Gearhart.
 656 pitch [pitch.called_strike#7.3@pitches.yaml] Over the plate to start. 0-1.
-657 pitch [pitch.called_strike#6.4@pitches.yaml] Ortega gambles and loses. Strike two, 0-2.
-658 pitch [pitch.foul#14.4@pitches.yaml] Ortega won't go quietly. Another foul.
-659 pitch [pitch.foul#14.7@pitches.yaml] Foul again. Ikeda will have to try something else.
-660 pitch [pitch.foul#14.2@pitches.yaml] Ortega fights it off. 0-2.
+657 pitch [pitch.called_strike#6.4@pitches.yaml] Gearhart gambles and loses. Strike two, 0-2.
+658 pitch [pitch.foul#14.4@pitches.yaml] Gearhart won't go quietly. Another foul.
+659 pitch [pitch.foul#14.7@pitches.yaml] Foul again. Sparks will have to try something else.
+660 pitch [pitch.foul#14.2@pitches.yaml] Gearhart fights it off. 0-2.
 661 pickoff_attempt [pickoff_attempt.safe#22.1@pitches.yaml] A look, and a throw over. Moreau gets back.
 662 pitch [pitch.ball#0.7@pitches.yaml] The knuckleball runs away from the zone. 1-2.
 663 pitch [pitch.ball#0.2@pitches.yaml] Just off the plate. 2-2.
 664 pitch [pitch.called_strike#8.0@pitches.yaml] Called strike three on the knuckleball.
-665 strikeout [strikeout.looking#1.9@strikeouts.yaml] Ikeda catches the zone, and Ortega is out looking.
-666 plate_appearance_start [plate_appearance_start#25.1@pitches.yaml] Here's Ben Ikeda.
-667 pitch [pitch.ball#3.9@pitches.yaml] The slider skips past the plate. Price keeps it in front.
-668 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Ikeda swings...
+665 strikeout [strikeout.looking#1.9@strikeouts.yaml] Sparks catches the zone, and Gearhart is out looking.
+666 plate_appearance_start [plate_appearance_start#25.1@pitches.yaml] Here's Ben Sparks.
+667 pitch [pitch.ball#3.9@pitches.yaml] The slider skips past the plate. Fang keeps it in front.
+668 pitch [pitch.in_play#15.2@pitches.yaml] Here's the pitch, and Sparks swings...
 669 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward the right-field line.
-670 hit [hit.triple#16.5@hits.yaml] Ikeda legs out a triple!
-671 runner_advance [runner_advance#4.3@running.yaml] Lindqvist is on the move, to home.
-672 run_scored [run_scored#0.4@running.yaml] Lindqvist slides in with a run.
+670 hit [hit.triple#16.5@hits.yaml] Sparks legs out a triple!
+671 runner_advance [runner_advance#4.3@running.yaml] Voltz is on the move, to home.
+672 run_scored [run_scored#0.4@running.yaml] Voltz slides in with a run.
 673 runner_advance [runner_advance#4.0@running.yaml] Moreau moves up to home.
 674 run_scored [run_scored#0.1@running.yaml] Moreau comes around to score.
-675 runner_advance [runner_advance#4.4@running.yaml] Ikeda gets to third.
+675 runner_advance [runner_advance#4.4@running.yaml] Sparks gets to third.
 676 plate_appearance_start [plate_appearance_start#25.8@pitches.yaml] Okafor takes a practice swing and steps in.
 677 pitch [pitch.ball#0.5@pitches.yaml] Wide of the mark. That's 1-0.
 678 pitch [pitch.swinging_strike#10.1@pitches.yaml] The splitter dives, and Okafor goes fishing.
 679 pitch [pitch.ball#3.0@pitches.yaml] The splitter bounces in the dirt. Okafor doesn't chase.
-680 pitch [pitch.in_play#15.7@pitches.yaml] Ikeda deals, Okafor swings...
+680 pitch [pitch.in_play#15.7@pitches.yaml] Sparks deals, Okafor swings...
 681 ball_in_play [ball_in_play#5.0@running.yaml] Okafor puts it in play toward the right-center gap.
-682 catch [catch#8.2@running.yaml] Caught by Jones.
-683 throw [throw#7.0@running.yaml] Jones throws.
+682 catch [catch#8.2@running.yaml] Caught by Mustard.
+683 throw [throw#7.0@running.yaml] Mustard throws.
 684 sacrifice [sacrifice.fly#35.3@outs.yaml] Sacrifice fly: the catch is made, and the runner is gone.
 685 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's two away.
-686 runner_advance [runner_advance#4.1@running.yaml] Ikeda advances to home.
-687 run_scored [run_scored#0.7@running.yaml] Ikeda is home, and the run counts.
-688 plate_appearance_start [plate_appearance_start#25.1@pitches.yaml] Here's Lena Price.
-689 pitch [pitch.in_play#15.5@pitches.yaml] Price makes contact...
-690 ball_in_play [ball_in_play#5.2@running.yaml] Price makes contact, and the ball is in play.
+686 runner_advance [runner_advance#4.1@running.yaml] Sparks advances to home.
+687 run_scored [run_scored#0.7@running.yaml] Sparks is home, and the run counts.
+688 plate_appearance_start [plate_appearance_start#25.1@pitches.yaml] Here's Lena Fang.
+689 pitch [pitch.in_play#15.5@pitches.yaml] Fang makes contact...
+690 ball_in_play [ball_in_play#5.2@running.yaml] Fang makes contact, and the ball is in play.
 691 fielded [fielded#6.2@running.yaml] Sato picks it up.
 692 out [out.groundout#14.2@outs.yaml] Ground ball, easy out, and the half-inning is done.
 693 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's three outs.
-694 inning_end [inning_end#7.1@gameflow.yaml] That was a crooked number in the bottom of the 8th, and the score is OSL 7, LAG 12.
-695 inning_start [inning_start#2.3@gameflow.yaml] Rivera takes the mound for the top of the 9th.
+694 inning_end [inning_end#7.1@gameflow.yaml] That was a crooked number in the bottom of the 8th, and the score is AZE 7, GSN 12.
+695 inning_start [inning_start#2.3@gameflow.yaml] Stryker takes the mound for the top of the 9th.
 696 plate_appearance_start [plate_appearance_start#25.5@pitches.yaml] Up next, Sato.
 697 pitch [pitch.ball#0.1@pitches.yaml] Sato lays off. Ball, 1-0.
 698 pitch [pitch.in_play#15.4@pitches.yaml] The knuckleball, and it's hit...
 699 ball_in_play [ball_in_play#5.1@running.yaml] It's hit toward the left-center gap.
-700 catch [catch#8.1@running.yaml] Jones squeezes it.
-701 out [out.flyout#15.0@outs.yaml] Sato lifts one to the outfield, and Jones settles under it.
+700 catch [catch#8.1@running.yaml] Mustard squeezes it.
+701 out [out.flyout#15.0@outs.yaml] Sato lifts one to the outfield, and Mustard settles under it.
 702 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's one away.
-703 plate_appearance_start [plate_appearance_start#25.6@pitches.yaml] Price settles into the box.
+703 plate_appearance_start [plate_appearance_start#25.6@pitches.yaml] Fang settles into the box.
 704 pitch [pitch.in_play#15.6@pitches.yaml] Swung on...
-705 ball_in_play [ball_in_play#5.0@running.yaml] Price puts it in play toward the warning track.
-706 diving_play [diving_play#21.1@hits.yaml] Price lays out!
-707 hit [hit.single#0.19@hits.yaml] Price sends it to the warning track, and nobody can make the play.
-708 runner_advance [runner_advance#4.3@running.yaml] Price is on the move, to first.
-709 plate_appearance_start [plate_appearance_start#25.7@pitches.yaml] Rivera looks in at Jones.
+705 ball_in_play [ball_in_play#5.0@running.yaml] Fang puts it in play toward the warning track.
+706 diving_play [diving_play#21.1@hits.yaml] Fang lays out!
+707 hit [hit.single#0.19@hits.yaml] Fang sends it to the warning track, and nobody can make the play.
+708 runner_advance [runner_advance#4.3@running.yaml] Fang is on the move, to first.
+709 plate_appearance_start [plate_appearance_start#25.7@pitches.yaml] Stryker looks in at Mustard.
 710 pitch [pitch.ball#0.6@pitches.yaml] Taken for a ball. 1-0.
 711 pitch [pitch.foul#13.4@pitches.yaml] Foul ball, back to the screen. 1-1.
 712 pitch [pitch.called_strike#6.1@pitches.yaml] Strike two, looking. 1-2.
-713 pickoff_attempt [pickoff_attempt.safe#22.4@pitches.yaml] Rivera checks the runner with a throw over.
-714 pitch [pitch.foul#14.0@pitches.yaml] Jones spoils another one. Still 1-2.
+713 pickoff_attempt [pickoff_attempt.safe#22.4@pitches.yaml] Stryker checks the runner with a throw over.
+714 pitch [pitch.foul#14.0@pitches.yaml] Mustard spoils another one. Still 1-2.
 715 pitch [pitch.ball#0.2@pitches.yaml] Just off the plate. 2-2.
-716 pitch [pitch.called_strike#8.3@pitches.yaml] Jones takes strike three.
-717 strikeout [strikeout.looking#1.7@strikeouts.yaml] Jones never moves. Strikeout, looking.
-718 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Price steps in.
-719 pitch [pitch.in_play#15.5@pitches.yaml] Price makes contact...
-720 ball_in_play [ball_in_play#5.2@running.yaml] Price makes contact, and the ball is in play.
-721 catch [catch#8.2@running.yaml] Caught by Lindqvist.
-722 out [out.popout#29.2@outs.yaml] Lindqvist settles under it, and that ends the inning.
+716 pitch [pitch.called_strike#8.3@pitches.yaml] Mustard takes strike three.
+717 strikeout [strikeout.looking#1.7@strikeouts.yaml] Mustard never moves. Strikeout, looking.
+718 plate_appearance_start [plate_appearance_start#25.0@pitches.yaml] Fang steps in.
+719 pitch [pitch.in_play#15.5@pitches.yaml] Fang makes contact...
+720 ball_in_play [ball_in_play#5.2@running.yaml] Fang makes contact, and the ball is in play.
+721 catch [catch#8.2@running.yaml] Caught by Voltz.
+722 out [out.popout#29.2@outs.yaml] Voltz settles under it, and that ends the inning.
 723 runner_advance [runner_advance.batter_out#18.0@baseline.yaml] That's three outs.
-724 inning_end [inning_end#6.1@gameflow.yaml] Nothing across in the top of the 9th, and the score holds at OSL 7, LAG 12.
-725 game_end [game_end#8.4@gameflow.yaml] That's the game: Badgers, winners over the Mariachis.
+724 inning_end [inning_end#6.1@gameflow.yaml] Nothing across in the top of the 9th, and the score holds at AZE 7, GSN 12.
+725 game_end [game_end#8.4@gameflow.yaml] That's the game: Snackhawks, winners over the Zephyrs.

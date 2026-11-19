@@ -1,9 +1,9 @@
 [
   {
     "id": "p_1",
-    "firstName": "Connor",
-    "lastName": "Serrano",
-    "nickname": "Smoke",
+    "firstName": "Delia",
+    "lastName": "Strobe",
+    "nickname": "Cannon",
     "bats": "R",
     "throws": "L",
     "positions": [
@@ -52,8 +52,8 @@
   },
   {
     "id": "p_2",
-    "firstName": "Vincent",
-    "lastName": "Marín",
+    "firstName": "Kit",
+    "lastName": "Scales",
     "bats": "L",
     "throws": "L",
     "positions": [
@@ -103,7 +103,7 @@
   {
     "id": "p_3",
     "firstName": "Andre",
-    "lastName": "McAllister",
+    "lastName": "Talon",
     "bats": "L",
     "throws": "R",
     "positions": [
@@ -152,8 +152,8 @@
   },
   {
     "id": "p_4",
-    "firstName": "Andrew",
-    "lastName": "Ochoa",
+    "firstName": "Anika",
+    "lastName": "Spinnaker",
     "bats": "L",
     "throws": "R",
     "positions": [
@@ -202,8 +202,9 @@
   },
   {
     "id": "p_5",
-    "firstName": "Dmitri",
-    "lastName": "Ikeda",
+    "firstName": "Freya",
+    "lastName": "Jalapeño",
+    "nickname": "Old Flannel",
     "bats": "R",
     "throws": "R",
     "positions": [
@@ -252,8 +253,9 @@
   },
   {
     "id": "p_6",
-    "firstName": "Landon",
-    "lastName": "Campos",
+    "firstName": "Raúl",
+    "lastName": "Rook",
+    "nickname": "Turbo",
     "bats": "R",
     "throws": "L",
     "positions": [
@@ -302,8 +304,8 @@
   },
   {
     "id": "p_7",
-    "firstName": "Diego",
-    "lastName": "Dalton",
+    "firstName": "Fernando",
+    "lastName": "Circuit",
     "bats": "R",
     "throws": "L",
     "positions": [
@@ -352,8 +354,8 @@
   },
   {
     "id": "p_8",
-    "firstName": "Angel",
-    "lastName": "Whitaker",
+    "firstName": "Antonio",
+    "lastName": "Haddad",
     "bats": "R",
     "throws": "R",
     "positions": [
@@ -402,8 +404,8 @@
   },
   {
     "id": "p_9",
-    "firstName": "Miguel",
-    "lastName": "Rivera",
+    "firstName": "Tomás",
+    "lastName": "Windermere",
     "bats": "L",
     "throws": "R",
     "positions": [
@@ -452,8 +454,9 @@
   },
   {
     "id": "p_10",
-    "firstName": "Blake",
-    "lastName": "Brennan",
+    "firstName": "Brandon",
+    "lastName": "Knox",
+    "nickname": "Buzz",
     "bats": "L",
     "throws": "R",
     "positions": [

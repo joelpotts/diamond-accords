@@ -301,7 +301,7 @@ The same flags give byte-identical output. Only these things change a game:
 | Any value in `config/sim.yaml` | A different engine version, so different games. (Comments, spacing and key order don't count.) |
 | Engine code | Bumps `engine.CodeVersion` when behavior changes. |
 | Files in `content/narration` | Only the narration text (its version is in the header). The events don't change. |
-| Files in `content/names` | The generated player and team names, and through them the generated teams. |
+| Files in `content/names` | Only the generated names: teams, parks, leagues and players, and so the names in events and narration. Never ratings, rosters or park physics ([docs/generation.md](../../docs/generation.md)). |
 
 Wall-clock time never affects a game. `--workers` never affects results.
 

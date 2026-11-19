@@ -1,0 +1,148 @@
+# Who sponsors Accord League teams, and what their teams and ballparks are
+# called (E1.7; lore.md §3.1, §4, §5, §9). A team is "<prefix> <mascot>":
+# a prefix and a mascot of one sponsor. The sponsor itself is
+# behind-the-scenes data: it never leaves the generator (not stored, not in
+# the API or the UI).
+#
+# Order matters: the generator picks by index, so editing this file renames
+# newly generated teams and parks. It never changes a player's ratings or a
+# park's physics. Rules (checked when loading): see docs/generation.md.
+
+# The leagues are named after the layers of the Sprawl (lore §7.1); beyond
+# this list they are numbered.
+leagues: [Skyline League, Canyon League, Street League, Undercity League]
+
+# Division names by divisions per league; other counts are numbered. Not
+# corporate Zones: teams land in divisions by order, not by sponsor.
+divisions:
+  1: [""]
+  2: [Uptown, Downtown]
+  3: [Uptown, Midtown, Downtown]
+  4: [Uptown, Downtown, Eastside, Westside]
+
+# Every neutral (calibration) park: the symmetrical neutral ground (§9.1).
+neutralPark: Accord Field
+
+# When a sponsor has no unused park that fits a park's wind profile.
+parkTemplates:
+  dome: "{prefix} Dome"
+  sheltered: "{prefix} Yard"
+  open: "{prefix} Field"
+  gusty: "{prefix} Park"
+  exposed: "{prefix} Skypark"
+
+sponsors:
+  # §4.1 "Tomorrow, Bolted Down." Gunmetal and warning-light red.
+  - key: omnidyne
+    kind: corp
+    prefixes: [OmniDyne, Forge-Tek, Rustline, Rivet City]
+    mascots: [Ironclads, Juggernauts, Piston Pounders, Riveters, Smelters, Steel Fists, Hammerheads, Gearbreakers]
+    colors: ["#4A4F55", "#D7262E", "#1C1F22"]
+    parks:
+      - {name: The Foundry, fits: [open, gusty, exposed]}
+      - {name: Forge-Tek Yards, fits: [sheltered, open, gusty]}
+      - {name: Rivet Park, fits: [sheltered, open]}
+      - {name: The Kiln, fits: [dome]}
+
+  # §4.2 "Life, Improved." Toxic lime, lab-coat white, a little purple.
+  - key: synthexa
+    kind: corp
+    prefixes: [Synthexa, VitaOoze, Greenbelt]
+    mascots: [Splicers, Mutagens, Helix, Greenhouse Gators, Petri Dishes, Hybrids, Chimeras, Lab Rats]
+    colors: ["#8BD52A", "#F5F7F2", "#6B2FA0"]
+    parks:
+      - {name: The Greenhouse, fits: [dome]}
+      - {name: The Bio-Dome, fits: [dome]}
+      - {name: Helix Garden, fits: [sheltered, open]}
+      - {name: Petri Park, fits: [open, gusty]}
+
+  # §4.3 "Stay Tuned. Forever." Electric magenta and cyan, static white.
+  - key: novacast
+    kind: corp
+    prefixes: [NovaCast, SSN, JumboTron, Broadcast Row, Holo-Hype]
+    mascots: [Spectacles, Primetimers, Ratings, Broadcasters, Highlights, Static Kings, Channel Surfers, Reruns]
+    colors: ["#E0218A", "#00B7EB", "#F4F4F4"]
+    parks:
+      - {name: Spectacle Stadium, fits: [dome]}
+      - {name: The Soundstage, fits: [dome]}
+      - {name: Starlight Studios Park, fits: [sheltered, open]}
+      - {name: Section 404 Park, fits: [open, gusty]}
+
+  # §4.4 "Above It All." White, gold and pale sky-blue.
+  - key: aurelian
+    kind: corp
+    prefixes: [Aurelian, Orbital, Heights, Skyline]
+    mascots: [Skyward, Zephyrs, Cloudkings, Gold Wings, Ascendants, High Society, Jet Set, Hover-Yachts]
+    colors: ["#9CC9F0", "#D4AF37", "#FFFFFF"]
+    parks:
+      - {name: Cloudtop Park, fits: [exposed]}
+      - {name: Skyline Terrace, fits: [gusty, exposed]}
+      - {name: Goldwing Field, fits: [open, gusty]}
+      - {name: The Pavilion, fits: [sheltered]}
+      - {name: The Orbital Atrium, fits: [dome]}
+
+  # §4.5 "Gulp It Down!" Ketchup red, mustard yellow, cola brown.
+  - key: gulp
+    kind: corp
+    prefixes: [Gulp, Gulp City, MegaMart, Gulp Express]
+    mascots: [Snackhawks, Nacho Kings, Colas, Franks, Big Gulps, Meatballs, Crew, Combo Meals]
+    colors: ["#C8102E", "#FFC72C", "#4E2A1E"]
+    parks:
+      - {name: The Snack Bowl, fits: [sheltered, open]}
+      - {name: Gulp Field at MegaMart Plaza, fits: [open, gusty]}
+      - {name: The Pipeline, fits: [sheltered, open, gusty]}
+      - {name: The Lunchbox, fits: [dome]}
+
+  # §4.6 "We Keep the Lights On." Sodium orange, electric yellow, navy.
+  - key: helios
+    kind: corp
+    prefixes: [Helios, Gridwatch, Solaris, Gridiron]
+    mascots: [Blackout, Surge, Voltage, Neon Knights, Linemen, Live Wires, Generators, Static Shock]
+    colors: ["#14213D", "#F28C28", "#FFE500"]
+    parks:
+      - {name: The Reactor, fits: [gusty, exposed]}
+      - {name: The Grid, fits: [open, gusty]}
+      - {name: Neon Stadium, fits: [sheltered, open]}
+      - {name: The Dynamo, fits: [dome]}
+
+  # Licensed independents (rare): §5.1 "Honor in the Code."
+  - key: byteknights
+    kind: independent
+    prefixes: [Free Blocks, Cursor]
+    mascots: [Byte Knights, Paladins, Firewalls, Modems]
+    colors: ["#2F6DB5", "#C0C7CE"]
+    parks:
+      - {name: The Server Farm, fits: [dome, sheltered]}
+      - {name: Free Blocks Field, fits: [open, gusty]}
+
+  # §5.2 "As It Was Played." Flannel grey, pinstripes.
+  - key: horsehide
+    kind: independent
+    prefixes: [Cathedral, Horsehide]
+    mascots: [Friars, Flannels, Pinstripes, Monks]
+    colors: ["#8A8D8F", "#1F2A44"]
+    parks:
+      # Underground, so no wind (§9.8).
+      - {name: The Cathedral, fits: [dome]}
+
+  # §5.6 "The Game Never Ends." Stadium-light white, infield orange.
+  - key: church
+    kind: independent
+    prefixes: [Infinite Inning, Eternal Game]
+    mascots: [Ushers, Extra Innings, Stretchers, Vigils]
+    colors: ["#F5F5F0", "#C1652F"]
+    parks:
+      - {name: Memorial Diamond, fits: [sheltered, open, gusty]}
+
+  # §5.5 "Ride Loud, Steal Bases." Chrome, leather, flame decals.
+  - key: mongrels
+    kind: independent
+    prefixes: [Junkyard, Sky-Highway]
+    mascots: [Mongrels, Hover-Hogs, Road Dogs, Burnouts]
+    colors: ["#A8A9AD", "#E25822", "#111111"]
+    parks:
+      - {name: The Junkyard, fits: [open, gusty, exposed]}
+
+# Not sponsors, on purpose: the Runoffs (the Underleague is unlicensed),
+# the Null Pointers (no plan, no licence), the Phreak Show (they rig games)
+# and the Bleacher Battalions (fans, not owners).
