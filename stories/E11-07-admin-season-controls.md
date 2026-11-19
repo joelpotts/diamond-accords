@@ -17,6 +17,8 @@ As an admin, I want REST endpoints and a simple admin panel to create, start, pa
 
 ## Context
 
+**Revised 2026-11-19 (planned, from E11.4):** the service is `league.SeasonScheduler` (in `cmd/server`'s `gameServices.scheduler`). Its methods take a context: `Start(ctx, season)`, `Pause`, `Resume`, `SetPace(ctx, season, m)`, `ForceRun(ctx, gameID, mode)`, `FastForwardRemaining(ctx, season)`, plus `GamesBehind()`. Errors to map: `league.ErrBadTransition` (409), `league.ErrTeamBusy` and `league.ErrGameNotScheduled` (409), `league.ErrNotSeasonGame` and `league.ErrBadPace` (400), `store.ErrNotFound` (404). Seasons are created with `league.CreateSeason(..., CreateOptions{Scheduler: league.ScheduleWith(schedule.Games, log)})` (E11.3).
+
 **Revised 2026-11-19 (planned):** the default season is 20 teams × 114 games, Monday to Friday, no games on Saturday or Sunday (see E11.1). The create endpoint and form accept `restDays` and validate with the same config rules; `startsAt` must be a Monday-style playing slot. Pause, resume and fast-forward only matter on playing days; what happens on Saturday and Sunday is undecided and out of scope.
 
 **Revised 2026-11-06:** there are no postponed games (no rain, README working assumption 11). Broken games are `failed` (E3.1 `Lifecycle.MarkFailed`, E6.4); this story lets admins list them and replay them from the start (E3.5). They are never retried automatically.
