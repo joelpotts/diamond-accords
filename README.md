@@ -14,6 +14,7 @@ See `baseball-sim-architecture-plan.md` for the architecture and `stories/` for 
 npm --prefix web install
 make dev     # Go server on :8080, Vite on :5173 (proxies /api to :8080)
 make demo    # the same, with 3 live games always streaming (own database, seeded on first run)
+make season  # a random league playing a whole season (own database, new each run)
 make test    # Go + Vitest
 make sim     # play one narrated game in the terminal, with a box score
 make generate  # after changing internal/engine/events: regenerates docs/events.md and web/src/types/events.ts
@@ -22,6 +23,21 @@ make loadtest  # 500 Live + 100 game stream viewers against 15 live games for 10
 ```
 
 **Trying the UI:** `make demo` needs no setup beyond `npm install`. It uses `data/demo.db`, seeding it with the full 30-team league on the first run, so your dev data is untouched. The server keeps `DEMO_GAMES` live exhibitions between random teams running (default 3, started 3 s apart). About 15 s after a game finishes, a new one starts in its place; the finished game stays on the board as Final for 2 minutes. Open http://localhost:5173. Ctrl-C stops everything, and the next run picks the games it left behind up where they stopped (crash recovery replays and checks them first). Options: `make demo DEMO_GAMES=5 DEMO_PACE=2`. `DEMO_PACE` multiplies every wait between events: 2 is twice as slow, 0.5 twice as fast, and the default 1 takes roughly 15 minutes a game. The individual waits are the `RUNNER_PACING_*` variables below, e.g. `RUNNER_PACING_MINOR_MS=1000 make demo`. `make demo-server` runs the API alone, on :8080. The admin token is `dev`.
+
+**Running a season:** `make season` creates a random league, schedules a season for it and starts it, then runs the server and the UI: open http://localhost:5173 to watch the Live Board, Schedule, Standings and Leaders, and `/admin` (token `dev`) to pause it, change the pace or fast-forward. The first game-day starts at once. Every run makes a new league and season in `data/season.db` (`NEW=0` carries on with the one there); Ctrl-C stops everything. The options, all `make season NAME=value`:
+
+| Option | Default | |
+|---|---|---|
+| `TEAMS`, `LEAGUES`, `DIVISIONS` | 6, 2, 1 | league size: `TEAMS` must divide evenly into `LEAGUES × DIVISIONS` |
+| `GAMES` | 20 | games per team. With an odd number of teams, a multiple of `TEAMS − 1`; an even number is safest (an odd one can fail to balance home and away) |
+| `SLOT` | `5m` | how often a game-day starts (every team plays once per game-day): `30s`, `5m`, `1h` |
+| `PACE` | `0.25` | game speed: 1 is live (a game takes about 15 minutes), 0.25 about 4, 0 plays games in fast mode (finished at once, not shown live). Keep a game shorter than `SLOT` |
+| `REST_DAYS` | none | UTC weekdays with no games, e.g. `REST_DAYS=saturday,sunday` |
+| `START` | `now` | the first game-day: `now` (the current slot) or an RFC 3339 time on a slot boundary |
+| `SEED` | random | league and season seed: the same seed and options give the same league and schedule |
+| `PORT` | 8080 | the API's port (the UI proxies to it): change it if something else uses 8080 |
+
+For example `make season TEAMS=10 GAMES=36 SLOT=10m PACE=0.5`, or a 20-team week like the real one: `make season TEAMS=20 LEAGUES=2 DIVISIONS=2 GAMES=114 SLOT=1h PACE=1 REST_DAYS=saturday,sunday`. `make season-server` runs the API alone. Under the hood it is `cmd/seed`, then `cmd/season` (creates and starts the season; `go run ./cmd/season -h`), then the server, whose scheduler plays it.
 
 The event envelope (`internal/engine/events`) is the back end/front end contract: see [docs/events.md](docs/events.md).
 

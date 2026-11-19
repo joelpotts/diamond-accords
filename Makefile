@@ -1,4 +1,4 @@
-.PHONY: dev demo demo-server demo-seed loadtest export abilities-check flavor-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full calibrate calibrate-smoke
+.PHONY: dev demo demo-server demo-seed season season-server season-setup loadtest export abilities-check flavor-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full calibrate calibrate-smoke
 
 # sqlc is a build tool, run at a pinned version with `go run pkg@version`
 # so it never adds dependencies (or a newer go directive) to go.mod.
@@ -41,6 +41,58 @@ demo-server: demo-seed
 
 demo-seed:
 	@DATABASE_PATH=$(DEMO_DB) go run ./cmd/seed --seed 1 --teams 20 --leagues 2 --divisions 2 >/dev/null
+
+# A random league playing a season, with the UI: `make season`, then open
+# http://localhost:5173 (the Live Board, Schedule, Standings, Leaders) and
+# /admin (token "dev") to pause, change the pace or fast-forward. Each run
+# makes a new league and season in its own database (SEASON_DB) unless
+# NEW=0, which carries on with the one there. Ctrl-C stops everything.
+#
+#   make season TEAMS=10 LEAGUES=2 DIVISIONS=1 GAMES=36 SLOT=10m PACE=0.5
+#
+# TEAMS, LEAGUES, DIVISIONS  league size (TEAMS must divide evenly)
+# GAMES      games per team (with an odd number of teams, a multiple of TEAMS-1)
+# SLOT       how often a game-day starts: every team plays once per game-day
+# PACE       game speed: 1 is live (a game takes ~15 min), 0.25 ~4 min,
+#            0 runs games in fast mode (finished at once, not shown live)
+# REST_DAYS  UTC weekdays with no games, e.g. REST_DAYS=saturday,sunday
+# START      now (the current slot: the first games start at once) or an
+#            RFC 3339 time on a slot boundary
+# SEED       league and season seed (default: random each run)
+# PORT       API port (default 8080; change it if another server uses it)
+SEASON_DB ?= data/season.db
+TEAMS ?= 6
+LEAGUES ?= 2
+DIVISIONS ?= 1
+GAMES ?= 20
+SLOT ?= 5m
+PACE ?= 0.25
+REST_DAYS ?=
+START ?= now
+PORT ?= 8080
+NEW ?= 1
+ifndef SEED
+SEED := $(shell date +%s)
+endif
+SEASON_ENV = DATABASE_PATH=$(SEASON_DB) ADMIN_TOKEN=dev HTTP_ADDR=:$(PORT)
+
+season: season-setup
+	@trap 'kill 0' INT TERM EXIT; \
+	$(SEASON_ENV) go run ./cmd/server & \
+	VITE_API_TARGET=http://localhost:$(PORT) npm --prefix web run dev & \
+	wait
+
+# The same without the web dev server (the API alone on PORT).
+season-server: season-setup
+	$(SEASON_ENV) go run ./cmd/server
+
+season-setup:
+ifeq ($(NEW),1)
+	@rm -f $(SEASON_DB) $(SEASON_DB)-wal $(SEASON_DB)-shm
+	@DATABASE_PATH=$(SEASON_DB) go run ./cmd/seed --seed $(SEED) --teams $(TEAMS) --leagues $(LEAGUES) --divisions $(DIVISIONS) >/dev/null
+	@DATABASE_PATH=$(SEASON_DB) go run ./cmd/season --seed $(SEED) --teams $(TEAMS) --leagues $(LEAGUES) --divisions $(DIVISIONS) \
+		--games $(GAMES) --slot $(SLOT) --pace $(PACE) --rest-days '$(REST_DAYS)' --start $(START)
+endif
 
 # Validate content/abilities (E9.1); the server, simcli and seed refuse to
 # start on an invalid definition too.
