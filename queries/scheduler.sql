@@ -58,3 +58,35 @@ ORDER BY g.scheduled_at, g.id;
 
 -- name: UpdateSeasonConfig :execrows
 UPDATE seasons SET config = ? WHERE id = ?;
+
+-- name: CountOpenGamesThrough :one
+-- A season's games through a game-day that are not over yet.
+SELECT count(*) FROM games
+WHERE season_id = ? AND game_day <= ? AND status IN ('scheduled', 'in_progress');
+
+-- name: CountDueSeasonGames :one
+-- One season's games due by now but not started.
+SELECT count(*) FROM games
+WHERE season_id = ? AND status = 'scheduled' AND scheduled_at <= ?;
+
+-- name: SeasonProgress :one
+-- A season's games by status, the latest game-day that has started, and
+-- the next start time of a scheduled game ('' when none).
+SELECT
+  CAST(coalesce(sum(CASE WHEN status = 'scheduled' THEN 1 ELSE 0 END), 0) AS INTEGER) AS scheduled,
+  CAST(coalesce(sum(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END), 0) AS INTEGER) AS in_progress,
+  CAST(coalesce(sum(CASE WHEN status = 'final' THEN 1 ELSE 0 END), 0) AS INTEGER) AS final,
+  CAST(coalesce(sum(CASE WHEN status = 'failed' THEN 1 ELSE 0 END), 0) AS INTEGER) AS failed,
+  CAST(coalesce(max(CASE WHEN status <> 'scheduled' THEN game_day END), 0) AS INTEGER) AS current_game_day,
+  CAST(coalesce(min(CASE WHEN status = 'scheduled' THEN scheduled_at END), '') AS TEXT) AS next_scheduled_at
+FROM games WHERE season_id = ?;
+
+-- name: ListFailedGames :many
+-- Failed games, newest first, of one season or (season_id NULL) all.
+SELECT g.id, g.season_id, g.game_day, g.failure_reason, g.ended_at,
+       a.id AS away_id, a.abbrev AS away_abbrev, h.id AS home_id, h.abbrev AS home_abbrev
+FROM games g
+JOIN teams a ON a.id = g.away_team_id
+JOIN teams h ON h.id = g.home_team_id
+WHERE g.status = 'failed' AND (sqlc.narg(season_id) IS NULL OR g.season_id = sqlc.narg(season_id))
+ORDER BY g.ended_at DESC, g.id;

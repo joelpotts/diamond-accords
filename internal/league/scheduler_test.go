@@ -562,8 +562,8 @@ func TestSchedulerForceRunAndFastForward(t *testing.T) {
 	if err := h.sched.Start(ctx, h.season); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.sched.FastForwardRemaining(ctx, h.season); err != nil {
-		t.Fatal(err)
+	if n, err := h.sched.FastForward(ctx, h.season, 0); err != nil || n != 59 {
+		t.Fatalf("fast-forward of %d games (%v), want 59", n, err)
 	}
 	for range 25 {
 		h.tick(t)

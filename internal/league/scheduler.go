@@ -29,6 +29,7 @@ var (
 	ErrGameNotScheduled = errors.New("league: game is not scheduled")
 	ErrTeamBusy         = errors.New("league: a team of this game still has an earlier game to play")
 	ErrBadPace          = errors.New("league: pace must be a number >= 0")
+	ErrBadFastForward   = errors.New("league: throughGameDay must be 0 (all) or a game-day")
 )
 
 // DefaultPollInterval is how often the scheduler looks for due games when no
@@ -132,8 +133,8 @@ type SeasonScheduler struct {
 	behind   atomic.Int64
 
 	mu          sync.Mutex
-	fastForward map[SeasonID]bool
-	announced   map[string]bool // "season/day" whose next slot was announced
+	fastForward map[SeasonID]int // run every game through this game-day fast
+	announced   map[string]bool  // "season/day" whose next slot was announced
 }
 
 // NewSeasonScheduler builds the scheduler and registers it for finished
@@ -141,7 +142,7 @@ type SeasonScheduler struct {
 func NewSeasonScheduler(d SchedulerDeps) *SeasonScheduler {
 	s := &SeasonScheduler{
 		d: d, log: d.Logger, metrics: d.Metrics, clock: d.Clock,
-		wake: make(chan struct{}, 1), fastForward: map[SeasonID]bool{}, announced: map[string]bool{},
+		wake: make(chan struct{}, 1), fastForward: map[SeasonID]int{}, announced: map[string]bool{},
 	}
 	if s.log == nil {
 		s.log = slog.Default()
@@ -249,11 +250,11 @@ func (s *SeasonScheduler) Tick(ctx context.Context) error {
 // manager had no free slot left.
 func (s *SeasonScheduler) startDue(ctx context.Context, season SeasonID, cfg SeasonConfig, now time.Time) (full bool, err error) {
 	s.mu.Lock()
-	ff := s.fastForward[season]
+	through := s.fastForward[season] // 0: not fast-forwarding
 	s.mu.Unlock()
 	until := formatTime(now)
-	if ff {
-		until = "9999-12-31T23:59:59Z" // every remaining game is due
+	if through > 0 {
+		until = farFuture // games through the fast-forward day are due now
 	}
 	rows, err := s.d.Store.R.ListStartableGames(ctx, db.ListStartableGamesParams{SeasonID: &season, Now: &until})
 	if err != nil {
@@ -267,6 +268,10 @@ func (s *SeasonScheduler) startDue(ctx context.Context, season SeasonID, cfg Sea
 		if err != nil {
 			s.log.Error("scheduler: bad game row", logging.Game(row.ID), "err", err)
 			continue
+		}
+		ff := g.GameDay <= through
+		if !ff && g.ScheduledAt.After(now) {
+			continue // after the fast-forward day and not due yet
 		}
 		mode, pace := s.modeFor(cfg, g.ScheduledAt, now, ff)
 		switch err := s.start(ctx, season, cfg, g, mode, pace); {
@@ -296,6 +301,9 @@ func (s *SeasonScheduler) threshold(cfg SeasonConfig) time.Duration {
 	}
 	return cfg.SlotLength.D()
 }
+
+// farFuture is a scheduled_at after every game's.
+const farFuture = "9999-12-31T23:59:59Z"
 
 // errClaimed: the game was claimed (started) since it was listed.
 var errClaimed = errors.New("league: game already claimed")
@@ -592,7 +600,7 @@ func (s *SeasonScheduler) ForceRun(ctx context.Context, gameID string, mode runn
 	if err != nil {
 		return err
 	}
-	until := "9999-12-31T23:59:59Z"
+	until := farFuture
 	rows, err := s.d.Store.R.ListStartableGames(ctx, db.ListStartableGamesParams{SeasonID: &season, Now: &until})
 	if err != nil {
 		return err
@@ -621,22 +629,35 @@ func (s *SeasonScheduler) ForceRun(ctx context.Context, gameID string, mode runn
 	return fmt.Errorf("%w: %s", ErrTeamBusy, gameID)
 }
 
-// FastForwardRemaining runs every remaining game of a season in fast mode,
-// as soon as its teams are free and the manager has room, whatever its
-// slot time. It holds until the season completes or the process restarts.
-func (s *SeasonScheduler) FastForwardRemaining(ctx context.Context, season SeasonID) error {
+// FastForward runs every game of a season through game-day through (0:
+// all remaining) in fast mode, in game-day order, as soon as its teams are
+// free and the manager has room, whatever its slot time; later games keep
+// their slots. It returns how many games that is (not yet over), and holds
+// until the season completes or the process restarts. A season must be
+// scheduled, running or paused; only a running one's games start.
+func (s *SeasonScheduler) FastForward(ctx context.Context, season SeasonID, through int) (int, error) {
+	if through < 0 {
+		return 0, fmt.Errorf("%w: throughGameDay %d", ErrBadFastForward, through)
+	}
 	row, err := s.d.Store.R.GetSeason(ctx, season)
 	if err != nil {
-		return seasonNotFound(season, err)
+		return 0, seasonNotFound(season, err)
 	}
 	if row.Status != StatusRunning && row.Status != StatusPaused && row.Status != StatusScheduled {
-		return fmt.Errorf("%w: %s is %s", ErrBadTransition, season, row.Status)
+		return 0, fmt.Errorf("%w: %s is %s", ErrBadTransition, season, row.Status)
+	}
+	if through == 0 {
+		through = math.MaxInt32
+	}
+	n, err := s.d.Store.R.CountOpenGamesThrough(ctx, db.CountOpenGamesThroughParams{SeasonID: &season, GameDay: ptr(int64(through))})
+	if err != nil {
+		return 0, err
 	}
 	s.mu.Lock()
-	s.fastForward[season] = true
+	s.fastForward[season] = max(s.fastForward[season], through)
 	s.mu.Unlock()
 	s.poke()
-	return nil
+	return int(n), nil
 }
 
 // GamesBehind is how many games of running seasons were due but not started
@@ -662,6 +683,9 @@ func (s *SeasonScheduler) transition(ctx context.Context, season SeasonID, from,
 	row, err := s.d.Store.R.GetSeason(ctx, season)
 	if err != nil {
 		return seasonNotFound(season, err)
+	}
+	if row.Status == to {
+		return nil // already there: a no-op
 	}
 	if row.Status != from {
 		return fmt.Errorf("%w: %s is %s, not %s", ErrBadTransition, season, row.Status, from)
@@ -734,4 +758,19 @@ func deref(s *string) string {
 		return ""
 	}
 	return *s
+}
+
+// runningModes counts a season's games the manager is running, by mode.
+func (s *SeasonScheduler) runningModes(season SeasonID) (live, fast int) {
+	for _, id := range s.runningGames(season) {
+		st, ok := s.d.Games.Get(id)
+		switch {
+		case !ok:
+		case st.Mode == runner.ModeLive:
+			live++
+		default:
+			fast++
+		}
+	}
+	return live, fast
 }

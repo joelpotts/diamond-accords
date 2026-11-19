@@ -3,6 +3,7 @@ package league
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -22,6 +23,10 @@ const (
 	StatusPaused    = "paused"
 	StatusCompleted = "completed"
 )
+
+// ErrInvalidConfig is a season config that can't be created: it fails
+// validation, the stored league has another shape, or no schedule fits it.
+var ErrInvalidConfig = errors.New("league: invalid season config")
 
 // DefaultRosterSeason is the season the teams' rosters and lineups are
 // copied from: the one the seed command fills.
@@ -50,7 +55,7 @@ type CreateOptions struct {
 // divisions, teams) must have the shape the config asks for.
 func CreateSeason(ctx context.Context, st *store.Store, cfg SeasonConfig, opts CreateOptions) (SeasonID, error) {
 	if err := cfg.Validate(); err != nil {
-		return "", fmt.Errorf("league: invalid season config: %w", err)
+		return "", fmt.Errorf("%w: %w", ErrInvalidConfig, err)
 	}
 	from := opts.RosterFrom
 	if from == "" {
@@ -61,7 +66,7 @@ func CreateSeason(ctx context.Context, st *store.Store, cfg SeasonConfig, opts C
 		return "", err
 	}
 	if err := layout.Check(cfg); err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %w", ErrInvalidConfig, err)
 	}
 	cfg.StartsAt = cfg.StartsAt.UTC()
 	resolved, err := json.Marshal(cfg)
