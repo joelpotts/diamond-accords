@@ -1,0 +1,112 @@
+import { expect, test, type Page } from '@playwright/test'
+import { leagueFetch } from '../src/test/leagueFixtures'
+
+// The league pages (E12.3) against a mocked 6-team × 20-game season.
+async function mockLeague(page: Page) {
+  const answer = leagueFetch()
+  await page.route('**/api/v1/**', async (route) => {
+    const res = await answer(route.request().url())
+    await route.fulfill({
+      status: res.status,
+      contentType: 'application/json',
+      body: await res.text(),
+    })
+  })
+}
+
+async function noSideScroll(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+}
+
+test.beforeEach(async ({ page }) => mockLeague(page))
+
+test('the schedule steps through game-days and lists a team', async ({ page }) => {
+  await page.goto('/schedule')
+  await expect(page.getByTestId('day-picker')).toHaveValue('3')
+  await expect(page.locator('[data-game]')).toHaveCount(3)
+  await expect(page.getByTestId('live')).toHaveAttribute('href', '/games/S1-G0008')
+  await expect(page.getByTestId('not-played')).toHaveText('Not played')
+
+  await page.getByTestId('next-day').click()
+  await expect(page).toHaveURL(/gameDay=4/)
+  await expect(page.locator('[data-game]').first()).toHaveAttribute('data-game', 'S1-G0010')
+  await page.reload()
+  await expect(page.getByTestId('day-picker')).toHaveValue('4')
+
+  await page.getByTestId('view-team').click()
+  await page.getByTestId('team-picker').selectOption('t_2')
+  await expect(page).toHaveURL(/view=team.*team=t_2|team=t_2.*view=team/)
+  await expect(page.locator('[data-game]')).toHaveCount(20)
+  await page.locator('[data-game="S1-G0001"]').getByRole('link', { name: 'Replay' }).click()
+  await expect(page).toHaveURL('/games/S1-G0001/replay')
+})
+
+test('the standings show every division and sort a column', async ({ page }) => {
+  await page.goto('/standings')
+  await expect(page.locator('table')).toHaveCount(2)
+  const div = page.locator('table[data-division="Division 2"]')
+  await expect(div.locator('tbody tr').first()).toHaveAttribute('data-team', 't_4')
+  await expect(div.locator('tbody tr').first().locator('[data-col="gb"]')).toHaveText('–')
+  await div.locator('[data-sort="gb"]').click()
+  await div.locator('[data-sort="gb"]').click()
+  await expect(div.locator('th[aria-sort="descending"]')).toHaveCount(1)
+  await expect(div.locator('tbody tr').first()).toHaveAttribute('data-team', 't_6')
+})
+
+test('the leaders expand a stat and come back', async ({ page }) => {
+  await page.goto('/leaders?tab=pitching')
+  await expect(page.locator('[data-stat]')).toHaveCount(6)
+  await page.locator('[data-stat="era"]').getByTestId('more').click()
+  await expect(page).toHaveURL(/stat=era/)
+  await expect(page.locator('[data-stat="era"] li')).toHaveCount(12)
+  await expect(page.locator('[data-stat="era"]').getByTestId('qualified')).toBeVisible()
+  await page.getByTestId('back').click()
+  await expect(page).not.toHaveURL(/stat=/)
+  await expect(page.locator('[data-stat]')).toHaveCount(6)
+})
+
+test('switching seasons reloads the view', async ({ page }) => {
+  await page.goto('/standings')
+  await page.getByTestId('season-picker').selectOption('S0')
+  await expect(page).toHaveURL(/season=S0/)
+  await expect(page.locator('table')).toHaveCount(2)
+})
+
+test('an unknown season is a 404', async ({ page }) => {
+  await page.goto('/leaders?season=nope')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found')
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 740 } })
+
+  test('nothing scrolls sideways', async ({ page }) => {
+    for (const path of ['/schedule', '/standings', '/leaders', '/schedule?view=team&team=t_1']) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(page.locator('[data-game], table, [data-stat]').first()).toBeVisible()
+      await noSideScroll(page)
+    }
+    // The less important standings columns are hidden.
+    await page.goto('/standings')
+    await expect(page.locator('[data-col="last10"]').first()).toBeHidden()
+  })
+})
+
+test.describe('on a desktop', () => {
+  test.use({ viewport: { width: 1280, height: 900 } })
+
+  test('the leader cards sit three or more to a row', async ({ page }) => {
+    await page.goto('/leaders')
+    const cards = page.locator('[data-stat]')
+    await expect(cards).toHaveCount(10)
+    const tops = await Promise.all(
+      [0, 1, 2].map(async (i) => (await cards.nth(i).boundingBox())!.y),
+    )
+    expect(new Set(tops).size).toBe(1)
+    await noSideScroll(page)
+  })
+})

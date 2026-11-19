@@ -398,3 +398,80 @@ export interface FailedGameDTO {
 export interface FailedGamesResponse {
   games: FailedGameDTO[]
 }
+
+// ---------------------------------------------------------------- league pages (E12.3)
+
+/** The E0.7 list envelope. */
+export interface Page<T> {
+  items: T[]
+  limit: number
+  offset: number
+  total: number
+}
+
+/** GET /seasons/{id} */
+export interface SeasonDetailDTO extends SeasonDTO {
+  /** how many game-days the season has */
+  gameDays: number
+  /** the game-day "now" falls in (the first before the season starts) */
+  currentGameDay: number
+}
+
+/** A season game's stored status. */
+export type ScheduleStatus = 'scheduled' | 'in_progress' | 'final' | 'failed' | 'aborted'
+
+/** GET /seasons/{id}/schedule item */
+export interface ScheduleGameDTO {
+  gameId: string
+  gameDay?: number
+  /** RFC 3339 UTC */
+  scheduledAt?: string
+  status: ScheduleStatus
+  away: { id: string; abbrev: string }
+  home: { id: string; abbrev: string }
+  awayScore?: number
+  homeScore?: number
+  innings?: number
+}
+
+/** A team's row in the standings, as the server computes it. */
+export interface StandingsRowDTO {
+  team: TeamRef
+  w: number
+  l: number
+  /** ".613" */
+  pct: string
+  /** games behind the division leader: "-" for the leader, "1.5" */
+  gb: string
+  rs: number
+  ra: number
+  diff: number
+  /** "W3", "L2" or "" */
+  streak: string
+  /** "W"/"L", newest first */
+  last10: string[]
+}
+
+/** GET /seasons/{id}/standings */
+export interface StandingsDTO {
+  season: string
+  leagues: { name: string; divisions: { name: string; teams: StandingsRowDTO[] }[] }[]
+}
+
+/** GET /seasons/{id}/leaders item */
+export interface LeaderRowDTO {
+  rank: number
+  playerId: string
+  name: string
+  teamAbbrev: string
+  value: number
+}
+
+/** GET /seasons/{id}/leaders */
+export interface LeadersDTO {
+  season: string
+  stat: string
+  /** only qualified players rank (rate stats) */
+  qualified: boolean
+  rows: LeaderRowDTO[]
+}
