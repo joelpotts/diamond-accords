@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { FakeEventSource } from '@/test/fakeEventSource'
 import AppLayout from '../AppLayout.vue'
 import { createAppRouter } from '@/router'
@@ -12,7 +13,17 @@ async function mountAt(path: string) {
   const router = createAppRouter(createMemoryHistory())
   await router.push(path)
   const wrapper = mount(AppLayout, {
-    global: { plugins: [router, pinia] },
+    // The pages under the layout read the API through Vue Query.
+    global: {
+      plugins: [
+        router,
+        pinia,
+        [
+          VueQueryPlugin,
+          { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+        ],
+      ],
+    },
     slots: { status: '<span data-test="status">Live</span>' },
   })
   await flushPromises()
