@@ -201,7 +201,7 @@ The season's games in scheduled order: `{gameId, gameDay, scheduledAt, status, a
 
 ### `GET /seasons/{id}/leaders?stat=[&limit=]`
 
-`{season, stat, qualified, rows: [{rank, playerId, name, teamAbbrev, value}]}` over final games, `limit` default 10, at most 100; ties share a rank. Batting: `hr`, `rbi`, `h`, `r`, `sb`, `bb`, `so`, `d2b`, `d3b`, and the rates `avg`, `obp`, `slg`, `ops`. Pitching: `k`, `w`, `l`, and `era` and `whip` (lowest first). Rate stats rank qualified players only (`qualified: true`): 3.1 plate appearances, or one inning, per game the most-played team has played. A missing or unknown `stat` is a 400.
+`{season, stat, qualified, rows: [{rank, playerId, name, teamAbbrev, value}]}` over final games, `limit` default 10, at most 100; ties share a rank. Batting: `hr`, `rbi`, `h`, `r`, `sb`, `bb`, `so`, `d2b`, `d3b`, and the rates `avg`, `obp`, `slg`, `ops`. Pitching: `k` (strikeouts; `so` is the batters'), `w`, `l`, `pitches`, and the rates `era` and `whip` (lowest first) and `k9`. Rate stats rank qualified players only (`qualified: true`): `qualifyPAPerGame` (3.1) plate appearances, or `qualifyOutsPerGame` (3) outs, per game the player's team has played, from the season config (E12.1). Read from the season summary tables, so current as soon as a game is final. A missing or unknown `stat` is a 400.
 
 ### `GET /admin/players/{id}/attributes`
 

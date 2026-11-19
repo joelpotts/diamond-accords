@@ -9,13 +9,25 @@
 | **Blocks** | E12.6 |
 | **Plan refs** | §12.1, §12.3, §13.1, §13.3, §14, §15.1, §15.3 |
 | **Area** | backend |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As a league follower, I want fast, correct standings and stat leaderboards for the season so that the standings, leaders and Live Board side panel always reflect played games.
 
 ## Context
+
+**Revised 2026-11-19 (implemented):** differences from the text below.
+
+- **E12.6 came first** and already serves standings, leaders, season lines and game logs over plain SQL in `internal/store/league.go`. This story added the summary tables and moved the reads onto them rather than writing a second set of queries: `Leaders`, `PlayerSeasonLines` and `TeamSeasonLines` now read `season_batting`/`season_pitching` (through the rate views for leaders); `PlayerGameLog` still reads the per-game lines; standings still read `standings`. The leaders query stays hand-written (a whitelisted stat → fixed column), not sqlc.
+- **Schema** (`migrations/00007_season_stat_totals.sql`): the two tables (PK `(season_id, player_id, team_id)`, counting stats; pitching also keeps BF and HBP, which the API shows), an index on `(season_id, team_id)` for team totals, the views `v_season_batting`/`v_season_pitching` (AVG, OBP, SLG, OPS; IP, ERA, WHIP, K/9), and a backfill of existing seasons' final games. No `(season_id, hr DESC)` indexes: leaders take under 0.5 ms without them.
+- **Maintenance:** `FinishGame` adds a season game's lines with `AddSeasonBatting`/`AddSeasonPitching` (sqlc, `queries/stats.sql`) right after the standings, in the same transaction (a `totals` fault step tests the rollback). `RecomputeSeasonTotals(ctx, season)` takes no transaction argument: it runs its own write transaction. `cmd/recompute-stats` calls it with the standings rebuild.
+- **sqlc and the views:** sqlc types the views' nullable REAL rate columns as non-null `float64`, so no sqlc query selects them; the rates are read by hand-written SQL with nullable scans. `ListSeasonBatting`/`ListSeasonPitching` read the tables.
+- **Leader stats:** batting `avg obp slg ops hr rbi r h sb bb` plus the existing `so d2b d3b`; pitching `era whip w k9 pitches` plus the existing `l`. Pitching strikeouts keep E12.6's key **`k`**, because `so` is already the batters' strikeouts. An unknown stat returns `store.ErrUnknownStat`, which wraps `ErrBadArgument` (the API's 400).
+- **Qualification** is per player: plate appearances ≥ `qualifyPAPerGame` × the player's team's games (`standings.w + l`), outs ≥ `qualifyOutsPerGame` × team games. Both are new season config keys (defaults 3.1 and 3, validated ≥ 0); the query reads them from the stored config with `json_extract`, falling back to the defaults for seasons created before. (E12.6 used the most-played team's games.)
+- **Standings order:** win percentage, then run differential, then team id (E12.6 broke ties by wins); games behind is computed in Go (`dto.NewStandings`), as E12.6 did.
+- **Tests:** `internal/store/season_totals_test.go`: a hand-built mini season (4 teams, 2 divisions, 6 games with known scores) for W/L/PCT/GB/streak/last10 and order; hand-written lines for AVG/OBP/SLG/OPS/ERA/WHIP/K9/IP to 3 decimals, NULL rates at 0 AB, exhibition and in-progress games excluded; leaders qualification, `hr` unqualified, unknown stat; 50 real games where the incremental totals equal a rebuild and the invariants hold (Σ W = Σ L = 50, Σ RS = Σ RA, season H = Σ lines); a failed `FinishGame` leaving the totals unchanged. `internal/api/dto/league_test.go` covers the tie-break. The invariant test uses 50 games through the store rather than a scheduler-run 6 × 20 season (E11.4's integration test already checks standings over a full one).
+- **Benchmarks** (`BenchmarkSeasonReads`, M1, generated seasons with synthetic lines): 20 × 114 leaders 0.13–0.34 ms, standings 0.11 ms, full rebuild 40 ms; 30 × 162 leaders 0.14–0.44 ms, standings 0.15 ms, rebuild 94 ms. Documented in `docs/stats.md`.
 
 The event log is the source of truth (§12.3: "Stats are always recomputable from the event log"). At game end, [E6.4](E6-04-end-of-game-transaction.md) writes per-game stat lines (computed by `stats.FromEvents`, [E6.3](E6-03-box-score-from-events.md)) and standings deltas in one transaction. This story adds the **season aggregates and read queries** on top.
 
@@ -44,20 +56,20 @@ Indexes named in the plan: `games(season_id, scheduled_at)`, `games(status)`.
 
 ## Scope
 
-- [ ] Goose migration creating `season_batting` (`STRICT`), PK `(season_id, player_id, team_id)`. Counting columns only: G, PA, AB, R, H, 2B, 3B, HR, RBI, BB, SO, HBP, SB, CS, SF (all `INTEGER NOT NULL DEFAULT 0`).
-- [ ] Goose migration creating `season_pitching` (`STRICT`), PK `(season_id, player_id, team_id)`. Counting columns: G, outs, H, R, ER, BB, SO, HR, W, L (from `decision`), pitches.
-- [ ] Plain views `v_season_batting` and `v_season_pitching` over the tables that add the rate stats: AVG, OBP, SLG, OPS (`NULLIF` guards against divide-by-zero), IP (display), ERA = `9.0*er/(outs/3.0)`, WHIP = `(bb+h)/(outs/3.0)`, K/9. Multiply by `1.0` or use `CAST(... AS REAL)` so integer division never truncates.
-- [ ] `store.ApplySeasonTotals(ctx, tx, seasonID, lines)`: upserts (`INSERT ... ON CONFLICT (season_id, player_id, team_id) DO UPDATE SET pa = pa + excluded.pa, ...`) the game's batting and pitching lines into the summary tables. Add it as a step of `store.FinishGame` (E6.4), after the stat lines and only when `season_id IS NOT NULL`, so it commits or rolls back with them.
-- [ ] `store.RecomputeSeasonTotals(ctx, tx, seasonID)`: deletes the season's rows and rebuilds them with `INSERT ... SELECT ... GROUP BY` from `batting_lines`/`pitching_lines` joined to `games` where `status = 'final'` (exhibitions excluded). Used by `cmd/recompute-stats` and after a restore.
-- [ ] Indexes: `(season_id, hr DESC)`-style indexes only if `EXPLAIN QUERY PLAN` shows a need.
-- [ ] Team season totals as a plain query: games, RS/RA from `standings`, and team AVG and ERA from the summary tables.
-- [ ] sqlc queries in `queries/stats.sql`:
+- [x] Goose migration creating `season_batting` (`STRICT`), PK `(season_id, player_id, team_id)`. Counting columns only: G, PA, AB, R, H, 2B, 3B, HR, RBI, BB, SO, HBP, SB, CS, SF (all `INTEGER NOT NULL DEFAULT 0`).
+- [x] Goose migration creating `season_pitching` (`STRICT`), PK `(season_id, player_id, team_id)`. Counting columns: G, outs, H, R, ER, BB, SO, HR, W, L (from `decision`), pitches.
+- [x] Plain views `v_season_batting` and `v_season_pitching` over the tables that add the rate stats: AVG, OBP, SLG, OPS (`NULLIF` guards against divide-by-zero), IP (display), ERA = `9.0*er/(outs/3.0)`, WHIP = `(bb+h)/(outs/3.0)`, K/9. Multiply by `1.0` or use `CAST(... AS REAL)` so integer division never truncates.
+- [x] `store.ApplySeasonTotals(ctx, tx, seasonID, lines)`: upserts (`INSERT ... ON CONFLICT (season_id, player_id, team_id) DO UPDATE SET pa = pa + excluded.pa, ...`) the game's batting and pitching lines into the summary tables. Add it as a step of `store.FinishGame` (E6.4), after the stat lines and only when `season_id IS NOT NULL`, so it commits or rolls back with them.
+- [x] `store.RecomputeSeasonTotals(ctx, tx, seasonID)`: deletes the season's rows and rebuilds them with `INSERT ... SELECT ... GROUP BY` from `batting_lines`/`pitching_lines` joined to `games` where `status = 'final'` (exhibitions excluded). Used by `cmd/recompute-stats` and after a restore.
+- [x] Indexes: `(season_id, hr DESC)`-style indexes only if `EXPLAIN QUERY PLAN` shows a need.
+- [x] Team season totals as a plain query: games, RS/RA from `standings`, and team AVG and ERA from the summary tables.
+- [x] sqlc queries in `queries/stats.sql`:
   - `GetStandings(season_id)`: teams with league and division names, W, L, PCT, GB within division, RS, RA, DIFF, streak, last10, ordered league → division → PCT desc → tiebreak (run differential, then team id for determinism).
   - `GetLeaders(season_id, stat, limit, min_qualifier)`: one query per stat or a whitelisted dynamic ORDER BY, never string-interpolated SQL. Batting stats: `avg, obp, slg, ops, hr, rbi, r, h, sb, bb`. Pitching stats: `era, whip, so, w, k9, pitches` (no saves). Rate stats are restricted to qualified players.
   - `GetPlayerSeasonBatting/Pitching(season_id, player_id)`, `GetTeamSeasonStats(season_id, team_id)`.
   - `GetPlayerGameLog(player_id, season_id, limit, offset)`: per-game lines joined with games (date, opponent, home/away, result).
-- [ ] Qualification: batting rate stats need `PA >= 3.1 × team games played`, and pitching rate stats need `outs >= 3 × 1.0 × team games played` (configurable in season config, §13.1 values). Team games played comes from `standings.w + standings.l`.
-- [ ] Standings are read directly from `standings` (updated per game by E6.4). Leaders are read from the summary tables, so both are current as soon as a game's transaction commits.
+- [x] Qualification: batting rate stats need `PA >= 3.1 × team games played`, and pitching rate stats need `outs >= 3 × 1.0 × team games played` (configurable in season config, §13.1 values). Team games played comes from `standings.w + standings.l`.
+- [x] Standings are read directly from `standings` (updated per game by E6.4). Leaders are read from the summary tables, so both are current as soon as a game's transaction commits.
 
 ## Out of scope
 
@@ -77,13 +89,13 @@ Indexes named in the plan: `games(season_id, scheduled_at)`, `games(status)`.
 
 ## Acceptance criteria
 
-- [ ] On a temp-file DB (`storetest.New(t)`) seeded with a hand-built mini season (4 teams, 2 divisions, 6 games, known lines), `GetStandings` returns the expected W/L/PCT/GB/streak/last10, ordered correctly.
-- [ ] `v_season_batting` AVG/OBP/SLG/OPS and `v_season_pitching` ERA/WHIP equal hand-computed values to 3 decimals. A player with 0 AB or 0 outs yields NULL rates, not an error.
-- [ ] `GetLeaders(season, 'avg', 10)` excludes unqualified players. `GetLeaders(season, 'hr', 10)` does not apply qualification. An unknown stat returns `ErrUnknownStat`.
-- [ ] Exhibition games (no `season_id`) and non-final games never appear in season aggregates.
-- [ ] Invariant test over a fast-mode simulated season (e.g. 6 teams × 20 games via E11 + E3.3): Σ W = Σ L = final games, Σ RS = Σ RA, and season H per player = Σ batting_lines.h.
-- [ ] After each `FinishGame` for a season game, `season_batting`/`season_pitching` reflect that game immediately. `RecomputeSeasonTotals` over the season produces exactly the incrementally maintained rows (test with 50 games). An injected failure in `FinishGame` leaves the summary tables unchanged.
-- [ ] Query timings meet the targets above on a generated full season (benchmark recorded in the PR).
+- [x] On a temp-file DB (`storetest.New(t)`) seeded with a hand-built mini season (4 teams, 2 divisions, 6 games, known lines), `GetStandings` returns the expected W/L/PCT/GB/streak/last10, ordered correctly.
+- [x] `v_season_batting` AVG/OBP/SLG/OPS and `v_season_pitching` ERA/WHIP equal hand-computed values to 3 decimals. A player with 0 AB or 0 outs yields NULL rates, not an error.
+- [x] `GetLeaders(season, 'avg', 10)` excludes unqualified players. `GetLeaders(season, 'hr', 10)` does not apply qualification. An unknown stat returns `ErrUnknownStat`.
+- [x] Exhibition games (no `season_id`) and non-final games never appear in season aggregates.
+- [x] Invariant test over a fast-mode simulated season (e.g. 6 teams × 20 games via E11 + E3.3): Σ W = Σ L = final games, Σ RS = Σ RA, and season H per player = Σ batting_lines.h.
+- [x] After each `FinishGame` for a season game, `season_batting`/`season_pitching` reflect that game immediately. `RecomputeSeasonTotals` over the season produces exactly the incrementally maintained rows (test with 50 games). An injected failure in `FinishGame` leaves the summary tables unchanged.
+- [x] Query timings meet the targets above on a generated full season (benchmark recorded in the PR).
 
 ## Test plan
 
