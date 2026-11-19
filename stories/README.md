@@ -104,6 +104,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 | E1.4 | Team generator | 3 | Done | [E1-04-team-generator.md](E1-04-team-generator.md) |
 | E1.5 | Seed command | 2 | Done | [E1-05-seed-command.md](E1-05-seed-command.md) |
 | E1.6 | DB schema for reference data | 3 | Done | [E1-06-reference-data-schema.md](E1-06-reference-data-schema.md) |
+| E1.7 | Lore-aligned generated names (teams, parks, leagues, players) *(added, M4)* | 5 | To do | [E1-07-lore-aligned-generation.md](E1-07-lore-aligned-generation.md) |
 
 ### E2 — Core Engine MVP (M1)
 | ID | Story | Pts | Status | File |
