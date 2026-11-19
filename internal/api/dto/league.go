@@ -62,22 +62,34 @@ func NewRatings(v ratings.Visible) Ratings {
 		Catching: v.Catching, Pitching: v.Pitching, Overall: v.Overall}
 }
 
-// LineupEntry is one batting-order slot of a team.
+// LineupEntry is one batting-order slot of a team (E12.4): the player, their
+// abilities, and their season lines: batting for everyone (the pitcher
+// bats), pitching and the repertoire for the pitcher. The lines are absent
+// before the player's first game.
 type LineupEntry struct {
-	Slot     int           `json:"slot"` // 1-9
-	Position string        `json:"position"`
-	Player   PlayerSummary `json:"player"`
+	Slot      int             `json:"slot"` // 1-9
+	Position  string          `json:"position"`
+	Player    PlayerSummary   `json:"player"`
+	Abilities []AbilityDTO    `json:"abilities"`
+	Pitches   []PitchDTO      `json:"pitches,omitempty"`
+	Batting   *SeasonBatting  `json:"batting,omitempty"`
+	Pitching  *SeasonPitching `json:"pitching,omitempty"`
 }
 
 // TeamDetail is GET /teams/{id}: the lineup (pitcher included; there is no
 // bench or bullpen) and the team's season so far.
 type TeamDetail struct {
 	TeamSummary
-	Park      string        `json:"park"`
-	Season    string        `json:"season"`
-	Lineup    []LineupEntry `json:"lineup"`
-	PitcherID string        `json:"pitcherId,omitempty"`
-	Stats     TeamStats     `json:"stats"`
+	LeagueName   string `json:"leagueName,omitempty"`
+	DivisionName string `json:"divisionName,omitempty"`
+	// DivisionRank is the team's place in its division (1 is first), as
+	// the standings order it; 0 before the season's first game.
+	DivisionRank int           `json:"divisionRank,omitempty"`
+	Park         string        `json:"park"`
+	Season       string        `json:"season"`
+	Lineup       []LineupEntry `json:"lineup"`
+	PitcherID    string        `json:"pitcherId,omitempty"`
+	Stats        TeamStats     `json:"stats"`
 }
 
 // TeamStats are a team's season totals.
