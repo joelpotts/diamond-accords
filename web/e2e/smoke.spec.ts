@@ -31,8 +31,9 @@ test('routes with an id render', async ({ page }) => {
     // With no API server the replay page keeps its " Replay" heading
     // (template whitespace) instead of reaching "Game not found".
     ['/games/G1/replay', /^\s*(Replay.*|Game not found)$/],
-    ['/teams/t_1', /^Team$/],
-    ['/players/p_1', /^Player$/],
+    // The team and player pages (E12.4): loading, an error or not found.
+    ['/teams/t_1', /^(Team|Team not found)$/],
+    ['/players/p_1', /^(Player|Player not found)$/],
   ] as const) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)

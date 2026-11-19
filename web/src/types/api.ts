@@ -1,3 +1,4 @@
+import type { AbilitySummary } from './abilities'
 // REST DTOs, hand-written to mirror internal/api (see docs/api.md).
 // TODO: switch to generated types (`npm run gen:api`, openapi-typescript)
 // once api/openapi.yaml exists.
@@ -474,4 +475,129 @@ export interface LeadersDTO {
   /** only qualified players rank (rate stats) */
   qualified: boolean
   rows: LeaderRowDTO[]
+}
+
+// ---------------------------------------------------------------- team and player pages (E12.4)
+
+/** A batting line summed over a season (or one game, in a log). Rates are absent without at-bats. */
+export interface SeasonBattingDTO {
+  g: number
+  pa: number
+  ab: number
+  r: number
+  h: number
+  d2b: number
+  d3b: number
+  hr: number
+  rbi: number
+  bb: number
+  so: number
+  hbp: number
+  sb: number
+  cs: number
+  avg?: number
+  obp?: number
+  slg?: number
+  ops?: number
+}
+
+/** A pitching line summed over a season (or one game). */
+export interface SeasonPitchingDTO {
+  g: number
+  /** innings pitched, "54.1" */
+  ip: string
+  h: number
+  r: number
+  er: number
+  bb: number
+  so: number
+  hr: number
+  w: number
+  l: number
+  era?: number
+  whip?: number
+}
+
+/** A player in a list or lineup: bio and visible ratings (never hidden attributes). */
+export interface PlayerSummaryDTO extends PlayerRef {
+  nickname?: string
+  /** "R", "L" or "S" */
+  bats: string
+  throws: string
+  /** position codes, e.g. ["SS", "2B"] */
+  positions: string[]
+  team?: TeamRef
+  ratings: RatingsDTO
+}
+
+/** One batting-order slot of a team, with the player's season lines. */
+export interface LineupEntryDTO {
+  /** 1-9 */
+  slot: number
+  position: string
+  player: PlayerSummaryDTO
+  /** [] for none */
+  abilities: AbilitySummary[]
+  /** the pitcher's repertoire only */
+  pitches?: PitchDTO[]
+  batting?: SeasonBattingDTO
+  /** the pitcher's only */
+  pitching?: SeasonPitchingDTO
+}
+
+/** GET /teams/{id} */
+export interface TeamDetailDTO extends TeamRef {
+  /** league and division ids */
+  league: string
+  division: string
+  leagueName?: string
+  divisionName?: string
+  record?: { w: number; l: number }
+  /** 1 is first in the division; absent before any game */
+  divisionRank?: number
+  park: string
+  season: string
+  lineup: LineupEntryDTO[]
+  pitcherId?: string
+  stats: {
+    games: number
+    rs: number
+    ra: number
+    batting: SeasonBattingDTO
+    pitching: SeasonPitchingDTO
+  }
+}
+
+/** A pitch of a repertoire: its kind and visible grade. */
+export interface PitchDTO {
+  kind: string
+  grade: number
+}
+
+/** One game of a player's log. */
+export interface GameLogRowDTO {
+  gameId: string
+  gameDay?: number
+  endedAt?: string
+  /** the opponent's abbreviation */
+  opponent: string
+  home: boolean
+  score: { away: number; home: number }
+  batting?: SeasonBattingDTO
+  pitching?: SeasonPitchingDTO
+}
+
+/** GET /players/{id} */
+export interface PlayerDetailDTO extends PlayerSummaryDTO {
+  pitches: PitchDTO[]
+  abilities: AbilitySummary[]
+  season: {
+    id: string
+    avg?: number
+    hr?: number
+    era?: number
+    batting?: SeasonBattingDTO
+    pitching?: SeasonPitchingDTO
+  }
+  gameLog: Page<GameLogRowDTO>
 }

@@ -5,6 +5,8 @@
 import { apiGet } from './client'
 import type {
   LeadersDTO,
+  PlayerDetailDTO,
+  TeamDetailDTO,
   Page,
   ScheduleGameDTO,
   SeasonDetailDTO,
@@ -56,10 +58,25 @@ export function getTeams(): Promise<TeamsResponse> {
   return apiGet<TeamsResponse>('/teams')
 }
 
+/** getTeam reads a team: lineup with season lines, record and totals. */
+export function getTeam(id: string, season?: string): Promise<TeamDetailDTO> {
+  return apiGet<TeamDetailDTO>(`/teams/${encodeURIComponent(id)}`, { season })
+}
+
+/** getPlayer reads a player with a page of their game log. */
+export function getPlayer(
+  id: string,
+  params: { season?: string; gameLogLimit?: number; gameLogOffset?: number } = {},
+): Promise<PlayerDetailDTO> {
+  return apiGet<PlayerDetailDTO>(`/players/${encodeURIComponent(id)}`, { ...params })
+}
+
 /** How long each read stays fresh before a refetch (E12.3). */
 export const STALE = {
   schedule: 30_000,
   standings: 60_000,
   leaders: 5 * 60_000,
   seasons: 60_000,
+  team: 30_000,
+  player: 30_000,
 } as const

@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 
 // A visible rating (1-100) as a bar, with a mark at 50 (league average).
-// The number is always shown: the colour is never the only cue.
+// The number is always shown: the colour is never the only cue. An empty
+// label leaves the label out (a table column's header names the rating).
 const props = withDefaults(defineProps<{ label: string; value: number; compact?: boolean }>(), {
   compact: false,
 })
@@ -14,11 +15,14 @@ const fill = { low: 'bg-rose-400', mid: 'bg-slate-400', high: 'bg-emerald-500' }
 
 <template>
   <div
-    class="grid grid-cols-[5rem_minmax(0,1fr)_2rem] items-center gap-2"
-    :class="compact ? 'text-xs' : 'text-sm'"
+    class="grid items-center gap-2"
+    :class="[
+      label ? 'grid-cols-[5rem_minmax(0,1fr)_2rem]' : 'grid-cols-[minmax(2.5rem,1fr)_2rem]',
+      compact ? 'text-xs' : 'text-sm',
+    ]"
     :data-band="band"
   >
-    <span class="text-slate-600 dark:text-slate-400">{{ label }}</span>
+    <span v-if="label" class="text-slate-600 dark:text-slate-400">{{ label }}</span>
     <span class="relative h-2 rounded bg-slate-200 dark:bg-slate-700" aria-hidden="true">
       <span
         :class="['absolute inset-y-0 left-0 rounded', fill[band]]"
