@@ -58,7 +58,11 @@ A failure anywhere leaves nothing behind. Statuses are `draft`, `scheduled`, `ru
 
 **Odd numbers of teams.** A dummy "bye" team is added, and a team's off days are its blocks against the bye. One team sits out each game-day, which needs `gamesPerTeam` to be a multiple of `teams - 1` (5 teams need 4, 8, 12, 16, 20, ...). Off stretches are 2 days when the game-days can be split into 2-day blocks (5 × 16, 7 × 12) and otherwise as long as a series (5 × 20 has one 3-day off stretch per team; `Report.LongestOffRun` says so).
 
-**Known limits.** A season where every team's number of series is odd and every series is 3 games (for example 30 teams, 165 games) cannot be balanced to within one game of 82.5 and fails with `home and away cannot be balanced`.
+**Small and awkward leagues.** The series lengths are chosen so every team's series can split into home and away within one game (each length of 3 or more used an even number of times: 9 games is 3+2+2+2, not 3+3+3). When the weighted allocation of one series length can't be split into rounds (few rounds of it: with divisions of 3 and two rounds, the weights put them all inside the division, a triangle), the rounds are built directly as perfect matchings that favour the pairs furthest below their share. When no order avoids the same pair in consecutive rounds (a team whose one division rival takes more than half its games), the fewest are allowed and counted as back-to-back series. `TestManyLeagueShapes` schedules every league of 2 to 16 teams and 4 to 40 games.
+
+**Known limits.** An even number of teams with an odd number of games per team (15, 21, …: an odd number of 3-game series) can't always split into home and away for every team; 14 of the 1,259 leagues in that test fail, with an error suggesting an even number of games. An odd number of teams needs `gamesPerTeam` to be a multiple of `teams − 1`, and very short seasons may have no valid series lengths (5 teams × 4 games is 5 game-days: one each).
+
+**Running one locally:** `make season` (see the README) seeds a random league, creates and starts a season with `cmd/season`, and runs the server and the UI.
 
 Try it with `simcli schedule` (see [cmd/simcli/README.md](../cmd/simcli/README.md)).
 
