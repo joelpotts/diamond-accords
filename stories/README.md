@@ -233,7 +233,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 | E11.1 | League structure & season config | 3 | Done | [E11-01-league-structure-season-config.md](E11-01-league-structure-season-config.md) |
 | E11.2 | Schedule generator | 8 | Done | [E11-02-schedule-generator.md](E11-02-schedule-generator.md) |
 | E11.3 | Slot assignment & seeds | 2 | Done | [E11-03-slot-assignment-and-seeds.md](E11-03-slot-assignment-and-seeds.md) |
-| E11.4 | Scheduler service | 5 | To do | [E11-04-scheduler-service.md](E11-04-scheduler-service.md) |
+| E11.4 | Scheduler service | 5 | Done | [E11-04-scheduler-service.md](E11-04-scheduler-service.md) |
 | E11.5 | ~~Between-game state~~ (cancelled) | 5 | Cancelled | [E11-05-between-game-state.md](E11-05-between-game-state.md) |
 | E11.6 | ~~Postponements & doubleheaders~~ (cancelled) | 3 | Cancelled | [E11-06-postponements-doubleheaders.md](E11-06-postponements-doubleheaders.md) |
 | E11.7 | Admin season controls | 3 | To do | [E11-07-admin-season-controls.md](E11-07-admin-season-controls.md) |

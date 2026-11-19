@@ -225,6 +225,12 @@ func (m *Manager) record(id string, err error) {
 	if err == nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return
 	}
+	// Someone else started this game first (another scheduler pass, a
+	// second instance): it is theirs, and this runner wrote nothing.
+	if errors.Is(err, ErrClaimLost) {
+		m.log.Info("game already claimed; not started", logging.Game(id))
+		return
+	}
 	// The game's context is over; use a fresh, bounded one.
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

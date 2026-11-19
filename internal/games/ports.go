@@ -28,8 +28,14 @@ type Lifecycle struct {
 var _ runner.Lifecycle = (*Lifecycle)(nil)
 
 // MarkInProgress moves the game from scheduled to in_progress.
+// A game that is no longer scheduled (claimed by another start) returns an
+// error wrapping runner.ErrClaimLost.
 func (l *Lifecycle) MarkInProgress(ctx context.Context, gameID string, startedAt time.Time) error {
-	return l.Store.MarkInProgress(ctx, gameID, startedAt)
+	err := l.Store.MarkInProgress(ctx, gameID, startedAt)
+	if errors.Is(err, store.ErrNotScheduled) {
+		return fmt.Errorf("%w: %w", runner.ErrClaimLost, err)
+	}
+	return err
 }
 
 // Finalize records the finished game (FinishGame), reading the log back

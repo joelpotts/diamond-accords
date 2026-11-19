@@ -91,6 +91,8 @@ Process settings come from environment variables (`internal/config`). Every vari
 | `RATINGS_CONFIG_PATH` | `config/ratings.yaml` | visible rating weights |
 | `CONTENT_DIR` | `content` | names, narration and ability YAML |
 | `MAX_CONCURRENT_GAMES` | `50` | maximum live games at once |
+| `SCHEDULER_POLL_INTERVAL` | `10s` | how often the season scheduler looks for due games (it also wakes at the next game's start) |
+| `SCHEDULER_CATCHUP_THRESHOLD` | `0s` | how late a season game may start and still play live; later it catches up in fast mode. `0s`: the season's `slotLength` |
 | `NARRATION_HOT_RELOAD` | `false` | reload `content/narration` on change (dev only; refused in prod) |
 | `NARRATION_REPEAT_WINDOW` | `20` | recent lines a game avoids repeating (0 disables) |
 | `NARRATION_REPEAT_PENALTY` | `0` | weight multiplier for a recent line, 0 to 1 (0 excludes it) |

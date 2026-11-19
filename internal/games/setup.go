@@ -126,6 +126,10 @@ type BuildOpt func(*Snapshot)
 // planner's config (an exhibition's events override, E10.5).
 func WithEvents(cfg eventscfg.Config) BuildOpt { return func(s *Snapshot) { s.Events = &cfg } }
 
+// WithRules plays the game by rs instead of the default rules (a season's
+// ruleset, E11.1).
+func WithRules(rs engine.RuleSet) BuildOpt { return func(s *Snapshot) { s.Rules = rs } }
+
 // ValidateEvents checks an events config (E10.5) with the planner, so a bad
 // exhibition override is refused before a game is created.
 func (b *Builder) ValidateEvents(cfg eventscfg.Config) error {
