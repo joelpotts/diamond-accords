@@ -242,7 +242,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 | ID | Story | Pts | Status | File |
 |---|---|---|---|---|
 | E12.1 | Standings & leaders queries / season summary tables | 3 | Done | [E12-01-standings-leaders-queries.md](E12-01-standings-leaders-queries.md) |
-| E12.2 | Live Board side panel | 2 | To do | [E12-02-live-board-side-panel.md](E12-02-live-board-side-panel.md) |
+| E12.2 | Live Board side panel | 2 | Done | [E12-02-live-board-side-panel.md](E12-02-live-board-side-panel.md) |
 | E12.3 | Schedule, standings, leaders views | 5 | Done | [E12-03-schedule-standings-leaders-views.md](E12-03-schedule-standings-leaders-views.md) |
 | E12.4 | Team & player pages | 5 | To do | [E12-04-team-player-pages.md](E12-04-team-player-pages.md) |
 | E12.5 | Spray chart | 3 | To do | [E12-05-spray-chart.md](E12-05-spray-chart.md) |
