@@ -1,0 +1,130 @@
+# Style guide: README.md in this directory.
+#
+# Strikeouts (E4b.4). {{.Pitch.Kind}} and {{mph .Pitch.Mph}} are the pitch
+# that ended the plate appearance. The "either" groups are the same lines
+# under both keys.
+
+- key: strikeout.swinging
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} swings and misses. Strike three."
+    - "{{.Batter.Last}} goes down swinging."
+    - "{{.Pitcher.Last}} gets {{.Batter.Last}} to swing through it for the strikeout."
+    - "Strike three, swinging. {{.Batter.Last}} is out."
+    - "{{.Batter.Last}} waves at it. That's a strikeout."
+    - "{{.Batter.Last}} can't catch up to it, and strikes out."
+    - "A swing and a miss, and {{.Batter.Last}} walks away."
+    - "{{.Batter.Last}} chases strike three."
+    - "{{.Pitcher.Last}} strikes out {{.Batter.Last}}, swinging."
+    - "{{.Batter.Last}} whiffs, and that's strike three."
+    - "{{.Batter.Last}} is fooled and swings through it."
+    - "Strike three! {{.Batter.Last}} swings over it."
+
+- key: strikeout.looking
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} is caught looking at strike three."
+    - "{{.Batter.Last}} watches strike three go by."
+    - "Called strike three on {{.Batter.Last}}, who doesn't swing."
+    - "{{.Pitcher.Last}} freezes {{.Batter.Last}} for the strikeout."
+    - "Strike three, looking! {{.Batter.Last}} can't believe it."
+    - "{{.Batter.Last}} takes it for strike three."
+    - "{{.Batter.Last}} stands there as strike three is called."
+    - "{{.Batter.Last}} never moves. Strikeout, looking."
+    - "The umpire punches out {{.Batter.Last}}."
+    - "{{.Pitcher.Last}} catches the zone, and {{.Batter.Last}} is out looking."
+
+- key: strikeout.swinging
+  when: { pitch_kind: [slider, curve, splitter, changeup] }
+  text:
+    - "{{.Batter.Last}} chases the {{.Pitch.Kind}} in the dirt, and strikes out."
+    - "{{.Pitcher.Last}} gets {{.Batter.Last}} to swing over a {{.Pitch.Kind}}."
+    - "A {{.Pitch.Kind}} breaks away, and {{.Batter.Last}} swings and misses."
+    - "{{.Batter.Last}} is out in front of the {{.Pitch.Kind}}. Strike three."
+
+- key: strikeout.swinging
+  when: { pitch_kind: [four_seam] }
+  text:
+    - "{{.Pitcher.Last}} blows it by {{.Batter.Last}}: {{mph .Pitch.Mph}}. Strike three."
+    - "{{.Batter.Last}} is late on the {{mph .Pitch.Mph}} four-seamer."
+    - "{{.Batter.Last}} can't catch up to the {{mph .Pitch.Mph}} heat."
+
+- key: strikeout.swinging
+  when: { count: ["3-2"] }
+  weight: 6
+  text:
+    - "Full count... and {{.Batter.Last}} is out. The last pitch ends it."
+    - "It comes down to the last pitch, a full count, and {{.Batter.Last}} is out."
+    - "{{.Pitcher.Last}} wins the full-count battle with {{.Batter.Last}}."
+
+- key: strikeout.swinging
+  when: { outs_after: ["3"], situation: [bases_loaded] }
+  weight: 6
+  text:
+    - "Bases loaded, and {{.Pitcher.Last}} gets out of it with a strikeout!"
+    - "{{.Batter.Last}} strikes out, and the bases stay loaded. Inning over!"
+    - "The bases are full, and {{.Pitcher.Last}} gets the strikeout to end the threat."
+
+- key: strikeout.swinging
+  when: { outs_after: ["3"], situation: [risp] }
+  weight: 6
+  text:
+    - "{{.Pitcher.Last}} strikes out {{.Batter.Last}} to leave the runners stranded."
+    - "Runners in scoring position, and {{.Batter.Last}} strikes out to end the inning."
+    - "A big strikeout from {{.Pitcher.Last}} with runners in scoring position."
+
+- key: strikeout.swinging
+  when: { milestone: [k_count_10] }
+  weight: 6
+  text:
+    - "That's ten strikeouts for {{.Pitcher.Last}}!"
+    - "Double digits! {{.Batter.Last}} is strikeout number ten for {{.Pitcher.Last}}."
+    - "{{.Pitcher.Last}} reaches ten strikeouts with {{.Batter.Last}}."
+
+- key: strikeout.swinging
+  when: { milestone: [third_k_of_inning] }
+  weight: 6
+  text:
+    - "{{.Pitcher.Last}} strikes out the side!"
+    - "That's three strikeouts in the inning for {{.Pitcher.Last}}. {{.Batter.Last}} is the third."
+    - "{{.Batter.Last}} strikes out, and {{.Pitcher.Last}} has struck out the side."
+
+- key: strikeout.looking
+  when: { count: ["3-2"] }
+  weight: 6
+  text:
+    - "Full count... and {{.Batter.Last}} is out. The last pitch ends it."
+    - "It comes down to the last pitch, a full count, and {{.Batter.Last}} is out."
+    - "{{.Pitcher.Last}} wins the full-count battle with {{.Batter.Last}}."
+
+- key: strikeout.looking
+  when: { outs_after: ["3"], situation: [bases_loaded] }
+  weight: 6
+  text:
+    - "Bases loaded, and {{.Pitcher.Last}} gets out of it with a strikeout!"
+    - "{{.Batter.Last}} strikes out, and the bases stay loaded. Inning over!"
+    - "The bases are full, and {{.Pitcher.Last}} gets the strikeout to end the threat."
+
+- key: strikeout.looking
+  when: { outs_after: ["3"], situation: [risp] }
+  weight: 6
+  text:
+    - "{{.Pitcher.Last}} strikes out {{.Batter.Last}} to leave the runners stranded."
+    - "Runners in scoring position, and {{.Batter.Last}} strikes out to end the inning."
+    - "A big strikeout from {{.Pitcher.Last}} with runners in scoring position."
+
+- key: strikeout.looking
+  when: { milestone: [k_count_10] }
+  weight: 6
+  text:
+    - "That's ten strikeouts for {{.Pitcher.Last}}!"
+    - "Double digits! {{.Batter.Last}} is strikeout number ten for {{.Pitcher.Last}}."
+    - "{{.Pitcher.Last}} reaches ten strikeouts with {{.Batter.Last}}."
+
+- key: strikeout.looking
+  when: { milestone: [third_k_of_inning] }
+  weight: 6
+  text:
+    - "{{.Pitcher.Last}} strikes out the side!"
+    - "That's three strikeouts in the inning for {{.Pitcher.Last}}. {{.Batter.Last}} is the third."
+    - "{{.Batter.Last}} strikes out, and {{.Pitcher.Last}} has struck out the side."

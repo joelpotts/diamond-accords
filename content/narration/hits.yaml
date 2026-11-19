@@ -1,0 +1,191 @@
+# Style guide: README.md in this directory.
+#
+# Hits, errors and dives (E4b.3). Hit lines never claim a number of runs:
+# run_scored lines carry that (running.yaml). The "outs" entries are the
+# plain lines every hit of the key can use.
+
+- key: hit.single
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} singles into {{.ZoneText}}."
+    - "A base hit for {{.Batter.Last}}, to {{.ZoneText}}."
+    - "{{.Batter.Last}} drops one in for a single."
+    - "{{.Batter.Last}} finds a hole and a single to {{.ZoneText}}."
+    - "{{.Batter.Last}} gets the bat on it, and it falls in for a hit."
+    - "Base hit! {{.Batter.Last}} lines it to {{.ZoneText}}."
+    - "{{.Batter.Last}} sneaks one through for a single."
+    - "A clean single from {{.Batter.Last}}."
+    - "{{.Batter.Last}} rips a single to {{.ZoneText}}."
+    - "{{.Batter.Last}} serves one up to {{.ZoneText}} for a base hit."
+    - "{{.Batter.Last}} gets on with a single."
+    - "A single to {{.ZoneText}}, and {{.Batter.Last}} is on first."
+    - "{{.Batter.Last}} drives it to {{.ZoneText}}. Base hit."
+    - "{{.Batter.Last}} punches it out to {{.ZoneText}} for a single."
+    - "{{.Batter.Last}} puts the ball in play and finds room for a single."
+    - "{{.Batter.Last}} bangs a single past the defense."
+    - "There's a base hit for {{.Batter.Last}}."
+    - "{{.Batter.Last}} slaps it to {{.ZoneText}}. It drops for a single."
+    - "{{.Batter.Last}} gets the job done with a single."
+    - "{{.Batter.Last}} sends it to {{.ZoneText}}, and nobody can make the play."
+
+- key: hit.single
+  when: { zone: [third_base_hole] }
+  text:
+    - "{{.Batter.Last}} grounds one into the hole at third, and it gets through for a single."
+    - "Through the hole at third! {{.Batter.Last}} has a base hit."
+
+- key: hit.single
+  when: { zone: [shortstop_hole] }
+  text:
+    - "{{.Batter.Last}} sneaks a grounder through the hole at short for a single."
+    - "Past the shortstop and into left. {{.Batter.Last}} has a hit."
+
+- key: hit.single
+  when: { zone: [up_the_middle] }
+  text:
+    - "{{.Batter.Last}} sends a grounder up the middle for a single."
+    - "Up the middle and through, and {{.Batter.Last}} is on."
+
+- key: hit.single
+  when: { zone: [second_base_hole] }
+  text:
+    - "{{.Batter.Last}} slips one through the hole on the right side for a single."
+    - "A grounder through the hole at second. {{.Batter.Last}} has a base hit."
+
+- key: hit.single
+  when: { zone: [first_base_line] }
+  text:
+    - "{{.Batter.Last}} pulls it down the first-base line for a single."
+    - "Down the line past first, and {{.Batter.Last}} has a hit."
+
+- key: hit.single
+  when: { quality: [flare] }
+  text:
+    - "{{.Batter.Last}} fists one... it falls in! A bloop single to {{.ZoneText}}."
+    - "A flare to {{.ZoneText}}, and it drops in for a single."
+    - "{{.Batter.Last}} blooper falls just out of reach. Single."
+    - "A little flare from {{.Batter.Last}} finds grass for a base hit."
+
+- key: hit.single
+  when: { hit_type: [liner] }
+  text:
+    - "{{.Batter.Last}} lines a single to {{.ZoneText}}."
+    - "A line drive, and it's a single for {{.Batter.Last}}."
+    - "{{.Batter.Last}} rips a liner to {{.ZoneText}} for a base hit."
+    - "Hit on a line, and it drops for a single."
+
+- key: hit.single
+  when: { quality: [topped, weak] }
+  text:
+    - "{{.Batter.Last}} chops one in front of the plate, and it's an infield single."
+    - "A slow roller from {{.Batter.Last}}, and nobody can get the out. Infield hit."
+    - "{{.Batter.Last}} beats out a dribbler for a single."
+
+- key: hit.single
+  when: { direction: [oppo] }
+  text:
+    - "{{.Batter.Last}} goes the other way for a single."
+    - "An opposite-field single from {{.Batter.Last}}."
+
+- key: hit.single
+  when: { situation: [rbi_opportunity] }
+  text:
+    - "{{.Batter.Last}} gets a single with runners in scoring position, and the runners are on the move."
+    - "Base hit for {{.Batter.Last}}, and the runners are coming around."
+    - "{{.Batter.Last}} sends it through, with runners ready to go."
+
+- key: hit.double
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} doubles into {{.ZoneText}}."
+    - "A double for {{.Batter.Last}}, into {{.ZoneText}}."
+    - "{{.Batter.Last}} drives it to {{.ZoneText}} and ends up at second."
+    - "{{.Batter.Last}} gets a double."
+    - "{{.Batter.Last}} laces a double to {{.ZoneText}}."
+    - "Into {{.ZoneText}}, and {{.Batter.Last}} will take second."
+    - "{{.Batter.Last}} hits one hard and stops at second with a double."
+    - "A two-base hit for {{.Batter.Last}}."
+    - "{{.Batter.Last}} hits it into {{.ZoneText}} for extra bases."
+    - "{{.Batter.Last}} slides in with a double."
+    - "{{.Batter.Last}} puts one in {{.ZoneText}}, and it's a double."
+    - "Double for {{.Batter.Last}}, and a runner at second."
+
+- key: hit.double
+  when: { zone: [left_center_gap, right_center_gap] }
+  text:
+    - "{{.Batter.Last}} drives one into {{.ZoneText}}! It rolls to the wall, and {{.Batter.Last}} cruises into second."
+    - "Smoked! {{.Batter.Last}} splits the outfielders for a stand-up double."
+    - "A shot into {{.ZoneText}}, and the outfielders can only chase. {{.Batter.Last}} has a double."
+    - "{{.Batter.Last}} finds the gap, and the ball is all the way to the wall."
+
+- key: hit.double
+  when: { zone: [left_line, right_line] }
+  text:
+    - "{{.Batter.Last}} rips it down the line, fair! Into the corner, and {{.Batter.Last}} is in with a double."
+    - "Down {{.ZoneText}}, and it's a double for {{.Batter.Last}}."
+    - "{{.Batter.Last}} hooks it inside the line, and it rolls to the corner for two bases."
+
+- key: hit.double
+  when: { margin: [off_wall] }
+  text:
+    - "{{.Batter.Last}} hits it off the wall, and it's a double."
+    - "Off the wall! {{.Batter.Last}} is in at second."
+    - "It caroms off the wall, and {{.Batter.Last}} settles for a double."
+
+- key: hit.double
+  when: { situation: [rbi_opportunity] }
+  text:
+    - "{{.Batter.Last}} doubles with runners in scoring position, and they're heading for home."
+    - "A double for {{.Batter.Last}}, and the runners are running."
+    - "{{.Batter.Last}} drives it into the outfield, with runners ready to score."
+
+- key: hit.triple
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} drives a triple into {{.ZoneText}}!"
+    - "A triple for {{.Batter.Last}}, who flies around the bases."
+    - "{{.Batter.Last}} hits it deep and keeps running. That's a triple!"
+    - "{{.Batter.Last}} will slide into third with a triple."
+    - "Three bases for {{.Batter.Last}}, and the outfielders are still chasing."
+    - "{{.Batter.Last}} legs out a triple!"
+
+- key: hit.triple
+  when: { zone: [right_center_gap, right_line] }
+  text:
+    - "{{.Batter.Last}} drives it to the right-field wall and keeps going. Triple!"
+    - "Into the right-side corner, and {{.Batter.Last}} is on third with a triple."
+
+- key: error
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "An error! The runner is on because the defense couldn't make the play."
+    - "{{.Fielder.Last}} can't make the play, and it's an error."
+    - "The defense lets one get away, and it's ruled an error."
+    - "That's an error on {{.Fielder.Last}}."
+    - "A mistake in the field, and the batter is on."
+    - "The scorer rules it an error on {{.Fielder.Last}}."
+
+- key: error
+  when: { error_kind: [fielding] }
+  weight: 4
+  text:
+    - "{{.Fielder.Last}} boots it. Fielding error."
+    - "The ball gets away from {{.Fielder.Last}}. That's an error."
+    - "{{.Fielder.Last}} can't hold on, and it's an error."
+
+- key: error
+  when: { error_kind: [throwing] }
+  weight: 4
+  text:
+    - "{{.Fielder.Last}} throws it away. Throwing error."
+    - "A wild throw from {{.Fielder.Last}}, and everyone is safe."
+    - "{{.Fielder.Last}} makes the play but not the throw. That's an error."
+
+- key: diving_play
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Fielder.Last}} dives for it!"
+    - "{{.Fielder.Last}} lays out!"
+    - "A full-extension dive by {{.Fielder.Last}}!"
+    - "{{.Fielder.Last}} sprawls for the ball."
+    - "{{.Fielder.Last}} throws everything into a dive."

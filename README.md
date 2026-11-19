@@ -1,0 +1,143 @@
+# Baseball Sim
+
+Real-time baseball simulation: Go backend (engine, runner, SSE), Vue 3 frontend, SQLite.
+See `baseball-sim-architecture-plan.md` for the architecture and `stories/` for the backlog.
+
+## Prerequisites
+
+- Go 1.23+
+- Node 22.18+ (see `web/package.json` engines)
+
+## Getting started
+
+```sh
+npm --prefix web install
+make dev     # Go server on :8080, Vite on :5173 (proxies /api to :8080)
+make demo    # the same, with 3 live games always streaming (own database, seeded on first run)
+make test    # Go + Vitest
+make sim     # play one narrated game in the terminal, with a box score
+make generate  # after changing internal/engine/events: regenerates docs/events.md and web/src/types/events.ts
+make lint    # the same lint and format checks as CI
+make loadtest  # 500 Live + 100 game stream viewers against 15 live games for 10 minutes (E5.6)
+```
+
+**Trying the UI:** `make demo` needs no setup beyond `npm install`. It uses `data/demo.db`, seeding it with the full 30-team league on the first run, so your dev data is untouched. The server keeps `DEMO_GAMES` live exhibitions between random teams running (default 3, started 3 s apart). About 15 s after a game finishes, a new one starts in its place; the finished game stays on the board as Final for 2 minutes. Open http://localhost:5173. Ctrl-C stops everything, and the next run picks the games it left behind up where they stopped (crash recovery replays and checks them first). Options: `make demo DEMO_GAMES=5 DEMO_PACE=2`. `DEMO_PACE` multiplies every wait between events: 2 is twice as slow, 0.5 twice as fast, and the default 1 takes roughly 15 minutes a game. The individual waits are the `RUNNER_PACING_*` variables below, e.g. `RUNNER_PACING_MINOR_MS=1000 make demo`. `make demo-server` runs the API alone, on :8080. The admin token is `dev`.
+
+The event envelope (`internal/engine/events`) is the back end/front end contract: see [docs/events.md](docs/events.md).
+
+More documentation:
+
+- [cmd/simcli/README.md](cmd/simcli/README.md): playing games from the command line (flags, output formats, recipes).
+- [internal/engine/README.md](internal/engine/README.md): how the simulation engine works (game loop, rules, pitch and ball-in-play models, randomness, events, testing).
+- [docs/testing.md](docs/testing.md): the test suites, golden files, and reproducing failures.
+- [docs/api.md](docs/api.md): the HTTP API, including the admin endpoints that start games.
+- [docs/live-stream.md](docs/live-stream.md): the SSE streams (Live Board and single game), their formats, resume rules and the realtime hub.
+- [docs/ops/streaming.md](docs/ops/streaming.md): running the streams in production: server timeouts, HTTP/2, reverse proxy samples (`deploy/`).
+- [docs/export.md](docs/export.md): exporting a season to Parquet for DuckDB or pandas (`make export SEASON=<id>`).
+- [docs/perf/sse-load.md](docs/perf/sse-load.md): the SSE load test (`make loadtest`) and its results.
+- [docs/abilities.md](docs/abilities.md): modifiers (targets, durations, stacking, conditions) and, from E9, abilities.
+- [docs/hooks.md](docs/hooks.md): hooks, the way abilities, the wind and flavor events plug into a game (phases, ordering, rules).
+- [docs/adr/](docs/adr/README.md): architecture decision records, why the system is built this way (D1–D10 and the v1 product assumptions), and how to add one.
+- [docs/schema.md](docs/schema.md) and [docs/stats.md](docs/stats.md): the database tables and how box scores are scored.
+
+## Run with Docker
+
+Optional: `make dev` needs no Docker. The Compose stack (`deploy/docker-compose.yml`) runs the Go server and the Vite dev server in containers, so neither Go nor Node is needed locally:
+
+```sh
+cp deploy/.env.example deploy/.env   # optional: every setting has a default
+make compose-seed   # once: the 30-team league, into the stack's database volume
+make compose-up     # build and start: the app on http://localhost:5173, the API on :8080
+make compose-down   # stop; the data stays in the dbdata volume
+docker compose -f deploy/docker-compose.yml down -v   # stop and wipe the database
+```
+
+- `deploy/.env` sets `ADMIN_TOKEN` (the example uses `dev`), `LOG_LEVEL`, and `DEMO_GAMES`/`DEMO_PACE` for live demo games, like `make demo`.
+- Vite in the container proxies `/api` to the server container (`VITE_API_TARGET=http://server:8080`).
+- The database lives in a named volume, never a host file: SQLite's WAL locking isn't reliable over Docker Desktop's file sharing. To copy it out: `docker compose -f deploy/docker-compose.yml stop server`, then `docker compose -f deploy/docker-compose.yml cp server:/data/baseball.db .`.
+- `--profile proxy` adds Caddy on https://localhost (HTTP/2, a local certificate) in front of the server: `docker compose -f deploy/docker-compose.yml --profile proxy up`. See [docs/ops/streaming.md](docs/ops/streaming.md).
+- The server image (`deploy/Dockerfile.server`) is a static binary on distroless, running as a non-root user: about 22 MB, with no Go toolchain.
+
+## Database
+
+SQLite, one file at `DATABASE_PATH` (default `data/baseball.db`, git-ignored). No database server or Docker is needed: the server creates the file and applies migrations on start, and tests use throwaway files.
+
+```sh
+make migrate          # apply pending migrations (also: migrate-down, migrate-status)
+make migrate-new name=add_teams   # new migrations/NNNNN_add_teams.sql
+make sqlc             # regenerate internal/store/db from queries/ and migrations/
+make sqlc-check       # fail if the generated code is stale
+make db-shell         # sqlite3 shell (needs the sqlite3 CLI)
+make seed             # generate a 6-team league into the database (re-running is a no-op)
+make seed-full        # 20 teams; replacing an existing league needs `go run ./cmd/seed ... --reset`
+go run ./cmd/seed --dry-run --teams 6 --leagues 2 --divisions 1   # print the attribute report only
+```
+
+The first `make sqlc` compiles sqlc (pinned in the Makefile), which takes a minute or two.
+
+## Configuration
+
+Process settings come from environment variables (`internal/config`). Every variable has a dev default, so `make dev` needs none. Simulation constants and rating weights live in the YAML files these point at.
+
+| Variable | Default | Notes |
+|---|---|---|
+| `APP_ENV` | `dev` | `dev`, `test` or `prod` |
+| `HTTP_ADDR` | `:8080` | server listen address |
+| `DATABASE_PATH` | `data/baseball.db` (none in prod) | SQLite file; required in prod for `server` and `seed` |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `LOG_FORMAT` | `text` in dev, `json` otherwise | `text` or `json` |
+| `ADMIN_TOKEN` | none | bearer token for `/admin`; required in prod; never logged |
+| `SIM_CONFIG_PATH` | `config/sim.yaml` | simulation constants |
+| `RATINGS_CONFIG_PATH` | `config/ratings.yaml` | visible rating weights |
+| `CONTENT_DIR` | `content` | names, narration and ability YAML |
+| `MAX_CONCURRENT_GAMES` | `50` | maximum live games at once |
+| `NARRATION_HOT_RELOAD` | `false` | reload `content/narration` on change (dev only; refused in prod) |
+| `NARRATION_REPEAT_WINDOW` | `20` | recent lines a game avoids repeating (0 disables) |
+| `NARRATION_REPEAT_PENALTY` | `0` | weight multiplier for a recent line, 0 to 1 (0 excludes it) |
+| `NARRATION_COLOR_CHANCE` | `0.3` | chance of a colour line when a specific one matches, 0 to 1 |
+| `RUNNER_PACING_PITCH_MS` | `1000` | how long a pitch is shown at pace 1.0 |
+| `RUNNER_PACING_BIP_MS` | `1500` | a ball in play |
+| `RUNNER_PACING_BIP_IMPORTANT_BONUS_MS` | `1000` | added to a ball in play or play result with importance ≥ 2 (doubles, double plays, errors) |
+| `RUNNER_PACING_HOME_RUN_MS` | `3000` | a home run |
+| `RUNNER_PACING_GAME_END_MS` | `3000` | the end of the game |
+| `RUNNER_PACING_INNING_END_MS` | `2500` | the end of a half-inning |
+| `RUNNER_PACING_DEFAULT_MS` | `1000` | any other event |
+| `RUNNER_PACING_MINOR_MS` | `500` | bookkeeping events: fielded, throw, catch, runner advance, plate appearance start |
+| `RUNNER_PACING_CUSTOM_DEFAULT_MS` | `2000` | a custom (hook) event without its own display time |
+| `RUNNER_PACING_MAX_DELAY_MS` | `30000` | the longest one custom event (a pause) is shown |
+| `RUNNER_PACING_MAX_TOTAL_DELAY_MS` | `120000` | a game's custom events in all; past it, each gets the default at most |
+| `DEMO_GAMES` | `0` | dev only (refused in prod): keep this many live exhibitions between random teams running (`make demo`) |
+| `DEMO_PACE` | `1` | the demo games' pace |
+| `SSE_KEEPALIVE` | `20s` | interval of the `: keepalive` comment on idle streams |
+| `SSE_REPLAY_LIMIT` | `1000` | most events a resuming game stream replays; a bigger gap gets a snapshot instead |
+| `SSE_WRITE_TIMEOUT` | `10s` | deadline for each write to a stream; a client that stops reading is cut off after it |
+| `HUB_SUBSCRIBER_BUFFER` | `256` | frames queued per stream viewer before a viewer that's fallen behind is dropped (it reconnects) |
+| `HUB_RING_SIZE` | `500` | frames kept per game for viewers resuming with `Last-Event-ID` (older ones come from the database) |
+| `TLS_CERT_FILE`, `TLS_KEY_FILE` | none | set both to serve HTTPS (and HTTP/2) directly; leave both empty behind a TLS-terminating proxy (see docs/ops/streaming.md) |
+
+An invalid configuration stops the process with one error listing every problem.
+
+## Layout
+
+- `cmd/` — binaries: `server`, `simcli`, `seed`, `export`, `migrate`
+- `internal/` — Go packages (engine, hooks, narration, runner, realtime, league, store, api, ...)
+- `content/`, `config/` — narration/ability/name data and tuning constants
+- `migrations/`, `queries/` — goose migrations and sqlc queries
+- `web/` — Vue 3 + Vite + TypeScript app (see [web/README.md](web/README.md))
+- `docs/`, `deploy/` — documentation and [ADRs](docs/adr/README.md); Dockerfile, Compose stack, proxy samples
+
+## How CI works
+
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`:
+
+- **go**: build, vet, golangci-lint (`.golangci.yml`, including the `engine-purity` rules: nothing in `internal/engine` may do I/O, read the clock, use global randomness or import server-side packages), `sqlc diff`, tests with the race detector, the determinism/golden/invariant suites, and the full test suite.
+- **web**: lint and format checks (no autofix), `vue-tsc`, Vitest, production build, Playwright smoke tests (Chromium).
+- **docker**: builds `deploy/Dockerfile.server`.
+- **calibration-smoke** (E13.3): `simcli calibrate` over 2,000 games on a fixed seed must pass `config/calibration.yaml`; the report table is in the job summary and `calibration.json` is attached. `make calibrate-smoke` reproduces it. See [docs/calibration.md](docs/calibration.md).
+- **ci**: passes only when all four pass. This is the check to require.
+
+`.github/workflows/calibration-nightly.yml` runs the full 20,000-game calibration every night (and on demand from the Actions tab) and opens or updates an issue labelled `calibration` when it fails.
+
+`make lint` and `make test` run the same checks locally. See [docs/testing.md](docs/testing.md) for the engine suites and golden files.
+
+**Branch protection (one-time setup, needs repo admin):** in GitHub, Settings → Branches → add a rule for `main`: require a pull request, require status checks to pass, and select the **ci** check (it covers go, web, docker and calibration-smoke).

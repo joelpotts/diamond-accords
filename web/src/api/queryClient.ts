@@ -1,0 +1,42 @@
+// TanStack Query setup: REST data is cached here (live game state lives
+// in Pinia stores, fed by SSE).
+
+import { QueryClient, type VueQueryPluginOptions } from '@tanstack/vue-query'
+import { ApiError } from './client'
+
+/** Retry once, but never a 4xx: asking again won't change the answer. */
+export function shouldRetry(failureCount: number, error: unknown): boolean {
+  if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false
+  return failureCount < 1
+}
+
+export function createQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: { staleTime: 30_000, retry: shouldRetry, refetchOnWindowFocus: false },
+      mutations: { retry: false },
+    },
+  })
+}
+
+export function vueQueryOptions(): VueQueryPluginOptions {
+  return { queryClient: createQueryClient() }
+}
+
+/**
+ * Query keys, one place for all of them. Keys nest, so invalidating
+ * qk.game(id) also invalidates qk.boxscore(id).
+ */
+export const qk = {
+  teams: () => ['teams'] as const,
+  team: (id: string) => ['teams', id] as const,
+  player: (id: string) => ['players', id] as const,
+  liveGames: () => ['games', 'live'] as const,
+  game: (id: string) => ['games', id] as const,
+  boxscore: (id: string) => ['games', id, 'boxscore'] as const,
+  gameEvents: (id: string, after = 0) => ['games', id, 'events', after] as const,
+  schedule: (seasonId: string) => ['schedule', seasonId] as const,
+  standings: (seasonId: string) => ['standings', seasonId] as const,
+  leaders: (seasonId: string, stat: string) => ['leaders', seasonId, stat] as const,
+  runners: () => ['admin', 'runners'] as const,
+}

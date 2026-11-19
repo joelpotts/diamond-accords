@@ -1,0 +1,41 @@
+{
+  "gameId": "2026-S1-G0457",
+  "seq": 12,
+  "type": "throw",
+  "category": "play",
+  "importance": 2,
+  "simTime": {
+    "inning": 6,
+    "half": "top",
+    "pitchOfPA": 4
+  },
+  "payload": {
+    "fielderId": "p_3307",
+    "receiverId": "p_4402",
+    "toBase": 4,
+    "runnerId": "p_1001",
+    "out": true,
+    "assist": true,
+    "margin": "close_play_at_plate"
+  },
+  "state": {
+    "inning": 6,
+    "half": "top",
+    "outs": 1,
+    "balls": 1,
+    "strikes": 2,
+    "bases": [
+      "p_1001",
+      null,
+      null
+    ],
+    "score": {
+      "away": 3,
+      "home": 2
+    },
+    "batterId": "p_1042",
+    "pitcherId": "p_2210",
+    "pitchCount": 87
+  },
+  "source": "engine"
+}

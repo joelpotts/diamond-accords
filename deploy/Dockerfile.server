@@ -1,0 +1,34 @@
+# The Go server image (E0.2): a static binary on distroless, no Go toolchain
+# at runtime. Build from the repo root:
+#
+#   docker build -f deploy/Dockerfile.server .
+#
+# The production image with the SPA embedded is E14.3 (deploy/Dockerfile).
+
+FROM golang:1.23 AS build
+WORKDIR /src
+# go.mod names a newer toolchain for local work; build with the image's own
+# Go so the 1.23 pin is checked here too and nothing is downloaded.
+ENV GOTOOLCHAIN=local CGO_ENABLED=0
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
+COPY cmd ./cmd
+COPY internal ./internal
+COPY migrations ./migrations
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    go build -trimpath -ldflags "-s -w" -o /out/ ./cmd/server ./cmd/seed \
+    && mkdir /out/data
+
+# distroless static, as the nonroot user (65532). /data is created owned by
+# that user, so a new named volume mounted there starts out writable by it.
+FROM gcr.io/distroless/static-debian12:nonroot
+WORKDIR /app
+COPY --from=build /out/server /out/seed /app/
+COPY config ./config
+COPY content ./content
+COPY --from=build --chown=65532:65532 /out/data /data
+ENV DATABASE_PATH=/data/baseball.db HTTP_ADDR=:8080
+EXPOSE 8080
+VOLUME /data
+USER nonroot
+CMD ["/app/server"]

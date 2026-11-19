@@ -1,0 +1,154 @@
+# Style guide: README.md in this directory.
+#
+# Colour (E4b.5): an optional second line after an event's main line, with
+# colorChance 0.3 when an entry's filter matches. Colour never repeats the
+# play, and every milestone tag fires on exactly one event. An `event` filter
+# ties a line to one kind of event, so a tense-situation line goes on the
+# start of a plate appearance and not on every pitch. Wind colour is in
+# weather.yaml.
+
+- key: color
+  when: { milestone: [first_hit_of_game] }
+  text:
+    - "That's the first hit of the game."
+    - "And there's the first hit of the night, finally."
+    - "The scoreboard gets its first hit."
+    - "Nobody had a hit until now."
+
+- key: color
+  when: { milestone: [no_hitter_through_6] }
+  text:
+    - "Six innings in the books, and the {{.BattingTeam.Name}} still haven't had a hit. Nobody in the dugout is saying a word."
+    - "Through six, and the {{.FieldingTeam.Name}} have not allowed a hit."
+    - "A no-hitter is taking shape, and everyone in the park knows it."
+
+- key: color
+  when: { milestone: [no_hitter_through_7] }
+  text:
+    - "Seven innings in the books, and the {{.BattingTeam.Name}} still haven't had a hit. Nobody in the dugout is saying a word."
+    - "Through seven, and the {{.FieldingTeam.Name}} have not allowed a hit."
+    - "Still no hits, and the seventh-inning stretch feels different when everyone knows why."
+
+- key: color
+  when: { milestone: [no_hitter_through_8] }
+  text:
+    - "Eight innings in the books, and the {{.BattingTeam.Name}} still haven't had a hit. Nobody in the dugout is saying a word."
+    - "Through eight, and the {{.FieldingTeam.Name}} have not allowed a hit."
+    - "Eight innings without a hit. Everyone in the park is watching the scoreboard."
+
+- key: color
+  when: { milestone: [no_hitter_through_9] }
+  text:
+    - "Nine innings, and still no hit. The park is holding its breath."
+    - "No hits through nine. This one is going into the book."
+
+- key: color
+  when: { milestone: [perfect_game_through_6] }
+  text:
+    - "Not even a baserunner through six. That's a perfect game so far."
+    - "Perfect through six, and the {{.FieldingTeam.Name}} are retiring everyone."
+
+- key: color
+  when: { milestone: [perfect_game_through_7] }
+  text:
+    - "Not even a baserunner through seven. That's a perfect game so far."
+    - "Perfect through seven, and the {{.FieldingTeam.Name}} are retiring everyone."
+
+- key: color
+  when: { milestone: [perfect_game_through_8] }
+  text:
+    - "Not even a baserunner through eight. That's a perfect game so far."
+    - "Perfect through eight, and the {{.FieldingTeam.Name}} are retiring everyone."
+
+- key: color
+  when: { milestone: [perfect_game_through_9] }
+  text:
+    - "Perfect through nine. Twenty-seven up, twenty-seven down, so far."
+    - "Not a single baserunner in nine innings."
+
+- key: color
+  when: { milestone: [no_hitter_broken_up] }
+  text:
+    - "{{.Batter.Last}} breaks up the no-hitter!"
+    - "And the no-hit bid is over. {{.Batter.Last}} gets the hit."
+    - "The park lets out a breath: the no-hitter is gone."
+
+- key: color
+  when: { milestone: [immaculate_inning] }
+  text:
+    - "Nine pitches, nine strikes, three strikeouts. An immaculate inning for {{.Pitcher.Last}}!"
+    - "Perfection: {{.Pitcher.Last}} struck out the side on nine pitches."
+    - "An immaculate inning! Three batters, nine pitches, nine strikes."
+
+- key: color
+  when: { milestone: [cycle_watch] }
+  text:
+    - "{{.Batter.Last}} has three of the four hit types tonight. A cycle is on the table."
+    - "{{.Batter.Last}} needs one more kind of hit for the cycle."
+    - "Keep an eye on {{.Batter.Last}}, who is one hit type from a cycle."
+
+- key: color
+  when: { milestone: [hit_for_cycle] }
+  text:
+    - "That's the cycle for {{.Batter.Last}}! One of each kind of hit."
+    - "{{.Batter.Last}} hits for the cycle!"
+    - "A single, a double, a triple and a home run, and now {{.Batter.Last}} has the cycle."
+
+- key: color
+  when: { milestone: [multi_hr_game] }
+  text:
+    - "That's the second homer of the night for {{.Batter.Last}}."
+    - "{{.Batter.Last}} is having a game: another one over the fence."
+    - "Another home run for {{.Batter.Last}}, who can't stop."
+
+- key: color
+  when: { milestone: [pitch_count_100] }
+  text:
+    - "Pitch 100, and nobody is warming up. Nobody ever is."
+    - "That's pitch number 100 for {{.Pitcher.Last}}, who has the ball for as long as it takes."
+    - "One hundred pitches, and {{.Pitcher.Last}} isn't going anywhere."
+
+- key: color
+  when: { milestone: [pitch_count_125] }
+  text:
+    - "Pitch 125 for {{.Pitcher.Last}}. There's no one else to throw it."
+    - "That's 125 pitches, and {{.Pitcher.Last}} keeps going."
+    - "125 pitches in, and the arm of {{.Pitcher.Last}} is still the only one in this game."
+
+- key: color
+  when: { event: [plate_appearance_start], situation: [late_close], runners_on: ["1", "2", "3"] }
+  text:
+    - "Late and close, with runners on. Every pitch matters now."
+    - "A one-run game in the late innings, with traffic on the bases."
+    - "The tension is building: a close game, a late inning, and runners aboard."
+    - "Runners on in a tight game, late. Nobody in the park is sitting down."
+    - "This is how close games get decided: late, tight, and people on base."
+
+- key: color
+  when: { event: [plate_appearance_start], situation: [risp], outs: ["2"] }
+  text:
+    - "Two outs and a runner in scoring position. One hit changes everything."
+    - "A runner in scoring position with two outs, and the pitcher can't afford a mistake."
+    - "Two away, runner in scoring position: this is where innings turn."
+    - "With two outs, the runner in scoring position is the whole story of this at-bat."
+
+- key: color
+  when: { event: [plate_appearance_start], situation: [bases_loaded], outs: ["2"] }
+  text:
+    - "Bases loaded, two outs. Everything comes down to this."
+    - "Two outs and the bases full. This is the moment."
+    - "A full house and two outs. Somebody is about to be the hero."
+
+- key: color
+  when: { event: [inning_start], situation: [blowout] }
+  text:
+    - "This one got away from somebody a while ago."
+    - "The score is lopsided, and the crowd is thinning out."
+    - "A rout in the making, and the crowd knows it."
+
+- key: color
+  when: { event: [inning_start], inning_phase: [extras] }
+  text:
+    - "Nobody wants to be the one to blink in extra innings."
+    - "Extra innings: the kind of baseball nobody wanted to end."
+    - "Still tied, still going, and still nobody's leaving."

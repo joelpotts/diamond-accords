@@ -1,0 +1,313 @@
+# Style guide: README.md in this directory.
+#
+# Outs (E4b.2): by type, zone, quality and margin. An out event's state still
+# shows the outs before the play, so a line never quotes the count; the
+# outs_after: ["3"] entries end the inning. Entries with a single filter that
+# every event of the type matches (hit_type, outs) hold the plain lines, so
+# the zone and quality lines share a pool with them instead of repeating.
+
+- key: out.groundout
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} grounds one to {{.Fielder.Last}}, who takes care of it."
+    - "A routine grounder from {{.Batter.Last}}. {{.Fielder.Last}} fields it cleanly and makes the throw."
+    - "{{.Batter.Last}} chops it on the ground, and {{.Fielder.Last}} handles it."
+    - "Ground ball to {{.Fielder.Last}}. Easy work, and {{.Batter.Last}} is out."
+    - "{{.Batter.Last}} puts it on the ground, and {{.Fielder.Last}} gets the out."
+    - "{{.Fielder.Last}} scoops it up and throws {{.Batter.Last}} out."
+    - "Grounder off the bat of {{.Batter.Last}}. {{.Fielder.Last}} has it, and the throw beats the runner."
+    - "{{.Batter.Last}} hits it on the ground toward {{.ZoneText}}, and {{.Fielder.Last}} makes the play."
+    - "{{.Fielder.Last}} charges, fields, and fires. {{.Batter.Last}} is out."
+    - "Nothing fancy: {{.Batter.Last}} grounds out to {{.Fielder.Last}}."
+    - "A one-hopper to {{.Fielder.Last}}, and that's an out."
+    - "{{.Batter.Last}} rolls one over to {{.Fielder.Last}}, who does the rest."
+    - "{{.Fielder.Last}} steps in, picks it, and throws it across. {{.Batter.Last}} is retired."
+    - "A sharp grounder from {{.Batter.Last}}, but {{.Fielder.Last}} is right there."
+    - "{{.Batter.Last}} can't get it past {{.Fielder.Last}}. Ground out."
+
+- key: out.groundout
+  when: { zone: [third_base] }
+  text:
+    - "{{.Batter.Last}} sends a grounder down toward third, and {{.Fielder.Last}} handles it."
+    - "Third base is busy: {{.Fielder.Last}} fields it and throws {{.Batter.Last}} out."
+
+- key: out.groundout
+  when: { zone: [third_base_hole] }
+  text:
+    - "{{.Batter.Last}} hits it deep in the hole at third, and {{.Fielder.Last}} still gets the out."
+    - "Hard grounder in the hole at third. {{.Fielder.Last}} makes the play, and {{.Batter.Last}} is out."
+
+- key: out.groundout
+  when: { zone: [shortstop] }
+  text:
+    - "A grounder to short. {{.Fielder.Last}} has it, and {{.Batter.Last}} is out at first."
+    - "{{.Batter.Last}} hits it right at short, and {{.Fielder.Last}} is there for the out."
+
+- key: out.groundout
+  when: { zone: [shortstop_hole] }
+  text:
+    - "A grounder in the hole at short. {{.Fielder.Last}} gets to it, plants, and throws {{.Batter.Last}} out."
+    - "{{.Fielder.Last}} ranges into the hole at short and throws {{.Batter.Last}} out."
+
+- key: out.groundout
+  when: { zone: [up_the_middle] }
+  text:
+    - "{{.Batter.Last}} hits it up the middle, and {{.Fielder.Last}} reaches it for the out."
+    - "Up the middle, and {{.Fielder.Last}} cuts it off. {{.Batter.Last}} is out."
+
+- key: out.groundout
+  when: { zone: [pitcher] }
+  text:
+    - "A comebacker! {{.Fielder.Last}} fields it and throws {{.Batter.Last}} out."
+    - "Back to the mound, and {{.Fielder.Last}} takes care of it."
+
+- key: out.groundout
+  when: { zone: [second_base] }
+  text:
+    - "{{.Batter.Last}} grounds it to the second-base side, and {{.Fielder.Last}} makes the play."
+    - "Grounder toward second. {{.Fielder.Last}} fields it, and {{.Batter.Last}} is out."
+
+- key: out.groundout
+  when: { zone: [second_base_hole] }
+  text:
+    - "Into the hole on the right side, and {{.Fielder.Last}} gets to it. {{.Batter.Last}} is out at first."
+    - "{{.Fielder.Last}} races to the hole at second, fields it, and throws {{.Batter.Last}} out."
+
+- key: out.groundout
+  when: { zone: [first_base] }
+  text:
+    - "{{.Batter.Last}} hits it to first, and {{.Fielder.Last}} takes care of it."
+    - "A grounder to the first-base side. {{.Fielder.Last}} has it, and {{.Batter.Last}} is out."
+
+- key: out.groundout
+  when: { zone: [first_base_line] }
+  text:
+    - "{{.Batter.Last}} hits it down the first-base line, and {{.Fielder.Last}} gets to it for the out."
+    - "A grounder down the line at first. {{.Fielder.Last}} cuts it off, and {{.Batter.Last}} is out."
+
+- key: out.groundout
+  when: { quality: [topped, weak] }
+  text:
+    - "A slow roller from {{.Batter.Last}}. {{.Fielder.Last}} charges it and gets the out in time."
+    - "{{.Batter.Last}} dribbles it out in front of the plate, and {{.Fielder.Last}} makes the play."
+    - "A topped ball, barely rolling. {{.Fielder.Last}} has to hurry, and gets {{.Batter.Last}} anyway."
+    - "{{.Batter.Last}} hits a weak grounder, and {{.Fielder.Last}} handles it with no trouble."
+
+- key: out.groundout
+  when: { margin: [diving] }
+  text:
+    - "{{.Fielder.Last}} dives for it and comes up with the ball! {{.Batter.Last}} is out."
+    - "A diving stop by {{.Fielder.Last}}, who gets up and throws {{.Batter.Last}} out."
+    - "{{.Fielder.Last}} lays out, stops it, and still has time for the throw."
+
+- key: out.groundout
+  when: { margin: [close_play] }
+  text:
+    - "{{.Batter.Last}} runs it out, and it's an out by half a step."
+    - "The throw and {{.Batter.Last}} arrive together. The umpire has the out."
+    - "Close at first, and {{.Batter.Last}} is called out."
+
+- key: out.groundout
+  when: { outs_after: ["3"], outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} grounds out, and that will end the inning."
+    - "A grounder to the infield, a throw to first, and the inning is over."
+    - "Ground ball, easy out, and the half-inning is done."
+    - "{{.Fielder.Last}} makes the play to end the inning."
+
+- key: out.flyout
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} lifts one to the outfield, and {{.Fielder.Last}} settles under it."
+    - "A fly ball from {{.Batter.Last}}. {{.Fielder.Last}} catches it without trouble."
+    - "{{.Batter.Last}} hits it in the air, and {{.Fielder.Last}} makes the catch."
+    - "Fly ball to {{.Fielder.Last}}, who squeezes it for the out."
+    - "{{.Fielder.Last}} drifts over and gets under {{.Batter.Last}}'s fly ball."
+    - "{{.Batter.Last}} gets it airborne, but {{.Fielder.Last}} is waiting."
+    - "High fly toward {{.ZoneText}}, and {{.Fielder.Last}} has it."
+    - "{{.Fielder.Last}} tracks it down. {{.Batter.Last}} is out."
+    - "Up it goes off the bat of {{.Batter.Last}}, and down it comes into the glove of {{.Fielder.Last}}."
+    - "A fly out for {{.Batter.Last}}. {{.Fielder.Last}} makes it look easy."
+    - "{{.Fielder.Last}} circles under it and makes the catch."
+    - "{{.Batter.Last}} drives it to {{.ZoneText}}, and {{.Fielder.Last}} gets there in time."
+    - "{{.Batter.Last}} sends it up, and {{.Fielder.Last}} brings it down."
+    - "A lazy fly, and {{.Fielder.Last}} catches it for the out."
+    - "{{.Fielder.Last}} makes the catch, and {{.Batter.Last}} heads back to the dugout."
+
+- key: out.flyout
+  when: { zone: [left_line, left_field] }
+  text:
+    - "Fly ball to left. {{.Fielder.Last}} comes in a few steps and catches it."
+    - "{{.Batter.Last}} lifts it to left field, and {{.Fielder.Last}} has it."
+    - "Down the left-field side, and {{.Fielder.Last}} is there for the catch."
+
+- key: out.flyout
+  when: { zone: [left_center_gap, center, right_center_gap] }
+  text:
+    - "Fly ball to center. {{.Fielder.Last}} gets under it, and it's an out."
+    - "{{.Batter.Last}} hits it toward the gap, and {{.Fielder.Last}} runs it down."
+    - "{{.Fielder.Last}} has plenty of room in center and makes the catch."
+
+- key: out.flyout
+  when: { zone: [right_field, right_line] }
+  text:
+    - "Fly ball to right. {{.Fielder.Last}} camps under it for the out."
+    - "{{.Batter.Last}} lifts it to right field, and {{.Fielder.Last}} has it."
+    - "Down the right-field side, and {{.Fielder.Last}} makes the catch."
+
+- key: out.flyout
+  when: { zone: [warning_track] }
+  text:
+    - "{{.Batter.Last}} drives it deep... {{.Fielder.Last}} is on the warning track and makes the catch."
+    - "That was hit well! {{.Fielder.Last}} backs up to the track and hauls it in."
+    - "Deep fly ball, and {{.Fielder.Last}} runs out of room at the track before the catch."
+    - "{{.Batter.Last}} got all of it, but it dies on the warning track in the glove of {{.Fielder.Last}}."
+
+- key: out.flyout
+  when: { quality: [under, weak] }
+  text:
+    - "{{.Batter.Last}} gets under it, a lazy fly. {{.Fielder.Last}} camps under it."
+    - "A routine fly ball. {{.Fielder.Last}} waits for it and squeezes it."
+    - "{{.Batter.Last}} pops it up in the outfield, and {{.Fielder.Last}} has all the time in the world."
+
+- key: out.flyout
+  when: { margin: [diving] }
+  text:
+    - "{{.Fielder.Last}} dives! And comes up with it! What a catch!"
+    - "{{.Batter.Last}} thought that was falling in, but {{.Fielder.Last}} lays out and makes the catch."
+    - "A sprawling catch by {{.Fielder.Last}}, inches off the grass."
+    - "{{.Fielder.Last}} flies in, dives, and snags it! That was close to the ground."
+
+- key: out.flyout
+  when: { outs_after: ["3"], outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} flies out to end the inning."
+    - "A fly ball, a catch, and the half-inning is over."
+    - "{{.Fielder.Last}} makes the catch for the third out."
+    - "That's the inning: {{.Fielder.Last}} settles under it and puts it away."
+
+- key: out.lineout
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} lines it, and {{.Fielder.Last}} snags it."
+    - "A line drive from {{.Batter.Last}}, right into the glove of {{.Fielder.Last}}."
+    - "{{.Batter.Last}} hits it hard, but {{.Fielder.Last}} is in the right place."
+    - "Line drive caught by {{.Fielder.Last}}. {{.Batter.Last}} is out."
+    - "{{.Fielder.Last}} reaches up and takes the liner."
+    - "{{.Batter.Last}} lines out. {{.Fielder.Last}} has it."
+    - "A rope off the bat of {{.Batter.Last}}, and {{.Fielder.Last}} has it for the out."
+    - "Hard liner, and it finds a glove. {{.Batter.Last}} is out."
+
+- key: out.lineout
+  when: { quality: [solid, barrel] }
+  text:
+    - "{{.Batter.Last}} hit it right on the screws, and right at {{.Fielder.Last}}."
+    - "A smash, but straight at {{.Fielder.Last}}. No luck for {{.Batter.Last}}."
+    - "{{.Batter.Last}} crushed it, and it went right to {{.Fielder.Last}}. That's baseball."
+
+- key: out.lineout
+  when: { margin: [diving] }
+  text:
+    - "{{.Fielder.Last}} dives and snags the liner! {{.Batter.Last}} can't believe it."
+    - "A diving catch by {{.Fielder.Last}} takes a hit away from {{.Batter.Last}}!"
+
+- key: out.lineout
+  when: { outs_after: ["3"], outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} lines out, and that ends the inning."
+    - "A liner caught by {{.Fielder.Last}} for the third out."
+    - "Hit hard, caught, and the half-inning is over."
+
+- key: out.popout
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} pops it up, and {{.Fielder.Last}} settles under it."
+    - "A high pop-up, and {{.Fielder.Last}} calls for it and makes the catch."
+    - "{{.Batter.Last}} gets under it, and {{.Fielder.Last}} makes it an easy out."
+    - "Pop-up to the infield. {{.Fielder.Last}} catches it."
+    - "{{.Batter.Last}} skies it, and {{.Fielder.Last}} settles under it for the out."
+    - "A pop fly, and {{.Fielder.Last}} takes care of it."
+
+- key: out.popout
+  when: { margin: [infield_fly], outs: ["0", "1", "2"] }
+  text:
+    - "Infield fly rule is called. {{.Batter.Last}} is out, no matter what happens."
+    - "The umpire signals infield fly, and {{.Batter.Last}} is out."
+
+- key: out.popout
+  when: { outs_after: ["3"], outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} pops it up for the final out of the inning."
+    - "A pop-up, a catch, and the half-inning is over."
+    - "{{.Fielder.Last}} settles under it, and that ends the inning."
+
+- key: out.force
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "Force out. {{.Batter.Last}} hit it on the ground, and the lead runner is gone."
+    - "{{.Fielder.Last}} gets the force out, and the play moves on."
+    - "A grounder, a throw to the bag, and the runner is forced out."
+    - "The force is on, and the throw gets there first."
+    - "{{.Batter.Last}} reaches, but the runner is out on the force."
+
+- key: out.tag
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "The runner is tagged out."
+    - "A tag is applied, and the umpire signals out."
+    - "The runner is tagged out on the play."
+    - "The throw is in time, and the tag is down. Out."
+    - "They get the runner with a tag."
+
+- key: out.tag
+  when: { margin: [close_play_at_plate] }
+  text:
+    - "Thrown out at the plate! The tag is down in time!"
+    - "A throw home, a tag, and the runner is out at the plate!"
+    - "The runner is cut down at home. What a play!"
+
+- key: out.double_play
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} grounds into a double play. Two outs on one swing."
+    - "Two for the price of one. A double play on {{.Batter.Last}}'s grounder."
+    - "A grounder, a toss, a throw. Double play!"
+    - "{{.Fielder.Last}} starts it, and they turn two!"
+    - "Around the horn, and it's a double play."
+    - "{{.Batter.Last}} hits it right into a double play."
+    - "Double play! The defense turns it smoothly."
+    - "The ball is on the ground, and two runners are out."
+
+- key: out.double_play
+  when: { situation: [inning_over], outs_after: ["3"] }
+  text:
+    - "Double play, and that ends the inning!"
+    - "{{.Batter.Last}} grounds into the inning-ending double play."
+    - "They turn two, and the half-inning is over."
+
+- key: sacrifice.fly
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} lifts a sacrifice fly, and the runner tags up."
+    - "A fly ball deep enough, and the runner scores after the catch."
+    - "{{.Batter.Last}} gets the run home with a sacrifice fly."
+    - "Sacrifice fly: the catch is made, and the runner is gone."
+    - "{{.Batter.Last}} does the job with a fly ball."
+
+- key: sacrifice.bunt
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} lays one down, and the runner moves up."
+    - "A sacrifice bunt from {{.Batter.Last}}. The runner is on the move."
+    - "{{.Batter.Last}} gives up the at-bat to move the runner over."
+    - "A good bunt from {{.Batter.Last}}, and the runner advances."
+    - "{{.Batter.Last}} squares around and puts it down. The out is made, and the runner is in."
+
+- key: caught_stealing
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Runner.Last}} is caught stealing! {{.Catcher.Last}} threw a strike."
+    - "{{.Catcher.Last}} throws, and {{.Runner.Last}} is out."
+    - "{{.Runner.Last}} goes, and is thrown out at the bag."
+    - "Caught stealing! {{.Runner.Last}} didn't get the jump."
+    - "{{.Catcher.Last}} guns it down. {{.Runner.Last}} is out."

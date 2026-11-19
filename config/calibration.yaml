@@ -1,0 +1,40 @@
+# Calibration targets (E13.1, plan section 17): what an average-rated
+# league should produce. simcli calibrate compares a run with these.
+#
+# Not engine constants: editing this file doesn't change the engine
+# version. The constants that move the results are in config/sim.yaml
+# (E13.2 tunes them).
+#
+# A metric has a point `target` or a `range: [lo, hi]`, and a fail
+# `tolerance` around it. A point target warns outside `warn`; a range warns
+# outside the range itself. Percentages are fractions (0.22 is 22%).
+metrics:
+  ba:                 { target: 0.245, tolerance: 0.010, warn: 0.005 }
+  obp:                { target: 0.315, tolerance: 0.010, warn: 0.005 }
+  slg:                { target: 0.405, tolerance: 0.015, warn: 0.008 }
+  k_pct:              { target: 0.220, tolerance: 0.020, warn: 0.010 } # ±2 pts: E2.3
+  bb_pct:             { target: 0.085, tolerance: 0.020, warn: 0.0075 } # ±2 pts: E2.3
+  hr_per_pa:          { target: 0.030, tolerance: 0.005, warn: 0.0025 }
+  babip:              { target: 0.290, tolerance: 0.010, warn: 0.005 }
+  runs_per_team_game: { range: [4.4, 4.7], tolerance: 0.2 }
+  pitches_per_pa:     { target: 3.90, tolerance: 0.15, warn: 0.08 }
+  errors_per_game:    { target: 0.55, tolerance: 0.15, warn: 0.08 }
+  pitches_per_game:   { range: [290, 300], tolerance: 15 }
+  # Batted balls (E2b.1), per ball in play: plan section 6.4's bands. They
+  # warn outside the band and fail a further tolerance away.
+  ev_mean:            { range: [87, 90], tolerance: 0.5 }
+  gb_pct:             { range: [0.42, 0.46], tolerance: 0.01 }
+  ld_pct:             { range: [0.19, 0.24], tolerance: 0.01 }
+  fb_pct:             { range: [0.24, 0.30], tolerance: 0.01 }
+  pu_pct:             { range: [0.07, 0.12], tolerance: 0.01 }
+  barrel_pct:         { range: [0.05, 0.09], tolerance: 0.01 }
+  pull_pct:           { range: [0.38, 0.45], tolerance: 0.01 }
+
+# Rating extremes: one batter with Contact 90 (all else 50) and one with
+# Contact 30, each in an otherwise average lineup; then the same with
+# Power 90 and 30 (E2b.1). One-sided bands.
+extremes:
+  contact90_ba: { min: 0.290, warn_min: 0.300 }
+  contact30_ba: { max: 0.210, warn_max: 0.200 }
+  # A Power-90 batter's mean exit velocity minus a Power-30 batter's, mph.
+  power_ev_gap: { min: 4, warn_min: 5 }

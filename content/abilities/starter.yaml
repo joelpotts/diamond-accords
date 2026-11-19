@@ -1,0 +1,144 @@
+# The v1 starter abilities (story E9.3, plan §8.4). Seven are data; Cannon
+# Arm and Grudge Holder are code (internal/abilities/code). Format:
+# docs/abilities.md. Numbers are starting points for E13.2/E13.4.
+#
+# faction and origin are internal design data (lore.md): never shown,
+# served or narrated outright.
+
+# Plan §8.4, verbatim apart from the announcement's key.
+- id: clutch_gene
+  name: "Clutch Gene"
+  description: "+12 Contact with runners in scoring position after the 6th inning."
+  faction: Synthexa
+  origin: "A Synthexa gene-splice, usually the result of a free clinic visit."
+  version: 1
+  polarity: positive
+  owner: batter
+  trigger: PlateAppearanceStart
+  condition: "state.Inning >= 7 && state.RunnersInScoringPosition && actor.IsBatter"
+  effects:
+    - modifier: { attr: Contact, op: add, amount: 12, duration: ThisPA }
+  proc_chance: 1.0
+  narration_key: ability.clutch_gene.trigger
+  announce: always
+  importance: 1
+
+# Every pitch on first or second. Matters fully once steals exist (E2b.5);
+# until then BaseRunning still helps on balls in play.
+- id: speed_demon
+  name: "Speed Demon"
+  description: "Better jumps and sharper baserunning from first or second."
+  faction: Chrome Mongrels
+  origin: "Street-racer reflexes from the Chrome Mongrel night runs."
+  version: 1
+  polarity: positive
+  owner: runner
+  trigger: BeforePitch
+  condition: "actor.IsRunner && (actor.Base == 1 || actor.Base == 2)"
+  effects:
+    - modifier: { attr: Stealing, op: add, amount: 15, duration: ThisPitch }
+    - modifier: { attr: BaseRunning, op: add, amount: 5, duration: ThisPitch }
+  proc_chance: 1.0
+  narration_key: ability.speed_demon.trigger
+  announce: { on: stolen_base, when: "event.RunnerId == actor.ID" }
+  importance: 1
+
+# Through the play (E8.2). With the MVP table the outcome is decided before
+# BallInPlay, so the boost only changes plays once the fielder race lands
+# (E2b.3); the announcement already works.
+- id: human_vacuum
+  name: "Human Vacuum"
+  description: "Extra range and quicker reactions on ground balls in the infield."
+  faction: Gulp
+  origin: "Gulp industrial cleanup training: no crumb left behind."
+  # Version 2 (E2b.3): on contact, before the fielder race, so the range
+  # counts. At BallInPlay the play was already decided.
+  version: 2
+  polarity: positive
+  owner: fielder
+  trigger: ContactMade
+  condition: "event.HitType == 'ground_ball' && actor.IsInfielder"
+  effects:
+    - modifier: { attr: Range, op: add, amount: 15, duration: ThisPitch }
+    - modifier: { attr: Reaction, op: add, amount: 10, duration: ThisPitch }
+  proc_chance: 1.0
+  narration_key: ability.human_vacuum.trigger
+  # An out has no hit type, so the ground ball is told by the out's kind.
+  announce: { on: out, when: "event.FielderId == actor.ID && event.Kind in ['ground', 'force', 'dp']" }
+  importance: 1
+
+- id: strikeout_artist
+  name: "Strikeout Artist"
+  description: "+10 Movement with two strikes."
+  faction: Order of the Horsehide
+  origin: "Taught by the monks to throw the pitch nobody can hit."
+  version: 1
+  polarity: positive
+  owner: pitcher
+  trigger: BeforePitch
+  condition: "actor.IsPitcher && state.Strikes == 2"
+  effects:
+    - modifier: { attr: Movement, op: add, amount: 10, duration: ThisPitch }
+  proc_chance: 1.0
+  narration_key: ability.strikeout_artist.trigger
+  # Only strikeouts with runners on (about 3 a game, not all 8), so it
+  # isn't announced on every K.
+  announce: { on: strikeout, when: "event.PitcherId == actor.ID && state.RunnersOn > 0" }
+  importance: 1
+
+# Replaces Rain Lover (no rain, 2026-11-06).
+- id: night_owl
+  name: "Night Owl"
+  description: "+8 Contact and +5 Power from the 7th inning on."
+  faction: Helios
+  origin: "Trained on the Gridwatch night shift. Wakes up when the lights come on."
+  version: 1
+  polarity: positive
+  owner: batter
+  trigger: PlateAppearanceStart
+  condition: "state.Inning >= 7 && actor.IsBatter"
+  effects:
+    - modifier: { attr: Contact, op: add, amount: 8, duration: ThisPA }
+    - modifier: { attr: Power, op: add, amount: 5, duration: ThisPA }
+  proc_chance: 1.0
+  narration_key: ability.night_owl.trigger
+  announce: once_per_game
+  importance: 1
+
+# Replaces Rattled (boons only, 2026-11-11).
+- id: bases_loaded_calm
+  name: "Bases-Loaded Calm"
+  description: "+12 Composure and +5 Control with the bases loaded."
+  faction: Order of the Horsehide
+  origin: "Meditates between pitches. Three runners is just three more people to pray for."
+  version: 1
+  polarity: positive
+  owner: pitcher
+  trigger: BeforePitch
+  condition: "actor.IsPitcher && state.BasesLoaded"
+  effects:
+    - modifier: { attr: Composure, op: add, amount: 12, duration: ThisPitch }
+    - modifier: { attr: Control, op: add, amount: 5, duration: ThisPitch }
+  proc_chance: 1.0
+  narration_key: ability.bases_loaded_calm.trigger
+  announce: once_per_game
+  importance: 1
+
+# Plan §8.4, verbatim apart from the announcement.
+- id: moonshot
+  name: "Moonshot"
+  description: "Sometimes a long home run sends the crowd into a frenzy."
+  faction: Aurelian
+  origin: "An Aurelian specialty, named after the walk-off that won the moon."
+  version: 1
+  polarity: positive
+  owner: batter
+  trigger: OnEvent(home_run)
+  condition: "event.Distance >= 440"
+  proc_chance: 0.25
+  effects:
+    - emit: { subtype: crowd_frenzy, narration_key: custom.crowd_frenzy }
+    - modifier: { target: team, attr: Clutch, op: add, amount: 5, duration: ThisInning }
+  narration_key: ability.moonshot.trigger
+  announce: always
+  importance: 2

@@ -1,0 +1,12 @@
+# Global game events (E10.5): the defaults for exhibitions and for seasons that
+# don't override them. A season gives the same shape under seasons.config.events
+# and only needs the fields it changes. Unknown keys are rejected.
+events:
+  weather: { enabled: true }                                 # the pregame wind (E10.1); off also turns off wind shifts
+  wind:    { enabled: true, ft_per_mph: 3.0, min_la_deg: 10 } # carry on fly balls (E10.3)
+  flavor:
+    enabled: true
+    rate_per_game: 1.0       # random flavor moments per game (Poisson mean)
+    max_per_game: 3
+    max_active: 1            # hindrances and boons running at once
+    events: {}               # by event ID, e.g. brownout: { enabled: true, weight: 1.0 }, chant_war: { chance: 0.5 }

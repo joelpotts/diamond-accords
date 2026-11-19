@@ -1,0 +1,46 @@
+# Visible rating weights (plan §5.2). Visible ratings are display-only:
+# the engine never reads them, so this file is NOT part of the engine
+# version hash.
+#
+# Every formula is a weighted sum whose weights must sum to 1.
+# Inputs are hidden attribute keys exactly as in the domain registry
+# (case-sensitive), plus one computed input:
+#   $bestPitchGrade  highest Grade in the player's pitch repertoire
+#
+# Fielding at a position is scaled by proficiency at that position:
+#   fielding = raw × (proficiencyFloor + (1 − proficiencyFloor) × proficiency/100)
+version: 1
+
+ratings:
+  batting:  { Contact: 0.30, Power: 0.25, Eye: 0.20, Gap: 0.15, AvoidK: 0.10 }
+  power:    { Power: 0.80, Gap: 0.20 }
+  running:  { Speed: 0.50, BaseRunning: 0.30, Stealing: 0.20 }
+  catching: { Framing: 0.35, Blocking: 0.30, ArmStrength: 0.20, ArmAccuracy: 0.15 }
+  pitching: { Velocity: 0.25, Movement: 0.30, Control: 0.30, $bestPitchGrade: 0.15 }
+  stamina:  { Stamina: 1.0 }
+
+fielding:
+  proficiencyFloor: 0.5
+  default: { Range: 0.30, Reaction: 0.20, Hands: 0.30, ArmStrength: 0.10, ArmAccuracy: 0.10 }
+  byPosition: # overrides of default; proposed values, tune freely
+    1B: { Range: 0.15, Reaction: 0.20, Hands: 0.50, ArmStrength: 0.05, ArmAccuracy: 0.10 }
+    2B: { Range: 0.35, Reaction: 0.25, Hands: 0.30, ArmStrength: 0.05, ArmAccuracy: 0.05 }
+    3B: { Range: 0.20, Reaction: 0.30, Hands: 0.25, ArmStrength: 0.15, ArmAccuracy: 0.10 }
+    SS: { Range: 0.40, Reaction: 0.20, Hands: 0.25, ArmStrength: 0.10, ArmAccuracy: 0.05 }
+    LF: { Range: 0.40, Reaction: 0.20, Hands: 0.25, ArmStrength: 0.10, ArmAccuracy: 0.05 }
+    CF: { Range: 0.45, Reaction: 0.25, Hands: 0.20, ArmStrength: 0.10 }
+    RF: { Range: 0.35, Reaction: 0.20, Hands: 0.20, ArmStrength: 0.15, ArmAccuracy: 0.10 }
+
+# Blend of *visible* ratings at the player's primary position. Every position
+# must be listed. Inputs: batting, power, running, fielding, catching,
+# pitching, stamina.
+overall:
+  P:  { pitching: 0.70, batting: 0.30 }  # the pitcher bats too
+  C:  { batting: 0.45, catching: 0.40, running: 0.05, power: 0.10 }
+  1B: { batting: 0.55, power: 0.25, fielding: 0.15, running: 0.05 }
+  2B: { batting: 0.45, power: 0.10, fielding: 0.35, running: 0.10 }
+  3B: { batting: 0.45, power: 0.20, fielding: 0.30, running: 0.05 }
+  SS: { batting: 0.45, power: 0.10, fielding: 0.35, running: 0.10 }
+  LF: { batting: 0.50, power: 0.20, fielding: 0.20, running: 0.10 }
+  CF: { batting: 0.40, power: 0.10, fielding: 0.35, running: 0.15 }
+  RF: { batting: 0.50, power: 0.20, fielding: 0.20, running: 0.10 }

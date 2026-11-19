@@ -1,0 +1,292 @@
+# Simulation constants (E2.10). Every value here is part of the engine
+# version: changing one changes the version stored with new games, so old
+# games still replay with the constants they were played with. Comments,
+# whitespace and key order don't affect the version.
+#
+# Logistic terms: probability = sigmoid(logit(base) + k * diff / 50), where
+# diff is a rating difference on the 1-100 scale. With two average players
+# (diff 0) the probability is exactly base, so league averages are tuned
+# through base. Calibration targets (plan section 17): K% 22, BB% 8.5,
+# pitches/PA 3.9, BA .245, OBP .315, SLG .405, HR/PA 3%, BABIP .290,
+# runs/team/game 4.4-4.7, errors/game 0.55. E13.1 measures them; E13.2 tunes.
+version: 1
+
+pitch: # E2.3
+  # In the zone; diff = pitcher Control - 50. Behind in the count the pitcher
+  # comes in (perBall), ahead he works the edges (perStrike).
+  # base mainly drives BB% (and pitches/PA). E13.2: 0.47 -> 0.495.
+  zoneRate: { base: 0.495, kControl: 0.6, perBall: 0.2, perStrike: -0.15 }
+  # Usage multipliers: breaking stuff when ahead, fastballs when behind.
+  selection: { aheadBreaking: 1.4, behindFastball: 1.5 }
+  # The Velocity rating maps linearly onto a fastball band, mph.
+  velocity: { min: 86, max: 101, sd: 0.8 }
+  # Zone units: |x|, |z| <= 1 is the strike zone.
+  location: { outOfZoneSD: 0.35, borderlineMargin: 0.12, insideShare: 0.3 }
+  # Swing; diff = batter Eye - (pitcher Movement + pitch Grade)/2.
+  swingInZone: { base: 0.70, kEye: 0.3 }
+  swingOutZone: { base: 0.28, kEye: -0.6 } # a good eye chases less
+  # Log-odds shifts: protect with two strikes, take on 3-0; aggressiveness
+  # per unit of (Traits.Aggressiveness - 0.5).
+  swingCount: { twoStrikesInZone: 0.6, twoStrikesOutZone: 0.5, threeZero: -1.5, aggressiveness: 2.0 }
+  # Contact on a swing; diff = batter Contact - (Movement + Velocity + Grade)/3 + platoon.
+  # base mainly drives K%; kContact the spread between good and bad hitters
+  # (the Contact 90/30 extremes). E13.2: bases 0.89/0.68 -> 0.94/0.75 (more
+  # contact offsets the extra fouls), kContact 0.85 -> 1.1.
+  contactInZone: { base: 0.94, kContact: 1.2 }
+  contactOutZone: { base: 0.75, kContact: 1.2 }
+  # Platoon: k x the batter's split vs the pitcher's hand, -/+ sameHandPenalty
+  # rating points for same-side / opposite-side matchups.
+  platoon: { k: 1.0, sameHandPenalty: 4 }
+  # Share of contact that goes foul; with two strikes add the bonus,
+  # adjusted by AvoidK - 50.
+  # base mainly drives pitches/PA (and K%). E13.2: 0.55 -> 0.595.
+  foulShare: { base: 0.595, twoStrikeAvoidKBonus: 0.05, kAvoidK: 0.5 }
+  # Hit by pitch, per taken pitch outside the zone; better control hits fewer.
+  hbp: { base: 0.025, kControl: -0.6 }
+  # Called strike on a taken borderline ball; diff = catcher Framing - 50.
+  framing: { strikeRate: 0.08, kFraming: 0.8 }
+  # Runners in scoring position: Control and Movement move by (Composure - 50) x this.
+  composureK: 0.2
+  # Fair-contact score, 0..1: 0.5 + noise + skill - penalty x (distance from the middle - 0.8).
+  # kDiff spreads BA between good and bad hitters (the extremes). E13.2: 0.12 -> 0.15.
+  contactQuality: { sd: 0.15, kDiff: 0.23, locationPenalty: 0.04 }
+
+bip: # E2.4; the batted ball is E2b.1
+  # How a ball in play is decided. physics (E2b.2): home runs come from the
+  # trajectory and the park's fences; the outcome table below decides the
+  # rest, as if the ball stayed in the park, until the fielder race (E2b.3).
+  # table: the table decides home runs too (E2b.1).
+  model: physics
+  # The ball off the bat (plan section 6.4): exit velocity, launch angle and
+  # spray, each an inverse-CDF truncated normal (three draws, always), then
+  # the hit type and quality bucket they fall in. E13.2 tunes them.
+  # The flight (E2b.2): distance and hang time come from the trajectory
+  # table (internal/engine/trajectory). A fly ball's distance is
+  # multiplied by 1 + parkK (HRFactor - 1), plus the wind's bip.carry_ft.
+  # A grounder leaves its first bounce at groundSpeedK x EV cos(LA) and
+  # slows by groundDecelFtS2 (for the fielder race, E2b.3).
+  trajectory: { parkK: 0.1, groundSpeedK: 0.7, groundDecelFtS2: 12 }
+  battedBall:
+    # mph: base + powerK (Power-50)/50 + contactK (contact quality-0.5) - pitchK (grade-50)/50
+    ev: { base: 89.5, sd: 7.5, min: 35, max: 120, powerK: 12, contactK: 60, pitchK: 2 }
+    # degrees: base + tendencyK ((1-GroundBallPct)-0.5) + pitchKind + highK (height-2.5 ft);
+    # sd x (1 + weakWiden (1-contact quality)) x (1 - gapK (Gap-50)/50)
+    la:
+      base: 15.5
+      sd: 15
+      min: -70
+      max: 85
+      tendencyK: 20
+      weakWiden: 1.5
+      gapK: 0.15
+      highK: 3
+      pitchKind: { Sinker: -5, Splitter: -3, Changeup: -2, FourSeam: 1 }
+    # degrees, negative is left field: side pullK PullPct - side lateK (1-contact quality),
+    # side -1 for a right-handed batter, +1 for a left
+    spray: { sd: 26, pullK: 38, lateK: 6 }
+    # Launch angles between ground ball | line drive | fly ball | pop-up.
+    hitType: { groundBall: 10, lineDrive: 25, flyBall: 50 }
+    # Checked in order: barrel, solid, flare, under, topped, else weak.
+    quality:
+      barrelEV: 98
+      barrelLA: [26, 30]     # widens barrelWiden degrees a side per mph above barrelEV...
+      barrelWiden: 1
+      barrelMaxLA: [8, 50]   # ...up to this
+      solidEV: 95
+      solidLA: [8, 40]
+      flareEV: 75            # flareEV <= EV < solidEV
+      flareLA: [10, 30]
+      underLA: 30            # above: under
+      toppedLA: 10           # below: topped
+  # P(single, double, triple, home run) per hit type x quality; the rest is
+  # an out. Home runs only on solid or barreled line drives and fly balls.
+  outcomes:
+    - { hitType: ground_ball, quality: weak,   single: 0.128, double: 0.011, triple: 0.000, hr: 0.000 }
+    - { hitType: ground_ball, quality: topped, single: 0.184, double: 0.015, triple: 0.000, hr: 0.000 }
+    - { hitType: ground_ball, quality: under,  single: 0.190, double: 0.037, triple: 0.000, hr: 0.000 }
+    - { hitType: ground_ball, quality: flare,  single: 0.429, double: 0.060, triple: 0.000, hr: 0.000 }
+    - { hitType: ground_ball, quality: solid,  single: 0.330, double: 0.117, triple: 0.000, hr: 0.000 }
+    - { hitType: ground_ball, quality: barrel, single: 0.326, double: 0.153, triple: 0.000, hr: 0.000 }
+    - { hitType: line_drive,  quality: weak,   single: 0.185, double: 0.029, triple: 0.003, hr: 0.000 }
+    - { hitType: line_drive,  quality: topped, single: 0.268, double: 0.041, triple: 0.003, hr: 0.000 }
+    - { hitType: line_drive,  quality: under,  single: 0.244, double: 0.090, triple: 0.007, hr: 0.000 }
+    - { hitType: line_drive,  quality: flare,  single: 0.536, double: 0.136, triple: 0.011, hr: 0.000 }
+    - { hitType: line_drive,  quality: solid,  single: 0.329, double: 0.293, triple: 0.022, hr: 0.084 }
+    - { hitType: line_drive,  quality: barrel, single: 0.224, double: 0.342, triple: 0.027, hr: 0.196 }
+    - { hitType: fly_ball,    quality: weak,   single: 0.056, double: 0.013, triple: 0.002, hr: 0.000 }
+    - { hitType: fly_ball,    quality: topped, single: 0.080, double: 0.020, triple: 0.003, hr: 0.000 }
+    - { hitType: fly_ball,    quality: under,  single: 0.062, double: 0.042, triple: 0.007, hr: 0.000 }
+    - { hitType: fly_ball,    quality: flare,  single: 0.163, double: 0.072, triple: 0.011, hr: 0.000 }
+    - { hitType: fly_ball,    quality: solid,  single: 0.041, double: 0.143, triple: 0.020, hr: 0.270 } # hr: HR/PA, SLG (E13.2: 0.31)
+    - { hitType: fly_ball,    quality: barrel, single: 0.031, double: 0.098, triple: 0.011, hr: 0.713 } # (E13.2: 0.80)
+    - { hitType: pop_up,      quality: weak,   single: 0.012, double: 0.000, triple: 0.000, hr: 0.000 }
+    - { hitType: pop_up,      quality: topped, single: 0.016, double: 0.000, triple: 0.000, hr: 0.000 }
+    - { hitType: pop_up,      quality: under,  single: 0.017, double: 0.000, triple: 0.000, hr: 0.000 }
+    - { hitType: pop_up,      quality: flare,  single: 0.039, double: 0.000, triple: 0.000, hr: 0.000 }
+    - { hitType: pop_up,      quality: solid,  single: 0.034, double: 0.000, triple: 0.000, hr: 0.000 }
+    - { hitType: pop_up,      quality: barrel, single: 0.035, double: 0.000, triple: 0.000, hr: 0.000 }
+  # Hit-chance multipliers by where the ball goes (about 1 on average).
+  # A grounder finds a hole groundHoleShare of the time at the mean exit
+  # velocity; holeEVK is log-odds per 10 mph above it (E2b.1).
+  zones:
+    groundHoleShare: 0.3
+    holeEVK: 0.8
+    infieldRoutine: 0.75
+    infieldHole: 1.6
+    outfieldRoutine: 0.9
+    outfieldGap: 1.3
+    outfieldLine: 1.2
+    # E2b.2 (plan section 9.2): outfield spray bands, left_line | left_field |
+    # left_center_gap | center | right_center_gap | right_field | right_line.
+    outfield: [-38, -22, -8, 8, 22, 38]
+    infieldAirFt: 150   # air balls landing shorter are played on the infield
+    infieldInEV: 60     # grounders slower than this, or rolling less than
+    infieldInFt: 60     # infieldInFt, stay on the grass: infield_in
+    warningTrackFt: 15  # balls in play landing this close to the fence (or off it)
+    upperDeckFt: 50     # home runs landing this far past it
+  # Outs vs hits by the fielder: Range - 50, plus Hands - 50 on grounders.
+  fielding:
+    kRange: 0.3   # table mode: outs vs hits by the fielder's Range - 50 ...
+    kHands: 0.2   # ... plus Hands - 50 on grounders
+    # The fielder race (E2b.3, model physics). Where each fielder stands,
+    # every play: [distance ft, spray degrees] from home plate.
+    positions: { P: [60, 0], C: [-3, 0], 1B: [110, 35], 2B: [150, 14], SS: [150, -14], 3B: [115, -35], LF: [290, -28], CF: [320, 0], RF: [290, 28] }
+    reaction: { base: 0.4, k: 0.15 }               # s before moving: base - k (Reaction - 50)/50
+    infield: { base: 26, rangeK: 3, speedK: 1 }    # ft/s: base + rangeK (Range - 50)/50 + speedK (Speed - 50)/50
+    outfield: { base: 27.5, rangeK: 2, speedK: 2 }
+    accelFtS2: [31, 15]  # infield (a quick first step), outfield: up to top speed from a standstill
+    comfortMargin: 0.5   # s to spare: a routine chance
+    diveWindow: 0.08     # s late: a dive
+    closeMargin: 0.15    # s between throw and runner: a close play
+    # Catch chances: routine, with no time to spare, at the start and end
+    # of a dive; diveStop on a grounder; handsK per 50 Hands (log-odds).
+    catch: { routine: 0.99, atZero: 0.6, dive: 0.35, diveEnd: 0.05, diveStop: 0.5, handsK: 0.8 }
+    reachFt: 9            # an infielder catches a liner passing this low
+    infieldDepthFt: 160   # a grounder past this is through
+    infieldFlyFt: 170     # an infield fly (E2b.7) comes down within this
+    pickupS: 0.4          # picking up a hit
+    rollFtS: 25           # a ball nobody reaches rolls on this fast
+    caromS: 1.0           # off the wall, back to the outfielder
+    homeToFirst: [4.7, 3.9]   # s, Speed 1 .. Speed 100
+    baseS: 2.6                # s per extra base (the batter-runner)
+    extraBaseMarginS: 0       # s to spare before the batter tries for one
+    transfer: { base: 0.8, k: 0.15 }    # s from the glove to the throw: base - k (Hands - 50)/50 (E2b.4: 1.3 -> 0.8)
+    throw: { base: 125, k: 15 }         # ft/s: base + k (ArmStrength - 50)/50
+    outfieldTransfer: { base: 0.8, k: 0.15 }  # s: an outfielder's crow hop (E2b.4)
+  # Errors on would-be outs: fielding by Hands, throwing (grounders) by ArmAccuracy.
+  errors: { base: 0.016, kHands: -0.8, kArm: -0.8, throwingShare: 0.5 }
+  # Advancement mainly drives runs/team/game without touching the hitting
+  # rates. E13.2 raised most of them and lowered doublePlay.base.
+  # The runners and the throws (E2b.4, model physics): seconds from contact.
+  # Nobody coaches the bases: a runner's decision reads only the play, the
+  # outs and the base he's going to.
+  running:
+    jumpS: -0.6         # start on a hit, negative: the lead he has (part way on a fly with < 2 outs)
+    groundJumpS: -0.15  # start on a grounder: read off the bat first (2 outs: jumpS)
+    baseS: 3.0          # base to base at average Speed ...
+    speedK: 0.12        # ... x (1 - speedK (Speed - 50)/50)
+    turnS: 0.15         # rounding a base to take another ...
+    turnK: 0.5          # ... x (1 - turnK (BaseRunning - 50)/50)
+    tagUpS: 0.3         # from the catch to leaving on a tag-up
+    returnS: 1.0        # back to the base after a caught line drive
+    readSD: [0.9, 0.2]  # how wrong a runner's read is, BaseRunning 1 .. 100
+    # He goes when he reads the throw arriving this much after him, by outs 0/1/2.
+    goSecond: [0.2, 0.2, 0.0]
+    goThird: [0.3, 0.1, 0.5]   # don't make the first or third out at third
+    goHome: [0.2, 0.1, -0.2]   # with two outs, go
+    armRead: 0.5        # how much of the real arm a runner reads (0 average .. 1 exact)
+    tagS: 0.1           # applying a tag
+    relayFt: 250        # longer throws go through the cutoff man...
+    relayS: 0.5         # ...this much slower
+    leadRunnerMargin: 0.1   # an infielder takes the lead runner only by this much
+    pivotS: { base: 0.92, k: 0.15 }  # the turn on a double play: base - k (Hands - 50)/50
+  # Table mode only (bip.model table): advancement by chance.
+  advance:
+    singleScoreFrom2nd: 0.7   # was 0.6
+    singleFirstToThird: 0.28  # was 0.25
+    doubleScoreFrom1st: 0.45  # was 0.4
+    groundScoreFrom3rd: 0.55 # fewer than two outs, runner not forced; was 0.5
+    groundSecondToThird: 0.6 # was 0.5
+    gapBonus: 0.8            # log-odds, extra bases on gap and line hits; was 0.5
+    kSpeed: 0.8              # diff = runner (Speed + BaseRunning)/2 - 50
+    # Runner on first, < 2 outs, grounder to an infielder;
+    # diff = (fielder Hands + ArmStrength)/2 - batter Speed.
+    doublePlay: { base: 0.39, kControl: 0.6 } # E13.2: 0.38 -> 0.35; E2b.1: 0.37; E2b.3: 0.39
+    forceAtSecond: 0.4       # no DP: runner forced at second, batter safe
+    sacFly: { deep: 0.9, medium: 0.55, shallow: 0.1, deepFt: 300, mediumFt: 250 }
+    tagSecondToThird: 0.4    # deep flies; was 0.3
+    lineDoubledOff: 0.06
+
+chaos: # E2b.5 steals, pickoffs, wild pitches, passed balls; E2b.6 bunts
+  # Attempts are rolled from the players' attributes alone: nobody decides
+  # anything, and the score, inning, count, outs and batter never matter.
+  steal:
+    baseAttempt: 0.02   # per pitch, per eligible runner, all average
+    kStealing: 1.6
+    kSpeed: 0.8
+    kArm: 0.5
+    kHold: 0.6
+    allowHome: false
+    # The race, seconds: jump (by Stealing, worse against Holding) + run
+    # (by Speed) vs delivery (by Holding) + flight + pop (catcher's
+    # ArmStrength, Hands) + tag, with noiseS of luck.
+    jump: { base: 0.3, k: 0.15 }
+    holdK: 0.1
+    run: { base: 2.8, k: 0.25 }
+    delivery: { base: 1.3, k: 0.15 }  # time to the plate, the pitch's flight included
+    flightS: 0          # (in the delivery)
+    pop: { base: 1.95, k: 0.15 }
+    popHandsK: 0.05
+    thirdS: -0.2        # the throw to third is shorter
+    tagS: 0.1
+    noiseS: 0.2
+    throwError: 0.015   # the throw gets away: another base
+    kAccuracy: -0.8
+  pickoff:
+    baseAttempt: 0.04   # per pitch with a runner on, all average
+    kLead: 0.8
+    kHold: 0.5
+    success: 0.03
+    kSuccess: 0.8       # Holding against the runner's BaseRunning
+    error: 0.005
+  bunt:
+    baseAttempt: 0.008  # per pitch
+    kBunting: 1.2
+    kSpeed: 0.4
+    pullBack: 0.5       # squared around, he still takes a ball this often (by Eye)
+    kEye: 0.6
+    miss: 0.15
+    foul: 0.30
+    pop: 0.08
+    kExec: 0.8          # Bunting against the pitch
+    outZone: 0.8        # out of the zone, misses and fouls x (1 + this)
+    ev: [30, 8]         # mph
+    la: [-15, 10]       # degrees
+    popLa: [55, 10]
+    sprayMax: 35
+    fieldDelayS: 0.6    # fielders are a step late on a bunt nobody saw coming
+    headStartS: 0.3     # out of the box already running
+  wpPb:
+    base: 0.012         # per pitch not swung at, runners on
+    kBlocking: -0.8
+    kindK: { Curve: 1.5, Splitter: 1.6, Knuckle: 2.5, Slider: 1.2 }
+    wildK: 0.6          # per foot out of the zone
+    dirtFt: 1.5         # lower than this: in the dirt, a wild pitch
+    wideFt: 0.25        # more than this outside the zone: a wild pitch (else a passed ball)
+
+hooks: # E8.1; E8.3 and E8.4 enforce them
+  # Custom events one hook call may emit, and how deep hooks reacting to
+  # custom events may chain.
+  maxEmitsPerInvocation: 8
+  maxCustomEventDepth: 3
+  # Outcome overrides (E8.4). The switch turns them all off (calibration runs
+  # use false unless measuring abilities).
+  overridesEnabled: true
+  maxOverridesPerHookPerGame: 3
+  robberyMaxOverFenceFt: 5 # a home run that cleared the fence by more can't be robbed
+
+params: # E8.2: sim parameters that modifiers can target, besides attributes
+  bip.carry_ft: { neutral: 0, min: -60, max: 60 } # extra fly-ball carry in feet (the wind, E10.3; read by E2b.2)
+
+# There are no fatigue: or manager: sections (README assumption 4).
+# chaos: (random steal, pickoff and bunt attempts) arrives with E2b.5/E2b.6.

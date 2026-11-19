@@ -1,0 +1,13 @@
+# Caddy in front of the server (E5.5): automatic TLS, HTTP/2, and SSE
+# streams passed through unbuffered. Set DOMAIN (default localhost, with
+# Caddy's local certificate).
+#
+#   caddy run --config deploy/Caddyfile
+{$DOMAIN:localhost} {
+	reverse_proxy {$UPSTREAM:server:8080} {
+		# Flush every write at once: SSE frames must not wait in a buffer.
+		flush_interval -1
+	}
+	# No `encode` (compression) directive: compressing text/event-stream
+	# would buffer it. If you add one, exclude event streams from it.
+}

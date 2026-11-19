@@ -1,0 +1,24 @@
+# Keep the build context small: the server image needs cmd, internal,
+# migrations, config and content, plus go.mod and go.sum.
+.git
+.github
+bin/
+data/
+out/
+web/
+docs/
+stories/
+*.db
+*.db-wal
+*.db-shm
+*.parquet
+*.test
+*.out
+deploy/.env
+/export
+/server
+/seed
+/simcli
+/migrate
+/sseload
+/recompute-stats

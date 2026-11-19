@@ -1,0 +1,91 @@
+import { createRouter, createWebHistory, type RouteRecordRaw, type RouterHistory } from 'vue-router'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** the page title, before " · Baseball Sim" */
+    title?: string
+  }
+}
+
+export const APP_NAME = 'Baseball Sim'
+
+// Every view is lazy-loaded. Views owned by later stories are placeholders
+// until then (plan §15.1).
+export const routes: RouteRecordRaw[] = [
+  {
+    path: '/',
+    name: 'live-board',
+    component: () => import('@/views/LiveBoardView.vue'),
+    meta: { title: 'Live' },
+  },
+  {
+    path: '/games/:id',
+    name: 'game',
+    component: () => import('@/views/LiveGameView.vue'),
+    props: true,
+    meta: { title: 'Game' },
+  },
+  {
+    path: '/games/:id/replay',
+    name: 'game-replay',
+    component: () => import('@/views/ReplayView.vue'),
+    props: true,
+    meta: { title: 'Replay' },
+  },
+  {
+    path: '/schedule',
+    name: 'schedule',
+    component: () => import('@/views/ScheduleView.vue'),
+    meta: { title: 'Schedule' },
+  },
+  {
+    path: '/standings',
+    name: 'standings',
+    component: () => import('@/views/StandingsView.vue'),
+    meta: { title: 'Standings' },
+  },
+  {
+    path: '/teams/:id',
+    name: 'team',
+    component: () => import('@/views/TeamView.vue'),
+    props: true,
+    meta: { title: 'Team' },
+  },
+  {
+    path: '/players/:id',
+    name: 'player',
+    component: () => import('@/views/PlayerView.vue'),
+    props: true,
+    meta: { title: 'Player' },
+  },
+  {
+    path: '/leaders',
+    name: 'leaders',
+    component: () => import('@/views/LeadersView.vue'),
+    meta: { title: 'Leaders' },
+  },
+  {
+    path: '/admin',
+    name: 'admin',
+    component: () => import('@/views/AdminView.vue'),
+    meta: { title: 'Admin' },
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('@/views/NotFoundView.vue'),
+    meta: { title: 'Not found' },
+  },
+]
+
+export function createAppRouter(
+  history: RouterHistory = createWebHistory(import.meta.env.BASE_URL),
+) {
+  const router = createRouter({ history, routes })
+  router.afterEach((to) => {
+    document.title = to.meta.title ? `${to.meta.title} · ${APP_NAME}` : APP_NAME
+  })
+  return router
+}
+
+export default createAppRouter()

@@ -1,0 +1,425 @@
+package dto
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+
+	"baseball-sim/internal/domain/ratings"
+	"baseball-sim/internal/store"
+)
+
+// The league pages' public types (E12.6). None holds a domain.Attributes or
+// an attribute map: a player is shown by its visible Ratings only, and a
+// reflection test fails if a field of that kind is ever added here.
+
+// Record is a team's wins and losses.
+type Record struct {
+	W int `json:"w"`
+	L int `json:"l"`
+}
+
+// TeamSummary is a team in GET /teams, with its record in the default
+// season when it has one.
+type TeamSummary struct {
+	TeamRef
+	League   string  `json:"league"`
+	Division string  `json:"division"`
+	Record   *Record `json:"record,omitempty"`
+}
+
+// PlayerSummary is a player in a list or a lineup: bio and visible ratings.
+type PlayerSummary struct {
+	PlayerRef
+	Nickname  string   `json:"nickname,omitempty"`
+	Bats      string   `json:"bats"`
+	Throws    string   `json:"throws"`
+	Positions []string `json:"positions"`
+	Team      *TeamRef `json:"team,omitempty"` // the team they play for in the season
+	Ratings   Ratings  `json:"ratings"`
+}
+
+// NewPlayerSummary converts a store player.
+func NewPlayerSummary(p store.PublicPlayer) PlayerSummary {
+	names := map[string]store.PlayerName{p.ID: {ID: p.ID, FirstName: p.FirstName, LastName: p.LastName, Nickname: p.Nickname}}
+	s := PlayerSummary{
+		PlayerRef: NewPlayerRef(p.ID, names), Nickname: p.Nickname, Bats: p.Bats, Throws: p.Throws,
+		Positions: []string{}, Ratings: NewRatings(p.Ratings),
+	}
+	for _, pos := range p.Positions {
+		s.Positions = append(s.Positions, pos.String())
+	}
+	if p.Team != nil {
+		t := NewTeamRef(*p.Team)
+		s.Team = &t
+	}
+	return s
+}
+
+// NewRatings converts visible ratings (no stamina: there is no fatigue).
+func NewRatings(v ratings.Visible) Ratings {
+	return Ratings{Batting: v.Batting, Power: v.Power, Running: v.Running, Fielding: v.Fielding,
+		Catching: v.Catching, Pitching: v.Pitching, Overall: v.Overall}
+}
+
+// LineupEntry is one batting-order slot of a team.
+type LineupEntry struct {
+	Slot     int           `json:"slot"` // 1-9
+	Position string        `json:"position"`
+	Player   PlayerSummary `json:"player"`
+}
+
+// TeamDetail is GET /teams/{id}: the lineup (pitcher included; there is no
+// bench or bullpen) and the team's season so far.
+type TeamDetail struct {
+	TeamSummary
+	Park      string        `json:"park"`
+	Season    string        `json:"season"`
+	Lineup    []LineupEntry `json:"lineup"`
+	PitcherID string        `json:"pitcherId,omitempty"`
+	Stats     TeamStats     `json:"stats"`
+}
+
+// TeamStats are a team's season totals.
+type TeamStats struct {
+	Games    int            `json:"games"`
+	RS       int            `json:"rs"`
+	RA       int            `json:"ra"`
+	Batting  SeasonBatting  `json:"batting"`
+	Pitching SeasonPitching `json:"pitching"`
+}
+
+// PitchDTO is a pitch of a repertoire. The grade is visible (E1.2).
+type PitchDTO struct {
+	Kind  string `json:"kind"`
+	Grade int    `json:"grade"`
+}
+
+// AbilityDTO is an ability a player has: its name, description, polarity and
+// owner. Never the faction or origin (lore stays behind the scenes).
+type AbilityDTO struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Polarity    string `json:"polarity"`
+	Owner       string `json:"owner,omitempty"`
+}
+
+// SeasonBatting is a batting line summed over a season.
+type SeasonBatting struct {
+	G   int      `json:"g"`
+	PA  int      `json:"pa"`
+	AB  int      `json:"ab"`
+	R   int      `json:"r"`
+	H   int      `json:"h"`
+	D2B int      `json:"d2b"`
+	D3B int      `json:"d3b"`
+	HR  int      `json:"hr"`
+	RBI int      `json:"rbi"`
+	BB  int      `json:"bb"`
+	SO  int      `json:"so"`
+	HBP int      `json:"hbp"`
+	SB  int      `json:"sb"`
+	CS  int      `json:"cs"`
+	AVG *float64 `json:"avg,omitempty"`
+	OBP *float64 `json:"obp,omitempty"`
+	SLG *float64 `json:"slg,omitempty"`
+	OPS *float64 `json:"ops,omitempty"`
+}
+
+func ratio(n, d int) *float64 {
+	if d == 0 {
+		return nil
+	}
+	v := math.Round(1000*float64(n)/float64(d)) / 1000
+	return &v
+}
+
+// NewSeasonBatting converts summed batting lines.
+func NewSeasonBatting(b store.BattingTotals) SeasonBatting {
+	out := SeasonBatting{G: b.G, PA: b.PA, AB: b.AB, R: b.R, H: b.H, D2B: b.D2B, D3B: b.D3B, HR: b.HR, RBI: b.RBI,
+		BB: b.BB, SO: b.SO, HBP: b.HBP, SB: b.SB, CS: b.CS}
+	out.AVG = ratio(b.H, b.AB)
+	out.OBP = ratio(b.H+b.BB+b.HBP, b.AB+b.BB+b.HBP+b.SF)
+	tb := b.H + b.D2B + 2*b.D3B + 3*b.HR
+	out.SLG = ratio(tb, b.AB)
+	if out.OBP != nil && out.SLG != nil {
+		ops := math.Round(1000*(*out.OBP+*out.SLG)) / 1000
+		out.OPS = &ops
+	}
+	return out
+}
+
+// SeasonPitching is a pitching line summed over a season.
+type SeasonPitching struct {
+	G    int      `json:"g"`
+	IP   string   `json:"ip"`
+	H    int      `json:"h"`
+	R    int      `json:"r"`
+	ER   int      `json:"er"`
+	BB   int      `json:"bb"`
+	SO   int      `json:"so"`
+	HR   int      `json:"hr"`
+	W    int      `json:"w"`
+	L    int      `json:"l"`
+	ERA  *float64 `json:"era,omitempty"`
+	WHIP *float64 `json:"whip,omitempty"`
+}
+
+// NewSeasonPitching converts summed pitching lines.
+func NewSeasonPitching(p store.PitchingTotals) SeasonPitching {
+	out := SeasonPitching{G: p.G, IP: IP(p.Outs), H: p.H, R: p.R, ER: p.ER, BB: p.BB, SO: p.SO, HR: p.HR, W: p.W, L: p.L}
+	if p.Outs > 0 {
+		era := math.Round(100*27*float64(p.ER)/float64(p.Outs)) / 100
+		whip := math.Round(100*3*float64(p.H+p.BB)/float64(p.Outs)) / 100
+		out.ERA, out.WHIP = &era, &whip
+	}
+	return out
+}
+
+// PlayerSeason is a player's season so far. AVG, HR and ERA are at the top
+// for the Live Game cards (E7.5); the full lines follow.
+type PlayerSeason struct {
+	ID       string          `json:"id"`
+	AVG      *float64        `json:"avg,omitempty"`
+	HR       *int            `json:"hr,omitempty"`
+	ERA      *float64        `json:"era,omitempty"`
+	Batting  *SeasonBatting  `json:"batting,omitempty"`
+	Pitching *SeasonPitching `json:"pitching,omitempty"`
+}
+
+// GameLogRow is one game of a player's log.
+type GameLogRow struct {
+	GameID   string          `json:"gameId"`
+	GameDay  *int64          `json:"gameDay,omitempty"`
+	EndedAt  *string         `json:"endedAt,omitempty"`
+	Opponent string          `json:"opponent"`
+	Home     bool            `json:"home"`
+	Score    Score           `json:"score"`
+	Batting  *SeasonBatting  `json:"batting,omitempty"`
+	Pitching *SeasonPitching `json:"pitching,omitempty"`
+}
+
+// NewGameLogRow converts a log row.
+func NewGameLogRow(r store.GameLogRow) GameLogRow {
+	out := GameLogRow{GameID: r.GameID, GameDay: r.GameDay, EndedAt: r.EndedAt, Opponent: r.Opponent, Home: r.Home,
+		Score: Score{Away: int(r.AwayScore), Home: int(r.HomeScore)}}
+	if r.Batting != nil {
+		b := NewSeasonBatting(*r.Batting)
+		out.Batting = &b
+	}
+	if r.Pitching != nil {
+		p := NewSeasonPitching(*r.Pitching)
+		out.Pitching = &p
+	}
+	return out
+}
+
+// Page is the list envelope: a page of items and how many there are.
+type Page[T any] struct {
+	Items  []T `json:"items"`
+	Limit  int `json:"limit"`
+	Offset int `json:"offset"`
+	Total  int `json:"total"`
+}
+
+// PlayerDetail is GET /players/{id}.
+type PlayerDetail struct {
+	PlayerSummary
+	Pitches   []PitchDTO       `json:"pitches"`
+	Abilities []AbilityDTO     `json:"abilities"`
+	Season    PlayerSeason     `json:"season"`
+	GameLog   Page[GameLogRow] `json:"gameLog"`
+}
+
+// SeasonDTO is a season. Config is the public part of its config.
+type SeasonDTO struct {
+	ID       string          `json:"id"`
+	Name     string          `json:"name"`
+	Status   string          `json:"status"`
+	StartsAt *string         `json:"startsAt,omitempty"`
+	EndsAt   *string         `json:"endsAt,omitempty"`
+	Config   json.RawMessage `json:"config"`
+}
+
+// publicConfigKeys are the season config keys a public client may see.
+var publicConfigKeys = []string{"teams", "gamesPerTeam", "slotLength", "ruleset"}
+
+// NewSeasonDTO converts a season, keeping only the public config keys
+// (never seeds or the events block's internals).
+func NewSeasonDTO(s store.SeasonInfo) SeasonDTO {
+	pub := map[string]json.RawMessage{}
+	var all map[string]json.RawMessage
+	if json.Unmarshal(s.Config, &all) == nil {
+		for _, k := range publicConfigKeys {
+			if v, ok := all[k]; ok {
+				pub[k] = v
+			}
+		}
+	}
+	cfg, _ := json.Marshal(pub)
+	return SeasonDTO{ID: s.ID, Name: s.Name, Status: s.Status, StartsAt: s.StartsAt, EndsAt: s.EndsAt, Config: cfg}
+}
+
+// ScheduleGame is a game of a season's schedule.
+type ScheduleGame struct {
+	GameID      string     `json:"gameId"`
+	GameDay     *int64     `json:"gameDay,omitempty"`
+	ScheduledAt *string    `json:"scheduledAt,omitempty"`
+	Status      string     `json:"status"`
+	Away        TeamAbbrev `json:"away"`
+	Home        TeamAbbrev `json:"home"`
+	AwayScore   *int64     `json:"awayScore,omitempty"`
+	HomeScore   *int64     `json:"homeScore,omitempty"`
+	Innings     *int64     `json:"innings,omitempty"`
+}
+
+// TeamAbbrev is a team by id and abbreviation.
+type TeamAbbrev struct {
+	ID     string `json:"id"`
+	Abbrev string `json:"abbrev"`
+}
+
+// NewScheduleGame converts a schedule row.
+func NewScheduleGame(g store.ScheduleGame) ScheduleGame {
+	return ScheduleGame{GameID: g.ID, GameDay: g.GameDay, ScheduledAt: g.ScheduledAt, Status: g.Status,
+		Away: TeamAbbrev{g.Away.ID, g.Away.Abbrev}, Home: TeamAbbrev{g.Home.ID, g.Home.Abbrev},
+		AwayScore: g.AwayScore, HomeScore: g.HomeScore, Innings: g.Innings}
+}
+
+// StandingsRow is a team's record in a division.
+type StandingsRow struct {
+	Team   TeamRef  `json:"team"`
+	W      int      `json:"w"`
+	L      int      `json:"l"`
+	Pct    string   `json:"pct"` // ".625"
+	GB     string   `json:"gb"`  // games behind the division leader: "-", "1.5"
+	RS     int      `json:"rs"`
+	RA     int      `json:"ra"`
+	Diff   int      `json:"diff"`
+	Streak string   `json:"streak"` // "W3", "L2", or ""
+	Last10 []string `json:"last10"`
+}
+
+// StandingsDivision is a division's teams, best first.
+type StandingsDivision struct {
+	Name  string         `json:"name"`
+	Teams []StandingsRow `json:"teams"`
+}
+
+// StandingsLeague is a league's divisions.
+type StandingsLeague struct {
+	Name      string              `json:"name"`
+	Divisions []StandingsDivision `json:"divisions"`
+}
+
+// Standings is GET /seasons/{id}/standings.
+type Standings struct {
+	Season  string            `json:"season"`
+	Leagues []StandingsLeague `json:"leagues"`
+}
+
+func pct(w, l int) string {
+	if w+l == 0 {
+		return ".000"
+	}
+	s := fmt.Sprintf("%.3f", float64(w)/float64(w+l))
+	if w == w+l {
+		return "1.000"
+	}
+	return s[1:]
+}
+
+func gamesBehind(leadW, leadL, w, l int) string {
+	d := float64(leadW-w+l-leadL) / 2
+	if d <= 0 {
+		return "-"
+	}
+	if d == math.Trunc(d) {
+		return fmt.Sprintf("%d", int(d))
+	}
+	return fmt.Sprintf("%.1f", d)
+}
+
+func streak(n int) string {
+	switch {
+	case n > 0:
+		return fmt.Sprintf("W%d", n)
+	case n < 0:
+		return fmt.Sprintf("L%d", -n)
+	}
+	return ""
+}
+
+// NewStandings groups rows (by league, division and id, as the store gives
+// them) into leagues and divisions, each division best first (win
+// percentage, then wins, then id), with games behind its leader.
+func NewStandings(season string, rows []store.StandingRow) Standings {
+	out := Standings{Season: season, Leagues: []StandingsLeague{}}
+	type key struct{ league, division string }
+	groups := map[key][]store.StandingRow{}
+	var order []key
+	for _, r := range rows {
+		k := key{r.Team.LeagueID, r.Team.DivisionID}
+		if _, ok := groups[k]; !ok {
+			order = append(order, k)
+		}
+		groups[k] = append(groups[k], r)
+	}
+	for _, k := range order {
+		g := groups[k]
+		sortStandings(g)
+		div := StandingsDivision{Name: g[0].DivisionName}
+		for _, r := range g {
+			row := StandingsRow{Team: NewTeamRef(r.Team.TeamRef), W: r.W, L: r.L, Pct: pct(r.W, r.L),
+				GB: gamesBehind(g[0].W, g[0].L, r.W, r.L), RS: r.RS, RA: r.RA, Diff: r.RS - r.RA, Streak: streak(r.Streak), Last10: r.Last10}
+			if row.Last10 == nil {
+				row.Last10 = []string{}
+			}
+			div.Teams = append(div.Teams, row)
+		}
+		if n := len(out.Leagues); n == 0 || out.Leagues[n-1].Name != g[0].LeagueName {
+			out.Leagues = append(out.Leagues, StandingsLeague{Name: g[0].LeagueName})
+		}
+		l := &out.Leagues[len(out.Leagues)-1]
+		l.Divisions = append(l.Divisions, div)
+	}
+	return out
+}
+
+// LeaderRow is one ranked player.
+type LeaderRow struct {
+	Rank       int     `json:"rank"`
+	PlayerID   string  `json:"playerId"`
+	Name       string  `json:"name"`
+	TeamAbbrev string  `json:"teamAbbrev"`
+	Value      float64 `json:"value"`
+}
+
+// Leaders is GET /seasons/{id}/leaders.
+type Leaders struct {
+	Season    string      `json:"season"`
+	Stat      string      `json:"stat"`
+	Qualified bool        `json:"qualified"` // only qualified players rank (rate stats)
+	Rows      []LeaderRow `json:"rows"`
+}
+
+func sortStandings(rows []store.StandingRow) {
+	// A small insertion sort: a division has a handful of teams, and it keeps
+	// the order stable without importing sort for one use.
+	better := func(a, b store.StandingRow) bool {
+		pa, pb := float64(a.W)/float64(max(a.W+a.L, 1)), float64(b.W)/float64(max(b.W+b.L, 1))
+		switch {
+		case pa != pb:
+			return pa > pb
+		case a.W != b.W:
+			return a.W > b.W
+		}
+		return a.Team.ID < b.Team.ID
+	}
+	for i := 1; i < len(rows); i++ {
+		for j := i; j > 0 && better(rows[j], rows[j-1]); j-- {
+			rows[j], rows[j-1] = rows[j-1], rows[j]
+		}
+	}
+}

@@ -1,0 +1,43 @@
+{
+  "gameId": "2026-S1-G0457",
+  "seq": 10,
+  "type": "ball_in_play",
+  "category": "play",
+  "importance": 1,
+  "simTime": {
+    "inning": 6,
+    "half": "top",
+    "pitchOfPA": 4
+  },
+  "payload": {
+    "batterId": "p_1042",
+    "pitcherId": "p_2210",
+    "exitVelo": 103.4,
+    "launchAngle": 18.2,
+    "spray": -22.5,
+    "hitType": "line_drive",
+    "quality": "solid",
+    "zone": "left_center_gap",
+    "fielderId": "p_3307"
+  },
+  "state": {
+    "inning": 6,
+    "half": "top",
+    "outs": 1,
+    "balls": 1,
+    "strikes": 2,
+    "bases": [
+      "p_1001",
+      null,
+      null
+    ],
+    "score": {
+      "away": 3,
+      "home": 2
+    },
+    "batterId": "p_1042",
+    "pitcherId": "p_2210",
+    "pitchCount": 87
+  },
+  "source": "engine"
+}

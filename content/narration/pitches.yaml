@@ -1,0 +1,330 @@
+# Pitch and count lines (E4b.1). Style guide: README.md in this directory.
+#
+# How these tiers work (the selector picks from the most specific matching
+# entry, E4.3):
+# - The pitch that ends a plate appearance carries pa_end and no count_after
+#   (the count would be 4-x or x-3), so the pa_end entries below never quote
+#   {{.Count}}. pitch_kind entries are pooled with them on that pitch, so
+#   they never quote the count either.
+# - Generic entries (no filter) are only used when nothing more specific
+#   matches, so they may quote the count.
+# - Pool sizes follow how often each case comes up (about 290 pitches a
+#   game; a third of all balls are breaking balls; two-strike fouls come in
+#   streaks).
+
+# ---------------------------------------------------------------- balls
+
+- key: pitch.ball
+  text:
+    - "The {{.Pitch.Kind}} misses low. {{.Count}}."
+    - "{{.Batter.Last}} lays off. Ball, {{.Count}}."
+    - "Just off the plate. {{.Count}}."
+    - "{{.Pitcher.Last}} misses high. {{.Count}}."
+    - "Ball, {{.Count}}. {{.Batter.Last}} wasn't biting."
+    - "Wide of the mark. That's {{.Count}}."
+    - "Taken for a ball. {{.Count}}."
+    - "The {{.Pitch.Kind}} runs away from the zone. {{.Count}}."
+    - "Outside, and {{.Batter.Last}} lets it go. {{.Count}}."
+    - "The grid stays dark: ball, {{.Count}}."
+    - "In the dirt. {{.Catcher.Last}} smothers it. {{.Count}}."
+    - "Up and in, ball. {{.Count}}."
+    - "{{.Pitcher.Last}} can't find the zone with that one. {{.Count}}."
+    - "Misses inside. The count goes to {{.Count}}."
+
+- key: pitch.ball
+  when: { count_after: ["3-0"] }
+  text:
+    - "Ball three. {{.Pitcher.Last}} is behind {{.Count}}."
+    - "Another miss. It's {{.Count}}, and {{.Pitcher.Last}} is in trouble."
+    - "Three balls, no strikes. {{.Batter.Last}} has the advantage."
+    - "{{.Count}}. {{.Pitcher.Last}} needs a strike in a hurry."
+
+- key: pitch.ball
+  when: { count_after: ["3-2"] }
+  text:
+    - "Ball three. Full count."
+    - "{{.Batter.Last}} takes it. We go full, 3-2."
+    - "Misses, and the count runs full."
+    - "That one's outside. Full count on {{.Batter.Last}}."
+    - "Ball. Three and two, and everyone leans in."
+
+- key: pitch.ball
+  when: { pitch_kind: [curve, slider, splitter] }
+  text:
+    - "The {{.Pitch.Kind}} bounces in the dirt. {{.Batter.Last}} doesn't chase."
+    - "The {{.Pitch.Kind}} breaks too early. Ball."
+    - "{{.Pitcher.Last}} buries the {{.Pitch.Kind}}, and {{.Batter.Last}} spits on it."
+    - "Bounced {{.Pitch.Kind}}. {{.Catcher.Last}} blocks it."
+    - "The {{.Pitch.Kind}} dives below the knees. Ball."
+    - "{{.Batter.Last}} recognizes the {{.Pitch.Kind}} and lets it go."
+    - "That {{.Pitch.Kind}} never had a chance. Ball."
+    - "The {{.Pitch.Kind}} hangs outside and stays there. Ball."
+    - "Snapped off a {{.Pitch.Kind}}, but nowhere near the zone."
+    - "The {{.Pitch.Kind}} skips past the plate. {{.Catcher.Last}} keeps it in front."
+
+- key: pitch.ball
+  when: { pa_end: walk }
+  text:
+    - "Ball four, the {{.Pitch.Kind}} just misses."
+    - "That's ball four. {{.Batter.Last}} drops the bat."
+    - "Four balls. {{.Pitcher.Last}} couldn't find it."
+    - "Ball four, outside."
+
+# ---------------------------------------------------------------- called strikes
+
+- key: pitch.called_strike
+  text:
+    - "Called strike on the {{.Pitch.Kind}}. {{.Count}}."
+    - "{{.Batter.Last}} takes it for a strike. {{.Count}}."
+    - "The grid lights up: strike. {{.Count}}."
+    - "Right down the middle, and {{.Batter.Last}} watches it. {{.Count}}."
+    - "Strike, on the corner. {{.Count}}."
+    - "{{.Pitcher.Last}} paints the edge. {{.Count}}."
+    - "Taken for a strike. {{.Count}}."
+    - "{{.Batter.Last}} looks at a strike. {{.Count}}."
+    - "The {{.Pitch.Kind}} at the knees, called strike. {{.Count}}."
+    - "Right in there for a strike. {{.Count}}."
+    - "Caught the corner. {{.Count}}."
+    - "{{.Batter.Last}} wanted that one called a ball. It wasn't. {{.Count}}."
+    - "Strike. {{.Pitcher.Last}} gets back in it, {{.Count}}."
+
+- key: pitch.called_strike
+  when: { count_after: ["0-2", "1-2", "2-2", "3-2"] }
+  text:
+    - "The {{.Pitch.Kind}} on the black, and {{.Batter.Last}} freezes. {{.Count}}."
+    - "Strike two, looking. {{.Count}}."
+    - "{{.Batter.Last}} takes strike two. Now it's {{.Count}}."
+    - "Called strike. {{.Pitcher.Last}} has {{.Batter.Last}} at {{.Count}}."
+    - "{{.Batter.Last}} gambles and loses. Strike two, {{.Count}}."
+    - "Right on the edge for strike two. {{.Count}}."
+    - "Two strikes now. {{.Batter.Last}} will have to protect. {{.Count}}."
+
+- key: pitch.called_strike
+  when: { count: ["0-0"] }
+  text:
+    - "First-pitch strike. {{.Pitcher.Last}} gets ahead."
+    - "{{.Pitcher.Last}} starts {{.Batter.Last}} off with a called strike."
+    - "Strike one, looking."
+    - "Over the plate to start. {{.Count}}."
+    - "{{.Batter.Last}} takes the first pitch for a strike."
+
+- key: pitch.called_strike
+  when: { pa_end: strikeout }
+  text:
+    - "Called strike three on the {{.Pitch.Kind}}."
+    - "Strike three! {{.Batter.Last}} never moved."
+    - "The {{.Pitch.Kind}} on the corner. That's strike three."
+    - "{{.Batter.Last}} takes strike three."
+
+# ---------------------------------------------------------------- swinging strikes
+
+- key: pitch.swinging_strike
+  text:
+    - "{{.Batter.Last}} swings through it. {{.Count}}."
+    - "Swing and a miss. {{.Count}}."
+    - "{{.Batter.Last}} cuts at it and comes up empty. {{.Count}}."
+    - "Big swing, no contact. {{.Count}}."
+    - "{{.Batter.Last}} is late on the {{.Pitch.Kind}}. {{.Count}}."
+    - "Misses it. {{.Count}}."
+    - "{{.Batter.Last}} takes a rip, nothing there. {{.Count}}."
+    - "Swinging strike. {{.Count}}."
+    - "{{.Pitcher.Last}} gets the whiff. {{.Count}}."
+    - "{{.Batter.Last}} is out in front of it. {{.Count}}."
+    - "A big cut that finds only air. {{.Count}}."
+    - "{{.Batter.Last}} goes after it and misses. {{.Count}}."
+    - "Whiff. {{.Pitcher.Last}} is ahead, {{.Count}}."
+
+- key: pitch.swinging_strike
+  when: { pitch_kind: [slider, curve, splitter, changeup] }
+  text:
+    - "{{.Batter.Last}} chases the {{.Pitch.Kind}} in the dirt."
+    - "The {{.Pitch.Kind}} dives, and {{.Batter.Last}} goes fishing."
+    - "Fooled by the {{.Pitch.Kind}}. {{.Batter.Last}} swings over the top."
+    - "{{.Pitcher.Last}} pulls the string with a {{.Pitch.Kind}}. Swing and a miss."
+    - "{{.Batter.Last}} was looking fastball and got the {{.Pitch.Kind}}."
+    - "A wicked {{.Pitch.Kind}}, and {{.Batter.Last}} is way out in front."
+    - "{{.Batter.Last}} chases the {{.Pitch.Kind}} off the plate."
+    - "The bottom falls out of the {{.Pitch.Kind}}. Swing and a miss."
+
+- key: pitch.swinging_strike
+  when: { pitch_kind: [four_seam] }
+  text:
+    - "{{mph .Pitch.Mph}} of heat, and {{.Batter.Last}} is late."
+    - "{{.Pitcher.Last}} blows the fastball right by {{.Batter.Last}}. {{mph .Pitch.Mph}}."
+    - "Gas at {{mph .Pitch.Mph}}. {{.Batter.Last}} swings through it."
+    - "{{.Batter.Last}} can't catch up to {{mph .Pitch.Mph}}."
+    - "Fastball up, {{mph .Pitch.Mph}}, and {{.Batter.Last}} misses it."
+
+- key: pitch.swinging_strike
+  when: { pa_end: strikeout }
+  text:
+    - "{{.Batter.Last}} swings through the {{.Pitch.Kind}}, {{mph .Pitch.Mph}}, for strike three."
+    - "Swing and a miss, strike three!"
+    - "{{.Batter.Last}} goes after strike three and misses."
+    - "Strike three, swinging."
+
+# ---------------------------------------------------------------- fouls
+
+- key: pitch.foul
+  text:
+    - "Fouled back. {{.Count}}."
+    - "{{.Batter.Last}} gets a piece of it, foul. {{.Count}}."
+    - "Into the seats on the first-base side. {{.Count}}."
+    - "Pulled foul. {{.Count}}."
+    - "Foul ball, back to the screen. {{.Count}}."
+    - "{{.Batter.Last}} just gets under it. Foul, {{.Count}}."
+    - "Sliced away, foul. {{.Count}}."
+    - "Tipped foul. {{.Count}}."
+    - "A souvenir for somebody along the third-base line. {{.Count}}."
+    - "Hooked foul, well wide of the pole. {{.Count}}."
+    - "{{.Batter.Last}} is a little late, foul to the opposite side. {{.Count}}."
+    - "Foul, straight back. {{.Batter.Last}} was right on it. {{.Count}}."
+    - "Off the end of the bat and foul. {{.Count}}."
+
+- key: pitch.foul
+  when: { situation: [two_strikes] }
+  text:
+    - "{{.Batter.Last}} spoils another one. Still {{.Count}}."
+    - "Fouled off. {{.Batter.Last}} stays alive."
+    - "{{.Batter.Last}} fights it off. {{.Count}}."
+    - "Just enough to foul it away. Still {{.Count}}."
+    - "{{.Batter.Last}} won't go quietly. Another foul."
+    - "A defensive swing, foul. {{.Count}} holds."
+    - "{{.Batter.Last}} gets a piece. This at-bat goes on."
+    - "Foul again. {{.Pitcher.Last}} will have to try something else."
+    - "Tipped, and {{.Catcher.Last}} can't hold it. Still {{.Count}}."
+    - "{{.Batter.Last}} keeps fouling them off. {{.Count}}."
+    - "Barely gets the bat on it. Foul, {{.Count}}."
+
+# ---------------------------------------------------------------- in play (a set-up line; the result follows)
+
+- key: pitch.in_play
+  text:
+    - "{{.Batter.Last}} swings at the {{.Pitch.Kind}}..."
+    - "{{.Batter.Last}} puts it in play..."
+    - "Here's the pitch, and {{.Batter.Last}} swings..."
+    - "{{.Batter.Last}} goes after the {{.Pitch.Kind}}..."
+    - "The {{.Pitch.Kind}}, and it's hit..."
+    - "{{.Batter.Last}} makes contact..."
+    - "Swung on..."
+    - "{{.Pitcher.Last}} deals, {{.Batter.Last}} swings..."
+
+# ---------------------------------------------------------------- hit by pitch
+
+- key: pitch.hbp
+  text:
+    - "The {{.Pitch.Kind}} runs inside and catches {{.Batter.Last}}."
+    - "That one gets away from {{.Pitcher.Last}} and clips {{.Batter.Last}}."
+    - "Too far inside. It grazes {{.Batter.Last}}."
+    - "The {{.Pitch.Kind}} up and in, and it brushes the jersey."
+    - "{{.Batter.Last}} can't get out of the way."
+
+- key: hit_by_pitch
+  text:
+    - "{{.Batter.Last}} shakes it off and takes first base."
+    - "Hit by the pitch. {{.Batter.Last}} trots to first."
+    - "{{.Batter.Last}} is awarded first base."
+    - "That's a free base for {{.Batter.Last}}, who shrugs and heads down the line."
+    - "{{.Batter.Last}} takes the base. No harm done."
+
+# ---------------------------------------------------------------- walks
+
+- key: walk
+  text:
+    - "{{.Batter.Last}} draws the walk."
+    - "{{.Batter.Last}} takes first base."
+    - "A walk for {{.Batter.Last}}."
+    - "{{.Pitcher.Last}} walks {{.Batter.Last}}."
+    - "Patience pays off for {{.Batter.Last}}. Ball four."
+    - "{{.Batter.Last}} earns the free pass."
+    - "Another baserunner. {{.Batter.Last}} walks."
+    - "{{.Batter.Last}} jogs to first on the walk."
+
+- key: walk
+  when: { count: ["3-2"] }
+  text:
+    - "A full-count walk for {{.Batter.Last}}."
+    - "{{.Batter.Last}} wins the battle and walks."
+    - "{{.Batter.Last}} works the full count and takes the base."
+    - "Ball four on the 3-2. {{.Batter.Last}} is on."
+
+- key: walk
+  when: { situation: [bases_loaded] }
+  text:
+    - "Bases-loaded walk! A run is forced in."
+    - "{{.Pitcher.Last}} walks in a run."
+    - "Ball four with the bases full, and that's a free run."
+    - "{{.Batter.Last}} walks, and everybody moves up."
+
+# ---------------------------------------------------------------- pickoffs (E2b.5)
+
+- key: pickoff_attempt
+  text:
+    - "A throw over to the base."
+    - "{{.Pitcher.Last}} throws over."
+    - "{{.Pitcher.Last}} looks, and throws to the bag."
+    - "A quick throw over from {{.Pitcher.Last}}."
+    - "{{.Pitcher.Last}} keeps an eye on {{.Runner.Last}} and throws over."
+
+- key: pickoff_attempt.safe
+  text:
+    - "{{.Pitcher.Last}} throws over to keep {{.Runner.Last}} close."
+    - "A look, and a throw over. {{.Runner.Last}} gets back."
+    - "{{.Pitcher.Last}} spins and throws to the base."
+    - "{{.Runner.Last}} dives back in ahead of the throw."
+    - "{{.Pitcher.Last}} checks the runner with a throw over."
+
+- key: pickoff_attempt.out
+  text:
+    - "{{.Pitcher.Last}} throws over, and {{.Runner.Last}} is picked off!"
+    - "Caught leaning! {{.Pitcher.Last}} picks off {{.Runner.Last}}."
+    - "{{.Runner.Last}} strayed too far, and {{.Pitcher.Last}} gets the out at the bag."
+
+- key: pickoff_attempt.error
+  text:
+    - "{{.Pitcher.Last}} throws over, and it gets away! The runners move up."
+    - "A wild throw on the pickoff, and everybody takes a base."
+    - "The pickoff throw sails past the bag. Bad news for {{.Pitcher.Last}}."
+
+# ---------------------------------------------------------------- plate appearances
+
+- key: plate_appearance_start
+  text:
+    - "{{.Batter.Last}} steps in."
+    - "Here's {{.Batter}}."
+    - "{{.Batter.Last}} digs in against {{.Pitcher.Last}}."
+    - "Now batting, {{.Batter}}."
+    - "{{.Batter.Last}} to the plate."
+    - "Up next, {{.Batter.Last}}."
+    - "{{.Batter.Last}} settles into the box."
+    - "{{.Pitcher.Last}} looks in at {{.Batter.Last}}."
+    - "{{.Batter.Last}} takes a practice swing and steps in."
+    - "Another 72-degree evening in the Sprawl, and {{.Batter.Last}} steps in."
+
+- key: plate_appearance_start
+  when: { situation: [bases_loaded] }
+  text:
+    - "Bases loaded for {{.Batter.Last}}."
+    - "{{.Batter.Last}} comes up with the bases full."
+    - "Three on, and here's {{.Batter.Last}}."
+    - "Ducks on the pond, all three of them. {{.Batter.Last}} steps in."
+    - "{{.Pitcher.Last}} has nowhere to put {{.Batter.Last}}. Bases loaded."
+
+- key: plate_appearance_start
+  when: { situation: [walkoff_chance] }
+  text:
+    - "{{.Batter.Last}} can end it right here."
+    - "The winning run is on base, and here's {{.Batter.Last}}."
+    - "{{.Batter.Last}} steps in with a chance to send everyone home."
+    - "This could be the last at-bat of the night. {{.Batter.Last}} is up."
+    - "Everyone's standing. {{.Batter.Last}} with the game on the line."
+
+- key: plate_appearance_start
+  when: { inning_phase: [extras] }
+  text:
+    - "Extra innings, and {{.Batter.Last}} leads the way."
+    - "We play on. {{.Batter.Last}} steps in."
+    - "{{.Batter.Last}} up in the {{ordinal .Inning}}."
+    - "Free baseball, and here's {{.Batter.Last}}."
+    - "The game that won't end rolls on. {{.Batter.Last}} is up."
+    - "{{.Pitcher.Last}} is still out there in the {{ordinal .Inning}}. {{.Batter.Last}} steps in."

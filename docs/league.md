@@ -1,0 +1,74 @@
+# League and season config
+
+A season's shape lives in one validated config (`internal/league`, E11.1). The schedule generator (E11.2), slot assignment (E11.3) and the scheduler (E11.4) read it, and the stored copy is the truth for that season, so editing a file never changes a season that exists.
+
+## The config
+
+`config/season.default.yaml` is the full season: 20 teams, 2 leagues of 2 divisions, 114 games each, 1,140 games over 114 game-days, 10 games a game-day. A game-day is one hour, round the clock, **Monday to Friday**: Saturday and Sunday (UTC) are rest days with no games. Monday 00:00 to the next Monday 00:00 has 120 playing slots, so 6 are spare at the end of Friday, and the season never spills into a weekend or the next week. All games of a game-day start together, on the hour. `config/season.dev.yaml` is a small one for local work: 6 teams, 2 leagues of 1 division, 20 games each, a two-minute slot. Both are embedded; `league.Default()` and `league.Dev()` load them. A season gives only what it changes (`cfg.Merge(yaml-or-json)`); unknown keys are errors.
+
+| Key | Default | |
+|---|---|---|
+| `name`, `seed`, `startsAt` | | the season's name, its seed (a number or a string: seeds go up to 2^64−1) and when it starts (RFC 3339, stored in UTC) |
+| `teams`, `leagues`, `divisionsPerLeague` | 20, 2, 2 | `teams` must divide evenly among the divisions |
+| `gamesPerTeam` | 114 | `teams × gamesPerTeam` must be even |
+| `seasonDuration`, `slotLength` | 168h, 1h | a slot is one game-day; every game of it starts at the slot start. `startsAt` must be on a slot boundary (multiples of `slotLength` after midnight UTC) of a playing day |
+| `restDays` | saturday, sunday | UTC weekdays with no game-days (a list of names; empty for dev). A slot that starts on a rest day is skipped; not all seven; no repeats |
+| `paceMultiplier` | 1 | 1 is live pace, 0 is fast mode |
+| `seriesLength` | [2, 4] | fewest and most games in a series |
+| `opponentWeights` | 4, 2, 1 | division, league, interleague; none negative, not all zero |
+| `maxConcurrentGames` | 10 | passed to the runner manager |
+| `ruleset` | 9 innings, infield fly | no designated hitter (the pitcher bats); the automatic runner is off |
+| `events` | `config/events.yaml` | the wind and flavor events ([flavor.md](flavor.md#global-events-config-e105)); a season changes single values |
+
+Durations are strings (`"1h"`, `"5m30s"`). `Validate()` reports every problem, naming the key (`teams (31) not divisible by leagues×divisions (4)`); it also refuses a season whose game-days do not fit in the playing slots (`114 game-days, but only 100 playing slots ...`). `Warnings()` lists what doesn't stop a season, such as a paced game (about 15 minutes at pace 1) being longer than the slot.
+
+## Derived values
+
+- `TotalGames()` = teams × gamesPerTeam / 2.
+- `GameDays()` = gamesPerTeam with an even number of teams; with an odd number one team sits out each day, so `ceil(total / floor(teams/2))`.
+- `SlotStarts()` is the start of every playing slot: one every `slotLength` from `startsAt` until the duration is up, leaving out slots that start on a rest day. `Slots()` is how many there are (120 by default), `BufferSlots()` = `Slots() − GameDays()`: spare slots after the last game-day, never scheduled (there is no rain, so no make-ups).
+- `SlotTime(n)` is when game-day `n` (1-based) starts: `SlotStarts()[n-1]`. It is the same for every game of the game-day (E11.3 uses it).
+- `EndsAt()` = startsAt + seasonDuration.
+
+## Structure
+
+`league.LoadStructure` reads the stored leagues, divisions and teams (the teams table is what the standings pages show), and `Structure.Check(cfg)` says whether it has the shape the config asks for. `league.Assign(teamIDs, cfg)` lays out teams the config's way, deterministically: sorted by ID, the first `teams / divisions` in the first division, and so on. It fails with a clear error when there are too few teams.
+
+## Creating a season
+
+`league.CreateSeason(ctx, store, cfg, opts)` validates the config, checks the stored structure against it, and then in one write transaction:
+
+1. inserts the `seasons` row, status `draft`, with the fully resolved config as JSON (`GetSeason` and `LoadConfig` read it back), and an id like `2026-S1`;
+2. copies each team's nine roster entries and its fixed lineup from `opts.RosterFrom` (default `exhibition`, the season `cmd/seed` fills);
+3. runs `opts.Scheduler`, if there is one, in the same transaction. `league.ScheduleWith(schedule.Games, logger)` is the real one: it generates the games (E11.2), gives them IDs, start times and seeds and stores them (E11.3), moves the season to `scheduled` and logs the schedule report.
+
+A failure anywhere leaves nothing behind. Statuses are `draft`, `scheduled`, `running`, `paused`, `completed` (`league.SetStatus`; the lifecycle is E11.7's). The public part of a season's config (`teams`, `gamesPerTeam`, `slotLength`, `ruleset`) is what `GET /seasons/{id}` shows ([api.md](api.md#league-pages-e126)).
+
+## The schedule (E11.2)
+
+`schedule.Generate(cfg, structure)` (`internal/league/schedule`) builds every game of a season: 1,140 games over 114 game-days for the default league (the generator knows only game-days 1 to N; E11.3 puts them in slots). It is a pure function of the season config, the stored structure and the season's seed: no database, clock or global randomness, so the same input gives the same schedule (`Schedule.Hash()` compares two). E11.3 turns game-days into times and gives each game its seed; E11.4 plays them.
+
+**How it works.** The season is a row of *blocks*: 3 game-days in which every team is in exactly one series (a perfect matching of the teams). The default season is 38 blocks of 3; a season whose game-days are not a multiple of 3 also has some blocks of 2 or 4. `opponentWeights` decide how many blocks each pair of teams meets (division rivals most), the blocks are chosen so every pair gets exactly that many, they are ordered so no pair meets in two blocks in a row, and then a host is chosen for each series. With the default weights a division rival is met 12 to 15 games, another team in the league 6 to 9, a team in the other league 3.
+
+**Hard constraints** (`schedule.Validate` returns each violation by kind): every team plays exactly `gamesPerTeam` games, home games are within one of half (57 and 57 by default), nobody plays twice in a game-day, every game-day has `teams / 2` games, and each series is one pair, one host and consecutive days, with a length within `seriesLength`.
+
+**Soft constraints** (`Report`): longest road trip and home stand (at most 10 game-days, `Options.MaxRoadTrip` and `MaxHomeStand`), the same opponent in back-to-back series (none), and how far a pair's home games differ (best effort, usually 9 games). If no attempt keeps the streaks within the limits, the best attempt is returned and the report shows the excess.
+
+**Attempts.** The random steps can reach a dead end, so `Generate` tries up to `Options.MaxAttempts` (25) times, each with the next seed derived from `hash(seed, "schedule", attempt)`. About 9 in 10 seeds pass on the first attempt for the default league. It fails with an error after the last.
+
+**Odd numbers of teams.** A dummy "bye" team is added, and a team's off days are its blocks against the bye. One team sits out each game-day, which needs `gamesPerTeam` to be a multiple of `teams - 1` (5 teams need 4, 8, 12, 16, 20, ...). Off stretches are 2 days when the game-days can be split into 2-day blocks (5 × 16, 7 × 12) and otherwise as long as a series (5 × 20 has one 3-day off stretch per team; `Report.LongestOffRun` says so).
+
+**Known limits.** A season where every team's number of series is odd and every series is 3 games (for example 30 teams, 165 games) cannot be balanced to within one game of 82.5 and fails with `home and away cannot be balanced`.
+
+Try it with `simcli schedule` (see [cmd/simcli/README.md](../cmd/simcli/README.md)).
+
+## Slots, IDs and seeds (E11.3)
+
+`league.AssignSlots(seasonID, cfg, games)` turns the generator's games into `GameRow`s; it is pure (no clock, no database).
+
+- **IDs** are `<season>-G<n>`, numbered from 1 in (game-day, home team) order: `2026-S1-G0001` to `2026-S1-G1140` for the default season.
+- **Start times.** Every game of game-day `n` starts at `cfg.SlotTime(n)`, the same instant for all of them, on the slot boundary: no stagger, and a game-day never starts early because the previous one ended. Slots on rest days are skipped, so the default season's game-day 1 is Monday 00:00 UTC and game-day 114 is Friday 17:00 UTC; nothing starts on a Saturday or Sunday. `scheduled_at` is stored as `2006-01-02T15:04:05Z` (UTC, whole seconds), so string order is time order.
+- **Seeds.** `league.GameSeed(seasonSeed, gameID)` = the first 8 bytes, big-endian, of SHA-256 over the season seed as 8 little-endian bytes followed by the game ID. It depends only on those two, so a game replays the same however the season around it ran. `GameSeed(42, "2026-S1-G0001")` is `11489429207777033502`; a test pins it. The seed is stored in `games.seed` bit-cast to a signed `INTEGER` (`int64(seed)`, read back with `uint64(v)`): seeds of 2^63 and more look negative in a SQL shell.
+
+`league.PersistSchedule(ctx, q, seasonID, rows)` inserts the games (`status = 'scheduled'`, `kind = 'season'`) on the season's write transaction and moves the season to `scheduled`. Until a game starts (E11.4), its `engine_version` is empty, `hooks` is `[]` and `setup_snapshot` is `{}`; `SetGameSetup` fills them in. Creating and scheduling the default season takes about 30 ms.
+

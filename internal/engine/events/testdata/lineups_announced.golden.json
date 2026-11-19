@@ -1,0 +1,68 @@
+{
+  "gameId": "2026-S1-G0457",
+  "seq": 2,
+  "type": "lineups_announced",
+  "category": "game",
+  "importance": 1,
+  "simTime": {
+    "inning": 6,
+    "half": "top",
+    "pitchOfPA": 4
+  },
+  "payload": {
+    "away": {
+      "teamId": "t_3",
+      "entries": [
+        {
+          "playerId": "p_1042",
+          "displayName": "Diego Rivera",
+          "shortName": "Rivera",
+          "position": "SS",
+          "bats": "R",
+          "throws": "R"
+        },
+        {
+          "playerId": "p_2210",
+          "displayName": "Sam \"Moonshot\" Okafor",
+          "shortName": "Moonshot",
+          "position": "P",
+          "bats": "L",
+          "throws": "L"
+        }
+      ]
+    },
+    "home": {
+      "teamId": "t_1",
+      "entries": [
+        {
+          "playerId": "p_3307",
+          "displayName": "Ana Lindqvist",
+          "shortName": "Lindqvist",
+          "position": "CF",
+          "bats": "S",
+          "throws": "R"
+        }
+      ]
+    }
+  },
+  "state": {
+    "inning": 6,
+    "half": "top",
+    "outs": 1,
+    "balls": 1,
+    "strikes": 2,
+    "bases": [
+      "p_1001",
+      null,
+      null
+    ],
+    "score": {
+      "away": 3,
+      "home": 2
+    },
+    "batterId": "p_1042",
+    "pitcherId": "p_2210",
+    "pitchCount": 87
+  },
+  "source": "engine"
+}

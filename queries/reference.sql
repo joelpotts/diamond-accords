@@ -1,0 +1,113 @@
+-- Reference data (E1.6). Writes are upserts so re-seeding is idempotent;
+-- list-valued children (pitches, abilities, roster) are replaced wholesale.
+
+-- name: UpsertLeague :exec
+INSERT INTO leagues (id, name) VALUES (?, ?)
+ON CONFLICT (id) DO UPDATE SET name = excluded.name;
+
+-- name: UpsertDivision :exec
+INSERT INTO divisions (id, league_id, name) VALUES (?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET league_id = excluded.league_id, name = excluded.name;
+
+-- name: UpsertTeam :exec
+INSERT INTO teams (id, city, name, abbrev, colors, division_id, park)
+VALUES (?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET
+    city = excluded.city, name = excluded.name, abbrev = excluded.abbrev,
+    colors = excluded.colors, division_id = excluded.division_id, park = excluded.park;
+
+-- name: EnsureSeason :exec
+-- Creates the season if missing; never touches an existing one (its status
+-- belongs to the season lifecycle, E11).
+INSERT INTO seasons (id, name, status) VALUES (?, ?, ?)
+ON CONFLICT (id) DO NOTHING;
+
+-- name: UpsertPlayer :exec
+INSERT INTO players (id, first_name, last_name, nickname, bats, throws, positions, traits)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET
+    first_name = excluded.first_name, last_name = excluded.last_name,
+    nickname = excluded.nickname, bats = excluded.bats, throws = excluded.throws,
+    positions = excluded.positions, traits = excluded.traits;
+
+-- name: InsertPlayerAttributesVersion :exec
+INSERT INTO player_attributes (player_id, version, attrs, visible) VALUES (?, ?, ?, ?);
+
+-- name: DeletePlayerPitches :exec
+DELETE FROM player_pitches WHERE player_id = ?;
+
+-- name: InsertPlayerPitch :exec
+INSERT INTO player_pitches (player_id, slot, kind, grade, usage, velo_off)
+VALUES (?, ?, ?, ?, ?, ?);
+
+-- name: DeletePlayerAbilities :exec
+DELETE FROM player_abilities WHERE player_id = ?;
+
+-- name: InsertPlayerAbility :exec
+INSERT INTO player_abilities (player_id, ability_id, slot, params) VALUES (?, ?, ?, ?);
+
+-- name: DeleteRoster :exec
+DELETE FROM roster_entries WHERE team_id = ? AND season_id = ?;
+
+-- name: InsertRosterEntry :exec
+INSERT INTO roster_entries (team_id, player_id, season_id, slot) VALUES (?, ?, ?, ?);
+
+-- name: UpsertLineup :exec
+INSERT INTO lineups (team_id, season_id, slots) VALUES (?, ?, ?)
+ON CONFLICT (team_id, season_id) DO UPDATE SET slots = excluded.slots;
+
+-- name: GetPlayer :one
+SELECT id, first_name, last_name, nickname, bats, throws, positions, traits
+FROM players WHERE id = ?;
+
+-- name: GetCurrentAttributes :one
+SELECT version, attrs, visible, valid_from
+FROM player_attributes WHERE player_id = ?
+ORDER BY version DESC LIMIT 1;
+
+-- name: ListAttributeVersions :many
+SELECT version, attrs, visible, valid_from
+FROM player_attributes WHERE player_id = ?
+ORDER BY version;
+
+-- name: ListPlayerPitches :many
+SELECT kind, grade, usage, velo_off FROM player_pitches
+WHERE player_id = ? ORDER BY slot;
+
+-- name: ListPlayerAbilities :many
+SELECT ability_id, params FROM player_abilities
+WHERE player_id = ? ORDER BY slot;
+
+-- name: GetTeam :one
+SELECT t.id, t.city, t.name, t.abbrev, t.colors, t.division_id, d.league_id, t.park
+FROM teams t JOIN divisions d ON d.id = t.division_id
+WHERE t.id = ?;
+
+-- name: ListTeams :many
+SELECT t.id, t.city, t.name, t.abbrev, t.colors, t.division_id, d.league_id, t.park
+FROM teams t JOIN divisions d ON d.id = t.division_id
+ORDER BY d.league_id, t.division_id, t.id;
+
+-- name: ListRoster :many
+SELECT player_id FROM roster_entries
+WHERE team_id = ? AND season_id = ? ORDER BY slot;
+
+-- name: ListPlayersByTeam :many
+SELECT p.id, p.first_name, p.last_name, p.nickname, p.bats, p.throws, p.positions, p.traits
+FROM roster_entries r JOIN players p ON p.id = r.player_id
+WHERE r.team_id = ? AND r.season_id = ?
+ORDER BY r.slot;
+
+-- name: GetLineup :one
+SELECT slots FROM lineups WHERE team_id = ? AND season_id = ?;
+
+-- name: UpsertAbility :exec
+-- The ability catalog (E9.1): written by cmd/seed from content/abilities.
+INSERT INTO abilities (id, name, description, kind, definition, version)
+VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET
+    name = excluded.name, description = excluded.description, kind = excluded.kind,
+    definition = excluded.definition, version = excluded.version;
+
+-- name: CountAbilities :one
+SELECT count(*) FROM abilities;

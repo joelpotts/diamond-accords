@@ -1,0 +1,39 @@
+{
+  "gameId": "2026-S1-G0457",
+  "seq": 1,
+  "type": "game_start",
+  "category": "game",
+  "importance": 1,
+  "simTime": {
+    "inning": 6,
+    "half": "top",
+    "pitchOfPA": 4
+  },
+  "payload": {
+    "awayTeamId": "t_3",
+    "homeTeamId": "t_1",
+    "parkName": "Panama City Park",
+    "seed": "18446744073709551557",
+    "engineVersion": "0.2.0+990c8001d96a"
+  },
+  "state": {
+    "inning": 6,
+    "half": "top",
+    "outs": 1,
+    "balls": 1,
+    "strikes": 2,
+    "bases": [
+      "p_1001",
+      null,
+      null
+    ],
+    "score": {
+      "away": 3,
+      "home": 2
+    },
+    "batterId": "p_1042",
+    "pitcherId": "p_2210",
+    "pitchCount": 87
+  },
+  "source": "engine"
+}

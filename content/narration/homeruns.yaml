@@ -1,0 +1,98 @@
+# Style guide: README.md in this directory.
+#
+# Home runs (E4b.4). {{.Distance}} is feet. Walk-off, go-ahead and tying
+# lines use the result tags, which count the home run's own runs.
+
+- key: home_run
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} hits it out of here! Home run!"
+    - "Gone! {{.Batter.Last}} sends it over the fence."
+    - "{{.Batter.Last}} crushes it, and it's a home run!"
+    - "That ball is outta here! Home run for {{.Batter.Last}}."
+    - "{{.Batter.Last}} gets all of it, and it leaves the park."
+    - "Back, back, back... gone! {{.Batter.Last}} homers."
+    - "{{.Batter.Last}} connects, and it's a home run!"
+    - "Another one leaves the yard. {{.Batter.Last}} with the homer."
+    - "{{.Batter.Last}} launches one into the night."
+    - "A no-doubter from {{.Batter.Last}}. Home run!"
+    - "{{.Batter.Last}} takes {{.Pitcher.Last}} deep."
+    - "{{.Batter.Last}} lifts it over the wall, and the crowd is up!"
+
+- key: home_run
+  when: { runners_on: ["0"] }
+  text:
+    - "{{.Batter.Last}} leads off the damage with a solo home run."
+    - "A solo shot for {{.Batter.Last}}."
+    - "{{.Batter.Last}} goes deep, and it's a solo homer."
+
+- key: home_run
+  when: { runners_on: ["1"] }
+  text:
+    - "{{.Batter.Last}} hits a two-run homer!"
+    - "A two-run shot from {{.Batter.Last}}, and two runs will score."
+    - "{{.Batter.Last}} drives in two with a home run."
+
+- key: home_run
+  when: { runners_on: ["2"] }
+  text:
+    - "{{.Batter.Last}} hits a three-run homer!"
+    - "Three runs score on the home run from {{.Batter.Last}}."
+    - "A three-run blast for {{.Batter.Last}}!"
+
+- key: home_run
+  when: { runners_on: ["3"], outs: ["0", "1", "2"] }
+  weight: 6
+  text:
+    - "{{.Batter.Last}} unloads... GRAND SLAM! Four runs come home!"
+    - "A grand slam for {{.Batter.Last}}, and the place is shaking!"
+    - "The bases are loaded, and {{.Batter.Last}} clears them with a grand slam!"
+    - "GRAND SLAM! {{.Batter.Last}} hits it out with the bases loaded!"
+
+- key: home_run
+  when: { distance_band: [moonshot] }
+  weight: 6
+  text:
+    - "Oh, {{.Batter.Last}} crushed that one! {{.Distance}} feet, deep into the Sprawl."
+    - "{{.Distance}} feet! That one is headed for the moon."
+    - "{{.Batter.Last}} hits a moonshot, and it's gone."
+    - "That ball is still climbing. {{.Batter.Last}} hits it {{.Distance}} feet."
+
+- key: home_run
+  when: { zone: [upper_deck] }
+  weight: 6
+  text:
+    - "Into the upper deck! {{.Batter.Last}} hits it way up there."
+    - "That one lands in the upper deck. Nobody is catching that."
+
+- key: home_run
+  when: { distance_band: [deep] }
+  weight: 3
+  text:
+    - "{{.Batter.Last}} just gets it over the wall. That's a home run."
+    - "It's out by a few feet, and {{.Batter.Last}} has a homer."
+    - "A wall-scraper from {{.Batter.Last}}, and it clears the fence."
+
+- key: home_run
+  when: { situation: [walk_off], half: [bottom] }
+  text:
+    - "{{.Batter.Last}} ends it! A walk-off home run!"
+    - "Walk-off! {{.Batter.Last}} sends everyone home with a homer!"
+    - "The game is over: {{.Batter.Last}} hits a walk-off home run!"
+    - "It's gone, and the {{.Home.Name}} win it on {{.Batter.Last}}'s walk-off!"
+
+- key: home_run
+  when: { situation: [go_ahead], inning_phase: [late, extras] }
+  weight: 4
+  text:
+    - "{{.Batter.Last}} puts the {{.BattingTeam.Name}} ahead with a late home run!"
+    - "A go-ahead homer for {{.Batter.Last}}, and the lead is theirs!"
+    - "{{.Batter.Last}} goes deep to take the lead in the late innings."
+
+- key: home_run
+  when: { situation: [game_tying] }
+  weight: 4
+  text:
+    - "{{.Batter.Last}} ties the game with a home run!"
+    - "A game-tying homer from {{.Batter.Last}}!"
+    - "{{.Batter.Last}} hits it out, and the game is tied."

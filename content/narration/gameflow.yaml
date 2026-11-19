@@ -1,0 +1,105 @@
+# Style guide: README.md in this directory.
+#
+# Game flow (E4b.5): the opening, each half-inning's start and end, and the
+# final out. There are no pitching or defensive changes to call (Article IX).
+# {{.Winner}} and {{.Loser}} are the teams on game_end. The plain lines carry
+# a one-key filter every event of the key matches (inning_phase, end_reason),
+# so the variants share their pool.
+
+- key: game_start
+  when: { inning_phase: [early, middle, late, extras] }
+  text:
+    - "Welcome to {{.Home.City}}, where the {{.Home.Name}} host the {{.Away.Name}}."
+    - "It's a night in the Sprawl, and the {{.Away.Name}} have come to {{.Home.City}} to face the {{.Home.Name}}."
+    - "Good evening, everyone. The {{.Away.Name}} visit the {{.Home.Name}}, and we're about to play ball."
+    - "72 degrees in {{.Home.City}}, as always, and the {{.Home.Name}} are ready for the {{.Away.Name}}."
+    - "Time for baseball: the {{.Away.Name}} against the {{.Home.Name}} in {{.Home.City}}."
+
+- key: lineups_announced
+  when: { inning_phase: [early, middle, late, extras] }
+  text:
+    - "The lineups are in for the {{.Away.Name}} and the {{.Home.Name}}, and nine players a side are ready to go."
+    - "Here are tonight's nine for the {{.Away.Name}} and the {{.Home.Name}}. Everyone plays, and the pitcher bats."
+    - "Both lineups are set: the {{.Away.Name}} on the road, the {{.Home.Name}} at home."
+
+- key: inning_start
+  when: { inning_phase: [early, middle, late, extras] }
+  text:
+    - "We're in the {{inningText .Half .Inning}}, with {{.BattingTeam.Name}} up."
+    - "Here we go, the {{inningText .Half .Inning}}. {{.BattingTeam.Name}} at the plate."
+    - "The {{.FieldingTeam.Name}} take the field for the {{inningText .Half .Inning}}."
+    - "{{.Pitcher.Last}} takes the mound for the {{inningText .Half .Inning}}."
+    - "On to the {{inningText .Half .Inning}}, with {{.BattingTeam.Name}} batting."
+    - "The {{inningText .Half .Inning}} is underway."
+
+- key: inning_start
+  when: { inning_phase: [late] }
+  weight: 3
+  text:
+    - "Late in the game now: the {{inningText .Half .Inning}}, with {{.BattingTeam.Name}} up."
+    - "We're into the {{inningText .Half .Inning}}, and every out counts a little more."
+
+- key: inning_start
+  when: { inning_phase: [extras] }
+  weight: 3
+  text:
+    - "Extra innings! The {{inningText .Half .Inning}}, and neither team wants to blink."
+    - "We're past nine, in the {{inningText .Half .Inning}}. Free baseball in the Sprawl."
+
+- key: inning_end
+  when: { inning_phase: [early, middle, late, extras] }
+  text:
+    - "That's the end of the {{inningText .Half .Inning}}. {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+    - "Three outs, and the {{inningText .Half .Inning}} is over. It's {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+    - "And that does it for the {{inningText .Half .Inning}}. {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+    - "The side is retired. After the {{inningText .Half .Inning}}: {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+    - "That's three, and we'll change sides. The score is {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+    - "End of the {{inningText .Half .Inning}}. {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+
+- key: inning_end
+  when: { half_runs: [none] }
+  weight: 3
+  text:
+    - "A scoreless {{inningText .Half .Inning}}. {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+    - "Nothing across in the {{inningText .Half .Inning}}, and the score holds at {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+
+- key: inning_end
+  when: { half_runs: [big] }
+  weight: 3
+  text:
+    - "A big {{inningText .Half .Inning}}: {{.Runs}} runs across. It's {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+    - "That was a crooked number in the {{inningText .Half .Inning}}, and the score is {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+
+- key: game_end
+  when: { end_reason: [regulation, walk_off, extra_innings] }
+  text:
+    - "And that's the ballgame. The {{.Winner.Name}} win, {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+    - "Final score: {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}. The {{.Winner.Name}} take it."
+    - "It's over. The {{.Winner.Name}} beat the {{.Loser.Name}}, {{.Away.Abbrev}} {{.Score.Away}} to {{.Home.Abbrev}} {{.Score.Home}}."
+    - "The {{.Loser.Name}} come up short tonight, and the {{.Winner.Name}} walk off with the win."
+    - "That's the game: {{.Winner.Name}}, winners over the {{.Loser.Name}}."
+    - "The last out is in. {{.Winner.Name}} win it, and the {{.Loser.Name}} head for the clubhouse."
+    - "All done in {{.Home.City}}: the {{.Winner.Name}} get the win."
+    - "A final from {{.Home.City}}. {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+
+- key: game_end
+  when: { end_reason: [walk_off] }
+  weight: 8
+  text:
+    - "Ballgame! The {{.Home.Name}} walk it off, {{.Score.Home}} to {{.Score.Away}}!"
+    - "Walk-off! The {{.Home.Name}} win it in the bottom half, and the whole place is on its feet!"
+    - "That's the game, and it ends on a walk-off: {{.Home.Name}} {{.Score.Home}}, {{.Away.Name}} {{.Score.Away}}."
+
+- key: game_end
+  when: { end_reason: [extra_innings] }
+  weight: 6
+  text:
+    - "After extra innings, the {{.Winner.Name}} finally win it, {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+    - "It took extra innings, but the {{.Winner.Name}} have it. Final: {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+
+- key: game_end
+  when: { milestone: [shutout] }
+  weight: 4
+  text:
+    - "A shutout! The {{.Loser.Name}} never got a run across, and the {{.Winner.Name}} win {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."
+    - "The {{.Winner.Name}} blank the {{.Loser.Name}}. That's a shutout."

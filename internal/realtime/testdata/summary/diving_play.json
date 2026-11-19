@@ -1,0 +1,67 @@
+{
+  "envelope": {
+    "gameId": "2026-S1-G0457",
+    "seq": 15,
+    "type": "diving_play",
+    "category": "play",
+    "importance": 2,
+    "simTime": {
+      "inning": 6,
+      "half": "top",
+      "pitchOfPA": 4
+    },
+    "payload": {
+      "fielderId": "p_4410",
+      "position": "SS",
+      "made": true
+    },
+    "state": {
+      "inning": 6,
+      "half": "top",
+      "outs": 1,
+      "balls": 1,
+      "strikes": 2,
+      "bases": [
+        "p_1001",
+        null,
+        null
+      ],
+      "score": {
+        "away": 3,
+        "home": 2
+      },
+      "batterId": "p_1042",
+      "pitcherId": "p_2210",
+      "pitchCount": 87
+    },
+    "narration": "Example narration for diving_play.",
+    "displayMs": 1000,
+    "source": "engine"
+  },
+  "summary": {
+    "g": "2026-S1-G0457",
+    "seq": 15,
+    "t": "diving_play",
+    "imp": 2,
+    "txt": "Example narration for diving_play.",
+    "s": {
+      "inn": 6,
+      "half": "T",
+      "b": 1,
+      "st": 2,
+      "o": 1,
+      "bases": [
+        1,
+        0,
+        0
+      ],
+      "score": [
+        3,
+        2
+      ],
+      "bat": "Rivera",
+      "pit": "Okafor",
+      "pc": 87
+    }
+  }
+}

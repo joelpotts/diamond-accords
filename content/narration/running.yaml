@@ -1,0 +1,108 @@
+# Style guide: README.md in this directory.
+#
+# Runs, runner moves and the connective events of a play (E4b.3).
+
+- key: run_scored
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Runner.Last}} scores."
+    - "{{.Runner.Last}} comes around to score."
+    - "A run for {{.BattingTeam.Name}}: {{.Runner.Last}} crosses the plate."
+    - "{{.Runner.Last}} touches home."
+    - "{{.Runner.Last}} slides in with a run."
+    - "{{.Runner.Last}} trots home."
+    - "{{.BattingTeam.Name}} get a run, with {{.Runner.Last}} scoring."
+    - "{{.Runner.Last}} is home, and the run counts."
+
+- key: run_scored
+  when: { situation: [go_ahead] }
+  weight: 6
+  text:
+    - "{{.Runner.Last}} crosses the plate, and {{.BattingTeam.Name}} take the lead!"
+    - "{{.BattingTeam.Name}} go ahead, thanks to {{.Runner.Last}} scoring."
+
+- key: run_scored
+  when: { situation: [game_tying] }
+  weight: 6
+  text:
+    - "{{.Runner.Last}} scores, and the game is tied!"
+    - "That ties it! {{.Runner.Last}} is home."
+
+- key: run_scored
+  when: { situation: [lead_change] }
+  weight: 6
+  text:
+    - "The lead changes hands! {{.Runner.Last}} scores for {{.BattingTeam.Name}}."
+    - "{{.Runner.Last}} brings home the run that flips the lead."
+
+- key: runner_advance
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Runner.Last}} moves up to {{.ToBase}}."
+    - "{{.Runner.Last}} advances to {{.ToBase}}."
+    - "{{.Runner.Last}} takes {{.ToBase}}."
+    - "{{.Runner.Last}} is on the move, to {{.ToBase}}."
+    - "{{.Runner.Last}} gets to {{.ToBase}}."
+
+- key: ball_in_play
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Batter.Last}} puts it in play toward {{.ZoneText}}."
+    - "It's hit toward {{.ZoneText}}."
+    - "{{.Batter.Last}} makes contact, and the ball is in play."
+
+- key: fielded
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Fielder.Last}} fields it."
+    - "{{.Fielder.Last}} gets to the ball."
+    - "{{.Fielder.Last}} picks it up."
+
+- key: throw
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Fielder.Last}} throws."
+    - "The throw is on its way from {{.Fielder.Last}}."
+    - "{{.Fielder.Last}} fires it in."
+
+- key: catch
+  when: { outs: ["0", "1", "2"] }
+  text:
+    - "{{.Fielder.Last}} makes the catch."
+    - "{{.Fielder.Last}} squeezes it."
+    - "Caught by {{.Fielder.Last}}."
+
+- key: stolen_base
+  when: { inning_phase: [early, middle, late, extras] }
+  text:
+    - "{{.Runner.Last}} steals the base!"
+    - "{{.Runner.Last}} gets a great jump and takes the bag."
+    - "{{.Catcher.Last}} throws, but {{.Runner.Last}} is in safe with the steal."
+    - "Stolen base for {{.Runner.Last}}."
+    - "{{.Runner.Last}} is off with the pitch, and safe!"
+    - "A clean steal by {{.Runner.Last}}."
+
+- key: stolen_base
+  when: { margin: [close_play] }
+  weight: 4
+  text:
+    - "{{.Runner.Last}} slides in just ahead of the tag. Safe!"
+    - "A bang-bang play at the bag, and {{.Runner.Last}} is safe."
+
+- key: wild_pitch
+  when: { inning_phase: [early, middle, late, extras] }
+  text:
+    - "{{.Pitcher.Last}} throws one away. Wild pitch!"
+    - "That one gets by {{.Catcher.Last}}, and the runners move up on the wild pitch."
+    - "A wild pitch from {{.Pitcher.Last}}, and the runner moves along."
+    - "The ball is in the dirt and past {{.Catcher.Last}}. Wild pitch."
+    - "{{.Pitcher.Last}} sails it, and {{.Runner.Last}} takes the extra base on the wild pitch."
+
+- key: passed_ball
+  when: { inning_phase: [early, middle, late, extras] }
+  text:
+    - "Passed ball! {{.Catcher.Last}} can't hold on."
+    - "The ball gets past {{.Catcher.Last}}, and the runner moves up."
+    - "{{.Catcher.Last}} misses it. That's a passed ball."
+    - "A passed ball, and {{.Runner.Last}} advances."
+    - "It gets away from {{.Catcher.Last}}, and the runners take a base on the passed ball."

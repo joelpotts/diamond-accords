@@ -1,0 +1,161 @@
+# Style guide: README.md in this directory.
+#
+# Flavor events (E10.6): one flavor.<id> key per starter event in
+# content/flavor/starter.yaml, and flavor.<id>.end after each pause.
+# Say what happens in the world's own straight-faced terms. Hint at who's
+# behind it, never explain it: no factions, no origins. Everything here hits
+# both teams alike, so no line takes a side. E4b.6 extends these to 5.
+
+# ---------------------------------------------------------------- hindrances
+
+- key: flavor.brownout
+  text:
+    - "The lights flicker down to half. Somewhere, a priority customer is very well lit."
+    - "Brownout! The stadium lights dim, and every fielder squints a little harder."
+    - "The power dips and the lights go dull. The power company calls it a temporary reallocation."
+    - "Half the light towers fade out. Everyone will be playing this half-inning in the gloom."
+    - "The lights sag to a dull amber for both teams. Fly balls are going to be an adventure."
+
+- key: flavor.cheese_flood
+  text:
+    - "A nacho main has burst under the infield. The basepaths are now cheese."
+    - "Cheese flood! Warm orange sauce rolls across the infield, and the runners will be wading through it."
+    - "The grounds crew confirms it: that's nacho cheese, and it's ankle-deep around second base."
+    - "A proud piece of civic plumbing gives way, and the infield fills with cheese. Running will be slow."
+    - "Cheese flood on the infield! Both sides will be slogging through it until the crew gets it up."
+
+- key: flavor.kazoo_anthem
+  text:
+    - "The big screen glitches and the anthem starts again. On kazoo. Both pitchers look rattled."
+    - "Someone has hacked the scoreboard, and the anthem is now playing on kazoo. Loudly. On repeat."
+    - "Kazoo anthem! It's coming from every speaker, and the pitchers can't find their rhythm."
+    - "The scoreboard flashes 'lol' and a kazoo anthem fills the stadium. Good luck throwing strikes through that."
+    - "The anthem restarts on kazoo again, and both pitchers are stepping off to shake it out."
+
+- key: flavor.hexed_equipment
+  text:
+    - "Word from both dugouts: someone with a crystal ball was seen near the bat rack. The bats feel heavy."
+    - "Every bat in the building seems to have a curse on it this inning."
+    - "Hexed equipment! The bats are cold, and nobody wants to talk about the fortune teller."
+    - "A strange chill around the bat rack. Hitters on both sides are making the sign of the baseball."
+    - "A hex on the equipment, they say. The bats are cursed for both lineups this inning."
+
+# ---------------------------------------------------------------- boons
+
+- key: flavor.chant_war
+  text:
+    - "SECTION! SECTION! SECTION! The bleachers on both sides are answering each other now."
+    - "Chant war! One side of the bleachers starts it, the other side answers louder. Everyone's playing up to it."
+    - "The new lead sets off the bleachers, and both sections are trying to out-chant each other."
+    - "It's a chant war out there, and every player on the field is feeding off it."
+    - "Both sections are at full volume, and both dugouts are riding the noise."
+
+- key: flavor.vitality_mist
+  text:
+    - "The sprinklers come on and mist the field with a free sample of a wellness formula. Everyone feels great."
+    - "A fine mist drifts over the field. The side effects are listed on the scoreboard, in very small print."
+    - "Vitality mist! The players look refreshed. Nobody has read the label."
+    - "The sprinklers spray something faintly minty, and suddenly both teams have a spring in their step."
+    - "The mist drifts across the whole field. Both teams feel fresh, and nobody is asking why."
+
+- key: flavor.lighter_vigil
+  text:
+    - "Tied this late, and the lighters go up all around the stadium. The faithful think the Eternal Game is near."
+    - "A lighter vigil in the stands. Thousands of little flames, and both teams settle in."
+    - "Lighters up across the upper deck. Tie games bring out the believers."
+    - "The crowd holds up their lighters in silence. It's tied, it's late, and nobody wants it to end."
+    - "The vigil spreads from section to section. Both benches are standing for it."
+
+# ---------------------------------------------------------------- actions
+
+- key: flavor.escaped_specimen
+  text:
+    - "Play stops: {{.Payload.specimen}} has wandered onto the field. Someone from the lab is on the way."
+    - "Hold everything. That's {{.Payload.specimen}} in the outfield, and it has no interest in leaving."
+    - "An escaped specimen! It's {{.Payload.specimen}}, and the umpires have called time."
+    - "We have a visitor: {{.Payload.specimen}}, wearing what looks like a lab tag. The grounds crew is giving chase."
+    - "Time is called while a lab handler tries to coax {{.Payload.specimen}} out of play."
+
+- key: flavor.escaped_specimen.end
+  text:
+    - "The specimen has been safely returned to the lab. Play resumes."
+    - "A handler in a white coat carries it off, and we're back to baseball."
+    - "The visitor is gone, and the umpire signals to play on."
+    - "Order is restored, the specimen is crated, and both teams get back to it."
+    - "The visitor is out of play, and the umpire points to the plate."
+
+- key: flavor.power_outage
+  text:
+    - "And the power is out. Every light in the stadium just went dark. The power company calls it a load-balancing event."
+    - "Total darkness. The scoreboard, the lights, the speakers: all gone. We're in a delay."
+    - "Power outage! The whole park goes black, and the umpires wave everyone off the field."
+    - "The lights die with a long electric sigh. This could take a minute."
+    - "The park goes dark for both dugouts. Nobody is going anywhere until the power's back."
+
+- key: flavor.power_outage.end
+  text:
+    - "Power restored! The lights hum back to life, and the players jog back out."
+    - "And there's the scoreboard again. The load has been balanced. Let's play."
+    - "The lights come back up to a big cheer. We're back to baseball."
+    - "The lights are up, the scoreboard is back, and both teams are ready to go."
+    - "Light returns to the park, and the umpires wave play on."
+
+- key: flavor.hot_dog_cannon
+  text:
+    - "The hot-dog cannon on the roof misfires, and a whole pallet lands in the outfield. Everyone stops to eat one."
+    - "Hot dogs everywhere! The cannon has emptied itself onto the field, and both teams are taking a snack break."
+    - "A misfire from the hot-dog cannon, and there are wieners all over the outfield. The umpires allow it."
+    - "The roof cannon goes off on its own and buries center field in hot dogs."
+    - "The cannon fires again. Both teams stand and watch the bratwurst fly."
+
+- key: flavor.hot_dog_cannon.end
+  text:
+    - "The last hot dog is cleared, the outfielders wipe their hands, and we're back to baseball."
+    - "Snack break's over. Play resumes."
+    - "The grounds crew sweeps up the buns, and the umpire calls for play."
+    - "The outfield is clear of hot dogs, mostly, and the game picks up where it left off."
+    - "Snack time is over for both clubs. Back to baseball."
+
+- key: flavor.wind_experiment
+  text:
+    - "Up on the light towers, the weather machines are humming again. Somebody's trying to tame the wind. Again."
+    - "Another wind experiment is underway. It hasn't worked before, but they keep trying."
+    - "The fans on the towers spin up. The wind is about to change, and probably not the way anyone planned."
+    - "A wind experiment, announced with great confidence. The flags start flapping in a new direction."
+    - "The machines on the towers hum, and the wind is about to be everybody's problem."
+
+- key: flavor.scoreboard_restored
+  text:
+    - "Someone has patched the scoreboard, and whatever was wrong is undone."
+    - "The board flickers, resets, and everything is back to normal. Somebody out there fixed it."
+    - "Scoreboard restored! A quiet fix from somewhere, and the trouble is over."
+    - "A friendly hacker has put things right. The problem's gone, just like that."
+    - "The scoreboard is back to normal for both teams, and nobody will say who fixed it."
+
+# ---------------------------------------------------------------- generic
+
+# Backups for a flavor event that ships without lines of its own, one pair
+# per kind (E4b.6). A hindrance or a boon always hits both teams alike.
+- key: custom.flavor_event
+  when: { flavor_kind: [hindrance], flavor_phase: [start] }
+  text:
+    - "Something is throwing the park off, and both teams have to play through it."
+    - "A hindrance for everyone on the field this inning, with no one to blame."
+
+- key: custom.flavor_event
+  when: { flavor_kind: [boon], flavor_phase: [start] }
+  text:
+    - "Something good is in the air at the park, and both teams are feeling it."
+    - "A lucky break for everybody on the field, for now."
+
+- key: custom.flavor_event
+  when: { flavor_kind: [action], flavor_phase: [start] }
+  text:
+    - "Something odd is happening in the park, and play is on hold until it's sorted."
+    - "The umpires stop to figure out what just happened. Both benches wait."
+
+# A generic pause (Interrupt without its own key).
+- key: custom.delay
+  text:
+    - "Play is on hold for a moment while things get sorted out."
+    - "A pause in the action here. Both teams wait."

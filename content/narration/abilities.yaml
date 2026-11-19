@@ -1,0 +1,148 @@
+# Style guide: README.md in this directory.
+#
+# Ability announcements (E9.3): one ability.<id>.trigger key per starter
+# ability, plus Moonshot's crowd_frenzy. {{.Player}} is the ability's
+# owner. Hint at the world, never explain it: no factions, no origins.
+
+- key: ability.clutch_gene.trigger
+  text:
+    - "{{.Player.Last}} digs in. Runners in scoring position bring out something extra."
+    - "Late, runners on, and {{.Player.Last}} looks locked in."
+    - "This is the spot {{.Player.Last}} lives for."
+    - "Something clicks for {{.Player.Last}} with runners in scoring position this late."
+    - "Late, with runners in position, {{.Player.Last}} is exactly where the splice pays off."
+
+- key: ability.speed_demon.trigger
+  text:
+    - "{{.Player.Last}} was gone with the pitch. Nobody was catching that."
+    - "{{.Player.Last}} takes the bag like it was owed."
+    - "Another base for {{.Player.Last}}, who runs like the streets are clear tonight."
+    - "{{.Player.Last}} breaks like the engine was already running."
+    - "Nobody on this field is faster off the bag than {{.Player.Last}}."
+
+- key: ability.human_vacuum.trigger
+  text:
+    - "{{.Player.Last}} hoovers it up. Nothing gets through that side of the infield."
+    - "Another grounder disappears into the glove of {{.Player.Last}}."
+    - "{{.Player.Last}} vacuums that one up. Spotless."
+    - "Nothing gets past {{.Player.Last}} on the ground. Spotless again."
+    - "{{.Player.Last}} sweeps the infield clean of anything hit that way."
+
+- key: ability.cannon_arm.trigger
+  text:
+    - "What a throw from {{.Player.Last}}! Right on the money."
+    - "{{.Player.Last}} fires a strike from the outfield and gets the runner!"
+    - "Don't run on {{.Player.Last}}. That arm just proved it again."
+    - "{{.Player.Last}} guns it in from the outfield, and the runner has second thoughts."
+    - "That's the arm of {{.Player.Last}}, and it's why runners stay put."
+
+- key: ability.strikeout_artist.trigger
+  text:
+    - "{{.Player.Last}} saved the nasty one for strike three."
+    - "Two strikes, and {{.Player.Last}} finds the pitch nobody hits."
+    - "That's the {{.Player.Last}} special, and the runners stay put."
+    - "With runners on, {{.Player.Last}} breaks out the pitch that nobody has a swing for."
+    - "{{.Player.Last}} gets the strikeout with the runners looking on."
+
+- key: ability.grudge_holder.trigger
+  text:
+    - "{{.Player.Last}} hasn't forgotten what {{.Batter.Last}} did earlier."
+    - "{{.Batter.Last}} steps in, and {{.Player.Last}} is glaring in from the mound."
+    - "{{.Player.Last}} remembers that home run. {{.Batter.Last}} might regret it."
+    - "{{.Player.Last}} is staring at {{.Batter.Last}} like it's the first inning all over again."
+    - "{{.Batter.Last}} knows what's coming. {{.Player.Last}} has not let it go."
+
+- key: ability.night_owl.trigger
+  text:
+    - "The lights are up and {{.Player.Last}} is suddenly wide awake."
+    - "{{.Player.Last}} always seems to wake up around the 7th."
+    - "Late innings, and {{.Player.Last}} looks like a different hitter."
+    - "The later it gets, the better {{.Player.Last}} looks."
+    - "{{.Player.Last}} is wide awake in the late innings."
+
+- key: ability.bases_loaded_calm.trigger
+  text:
+    - "Bases loaded, and {{.Player.Last}} looks calmer than ever."
+    - "Three runners on and {{.Player.Last}} just takes a slow, deep breath."
+    - "{{.Player.Last}} doesn't blink with the bases full."
+    - "Three runners on, and {{.Player.Last}} has all the time in the world."
+    - "{{.Player.Last}} breathes in, breathes out, and the bases stay loaded."
+
+- key: ability.moonshot.trigger
+  text:
+    - "{{.Player.Last}} didn't just hit that one. It might be in orbit."
+    - "Moonshot from {{.Player.Last}}! The whole dugout is on its feet."
+    - "{{.Player.Last}} sends one toward the moon, and the place erupts."
+    - "That one is leaving the galaxy. {{.Player.Last}} just changed the weather."
+    - "{{.Player.Last}} hit it so far the crowd is still looking up."
+
+# Moonshot's crowd_frenzy custom event (one more line in baseline.yaml).
+# E4b.6 owns the other custom-event lines.
+- key: custom.crowd_frenzy
+  text:
+    - "The crowd is on its feet, and nobody is sitting back down."
+    - "Pure bedlam in the stands!"
+    - "The noise in here is off the charts."
+    - "The stands are shaking, and every fan is on their feet."
+
+# Catalog batch 1 (E9.6): one ability.<id>.trigger key for each that
+# announces. Two-Way Threat and Home Cooking apply too often to announce.
+- key: ability.hydraulic_swing.trigger
+  text:
+    - "{{.Player.Last}} swings first pitch, and something in the hips hisses."
+    - "A hiss from {{.Player.Last}}'s belt line, and the bat is already through the zone."
+    - "{{.Player.Last}} loads up on the first pitch. Those hips are leased, and they're earning it."
+
+- key: ability.third_eye.trigger
+  text:
+    - "{{.Player.Last}} is ahead in balls, and the eyes are wide open."
+    - "{{.Player.Last}} watches the seams spin. Nothing is fooling anybody here."
+    - "Ahead in balls, and {{.Player.Last}} sees it all."
+
+- key: ability.sewer_rat.trigger
+  text:
+    - "Two strikes, and {{.Player.Last}} looks right at home."
+    - "{{.Player.Last}} has hit in tighter spots than this. Two strikes is just Tuesday."
+    - "{{.Player.Last}} chokes up. Down to the last strike is where the scrap starts."
+
+- key: ability.showboat.trigger
+  text:
+    - "Runners on, and {{.Player.Last}} makes sure the camera gets a good angle."
+    - "{{.Player.Last}} steps in and plays to the crowd. The bases are full of attention."
+    - "A runner on, a camera on {{.Player.Last}}, and a swing built for both."
+
+- key: ability.pack_mentality.trigger
+  text:
+    - "Two runners on, and {{.Player.Last}} knows the whole crew is watching."
+    - "{{.Player.Last}} has company on the bases. Time to ride together."
+    - "Crowded bases, and {{.Player.Last}} looks like the leader of the pack."
+
+- key: ability.code_of_honor.trigger
+  text:
+    - "Down three or more, and {{.Player.Last}} straightens up like it's a vow."
+    - "{{.Player.Last}} digs in. The harder the odds, the straighter the stance."
+    - "{{.Player.Last}} has sworn off giving up. Down by a few, and it shows."
+
+- key: ability.sugar_rush.trigger
+  text:
+    - "{{.Player.Last}} is bouncing at the plate. Something fizzy happened before first pitch."
+    - "Early innings, and {{.Player.Last}} can't stand still."
+    - "{{.Player.Last}} is buzzing, and the bat is keeping up."
+
+- key: ability.high_voltage.trigger
+  text:
+    - "Two outs, and {{.Player.Last}} turns the dial up."
+    - "{{.Player.Last}} sees the last out and the lights seem to hum."
+    - "Power flickers on for {{.Player.Last}} with two down."
+
+- key: ability.overclocked.trigger
+  text:
+    - "{{.Player.Last}} is throwing well past the recommended settings early."
+    - "Early innings, and {{.Player.Last}} is running hot. Nobody checked the warranty."
+    - "{{.Player.Last}} is cranked past the manual, and the ball is leaving a glow."
+
+- key: ability.seventh_heaven.trigger
+  text:
+    - "The seventh-inning stretch is over, and {{.Player.Last}} looks lifted."
+    - "{{.Player.Last}} has a quiet smile in the seventh. Something is moving through the park."
+    - "Seventh inning, and {{.Player.Last}} looks like the game is on their side."

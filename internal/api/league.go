@@ -1,0 +1,383 @@
+package api
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strconv"
+	"time"
+
+	"baseball-sim/internal/api/dto"
+	"baseball-sim/internal/api/dto/admin"
+	"baseball-sim/internal/api/httpx"
+	"baseball-sim/internal/store"
+)
+
+// LeagueReader serves the league pages' reads (*store.Store; fakes in
+// tests). It only returns public data, except AdminAttributes.
+type LeagueReader interface {
+	DefaultSeason(ctx context.Context) (string, error)
+	Seasons(ctx context.Context) ([]store.SeasonInfo, error)
+	Season(ctx context.Context, id string) (store.SeasonInfo, error)
+	SeasonStandings(ctx context.Context, season string) ([]store.StandingRow, error)
+	SeasonSchedule(ctx context.Context, season string, f store.ScheduleFilter, limit, offset int) ([]store.ScheduleGame, int, error)
+	Leaders(ctx context.Context, season, stat string, limit int) (store.LeaderStat, []store.LeaderRow, error)
+	TeamPage(ctx context.Context, id, season string) (store.TeamPage, error)
+	TeamSeasonLines(ctx context.Context, team, season string) (store.BattingTotals, store.PitchingTotals, error)
+	Players(ctx context.Context, season string, f store.PlayerFilter, limit, offset int) ([]store.PublicPlayer, int, error)
+	Player(ctx context.Context, id, season string) (store.PublicPlayer, error)
+	PlayerExtras(ctx context.Context, id string) (store.PlayerExtras, error)
+	PlayerSeasonLines(ctx context.Context, player, season string) (*store.BattingTotals, *store.PitchingTotals, error)
+	PlayerGameLog(ctx context.Context, player, season string, limit, offset int) ([]store.GameLogRow, int, error)
+	AdminAttributes(ctx context.Context, id string) (store.AdminAttributes, error)
+}
+
+var _ LeagueReader = (*store.Store)(nil)
+
+func (s *server) leagueRoutes() {
+	if s.deps.League == nil {
+		return
+	}
+	s.handle("GET /api/v1/teams/{id}", s.getTeam)
+	s.handle("GET /api/v1/players", s.listPlayers)
+	s.handle("GET /api/v1/players/{id}", s.getPlayer)
+	s.handle("GET /api/v1/seasons", s.listSeasons)
+	s.handle("GET /api/v1/seasons/{id}", s.getSeason)
+	s.handle("GET /api/v1/seasons/{id}/schedule", s.getSchedule)
+	s.handle("GET /api/v1/seasons/{id}/standings", s.getStandings)
+	s.handle("GET /api/v1/seasons/{id}/leaders", s.getLeaders)
+	s.admin("GET /api/v1/admin/players/{id}/attributes", s.adminPlayerAttributes)
+}
+
+// leagueErr maps the store's errors onto API errors.
+func leagueErr(err error) error {
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		return httpx.NotFound("%s", clean(err))
+	case errors.Is(err, store.ErrBadArgument):
+		return httpx.BadRequest("%s", clean(err))
+	}
+	return err
+}
+
+// seasonParam is ?season=, or the default season. An unknown season is a 404.
+func (s *server) seasonParam(r *http.Request) (string, error) {
+	if id := r.URL.Query().Get("season"); id != "" {
+		if _, err := s.deps.League.Season(r.Context(), id); err != nil {
+			return "", leagueErr(err)
+		}
+		return id, nil
+	}
+	id, err := s.deps.League.DefaultSeason(r.Context())
+	if err != nil {
+		return "", leagueErr(err)
+	}
+	return id, nil
+}
+
+func cached(w http.ResponseWriter, seconds int) {
+	w.Header().Set("Cache-Control", "public, max-age="+strconv.Itoa(seconds))
+}
+
+// ---------------------------------------------------------------- teams
+
+func (s *server) getTeam(w http.ResponseWriter, r *http.Request) {
+	season, err := s.seasonParam(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	tp, err := s.deps.League.TeamPage(r.Context(), r.PathValue("id"), season)
+	if err != nil {
+		httpx.WriteError(w, r, leagueErr(err))
+		return
+	}
+	bt, pt, err := s.deps.League.TeamSeasonLines(r.Context(), tp.ID, season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	out := dto.TeamDetail{
+		TeamSummary: dto.TeamSummary{TeamRef: dto.NewTeamRef(tp.TeamRef), League: tp.LeagueID, Division: tp.DivisionID},
+		Park:        tp.Park, Season: season, Lineup: []dto.LineupEntry{},
+		Stats: dto.TeamStats{Batting: dto.NewSeasonBatting(bt), Pitching: dto.NewSeasonPitching(pt), Games: pt.G},
+	}
+	for i, sl := range tp.Lineup {
+		out.Lineup = append(out.Lineup, dto.LineupEntry{Slot: i + 1, Position: sl.Position.String(), Player: dto.NewPlayerSummary(sl.Player)})
+		if sl.Position.String() == "P" {
+			out.PitcherID = sl.Player.ID
+		}
+	}
+	// The record, runs scored and allowed come from the standings.
+	rows, err := s.deps.League.SeasonStandings(r.Context(), season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	for _, row := range rows {
+		if row.Team.ID == tp.ID && row.HasRecord {
+			out.Record = &dto.Record{W: row.W, L: row.L}
+			out.Stats.RS, out.Stats.RA = row.RS, row.RA
+		}
+	}
+	cached(w, 300)
+	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+// teamRecords is the default season's records by team id, empty without one.
+func (s *server) teamRecords(ctx context.Context) map[string]dto.Record {
+	out := map[string]dto.Record{}
+	if s.deps.League == nil {
+		return out
+	}
+	season, err := s.deps.League.DefaultSeason(ctx)
+	if err != nil {
+		return out
+	}
+	rows, err := s.deps.League.SeasonStandings(ctx, season)
+	if err != nil {
+		return out
+	}
+	for _, r := range rows {
+		if r.HasRecord {
+			out[r.Team.ID] = dto.Record{W: r.W, L: r.L}
+		}
+	}
+	return out
+}
+
+// ---------------------------------------------------------------- players
+
+func (s *server) listPlayers(w http.ResponseWriter, r *http.Request) {
+	limit, offset, err := httpx.ParseLimitOffset(r, 50, 200)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	season, err := s.seasonParam(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	q := r.URL.Query()
+	ps, total, err := s.deps.League.Players(r.Context(), season,
+		store.PlayerFilter{TeamID: q.Get("team"), Position: q.Get("position"), Sort: q.Get("sort")}, limit, offset)
+	if err != nil {
+		httpx.WriteError(w, r, leagueErr(err))
+		return
+	}
+	out := dto.Page[dto.PlayerSummary]{Items: make([]dto.PlayerSummary, 0, len(ps)), Limit: limit, Offset: offset, Total: total}
+	for _, p := range ps {
+		out.Items = append(out.Items, dto.NewPlayerSummary(p))
+	}
+	cached(w, 300)
+	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+func (s *server) getPlayer(w http.ResponseWriter, r *http.Request) {
+	ctx, id := r.Context(), r.PathValue("id")
+	season, err := s.seasonParam(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	logLimit, logOffset, err := httpx.ParseLimitOffset(gameLogParams(r), 20, 200)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	p, err := s.deps.League.Player(ctx, id, season)
+	if err != nil {
+		httpx.WriteError(w, r, leagueErr(err))
+		return
+	}
+	extras, err := s.deps.League.PlayerExtras(ctx, id)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	bat, pit, err := s.deps.League.PlayerSeasonLines(ctx, id, season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	log, total, err := s.deps.League.PlayerGameLog(ctx, id, season, logLimit, logOffset)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	out := dto.PlayerDetail{
+		PlayerSummary: dto.NewPlayerSummary(p), Pitches: []dto.PitchDTO{}, Abilities: []dto.AbilityDTO{},
+		Season:  dto.PlayerSeason{ID: season},
+		GameLog: dto.Page[dto.GameLogRow]{Items: []dto.GameLogRow{}, Limit: logLimit, Offset: logOffset, Total: total},
+	}
+	for _, pi := range extras.Pitches {
+		out.Pitches = append(out.Pitches, dto.PitchDTO{Kind: pi.Kind, Grade: pi.Grade})
+	}
+	for _, a := range extras.Abilities {
+		out.Abilities = append(out.Abilities, dto.AbilityDTO{ID: a.ID, Name: a.Name, Description: a.Description, Polarity: a.Polarity, Owner: a.Owner})
+	}
+	if bat != nil {
+		b := dto.NewSeasonBatting(*bat)
+		out.Season.Batting, out.Season.AVG, out.Season.HR = &b, b.AVG, &b.HR
+	}
+	if pit != nil {
+		pp := dto.NewSeasonPitching(*pit)
+		out.Season.Pitching, out.Season.ERA = &pp, pp.ERA
+	}
+	for _, row := range log {
+		out.GameLog.Items = append(out.GameLog.Items, dto.NewGameLogRow(row))
+	}
+	cached(w, 300)
+	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+// gameLogParams makes ?gameLogLimit= and ?gameLogOffset= look like the usual
+// ?limit= and ?offset= to the shared parser.
+func gameLogParams(r *http.Request) *http.Request {
+	q := r.URL.Query()
+	nq := r.URL.Query()
+	nq.Del("limit")
+	nq.Del("offset")
+	if v := q.Get("gameLogLimit"); v != "" {
+		nq.Set("limit", v)
+	}
+	if v := q.Get("gameLogOffset"); v != "" {
+		nq.Set("offset", v)
+	}
+	r2 := r.Clone(r.Context())
+	u := *r.URL
+	u.RawQuery = nq.Encode()
+	r2.URL = &u
+	return r2
+}
+
+// ---------------------------------------------------------------- seasons
+
+func (s *server) listSeasons(w http.ResponseWriter, r *http.Request) {
+	ss, err := s.deps.League.Seasons(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	out := struct {
+		Seasons []dto.SeasonDTO `json:"seasons"`
+	}{Seasons: make([]dto.SeasonDTO, 0, len(ss))}
+	for _, si := range ss {
+		out.Seasons = append(out.Seasons, dto.NewSeasonDTO(si))
+	}
+	cached(w, 15)
+	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+func (s *server) getSeason(w http.ResponseWriter, r *http.Request) {
+	si, err := s.deps.League.Season(r.Context(), r.PathValue("id"))
+	if err != nil {
+		httpx.WriteError(w, r, leagueErr(err))
+		return
+	}
+	cached(w, 15)
+	httpx.WriteJSON(w, http.StatusOK, dto.NewSeasonDTO(si))
+}
+
+func (s *server) pathSeason(w http.ResponseWriter, r *http.Request) (string, bool) {
+	id := r.PathValue("id")
+	if _, err := s.deps.League.Season(r.Context(), id); err != nil {
+		httpx.WriteError(w, r, leagueErr(err))
+		return "", false
+	}
+	return id, true
+}
+
+func (s *server) getSchedule(w http.ResponseWriter, r *http.Request) {
+	season, ok := s.pathSeason(w, r)
+	if !ok {
+		return
+	}
+	limit, offset, err := httpx.ParseLimitOffset(r, 50, 200)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	q := r.URL.Query()
+	f := store.ScheduleFilter{Date: q.Get("date"), TeamID: q.Get("team")}
+	if f.Date != "" {
+		if _, err := time.Parse("2006-01-02", f.Date); err != nil {
+			httpx.WriteError(w, r, httpx.BadRequest("date %q: want YYYY-MM-DD (a UTC day)", f.Date))
+			return
+		}
+	}
+	if gd := q.Get("gameDay"); gd != "" {
+		n, err := strconv.Atoi(gd)
+		if err != nil || n < 1 {
+			httpx.WriteError(w, r, httpx.BadRequest("gameDay %q: want a whole number of at least 1", gd))
+			return
+		}
+		f.GameDay = &n
+	}
+	games, total, err := s.deps.League.SeasonSchedule(r.Context(), season, f, limit, offset)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	out := dto.Page[dto.ScheduleGame]{Items: make([]dto.ScheduleGame, 0, len(games)), Limit: limit, Offset: offset, Total: total}
+	for _, g := range games {
+		out.Items = append(out.Items, dto.NewScheduleGame(g))
+	}
+	cached(w, 15)
+	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+func (s *server) getStandings(w http.ResponseWriter, r *http.Request) {
+	season, ok := s.pathSeason(w, r)
+	if !ok {
+		return
+	}
+	rows, err := s.deps.League.SeasonStandings(r.Context(), season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	cached(w, 15)
+	httpx.WriteJSON(w, http.StatusOK, dto.NewStandings(season, rows))
+}
+
+func (s *server) getLeaders(w http.ResponseWriter, r *http.Request) {
+	season, ok := s.pathSeason(w, r)
+	if !ok {
+		return
+	}
+	limit, _, err := httpx.ParseLimitOffset(r, 10, 100)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	stat := r.URL.Query().Get("stat")
+	if stat == "" {
+		httpx.WriteError(w, r, httpx.BadRequest("stat is required (one of %v)", store.LeaderStats()))
+		return
+	}
+	st, rows, err := s.deps.League.Leaders(r.Context(), season, stat, limit)
+	if err != nil {
+		httpx.WriteError(w, r, leagueErr(err))
+		return
+	}
+	out := dto.Leaders{Season: season, Stat: stat, Qualified: st.Rate, Rows: make([]dto.LeaderRow, 0, len(rows))}
+	for _, row := range rows {
+		out.Rows = append(out.Rows, dto.LeaderRow{Rank: row.Rank, PlayerID: row.PlayerID, Name: row.Name, TeamAbbrev: row.TeamAbbrev, Value: row.Value})
+	}
+	cached(w, 15)
+	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+// ---------------------------------------------------------------- admin
+
+func (s *server) adminPlayerAttributes(w http.ResponseWriter, r *http.Request) {
+	a, err := s.deps.League.AdminAttributes(r.Context(), r.PathValue("id"))
+	if err != nil {
+		httpx.WriteError(w, r, leagueErr(err))
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	httpx.WriteJSON(w, http.StatusOK, admin.PlayerAttributes{PlayerID: a.PlayerID, Version: a.Version, ValidFrom: a.ValidFrom, Attrs: a.Attrs})
+}

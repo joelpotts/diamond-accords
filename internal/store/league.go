@@ -1,0 +1,728 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+
+	"baseball-sim/internal/domain"
+	"baseball-sim/internal/domain/ratings"
+	"baseball-sim/internal/store/db"
+)
+
+// Public league reads (E12.6): teams, rosters, players, seasons, schedules,
+// standings and leaders. Like games_read.go these return only what a public
+// endpoint may show: no query here selects player_attributes.attrs (the
+// hidden attributes) except AdminAttributes, which the admin route alone
+// uses. The queries with filters, sorts and stat expressions are plain SQL
+// built from whitelists, because sqlc can't take a dynamic ORDER BY; every
+// value is a bound parameter.
+
+// ErrBadArgument is returned (wrapped) for a sort, stat or filter outside
+// the whitelists.
+var ErrBadArgument = errors.New("bad argument")
+
+// ---------------------------------------------------------------- seasons
+
+// SeasonInfo is a season row.
+type SeasonInfo struct {
+	ID, Name, Status string
+	StartsAt, EndsAt *string
+	Config           json.RawMessage // the whole config: callers pick the public part
+}
+
+func scanSeason(row interface{ Scan(...any) error }) (SeasonInfo, error) {
+	var s SeasonInfo
+	var cfg string
+	if err := row.Scan(&s.ID, &s.Name, &s.Status, &cfg, &s.StartsAt, &s.EndsAt); err != nil {
+		return SeasonInfo{}, err
+	}
+	s.Config = json.RawMessage(cfg)
+	return s, nil
+}
+
+const seasonCols = `id, name, status, config, starts_at, ends_at`
+
+// Seasons lists every season, newest first.
+func (s *Store) Seasons(ctx context.Context) ([]SeasonInfo, error) {
+	rows, err := s.reader.QueryContext(ctx, `SELECT `+seasonCols+` FROM seasons ORDER BY COALESCE(starts_at, '') DESC, id DESC`)
+	if err != nil {
+		return nil, fmt.Errorf("store: seasons: %w", err)
+	}
+	defer rows.Close()
+	var out []SeasonInfo
+	for rows.Next() {
+		si, err := scanSeason(rows)
+		if err != nil {
+			return nil, fmt.Errorf("store: seasons: %w", err)
+		}
+		out = append(out, si)
+	}
+	return out, rows.Err()
+}
+
+// Season returns one season, or ErrNotFound.
+func (s *Store) Season(ctx context.Context, id string) (SeasonInfo, error) {
+	si, err := scanSeason(s.reader.QueryRowContext(ctx, `SELECT `+seasonCols+` FROM seasons WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return SeasonInfo{}, fmt.Errorf("%w: season %s", ErrNotFound, id)
+	}
+	if err != nil {
+		return SeasonInfo{}, fmt.Errorf("store: season %s: %w", id, err)
+	}
+	return si, nil
+}
+
+// DefaultSeason is the season pages show when none is asked for: the one
+// running, else paused, else scheduled, else the latest.
+func (s *Store) DefaultSeason(ctx context.Context) (string, error) {
+	var id string
+	err := s.reader.QueryRowContext(ctx, `SELECT id FROM seasons
+ORDER BY CASE status WHEN 'running' THEN 0 WHEN 'paused' THEN 1 WHEN 'scheduled' THEN 2 ELSE 3 END,
+         COALESCE(starts_at, '') DESC, id DESC LIMIT 1`).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", fmt.Errorf("%w: no season", ErrNotFound)
+	}
+	if err != nil {
+		return "", fmt.Errorf("store: default season: %w", err)
+	}
+	return id, nil
+}
+
+// ---------------------------------------------------------------- standings
+
+// StandingRow is a team's season record.
+type StandingRow struct {
+	Team                     TeamSummary
+	LeagueName, DivisionName string
+	W, L, RS, RA, Streak     int
+	Last10                   []string // "W"/"L", newest first
+	HasRecord                bool     // a standings row exists
+}
+
+// SeasonStandings returns every team with its record in the season (zeros
+// before it has played), by league, division and id.
+func (s *Store) SeasonStandings(ctx context.Context, season string) ([]StandingRow, error) {
+	rows, err := s.reader.QueryContext(ctx, `
+SELECT t.id, t.abbrev, t.city, t.name, t.colors, t.division_id, d.league_id, l.name, d.name,
+       st.w, st.l, st.rs, st.ra, st.streak, st.last10
+FROM teams t
+JOIN divisions d ON d.id = t.division_id
+JOIN leagues l ON l.id = d.league_id
+LEFT JOIN standings st ON st.team_id = t.id AND st.season_id = ?
+ORDER BY d.league_id, t.division_id, t.id`, season)
+	if err != nil {
+		return nil, fmt.Errorf("store: standings: %w", err)
+	}
+	defer rows.Close()
+	var out []StandingRow
+	for rows.Next() {
+		var r StandingRow
+		var colors string
+		var w, l, rs, ra, streak sql.NullInt64
+		var last10 sql.NullString
+		if err := rows.Scan(&r.Team.ID, &r.Team.Abbrev, &r.Team.City, &r.Team.Name, &colors, &r.Team.DivisionID, &r.Team.LeagueID,
+			&r.LeagueName, &r.DivisionName, &w, &l, &rs, &ra, &streak, &last10); err != nil {
+			return nil, fmt.Errorf("store: standings: %w", err)
+		}
+		if err := json.Unmarshal([]byte(colors), &r.Team.Colors); err != nil {
+			return nil, fmt.Errorf("store: team %s colors: %w", r.Team.ID, err)
+		}
+		if w.Valid {
+			r.HasRecord = true
+			r.W, r.L, r.RS, r.RA, r.Streak = int(w.Int64), int(l.Int64), int(rs.Int64), int(ra.Int64), int(streak.Int64)
+			if err := json.Unmarshal([]byte(last10.String), &r.Last10); err != nil {
+				return nil, fmt.Errorf("store: team %s last10: %w", r.Team.ID, err)
+			}
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// ---------------------------------------------------------------- schedule
+
+// ScheduleFilter narrows a season's schedule; empty fields don't filter.
+type ScheduleFilter struct {
+	Date    string // YYYY-MM-DD, the UTC day of scheduled_at
+	TeamID  string
+	GameDay *int
+}
+
+// ScheduleGame is a scheduled or played game of a season.
+type ScheduleGame struct {
+	ID                   string
+	GameDay              *int64
+	ScheduledAt          *string
+	Status               string
+	Away, Home           TeamRef
+	AwayScore, HomeScore *int64
+	Innings              *int64
+}
+
+// SeasonSchedule lists the season's games in scheduled order, a page of
+// them, and how many match. Exhibitions have no season, so they never show.
+func (s *Store) SeasonSchedule(ctx context.Context, season string, f ScheduleFilter, limit, offset int) ([]ScheduleGame, int, error) {
+	where := `g.season_id = ?`
+	args := []any{season}
+	if f.Date != "" {
+		where += ` AND substr(g.scheduled_at, 1, 10) = ?`
+		args = append(args, f.Date)
+	}
+	if f.TeamID != "" {
+		where += ` AND (g.away_team_id = ? OR g.home_team_id = ?)`
+		args = append(args, f.TeamID, f.TeamID)
+	}
+	if f.GameDay != nil {
+		where += ` AND g.game_day = ?`
+		args = append(args, *f.GameDay)
+	}
+	var total int
+	if err := s.reader.QueryRowContext(ctx, `SELECT count(*) FROM games g WHERE `+where, args...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("store: schedule: %w", err)
+	}
+	rows, err := s.reader.QueryContext(ctx, `
+SELECT g.id, g.game_day, g.scheduled_at, g.status, g.away_score, g.home_score, g.innings,
+       a.id, a.abbrev, a.city, a.name, a.colors, h.id, h.abbrev, h.city, h.name, h.colors
+FROM games g
+JOIN teams a ON a.id = g.away_team_id
+JOIN teams h ON h.id = g.home_team_id
+WHERE `+where+` ORDER BY g.scheduled_at, g.id LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("store: schedule: %w", err)
+	}
+	defer rows.Close()
+	var out []ScheduleGame
+	for rows.Next() {
+		var g ScheduleGame
+		var ac, hc string
+		if err := rows.Scan(&g.ID, &g.GameDay, &g.ScheduledAt, &g.Status, &g.AwayScore, &g.HomeScore, &g.Innings,
+			&g.Away.ID, &g.Away.Abbrev, &g.Away.City, &g.Away.Name, &ac, &g.Home.ID, &g.Home.Abbrev, &g.Home.City, &g.Home.Name, &hc); err != nil {
+			return nil, 0, fmt.Errorf("store: schedule: %w", err)
+		}
+		if err := json.Unmarshal([]byte(ac), &g.Away.Colors); err != nil {
+			return nil, 0, err
+		}
+		if err := json.Unmarshal([]byte(hc), &g.Home.Colors); err != nil {
+			return nil, 0, err
+		}
+		out = append(out, g)
+	}
+	return out, total, rows.Err()
+}
+
+// ---------------------------------------------------------------- players
+
+// PublicPlayer is a player as the league pages show them: bio, visible
+// ratings, the team in the season, positions. No attributes.
+type PublicPlayer struct {
+	ID, FirstName, LastName string
+	Nickname                string
+	Bats, Throws            string
+	Positions               []domain.Position
+	Ratings                 ratings.Visible
+	Team                    *TeamRef // on a roster in the season; nil otherwise
+}
+
+const playerCols = `p.id, p.first_name, p.last_name, COALESCE(p.nickname, ''), p.bats, p.throws, p.positions, pa.visible,
+       t.id, t.abbrev, t.city, t.name, t.colors`
+
+// playerFrom is joined to the season's roster (a LEFT join: a player on no
+// roster still shows) and to the player's current visible ratings.
+const playerFrom = `players p
+JOIN player_attributes pa ON pa.player_id = p.id
+     AND pa.version = (SELECT max(version) FROM player_attributes WHERE player_id = p.id)
+LEFT JOIN roster_entries re ON re.player_id = p.id AND re.season_id = ?
+LEFT JOIN teams t ON t.id = re.team_id`
+
+func scanPlayer(row interface{ Scan(...any) error }) (PublicPlayer, error) {
+	var p PublicPlayer
+	var positions, visible string
+	var tid, tab, tcity, tname, tcolors sql.NullString
+	if err := row.Scan(&p.ID, &p.FirstName, &p.LastName, &p.Nickname, &p.Bats, &p.Throws, &positions, &visible,
+		&tid, &tab, &tcity, &tname, &tcolors); err != nil {
+		return PublicPlayer{}, err
+	}
+	var prs []domain.PositionRating
+	if err := json.Unmarshal([]byte(positions), &prs); err != nil {
+		return PublicPlayer{}, fmt.Errorf("player %s positions: %w", p.ID, err)
+	}
+	for _, pr := range prs {
+		p.Positions = append(p.Positions, pr.Position)
+	}
+	if err := json.Unmarshal([]byte(visible), &p.Ratings); err != nil {
+		return PublicPlayer{}, fmt.Errorf("player %s ratings: %w", p.ID, err)
+	}
+	if tid.Valid {
+		p.Team = &TeamRef{ID: tid.String, Abbrev: tab.String, City: tcity.String, Name: tname.String}
+		if err := json.Unmarshal([]byte(tcolors.String), &p.Team.Colors); err != nil {
+			return PublicPlayer{}, err
+		}
+	}
+	return p, nil
+}
+
+// PlayerSorts are the sorts GET /players takes, by name; a "-" prefix is
+// descending. Ratings sort best first by default.
+var playerSorts = map[string]string{
+	"name": "p.last_name, p.first_name", "overall": "json_extract(pa.visible, '$.overall')",
+	"batting": "json_extract(pa.visible, '$.batting')", "pitching": "json_extract(pa.visible, '$.pitching')",
+	"running": "json_extract(pa.visible, '$.running')", "fielding": "json_extract(pa.visible, '$.fielding')",
+}
+
+// PlayerFilter is GET /players' filters.
+type PlayerFilter struct {
+	TeamID, Position, Sort string
+}
+
+// Players lists a page of players on rosters of the season, and how many
+// match. Sort is "name", "overall", "batting", "pitching", "running" or
+// "fielding", with a "-" prefix for descending; ties end by id.
+func (s *Store) Players(ctx context.Context, season string, f PlayerFilter, limit, offset int) ([]PublicPlayer, int, error) {
+	sortKey, desc := strings.CutPrefix(f.Sort, "-")
+	if f.Sort == "" {
+		sortKey, desc = "name", false
+	}
+	expr, ok := playerSorts[sortKey]
+	if !ok {
+		return nil, 0, fmt.Errorf("%w: sort %q", ErrBadArgument, f.Sort)
+	}
+	dir := "ASC"
+	if desc {
+		dir = "DESC"
+	}
+	order := expr + " " + dir
+	if sortKey != "name" { // a rating a player doesn't have (no pitching) sorts last
+		order = "(" + expr + " IS NULL), " + expr + " " + dir
+	}
+	where := `re.season_id IS NOT NULL`
+	args := []any{season}
+	if f.TeamID != "" {
+		where += ` AND re.team_id = ?`
+		args = append(args, f.TeamID)
+	}
+	if f.Position != "" {
+		where += ` AND EXISTS (SELECT 1 FROM json_each(p.positions) j WHERE json_extract(j.value, '$.position') = ?)`
+		args = append(args, f.Position)
+	}
+	var total int
+	if err := s.reader.QueryRowContext(ctx, `SELECT count(*) FROM `+playerFrom+` WHERE `+where, args...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("store: players: %w", err)
+	}
+	rows, err := s.reader.QueryContext(ctx, `SELECT `+playerCols+` FROM `+playerFrom+` WHERE `+where+
+		` ORDER BY `+order+`, p.id LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("store: players: %w", err)
+	}
+	defer rows.Close()
+	var out []PublicPlayer
+	for rows.Next() {
+		p, err := scanPlayer(rows)
+		if err != nil {
+			return nil, 0, fmt.Errorf("store: players: %w", err)
+		}
+		out = append(out, p)
+	}
+	return out, total, rows.Err()
+}
+
+// Player returns one player (with the team they play for in the season, if
+// any), or ErrNotFound.
+func (s *Store) Player(ctx context.Context, id, season string) (PublicPlayer, error) {
+	p, err := scanPlayer(s.reader.QueryRowContext(ctx, `SELECT `+playerCols+` FROM `+playerFrom+` WHERE p.id = ?`, season, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return PublicPlayer{}, fmt.Errorf("%w: player %s", ErrNotFound, id)
+	}
+	if err != nil {
+		return PublicPlayer{}, fmt.Errorf("store: player %s: %w", id, err)
+	}
+	return p, nil
+}
+
+// PitchInfo is a pitch of a pitcher's repertoire.
+type PitchInfo struct {
+	Kind  string
+	Grade int
+}
+
+// AbilityInfo is an ability a player has, from the catalog.
+type AbilityInfo struct {
+	ID, Name, Description string
+	Polarity, Owner       string
+}
+
+// PlayerExtras are a player's repertoire and abilities.
+type PlayerExtras struct {
+	Pitches   []PitchInfo
+	Abilities []AbilityInfo
+}
+
+// PlayerExtras reads a player's pitches (in order) and abilities with their
+// catalog entries. Polarity and owner come from the ability's definition.
+func (s *Store) PlayerExtras(ctx context.Context, id string) (PlayerExtras, error) {
+	var out PlayerExtras
+	ps, err := s.R.ListPlayerPitches(ctx, id)
+	if err != nil {
+		return out, fmt.Errorf("store: pitches of %s: %w", id, err)
+	}
+	for _, p := range ps {
+		out.Pitches = append(out.Pitches, PitchInfo{Kind: p.Kind, Grade: int(p.Grade)})
+	}
+	rows, err := s.reader.QueryContext(ctx, `
+SELECT a.id, a.name, a.description, a.definition
+FROM player_abilities pa JOIN abilities a ON a.id = pa.ability_id
+WHERE pa.player_id = ? ORDER BY pa.slot`, id)
+	if err != nil {
+		return out, fmt.Errorf("store: abilities of %s: %w", id, err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var a AbilityInfo
+		var def string
+		if err := rows.Scan(&a.ID, &a.Name, &a.Description, &def); err != nil {
+			return out, err
+		}
+		var d struct{ Polarity, Owner string }
+		_ = json.Unmarshal([]byte(def), &d) // code abilities' metadata has no polarity: positive
+		a.Polarity, a.Owner = d.Polarity, d.Owner
+		if a.Polarity == "" {
+			a.Polarity = "positive"
+		}
+		out.Abilities = append(out.Abilities, a)
+	}
+	return out, rows.Err()
+}
+
+// AdminAttributes are a player's current hidden attributes: admin only.
+type AdminAttributes struct {
+	PlayerID  string
+	Version   int64
+	ValidFrom string
+	Attrs     map[string]int
+}
+
+// AdminAttributes reads the current attributes version (never call it for a
+// public response).
+func (s *Store) AdminAttributes(ctx context.Context, id string) (AdminAttributes, error) {
+	var a AdminAttributes
+	a.PlayerID = id
+	var raw string
+	err := s.reader.QueryRowContext(ctx, `SELECT version, attrs, valid_from FROM player_attributes
+WHERE player_id = ? ORDER BY version DESC LIMIT 1`, id).Scan(&a.Version, &raw, &a.ValidFrom)
+	if errors.Is(err, sql.ErrNoRows) {
+		return a, fmt.Errorf("%w: player %s", ErrNotFound, id)
+	}
+	if err != nil {
+		return a, fmt.Errorf("store: attributes of %s: %w", id, err)
+	}
+	if err := json.Unmarshal([]byte(raw), &a.Attrs); err != nil {
+		return a, fmt.Errorf("store: attributes of %s: %w", id, err)
+	}
+	return a, nil
+}
+
+// ---------------------------------------------------------------- teams
+
+// TeamPage is a team's detail: its park, the batting order of a season
+// (pitcher included) and the players in it.
+type TeamPage struct {
+	TeamSummary
+	Park     string
+	Lineup   []LineupSlot
+	SeasonID string
+}
+
+// LineupSlot is one batting-order entry.
+type LineupSlot struct {
+	Position domain.Position
+	Player   PublicPlayer
+}
+
+// TeamPage reads a team with its lineup in the season. A team with no
+// lineup that season has an empty one.
+func (s *Store) TeamPage(ctx context.Context, id, season string) (TeamPage, error) {
+	t, err := s.R.GetTeam(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return TeamPage{}, fmt.Errorf("%w: team %s", ErrNotFound, id)
+	}
+	if err != nil {
+		return TeamPage{}, fmt.Errorf("store: team %s: %w", id, err)
+	}
+	tp := TeamPage{SeasonID: season, TeamSummary: TeamSummary{
+		TeamRef: TeamRef{ID: t.ID, Abbrev: t.Abbrev, City: t.City, Name: t.Name}, LeagueID: t.LeagueID, DivisionID: t.DivisionID}}
+	if err := json.Unmarshal([]byte(t.Colors), &tp.Colors); err != nil {
+		return TeamPage{}, fmt.Errorf("store: team %s colors: %w", id, err)
+	}
+	var park struct{ Name string }
+	if err := json.Unmarshal([]byte(t.Park), &park); err != nil {
+		return TeamPage{}, fmt.Errorf("store: team %s park: %w", id, err)
+	}
+	tp.Park = park.Name
+	raw, err := s.R.GetLineup(ctx, db.GetLineupParams{TeamID: id, SeasonID: season})
+	if errors.Is(err, sql.ErrNoRows) {
+		return tp, nil
+	}
+	if err != nil {
+		return TeamPage{}, fmt.Errorf("store: lineup of %s: %w", id, err)
+	}
+	var slots []lineupSlot
+	if err := json.Unmarshal([]byte(raw), &slots); err != nil {
+		return TeamPage{}, fmt.Errorf("store: lineup of %s: %w", id, err)
+	}
+	for _, sl := range slots {
+		p, err := s.Player(ctx, string(sl.PlayerID), season)
+		if err != nil {
+			return TeamPage{}, err
+		}
+		tp.Lineup = append(tp.Lineup, LineupSlot{Position: sl.Position, Player: p})
+	}
+	return tp, nil
+}
+
+// ---------------------------------------------------------------- season lines
+
+// BattingTotals are summed batting lines.
+type BattingTotals struct {
+	G, PA, AB, R, H, D2B, D3B, HR, RBI, BB, SO, HBP, SB, CS, SF int
+}
+
+// PitchingTotals are summed pitching lines.
+type PitchingTotals struct {
+	G, Outs, BF, H, R, ER, BB, SO, HBP, HR, W, L int
+}
+
+const battingSums = `count(*), COALESCE(sum(bl.pa),0), COALESCE(sum(bl.ab),0), COALESCE(sum(bl.r),0), COALESCE(sum(bl.h),0),
+ COALESCE(sum(bl.d2b),0), COALESCE(sum(bl.d3b),0), COALESCE(sum(bl.hr),0), COALESCE(sum(bl.rbi),0), COALESCE(sum(bl.bb),0),
+ COALESCE(sum(bl.so),0), COALESCE(sum(bl.hbp),0), COALESCE(sum(bl.sb),0), COALESCE(sum(bl.cs),0), COALESCE(sum(bl.sf),0)`
+
+const pitchingSums = `count(*), COALESCE(sum(pl.outs),0), COALESCE(sum(pl.bf),0), COALESCE(sum(pl.h),0), COALESCE(sum(pl.r),0),
+ COALESCE(sum(pl.er),0), COALESCE(sum(pl.bb),0), COALESCE(sum(pl.so),0), COALESCE(sum(pl.hbp),0), COALESCE(sum(pl.hr),0),
+ COALESCE(sum(pl.decision = 'W'),0), COALESCE(sum(pl.decision = 'L'),0)`
+
+func scanBatting(row interface{ Scan(...any) error }) (BattingTotals, error) {
+	var b BattingTotals
+	err := row.Scan(&b.G, &b.PA, &b.AB, &b.R, &b.H, &b.D2B, &b.D3B, &b.HR, &b.RBI, &b.BB, &b.SO, &b.HBP, &b.SB, &b.CS, &b.SF)
+	return b, err
+}
+
+func scanPitching(row interface{ Scan(...any) error }) (PitchingTotals, error) {
+	var p PitchingTotals
+	err := row.Scan(&p.G, &p.Outs, &p.BF, &p.H, &p.R, &p.ER, &p.BB, &p.SO, &p.HBP, &p.HR, &p.W, &p.L)
+	return p, err
+}
+
+// final games of a season: the only ones whose lines count.
+const finalOf = `g.season_id = ? AND g.status = 'final'`
+
+// PlayerSeasonLines sums a player's lines over the season's final games;
+// a nil result means they have none of that kind.
+func (s *Store) PlayerSeasonLines(ctx context.Context, player, season string) (*BattingTotals, *PitchingTotals, error) {
+	b, err := scanBatting(s.reader.QueryRowContext(ctx, `SELECT `+battingSums+` FROM batting_lines bl JOIN games g ON g.id = bl.game_id
+WHERE bl.player_id = ? AND `+finalOf, player, season))
+	if err != nil {
+		return nil, nil, fmt.Errorf("store: batting of %s: %w", player, err)
+	}
+	p, err := scanPitching(s.reader.QueryRowContext(ctx, `SELECT `+pitchingSums+` FROM pitching_lines pl JOIN games g ON g.id = pl.game_id
+WHERE pl.player_id = ? AND `+finalOf, player, season))
+	if err != nil {
+		return nil, nil, fmt.Errorf("store: pitching of %s: %w", player, err)
+	}
+	var bp *BattingTotals
+	var pp *PitchingTotals
+	if b.G > 0 {
+		bp = &b
+	}
+	if p.G > 0 {
+		pp = &p
+	}
+	return bp, pp, nil
+}
+
+// TeamSeasonLines sums a team's lines over the season's final games.
+func (s *Store) TeamSeasonLines(ctx context.Context, team, season string) (BattingTotals, PitchingTotals, error) {
+	b, err := scanBatting(s.reader.QueryRowContext(ctx, `SELECT `+battingSums+` FROM batting_lines bl JOIN games g ON g.id = bl.game_id
+WHERE bl.team_id = ? AND `+finalOf, team, season))
+	if err != nil {
+		return BattingTotals{}, PitchingTotals{}, fmt.Errorf("store: batting of %s: %w", team, err)
+	}
+	p, err := scanPitching(s.reader.QueryRowContext(ctx, `SELECT `+pitchingSums+` FROM pitching_lines pl JOIN games g ON g.id = pl.game_id
+WHERE pl.team_id = ? AND `+finalOf, team, season))
+	if err != nil {
+		return BattingTotals{}, PitchingTotals{}, fmt.Errorf("store: pitching of %s: %w", team, err)
+	}
+	return b, p, nil
+}
+
+// GameLogRow is one game of a player's log: the opponent and the lines.
+type GameLogRow struct {
+	GameID    string
+	GameDay   *int64
+	EndedAt   *string
+	Opponent  string // abbrev
+	Home      bool
+	AwayScore int64
+	HomeScore int64
+	Batting   *BattingTotals
+	Pitching  *PitchingTotals
+}
+
+// PlayerGameLog is the player's final games of the season, latest first.
+func (s *Store) PlayerGameLog(ctx context.Context, player, season string, limit, offset int) ([]GameLogRow, int, error) {
+	const games = `FROM games g WHERE ` + finalOf + ` AND (
+  EXISTS (SELECT 1 FROM batting_lines WHERE game_id = g.id AND player_id = ?) OR
+  EXISTS (SELECT 1 FROM pitching_lines WHERE game_id = g.id AND player_id = ?))`
+	var total int
+	if err := s.reader.QueryRowContext(ctx, `SELECT count(*) `+games, season, player, player).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("store: game log of %s: %w", player, err)
+	}
+	rows, err := s.reader.QueryContext(ctx, `SELECT g.id, g.game_day, g.ended_at, g.away_score, g.home_score,
+  (SELECT t.abbrev FROM teams t WHERE t.id = CASE WHEN EXISTS (SELECT 1 FROM batting_lines WHERE game_id = g.id AND player_id = ? AND team_id = g.home_team_id)
+       OR EXISTS (SELECT 1 FROM pitching_lines WHERE game_id = g.id AND player_id = ? AND team_id = g.home_team_id) THEN g.away_team_id ELSE g.home_team_id END),
+  (EXISTS (SELECT 1 FROM batting_lines WHERE game_id = g.id AND player_id = ? AND team_id = g.home_team_id)
+       OR EXISTS (SELECT 1 FROM pitching_lines WHERE game_id = g.id AND player_id = ? AND team_id = g.home_team_id))
+`+games+` ORDER BY g.ended_at DESC, g.id DESC LIMIT ? OFFSET ?`,
+		player, player, player, player, season, player, player, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("store: game log of %s: %w", player, err)
+	}
+	var out []GameLogRow
+	for rows.Next() {
+		var r GameLogRow
+		if err := rows.Scan(&r.GameID, &r.GameDay, &r.EndedAt, &r.AwayScore, &r.HomeScore, &r.Opponent, &r.Home); err != nil {
+			rows.Close()
+			return nil, 0, err
+		}
+		out = append(out, r)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, 0, err
+	}
+	for i := range out {
+		b, err := scanBatting(s.reader.QueryRowContext(ctx, `SELECT `+battingSums+` FROM batting_lines bl WHERE bl.game_id = ? AND bl.player_id = ?`, out[i].GameID, player))
+		if err != nil {
+			return nil, 0, err
+		}
+		if b.G > 0 {
+			out[i].Batting = &b
+		}
+		p, err := scanPitching(s.reader.QueryRowContext(ctx, `SELECT `+pitchingSums+` FROM pitching_lines pl WHERE pl.game_id = ? AND pl.player_id = ?`, out[i].GameID, player))
+		if err != nil {
+			return nil, 0, err
+		}
+		if p.G > 0 {
+			out[i].Pitching = &p
+		}
+	}
+	return out, total, nil
+}
+
+// ---------------------------------------------------------------- leaders
+
+// LeaderStat is a stat leaders can be ranked by.
+type LeaderStat struct {
+	Key      string
+	Pitching bool
+	Rate     bool // a rate stat: only qualified players rank
+	// value is the SQL expression over the grouped lines, asc is the best
+	// first order, min is the HAVING qualification (rate stats).
+	value string
+	asc   bool
+}
+
+// leaderStats is the whitelist for ?stat=.
+var leaderStats = func() map[string]LeaderStat {
+	m := map[string]LeaderStat{}
+	for _, c := range []string{"hr", "rbi", "h", "r", "sb", "bb", "so", "d2b", "d3b"} {
+		m[c] = LeaderStat{Key: c, value: "sum(bl." + c + ")"}
+	}
+	obp := "(sum(bl.h) + sum(bl.bb) + sum(bl.hbp)) * 1.0 / NULLIF(sum(bl.ab) + sum(bl.bb) + sum(bl.hbp) + sum(bl.sf), 0)"
+	slg := "(sum(bl.h) + sum(bl.d2b) + 2 * sum(bl.d3b) + 3 * sum(bl.hr)) * 1.0 / NULLIF(sum(bl.ab), 0)"
+	m["avg"] = LeaderStat{Key: "avg", Rate: true, value: "sum(bl.h) * 1.0 / NULLIF(sum(bl.ab), 0)"}
+	m["obp"] = LeaderStat{Key: "obp", Rate: true, value: obp}
+	m["slg"] = LeaderStat{Key: "slg", Rate: true, value: slg}
+	m["ops"] = LeaderStat{Key: "ops", Rate: true, value: "(" + obp + ") + (" + slg + ")"}
+	m["k"] = LeaderStat{Key: "k", Pitching: true, value: "sum(pl.so)"}
+	m["w"] = LeaderStat{Key: "w", Pitching: true, value: "sum(pl.decision = 'W')"}
+	m["l"] = LeaderStat{Key: "l", Pitching: true, value: "sum(pl.decision = 'L')"}
+	m["era"] = LeaderStat{Key: "era", Pitching: true, Rate: true, asc: true, value: "27.0 * sum(pl.er) / NULLIF(sum(pl.outs), 0)"}
+	m["whip"] = LeaderStat{Key: "whip", Pitching: true, Rate: true, asc: true, value: "3.0 * (sum(pl.h) + sum(pl.bb)) / NULLIF(sum(pl.outs), 0)"}
+	return m
+}()
+
+// LeaderStats lists the stats Leaders accepts.
+func LeaderStats() []string {
+	var out []string
+	for k := range leaderStats {
+		out = append(out, k)
+	}
+	return out
+}
+
+// LeaderRow is one ranked player.
+type LeaderRow struct {
+	Rank       int
+	PlayerID   string
+	Name       string
+	TeamAbbrev string
+	Value      float64
+}
+
+// Leaders ranks players by stat over the season's final games. Rate stats
+// rank only qualified players: at least 3.1 plate appearances (batters) or
+// one inning (pitchers) per game the most-played team has played. Ties share
+// a rank and end by player id.
+func (s *Store) Leaders(ctx context.Context, season, stat string, limit int) (LeaderStat, []LeaderRow, error) {
+	st, ok := leaderStats[stat]
+	if !ok {
+		return LeaderStat{}, nil, fmt.Errorf("%w: stat %q", ErrBadArgument, stat)
+	}
+	var teamGames int
+	if err := s.reader.QueryRowContext(ctx, `SELECT COALESCE(max(n), 0) FROM (
+SELECT count(*) AS n FROM (SELECT away_team_id AS t FROM games WHERE season_id = ? AND status = 'final'
+  UNION ALL SELECT home_team_id FROM games WHERE season_id = ? AND status = 'final') GROUP BY t)`, season, season).Scan(&teamGames); err != nil {
+		return st, nil, fmt.Errorf("store: leaders: %w", err)
+	}
+	table, alias, qualify := "batting_lines", "bl", fmt.Sprintf("sum(bl.pa) >= %d", (31*teamGames+9)/10)
+	if st.Pitching {
+		table, alias, qualify = "pitching_lines", "pl", fmt.Sprintf("sum(pl.outs) >= %d", 3*teamGames)
+	}
+	having := `value IS NOT NULL`
+	if st.Rate {
+		having += ` AND ` + qualify
+	}
+	order := "DESC"
+	if st.asc {
+		order = "ASC"
+	}
+	rows, err := s.reader.QueryContext(ctx, fmt.Sprintf(`
+SELECT p.id, p.first_name, p.last_name, COALESCE(t.abbrev, ''), %s AS value
+FROM %s %s
+JOIN games g ON g.id = %s.game_id AND g.season_id = ? AND g.status = 'final'
+JOIN players p ON p.id = %s.player_id
+LEFT JOIN teams t ON t.id = %s.team_id
+GROUP BY p.id
+HAVING %s
+ORDER BY value %s, p.id LIMIT ?`, st.value, table, alias, alias, alias, alias, having, order), season, limit)
+	if err != nil {
+		return st, nil, fmt.Errorf("store: leaders: %w", err)
+	}
+	defer rows.Close()
+	var out []LeaderRow
+	for rows.Next() {
+		var r LeaderRow
+		var first, last string
+		if err := rows.Scan(&r.PlayerID, &first, &last, &r.TeamAbbrev, &r.Value); err != nil {
+			return st, nil, fmt.Errorf("store: leaders: %w", err)
+		}
+		r.Name = first + " " + last
+		r.Rank = len(out) + 1
+		if len(out) > 0 && out[len(out)-1].Value == r.Value {
+			r.Rank = out[len(out)-1].Rank
+		}
+		out = append(out, r)
+	}
+	return st, out, rows.Err()
+}

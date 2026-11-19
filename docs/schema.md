@@ -1,0 +1,92 @@
+# Database schema
+
+SQLite is the single source of truth (D8). Migrations live in `migrations/` (goose, embedded in the server, applied on start); queries live in `queries/` and are compiled by sqlc into `internal/store/db`.
+
+Conventions, for every table:
+
+- Tables are `STRICT`.
+- JSON goes in `TEXT` columns guarded by `CHECK (json_valid(col))`.
+- Timestamps are RFC3339 UTC text (`2026-04-01T19:05:00Z`), so they sort correctly as strings.
+- `uint64` seeds are bit-cast into the signed 64-bit `INTEGER`: write `int64(seed)`, read `uint64(v)`. A seed ≥ 2^63 looks negative in a SQL shell. That's expected.
+
+The reference tables (leagues, divisions, teams, players and their attributes, pitches, abilities, seasons, rosters, lineups) are described in `migrations/00002_reference_data.sql`.
+
+## games
+
+One row per game, season or exhibition (E6.1). It records everything needed to replay the game exactly (D10) and, once it ends, its outcome.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | TEXT PK | `2026-S1-G0457`; exhibitions `EX-<ulid>` |
+| `season_id` | TEXT → `seasons` | NULL only for exhibitions |
+| `kind` | TEXT | `season` (default) or `exhibition` |
+| `game_day` | INTEGER | schedule day, NULL for exhibitions |
+| `away_team_id`, `home_team_id` | TEXT → `teams` | must differ |
+| `scheduled_at` | TEXT | RFC3339 UTC |
+| `status` | TEXT | `scheduled` → `in_progress` → `final`, `failed` or `aborted` |
+| `seed` | INTEGER | bit-cast uint64 |
+| `engine_version` | TEXT | `engine.Version(constants)` |
+| `schema_version` | INTEGER | `events.SchemaVersion` |
+| `hooks` | TEXT JSON | the game's hook set (E8.5): `{"formatVersion": 1, "hooks": [spec, ...]}`, specs in run order (see [hooks.md](hooks.md#stored-with-the-game)). Default `[]`: no hooks (games stored before E8.5) |
+| `setup_snapshot` | TEXT JSON | rosters, attributes and park as played. **Holds hidden attributes: never return it from a public endpoint.** |
+| `final_state` | TEXT JSON | NULL until final; stays NULL for failed games |
+| `failure_reason` | TEXT | set only when `failed` (E6.4) |
+| `away_score`, `home_score`, `innings` | INTEGER | set at the end (E6.4) |
+| `started_at`, `ended_at`, `created_at` | TEXT | RFC3339 UTC |
+
+Indexes: `(season_id, scheduled_at)` for schedules, `(status)` for "what's live" and recovery.
+
+A `failed` game (engine error, panic, replay mismatch) needs a human; `failure_reason` says why (recovery writes `determinism_mismatch at seq N: ...` or `engine_version_mismatch: stored X, running Y`). An `in_progress` game the server isn't running is resumed by crash recovery (E3.4) at startup. An `aborted` game was stopped on purpose by an admin (`Abort`) and needs nothing. Neither is resumed by crash recovery (E3.4) or counted in standings. There is no `suspended` or `postponed`: no rain (README working assumption 11).
+
+## game_events
+
+The game log: one row per event envelope (§7.1), append-only. Games are event-sourced (D3), so the rows for a game in `seq` order *are* the game. Box scores, standings and live state are all derived from them.
+
+| Column | Envelope field | Notes |
+|---|---|---|
+| `game_id`, `seq` | `gameId`, `seq` | primary key. `seq` starts at 1 (`game_start`) with no gaps |
+| `type`, `category`, `source`, `importance` | same | |
+| `inning`, `half`, `pitch_of_pa` | `simTime` | `half` is `T` or `B` |
+| `payload` | `payload` | JSON, decoded by type (`events.DecodePayload`) |
+| `state` | `state` | JSON, the state after the event |
+| `narration` | `narration` | NULL when empty |
+| `display_ms` | `displayMs` | unscaled, so replays can re-pace |
+| `tags` | `tags` | JSON array, `[]` when none |
+| `created_at` | (none) | write time, with milliseconds |
+
+Every envelope field has a column, so `store.RowToEnvelope(store.EnvelopeToRow(env))` gives back the identical envelope. The live-stream fallback (E5.4) and replay (E7.8) rely on that.
+
+- **Paging:** `ListEventsAfter(game_id, after, limit)` returns `seq > after` in order. `after = 0` starts at the beginning. It is a range search on the primary key: a composite key on a rowid table is stored as the index `sqlite_autoindex_game_events_1`, which is what `EXPLAIN QUERY PLAN` shows.
+- **Analysis:** a partial index on `type` covers `home_run`, `strikeout`, `walk`, `hit`, `out` and `error`. If a payload field is ever queried often, add an expression index on `json_extract(payload, '$.field')`.
+- **Append-only:** no query updates or deletes events. Only `ON DELETE CASCADE` from `games` (dev resets) removes them.
+- **No partitioning:** SQLite has none, and ~1.2–1.7M events a season is fine in one table.
+
+### Writing events
+
+`store.EventWriter` (E6.2) is the runner's event sink, one per game. It buffers envelopes and writes them in one transaction:
+
+- every 20 events (`FlushEvery`), or when 5 s (`FlushInterval`) have passed since the last write, checked on each `Append` and by `FlushIfDue`
+- whenever the runner calls `Flush` (inning end, pause, abort, game end)
+
+Each flush is a few multi-row `INSERT ... ON CONFLICT (game_id, seq) DO NOTHING` statements of at most 500 rows (14 parameters a row, well under SQLite's 32,766). The full 500-row statement is prepared once per store. Rows that already exist are skipped and logged, so re-running a game after a crash (E3.4) can't fail on duplicates.
+
+A failed flush (the writer connection busy past the 2 s `FlushTimeout`, a full disk) keeps the events buffered. Automatic flushes then back off from 1 s up to 30 s; an explicit `Flush` always tries. If 10,000 events (`MaxBuffered`) pile up, `Append` returns `ErrBackpressure`. The runner retries it a few times, then fails the game rather than lose events.
+
+`FlushTx` writes the buffer inside a caller's transaction (the end-of-game transaction, E6.4). If that transaction rolls back, the events are gone, and the game must be recovered or marked failed.
+
+Throughput: about 21,000 events/sec for ~1.1 KB envelopes on the development machine, darwin/arm64 (`go test -bench=EventWriter -benchtime=100000x ./internal/store`); the target is 5,000.
+
+## Stat lines and standings
+
+Written in the end-of-game transaction (`store.FinishGame`, E6.4) from `stats.FromEvents` (see [stats.md](stats.md)), and rebuildable at any time with `cmd/recompute-stats`.
+
+| Table | Key | Contents |
+|---|---|---|
+| `batting_lines` | `(game_id, player_id)` | the `BattingLine` fields: order, position, PA, AB, R, H, 2B, 3B, HR, RBI, BB, SO, HBP, SB, CS, SF, SH, LOB |
+| `pitching_lines` | `(game_id, player_id)`, unique `(game_id, team_id)` | one per team: outs, BF, H, R, ER, BB, SO, HBP, HR, pitches, strikes, `decision` (`W`, `L` or NULL) |
+| `fielding_lines` | `(game_id, player_id, position)` | PO, A, E, DP |
+| `standings` | `(season_id, team_id)` | W, L, RS, RA, `streak` (signed: +3 = won 3), `last10` (JSON `["W","L",...]`, newest first, at most 10) |
+
+Each line table has `player_id` and `team_id` indexes for season aggregates (E12.1). Exhibitions (`season_id` NULL) write lines but never touch standings. `store.RecomputeStandings` rebuilds a season's standings from its final games in schedule order.
+
+`games.final_state` (set by `FinishGame`) is `store.FinalState`: the last event's `state`, the `lineScore`, `rhe` (runs, hits, errors per side), `decisions` (`w`, `l`) and `lob` (each team's runners left on base, counted per half-inning). Games finished before `lob` was added (2026-11-10) read 0 until `recompute-stats --all` rewrites them; it now rewrites any final state that differs from a fresh one.

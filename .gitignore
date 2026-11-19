@@ -1,0 +1,42 @@
+# Build output and Go binaries (go build ./cmd/<name> drops them in the root)
+bin/
+out/
+/export
+/server
+/seed
+/simcli
+/migrate
+/sseload
+/recompute-stats
+*.exe
+*.test
+*.out
+coverage.*
+
+# Local data: SQLite databases (and WAL/SHM sidecars), Parquet exports
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.parquet
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+deploy/.env
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Claude Code: share project skills, keep personal settings local
+.claude/settings.local.json
+
+# Web (web/.gitignore covers the rest)
+web/node_modules/
+web/dist/

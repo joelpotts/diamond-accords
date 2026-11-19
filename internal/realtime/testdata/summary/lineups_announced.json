@@ -1,0 +1,98 @@
+{
+  "envelope": {
+    "gameId": "2026-S1-G0457",
+    "seq": 2,
+    "type": "lineups_announced",
+    "category": "game",
+    "importance": 1,
+    "simTime": {
+      "inning": 6,
+      "half": "top",
+      "pitchOfPA": 4
+    },
+    "payload": {
+      "away": {
+        "teamId": "t_3",
+        "entries": [
+          {
+            "playerId": "p_1042",
+            "displayName": "Diego Rivera",
+            "shortName": "Rivera",
+            "position": "SS",
+            "bats": "R",
+            "throws": "R"
+          },
+          {
+            "playerId": "p_2210",
+            "displayName": "Sam \"Moonshot\" Okafor",
+            "shortName": "Moonshot",
+            "position": "P",
+            "bats": "L",
+            "throws": "L"
+          }
+        ]
+      },
+      "home": {
+        "teamId": "t_1",
+        "entries": [
+          {
+            "playerId": "p_3307",
+            "displayName": "Ana Lindqvist",
+            "shortName": "Lindqvist",
+            "position": "CF",
+            "bats": "S",
+            "throws": "R"
+          }
+        ]
+      }
+    },
+    "state": {
+      "inning": 6,
+      "half": "top",
+      "outs": 1,
+      "balls": 1,
+      "strikes": 2,
+      "bases": [
+        "p_1001",
+        null,
+        null
+      ],
+      "score": {
+        "away": 3,
+        "home": 2
+      },
+      "batterId": "p_1042",
+      "pitcherId": "p_2210",
+      "pitchCount": 87
+    },
+    "narration": "Example narration for lineups_announced.",
+    "displayMs": 1000,
+    "source": "engine"
+  },
+  "summary": {
+    "g": "2026-S1-G0457",
+    "seq": 2,
+    "t": "lineups_announced",
+    "imp": 1,
+    "txt": "Example narration for lineups_announced.",
+    "s": {
+      "inn": 6,
+      "half": "T",
+      "b": 1,
+      "st": 2,
+      "o": 1,
+      "bases": [
+        1,
+        0,
+        0
+      ],
+      "score": [
+        3,
+        2
+      ],
+      "bat": "Rivera",
+      "pit": "Okafor",
+      "pc": 87
+    }
+  }
+}

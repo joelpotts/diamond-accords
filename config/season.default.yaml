@@ -1,0 +1,23 @@
+# The default season (E11.1, plan §13.1): 20 teams, 2 leagues of 2 divisions,
+# 114 games each, 1,140 in all, 10 games a game-day. One game-day an hour,
+# round the clock, Monday to Friday: Saturday and Sunday (UTC) are rest days
+# with no games. Monday 00:00 to the next Monday 00:00 has 120 playing slots;
+# 114 are game-days and 6 are spare at the end of Friday. All games of a
+# game-day start together, on the hour. A season gives only what it changes
+# (POST /admin/seasons, E11.7); the resolved config is stored with the season.
+name: "Season"
+seed: 1
+startsAt: "2026-01-05T00:00:00Z"   # a Monday
+teams: 20
+leagues: 2
+divisionsPerLeague: 2
+gamesPerTeam: 114
+seasonDuration: 168h
+slotLength: 1h
+restDays: [saturday, sunday]   # UTC; no game-day starts on these days
+paceMultiplier: 1.0     # 1 is live pace; 0 is fast mode (unpaced)
+seriesLength: [2, 4]
+opponentWeights: { division: 4, league: 2, interleague: 1 }
+maxConcurrentGames: 10  # passed to the runner manager
+ruleset: { innings: 9, extraInningRunner: false, infieldFly: true } # no DH: the pitcher bats
+# events: the wind and flavor events (config/events.yaml); omitted: its defaults.

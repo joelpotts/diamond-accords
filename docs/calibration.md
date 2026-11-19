@@ -1,0 +1,200 @@
+# Calibration
+
+The engine should play realistic baseball when everyone is average: an all-average league (every attribute 50, neutral parks, no abilities) has to hit MLB-like rates (plan section 17). `simcli calibrate` measures that (E13.1), `config/sim.yaml` holds the constants that move it (E13.2), and CI checks it on every pull request (E13.3).
+
+- **Targets:** `config/calibration.yaml`. Each metric has a target (or a range), a fail tolerance and a warn band. They're a product decision, not engine constants: editing them doesn't change the engine version.
+- **Constants:** `config/sim.yaml`. Any change changes the engine version, so golden files change with it.
+- **The tool:** `simcli calibrate` ([flags](../cmd/simcli/README.md#simcli-calibrate)); the metrics and the JSON are in [testing.md](testing.md#calibration-e131).
+
+```sh
+make calibrate          # 20,000 games, seed 1: the number to quote
+make calibrate-smoke    # exactly the CI gate: 2,000 games, seed 20260101, --fail-on-tolerance
+```
+
+## The CI gate (E13.3)
+
+The `calibration-smoke` job in `.github/workflows/ci.yml` runs
+
+```sh
+simcli calibrate --games 2000 --seed 20260101 --workers 0 --json calibration.json --fail-on-tolerance
+```
+
+then writes the report table to the job summary, attaches `calibration.json` as an artifact, and checks `jq -e '.pass' calibration.json` (it doesn't rely on the exit code alone). The aggregate `ci` check needs it, so it's required wherever `ci` is (README, branch protection). It takes a few seconds after the build.
+
+The seed is fixed, so the result is the same on every run (for any number of workers) and only changes when the engine or `sim.yaml` does. That's exactly what the gate is for.
+
+**When it fails:**
+1. Reproduce it: `make calibrate-smoke`. Exit 1 is a metric out of tolerance; exit 2 is an engine error, and the log names the game and its seed.
+2. If your change was meant to move the numbers, **re-tune** (below) and update this page's changelog, or **justify a target change** in `config/calibration.yaml` with the reason here.
+3. **Never change the seed** to make it pass. A seed that passes by luck hides a real drift.
+
+`.github/workflows/calibration-nightly.yml` runs the full 20,000 games at the same seed every night and from the Actions tab (`workflow_dispatch`). When it fails it opens an issue labelled `calibration`, or comments on the open one, with the table and a link to the run.
+
+## How to tune (E13.2)
+
+Tune in this order, re-running after each step: each step mostly moves its own metrics, and the later ones depend on the earlier ones.
+
+| Step | Metrics | Main knobs in `sim.yaml` |
+|---|---|---|
+| 1. Pitches | K%, BB%, pitches/PA | `pitch.zoneRate.base` (BB%), `pitch.contactInZone.base`/`contactOutZone.base` (K%), `pitch.foulShare.base` (pitches/PA), `pitch.swingInZone`/`swingOutZone` |
+| 2. Batted balls | mean EV, GB/LD/FB/PU%, barrel%, pull% | `bip.battedBall`: `ev.base`/`ev.sd` (mean EV, barrels), `la.base`/`la.sd` (the hit-type mix), `spray.pullK` (pull%) |
+| 3. Balls in play | BABIP, BA, SLG, HR/PA | HR/PA: `bip.battedBall.ev.sd` and `.base` (how many balls carry over the fences). BABIP: `bip.fielding.accelFtS2` (infield for grounders, outfield for flies and liners), `reaction`, the speeds, `catch`. Infield hits: `transfer`, `throw`. Extra bases (SLG): `baseS`, `extraBaseMarginS`, `rollFtS`. With `bip.model: table`, `bip.outcomes` and `bip.zones` instead |
+| 4. Errors | errors/game | `bip.errors.base` (grounders), `bip.fielding.catch.routine` (dropped flies) |
+| 5. Emergent | runs/team/game, pitches/game | `bip.running`: `jumpS` and `baseS` (extra bases), `go*` (aggressiveness), `groundJumpS` and `pivotS` (double plays, which cost runs); with `bip.model: table`, `bip.advance`. Runs follow OBP and SLG first. Pitches/game is pitches/PA × PA per game, so it follows OBP |
+| 6. Spread | the Contact 90/30 and Power 90/30 extremes | `pitch.contactInZone.kContact`/`contactOutZone.kContact`, `pitch.contactQuality.kDiff`, `bip.battedBall.ev.powerK`. The k factors scale rating differences, so they don't move an all-average league |
+
+Try values without editing the file, then write the winners into `sim.yaml` with a comment saying what each mainly drives:
+
+```sh
+# one key over a range: one row per value (2,000 games each), ! fails, ~ warns
+go run ./cmd/simcli calibrate --sweep pitch.foulShare.base=0.55:0.65:0.05
+# a combination, with the extremes, at full size
+go run ./cmd/simcli calibrate --set pitch.foulShare.base=0.595 --set pitch.zoneRate.base=0.495 --set 'bip.outcomes[16].hr=0.28'
+```
+
+`--set` goes through the same parsing as the file, so the engine version it reports is the one the edited file will have. Search at 2,000 games, confirm at 20,000 (seed 1) and at the CI seed: at 2,000 games BA moves by about ±.001 from noise.
+
+Afterwards:
+- `go test ./internal/engine -run Golden -update`, `go test ./internal/narration -run TestNarrationGolden -update` and `go test ./internal/games -run TestWebFixture -update` (the web fixture), then `go test ./...` and the web tests. If the extra-innings golden game no longer goes to extras, pick another seed ([testing.md](testing.md#updating-golden-files-on-purpose)).
+- Update `committedVersion` in `internal/config/simcfg/load_test.go`.
+- The engine's own `TestCalibrationSmoke` and `TestRatingSpread` check things the report doesn't: the double-play rate (8–14% of chances) and the K%, HR/PA and BB% spreads between extreme hitters and pitchers.
+- Add a changelog entry below with the new 20,000-game report.
+
+## Latest report
+
+20,000 games, seed 1, the committed `sim.yaml`. The batted-ball rows (mean EV to pull%) and the Power extreme arrived with E2b.1; since E2b.2 the home runs come from the trajectory and the fences (`bip.model: physics`), since E2b.3 everything else from the fielder race, and since E2b.4 the runners from the runner race:
+
+**Calibration: PASS** · engine `0.8.0+a2090c24d523` · league avg · 20000 games (+4000 extremes) · seed 1
+
+| Metric | Value | Target | Tolerance | Status |
+|---|---:|---:|---:|---|
+| BA | .246 | .245 | ±.010 | PASS |
+| OBP | .315 | .315 | ±.010 | PASS |
+| SLG | .406 | .405 | ±.015 | PASS |
+| K% | 22.1% | 22.0% | ±2.0 | PASS |
+| BB% | 8.4% | 8.5% | ±2.0 | PASS |
+| HR/PA | 3.0% | 3.0% | ±0.5 | PASS |
+| BABIP | .292 | .290 | ±.010 | PASS |
+| runs/team/game | 4.43 | 4.40–4.70 | ±0.20 | PASS |
+| pitches/PA | 3.82 | 3.90 | ±0.15 | PASS |
+| errors/game | 0.60 | 0.55 | ±0.15 | PASS |
+| pitches/game | 292 | 290–300 | ±15 | PASS |
+| mean EV (mph) | 89.11 | 87.00–90.00 | ±0.50 | PASS |
+| GB% | 43.1% | 42.0%–46.0% | ±1.0 | PASS |
+| LD% | 22.7% | 19.0%–24.0% | ±1.0 | PASS |
+| FB% | 25.6% | 24.0%–30.0% | ±1.0 | PASS |
+| PU% | 8.6% | 7.0%–12.0% | ±1.0 | PASS |
+| barrel% | 5.6% | 5.0%–9.0% | ±1.0 | PASS |
+| pull% | 40.0% | 38.0%–45.0% | ±1.0 | PASS |
+| Contact90 BA | .390 | ≥ .290 | warn < .300 | PASS |
+| Contact30 BA | .200 | ≤ .210 | warn > .200 | WARN |
+| Power90-30 EV | 13.36 | ≥ 4.00 | warn < 5.00 | PASS |
+
+Contact 30 at .200 is on the warning line at seed 1 (.190 at the CI seed, which passes with no warnings). The running game's rates are checked by `TestChaosRates` (engine), not this report: 0.98 steal attempts a team-game (78% safe), 0.072 pickoffs, 0.47 wild pitches and passed balls, 1.15 bunt attempts; of bunts in play 13% are hits and 12% popped up.
+
+## The generated league
+
+`--league generated` plays a normal random league instead, as a second check. It doesn't pass, and isn't expected to. With 2,000-20,000 games, a 30-team generated league scores anywhere from about 4.5 to 5.3 runs per team per game depending on its seed (8 teams: 4.1 to 5.6). League seed 1, the one `cmd/seed --seed 1` builds, is at the high end: BA .260, OBP .333, SLG .452, 5.32 runs. Seeds 2 and 3 are near the targets.
+
+That's the fully random generation, not the constants: each team has one pitcher who throws every inning (Article IX), so 8 or 30 random pitchers decide a league's run environment, and the generated parks have random fences and factors. Random leagues also lean high-scoring, because a bad pitcher gives up more than a good one saves. The constants are tuned on the average league, where none of that applies. If a seeded league should be closer to the targets, that's a generation decision (or picking the league seed), not a calibration one.
+
+## Changelog
+
+### 2026-11-13: the running game, bunts, the infield fly (E2b.5–E2b.7)
+
+Engine `0.7.0+b4c07d50817b` → `0.8.0+a2090c24d523`. Steals, pickoffs, wild pitches, passed balls and bunts are rolled around every pitch (`chaos`), and the infield fly rule applies. Errors per game counted only on balls in play now (a wild pickoff or steal throw isn't a plate appearance), and the batted-ball metrics leave bunts out.
+
+| Change | Why |
+|---|---|
+| `chaos.steal`: `baseAttempt` 0.02, `delivery` 1.3 (flight included, `flightS` 0), `pop` 1.95, `run` 2.8, `jump` 0.3 | First run: 1.5 attempts a team-game at 98% success. Now 0.98 at 78% (the story's 0.4–1.2 and 60–85%) |
+| `chaos.pickoff.success` 0.03 | Pickoffs 0.048 → 0.072 a team-game (0.05–0.15) |
+| `chaos.wpPb.dirtFt` 1.5, `wideFt` 0.25 | Wild pitches were 8% of WP+PB; now about half (0.47 a team-game in all, 0.35–0.55) |
+| `chaos.steal.throwError` 0.015, `chaos.pickoff.error` 0.005 | Errors per game had crept to 0.64 |
+| `bip.fielding.baseS` 2.7 → 2.6 | Caught stealings and pickoffs cost runs: 4.40 → 4.43 (and 4.42 at the CI seed) |
+
+Bunts needed no tuning: 1.15 attempts a team-game, 13% hits, 12% popped up.
+
+### 2026-11-12: the runner race (E2b.4)
+
+Engine `0.6.0+b13071f02c79` → `0.7.0+b4c07d50817b`. Every runner on a ball in play decides from his read of the race against the throw, and the fielder throws where he can get somebody (`bip.running`). The first run: runs 3.9 a team-game, runners almost never took two bases (1 percent first to third), 3.6% of double-play chances turned.
+
+| Change | Why |
+|---|---|
+| `jumpS` -0.6 (a lead), `baseS` 3.0, `turnS` 0.15 | Runners from a standstill were far too slow. Now 72% score from second on a single, 39% go first to third, 32% score from first on a double |
+| `fielding.outfieldTransfer` 0.8 (new) | E2b.3's 1.3 s transfer was tuned for infield hits; an outfielder's crow hop is quicker |
+| `fielding.transfer.base` 1.3 → 0.8 | With 1.3 s no double play could be turned; infield hits are rarer now (no criterion needs them) |
+| `groundJumpS` -0.15, `pivotS` 0.92, `leadRunnerMargin` 0.1 | Double plays 0.73 a team-game, 9% of chances (the story's 0.7–0.9, the engine test's 8–14%) |
+| `readSD` [0.9, 0.2], `armRead` 0.5, `goThird`, `goHome` | Runners misread enough to give outfield assists 0.13 a team-game (0.1–0.2), and they don't fully read the arm, so a strong one throws out more |
+| `speedK` 0.12, `turnK` 0.5 | Speed and BaseRunning had to matter twice as much: 90s go first to third 2.1× as often as 30s |
+| `fielding.baseS` 3.2 → 2.7, `accelFtS2` [31, 15] | SLG and BABIP after the faster throws (.407, .294) |
+| `pitch.contactQuality.kDiff` 0.2 → 0.23 | The whole Contact-30 lineup crept to .213 (engine test: .210) |
+
+Result: every metric passes at seed 1 (above) and at the CI seed, with no warnings. `TestRunningSpread` checks the speed and arm spreads, the double-play and assist rates.
+
+### 2026-11-12: the fielder race (E2b.3)
+
+Engine `0.5.0+daf35d46b6fd` → `0.6.0+b13071f02c79`. Balls that stay in the park are decided by who gets to them (`bip.fielding`), not the outcome table. With the story's starting values the race took nearly everything: BABIP .103.
+
+| Change | Why |
+|---|---|
+| `bip.fielding.accelFtS2` [33, 15] (new) | Fielders had top speed at once and reached everything. Accelerating from a standstill: grounders .265 → line drives .63 and fly balls .10 (outfield 15), and grounders by the infield's first step (33: BABIP .292 overall) |
+| `diveWindow` 0.35 → 0.08 | Dives were 14% of balls in play; now 3% (the story's 1–4%) |
+| `transfer.base` 0.75 → 1.3 | Infielders got rid of it so fast nobody ever beat a throw: infield hits now about 1.5% of grounders |
+| `baseS` 3.9 → 3.2, `extraBaseMarginS` 0.3 → 0 | Too few extra bases (SLG .384); now .402, runs 4.45 |
+| `bip.advance.doublePlay.base` 0.37 → 0.39 | The double-play rate fell to 7.75% (engine test: 8–14%) |
+| Human Vacuum version 2: trigger `ContactMade` | Its Range and Reaction now count in the race |
+
+Result: every metric passes at seed 1 (above) and at the CI seed (no warnings). Range 80 fielders allow a BABIP .032 below Range 20 ones; a Hands-20 infield makes 1.66× a Hands-80 infield's errors (`TestFieldingSpread`).
+
+### 2026-11-12: trajectories and fences (E2b.2)
+
+Engine `0.4.0+09f8640203ed` → `0.5.0+daf35d46b6fd`. Batted balls now fly (a generated trajectory table), and `bip.model` became `physics`: a home run is a ball that clears the park's fence, not a row of the table. The zones follow the story's spray bands, with a warning track and an upper deck. Before retuning, physics mode hit 4.3% HR/PA in the neutral park and table mode's BABIP rose to .302 with the wider gaps.
+
+| Change | Why |
+|---|---|
+| Trajectory drag 0.375 (the generator's `cdBase`) | At the short end of the spot checks' ±5% (100 mph/25° at 368 ft, 95/30 at 352 ft and 4.98 s): every foot is home runs |
+| `bip.battedBall.ev.sd` 10 → 7.5 | Fewer 105+ mph balls: HR/PA 4.3% → 3.1%, SLG .410. Barrels 6.6% → 5.5% (band 5–9%) |
+| `bip.trajectory.parkK` 0.1 | HRFactor 1.2 carries 2% farther and hits about 20% more home runs than a neutral park (0.8: about 20% fewer). 1.0 made 1.2 parks a launching pad |
+| `bip.outcomes` singles, doubles, triples × 0.963 | BABIP .301 → .292 after the new zones (wider gaps, pop-ups and long flies in the outfield). The `hr` column only matters in table mode now |
+
+Result: every metric passes at seed 1 (above) and at the CI seed (no warnings). With `bip.model: table` the old tuning no longer fits the new zones: BA .254, BABIP .302 (it's kept for comparison and tests, not calibrated).
+
+### 2026-11-12: generated batted balls (E2b.1)
+
+Engine `0.3.0+2b8d6a3774eb` → `0.4.0+09f8640203ed`. The ball in play is now a generated exit velocity, launch angle and spray, and the outcome table is fed the hit type and quality they classify into. The new generator replaces `bip.hitTypeMix`, `bip.hitType`, `bip.quality` and `bip.direction`. Its constants (`bip.battedBall`) were tuned to the plan's batted-ball bands, then the table was re-fit so the league rates stayed put.
+
+| Change | Why |
+|---|---|
+| `bip.battedBall.ev`: base 89.5, sd 10, contactK 60, powerK 12, pitchK 2 | Mean EV 88.9 and barrels 6.6%. The story's starting point (base 88, sd 9) gave 2% barrels: few balls reach 98 mph. Contact quality drives most of the spread (contactK), so well-struck balls are hard-hit; Power 90 hits 13 mph harder than Power 30 (HR/PA 6.5% vs 2.1%) |
+| `bip.battedBall.la`: base 15.5, sd 15, weakWiden 1.5 | GB 43.1%, LD 22.6%, FB 25.6%, PU 8.7%. Weak contact spreads the launch angle into pop-ups and topped grounders, which keeps the Contact 30 hitter down |
+| `bip.battedBall.spray.pullK` 38 | Pull share 40.0% |
+| `bip.zones.holeEVK` 0.8 (new) | Grounders are almost all "topped" by the quality rules, so the table can't tell a hard one from a dribbler; hard grounders now find more holes |
+| `bip.outcomes`: every row re-fit | Scaled per hit type and outcome so each hit type's single/double/triple/HR rates match the E2.4 model's, then 0.965 on non-HR hits for the new mix (more line drives). The rows' shape within a hit type is unchanged |
+| `pitch.contactQuality.kDiff` 0.15 → 0.2, `kContact` 1.1 → 1.2 | The Contact 90/30 spreads (BA .335/.201, K% spread 8.7 points), which a softer link from contact to the batted ball had narrowed |
+| `bip.advance.doublePlay.base` 0.35 → 0.37 | Slightly fewer grounders took the double-play rate to 7.9%; now 8.4% |
+
+Result: every metric passes at seed 1 (above) and at the CI seed, where Contact 30 is .193 (no warnings).
+
+### 2026-11-12: first pass (E13.2)
+
+Engine `0.2.0+990c8001d96a` → `0.2.0+2b8d6a3774eb`. Before: pitches/PA 3.71 failed (3.90 ± 0.15); SLG .414 and pitches/game 289 warned.
+
+| Key | Was | Now | Why |
+|---|---|---|---|
+| `pitch.foulShare.base` | 0.55 | 0.595 | More fouls: pitches/PA 3.71 → 3.83 |
+| `pitch.contactInZone.base` | 0.89 | 0.94 | More contact offsets the extra fouls' strikeouts (K% stays 22) |
+| `pitch.contactOutZone.base` | 0.68 | 0.75 | Same |
+| `pitch.zoneRate.base` | 0.47 | 0.495 | Longer counts walked more; back to BB% 8.4 and OBP .316, which also keeps pitches/game ≤ 300 |
+| `bip.outcomes` fly ball solid/barrel `hr` | 0.31/0.80 | 0.28/0.74 | More balls in play hit more home runs; HR/PA back to 3.0%, SLG .407 |
+| `bip.advance.singleScoreFrom2nd` | 0.6 | 0.7 | Runs fell to 4.37 with fewer home runs; advancement adds runs without moving the hitting rates |
+| `bip.advance.singleFirstToThird` | 0.25 | 0.28 | Same |
+| `bip.advance.doubleScoreFrom1st` | 0.4 | 0.45 | Same |
+| `bip.advance.groundScoreFrom3rd` | 0.5 | 0.55 | Same |
+| `bip.advance.groundSecondToThird` | 0.5 | 0.6 | Same |
+| `bip.advance.gapBonus` | 0.5 | 0.8 | Same |
+| `bip.advance.tagSecondToThird` | 0.3 | 0.4 | Same |
+| `bip.advance.doublePlay.base` | 0.38 | 0.35 | Same. Lower still (0.30) dropped the double-play rate below 8% of chances |
+| `pitch.contactInZone.kContact`, `contactOutZone.kContact` | 0.85 | 1.1 | The Contact-30 hitter was at .201 (warn) and the K% spread between Contact 90 and 30 had fallen to 7.6 points (engine test wants 8) |
+| `pitch.contactQuality.kDiff` | 0.12 | 0.15 | Wider BA spread: Contact 90 .369, Contact 30 .193 |
+
+Result: every metric passes at seed 1 (above) and at the CI seed (20,000 games; at 2,000 games pitches/game is 300, a warning). The double-play rate is 8.1%, near the bottom of the engine test's 8–14%.

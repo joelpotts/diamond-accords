@@ -1,0 +1,27 @@
+# The plan's two examples (§8.4), verbatim apart from faction and origin
+# (E9.1 makes both required).
+- id: clutch_gene
+  name: "Clutch Gene"
+  description: "+12 Contact with runners in scoring position after the 6th inning."
+  faction: Synthexa
+  origin: "A Synthexa gene-splice, usually the result of a free clinic visit."
+  owner: batter
+  trigger: PlateAppearanceStart
+  condition: "state.Inning >= 7 && state.RunnersInScoringPosition && actor.IsBatter"
+  effects:
+    - modifier: { attr: Contact, op: add, amount: 12, duration: ThisPA }
+  narration_key: ability.clutch_gene.trigger    # optional flavor line
+  proc_chance: 1.0
+
+- id: moonshot
+  name: "Moonshot"
+  description: "Sometimes a long home run sends the crowd into a frenzy."
+  faction: Aurelian
+  origin: "An Aurelian specialty, named after the walk-off that won the moon."
+  owner: batter
+  trigger: OnEvent(home_run)
+  condition: "event.Distance >= 440"
+  proc_chance: 0.25
+  effects:
+    - emit: { subtype: crowd_frenzy, narration_key: custom.crowd_frenzy }
+    - modifier: { target: team, attr: Clutch, op: add, amount: 5, duration: ThisInning }

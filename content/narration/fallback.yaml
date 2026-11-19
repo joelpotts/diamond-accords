@@ -1,0 +1,77 @@
+# Style guide: README.md in this directory.
+#
+# Fallback lines (E4.4): one fallback.<type> for every event type, with no
+# filters, so every event always has text. Neutral on purpose: they fire
+# in any situation. Richer, situational lines live in the other files.
+
+# Game flow
+- key: fallback.game_start
+  text: ["Welcome to {{.Home.City}}, where the {{.Home.Name}} host the {{.Away.Name}}."]
+- key: fallback.lineups_announced
+  text: ["Here are tonight's lineups for the {{.Away.Name}} and the {{.Home.Name}}."]
+- key: fallback.weather_report
+  text: ["It's 72 degrees, as always. The wind: {{.Weather.Text}}."]
+- key: fallback.inning_start
+  text: ["We're in the {{inningText .Half .Inning}}. {{.BattingTeam.Name}} batting."]
+- key: fallback.inning_end
+  text: ["That's the end of the {{inningText .Half .Inning}}. {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."]
+- key: fallback.game_end
+  text: ["That's the ballgame. Final score: {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."]
+
+# At-bat
+- key: fallback.plate_appearance_start
+  text: ["{{.Batter}} steps in against {{.Pitcher.Last}}."]
+
+# Pitch
+- key: fallback.pitch
+  text: ["{{.Pitcher.Last}} delivers. The count is {{.Count}}."]
+- key: fallback.pickoff_attempt
+  text: ["{{.Pitcher.Last}} throws over to keep {{.Runner.Last}} close."]
+
+# Ball in play
+- key: fallback.ball_in_play
+  text: ["{{.Batter.Last}} sends a {{qualityText .Quality}} {{words .HitType}} toward {{.ZoneText}}."]
+- key: fallback.fielded
+  text: ["{{.Fielder.Last}} fields it."]
+- key: fallback.throw
+  text: ["{{.Fielder.Last}} comes up throwing."]
+- key: fallback.catch
+  text: ["{{.Fielder.Last}} makes the catch."]
+- key: fallback.error
+  text: ["An error charged to {{.Fielder.Last}}."]
+- key: fallback.diving_play
+  text: ["{{.Fielder.Last}} lays out for it!"]
+
+# Outcomes
+- key: fallback.strikeout
+  text: ["{{.Batter.Last}} strikes out."]
+- key: fallback.walk
+  text: ["{{.Batter.Last}} draws a walk."]
+- key: fallback.hit_by_pitch
+  text: ["{{.Batter.Last}} is hit by the pitch and takes first."]
+- key: fallback.hit
+  text: ["Base hit for {{.Batter.Last}}."]
+- key: fallback.home_run
+  text: ["{{.Batter.Last}} hits a home run! {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."]
+- key: fallback.out
+  text: ["{{.Batter.Last}} is retired."]
+- key: fallback.sacrifice
+  text: ["{{.Batter.Last}} gets the run in with a sacrifice."]
+
+# Running
+- key: fallback.runner_advance
+  text: ["{{.Runner.Last}} to {{.ToBase}}."]
+- key: fallback.run_scored
+  text: ["{{.Runner.Last}} scores. {{.Away.Abbrev}} {{.Score.Away}}, {{.Home.Abbrev}} {{.Score.Home}}."]
+- key: fallback.stolen_base
+  text: ["{{.Runner.Last}} steals the base."]
+- key: fallback.caught_stealing
+  text: ["{{.Runner.Last}} is caught stealing."]
+- key: fallback.wild_pitch
+  text: ["Wild pitch! {{.Runner.Last}} moves up."]
+- key: fallback.passed_ball
+  text: ["The ball gets away from {{.Catcher.Last}}. {{.Runner.Last}} advances."]
+
+# Custom
+- key: fallback.custom
+  text: ["A brief pause in the action here."]

@@ -1,0 +1,255 @@
+{
+  "engineVersion": "0.2.0+0123456789ab",
+  "simConfigHash": "0123456789ab",
+  "league": "avg",
+  "games": 1,
+  "extremesGames": 2000,
+  "seed": 1,
+  "elapsedMs": 0,
+  "metrics": [
+    {
+      "name": "ba",
+      "value": 0.5,
+      "target": 0.245,
+      "min": 0.235,
+      "max": 0.255,
+      "warnMin": 0.24,
+      "warnMax": 0.25,
+      "status": "fail"
+    },
+    {
+      "name": "obp",
+      "value": 0.571429,
+      "target": 0.315,
+      "min": 0.305,
+      "max": 0.325,
+      "warnMin": 0.31,
+      "warnMax": 0.32,
+      "status": "fail"
+    },
+    {
+      "name": "slg",
+      "value": 1.25,
+      "target": 0.405,
+      "min": 0.39,
+      "max": 0.42,
+      "warnMin": 0.397,
+      "warnMax": 0.413,
+      "status": "fail"
+    },
+    {
+      "name": "k_pct",
+      "value": 0.142857,
+      "target": 0.22,
+      "min": 0.2,
+      "max": 0.24,
+      "warnMin": 0.21,
+      "warnMax": 0.23,
+      "status": "fail"
+    },
+    {
+      "name": "bb_pct",
+      "value": 0.142857,
+      "target": 0.085,
+      "min": 0.065,
+      "max": 0.105,
+      "warnMin": 0.0775,
+      "warnMax": 0.0925,
+      "status": "fail"
+    },
+    {
+      "name": "hr_per_pa",
+      "value": 0.142857,
+      "target": 0.03,
+      "min": 0.025,
+      "max": 0.035,
+      "warnMin": 0.0275,
+      "warnMax": 0.0325,
+      "status": "fail"
+    },
+    {
+      "name": "babip",
+      "value": 0.333333,
+      "target": 0.29,
+      "min": 0.28,
+      "max": 0.3,
+      "warnMin": 0.285,
+      "warnMax": 0.295,
+      "status": "fail"
+    },
+    {
+      "name": "runs_per_team_game",
+      "value": 1.5,
+      "targetMin": 4.4,
+      "targetMax": 4.7,
+      "min": 4.2,
+      "max": 4.9,
+      "warnMin": 4.4,
+      "warnMax": 4.7,
+      "status": "fail"
+    },
+    {
+      "name": "pitches_per_pa",
+      "value": 1,
+      "target": 3.9,
+      "min": 3.75,
+      "max": 4.05,
+      "warnMin": 3.82,
+      "warnMax": 3.98,
+      "status": "fail"
+    },
+    {
+      "name": "errors_per_game",
+      "value": 1,
+      "target": 0.55,
+      "min": 0.4,
+      "max": 0.7,
+      "warnMin": 0.47,
+      "warnMax": 0.63,
+      "status": "fail"
+    },
+    {
+      "name": "pitches_per_game",
+      "value": 7,
+      "targetMin": 290,
+      "targetMax": 300,
+      "min": 275,
+      "max": 315,
+      "warnMin": 290,
+      "warnMax": 300,
+      "status": "fail"
+    },
+    {
+      "name": "ev_mean",
+      "value": 0,
+      "targetMin": 87,
+      "targetMax": 90,
+      "min": 86.5,
+      "max": 90.5,
+      "warnMin": 87,
+      "warnMax": 90,
+      "status": "fail"
+    },
+    {
+      "name": "gb_pct",
+      "value": 0,
+      "targetMin": 0.42,
+      "targetMax": 0.46,
+      "min": 0.41,
+      "max": 0.47,
+      "warnMin": 0.42,
+      "warnMax": 0.46,
+      "status": "fail"
+    },
+    {
+      "name": "ld_pct",
+      "value": 0,
+      "targetMin": 0.19,
+      "targetMax": 0.24,
+      "min": 0.18,
+      "max": 0.25,
+      "warnMin": 0.19,
+      "warnMax": 0.24,
+      "status": "fail"
+    },
+    {
+      "name": "fb_pct",
+      "value": 0,
+      "targetMin": 0.24,
+      "targetMax": 0.3,
+      "min": 0.23,
+      "max": 0.31,
+      "warnMin": 0.24,
+      "warnMax": 0.3,
+      "status": "fail"
+    },
+    {
+      "name": "pu_pct",
+      "value": 0,
+      "targetMin": 0.07,
+      "targetMax": 0.12,
+      "min": 0.06,
+      "max": 0.13,
+      "warnMin": 0.07,
+      "warnMax": 0.12,
+      "status": "fail"
+    },
+    {
+      "name": "barrel_pct",
+      "value": 0,
+      "targetMin": 0.05,
+      "targetMax": 0.09,
+      "min": 0.04,
+      "max": 0.1,
+      "warnMin": 0.05,
+      "warnMax": 0.09,
+      "status": "fail"
+    },
+    {
+      "name": "pull_pct",
+      "value": 0,
+      "targetMin": 0.38,
+      "targetMax": 0.45,
+      "min": 0.37,
+      "max": 0.46,
+      "warnMin": 0.38,
+      "warnMax": 0.45,
+      "status": "fail"
+    }
+  ],
+  "extremes": [
+    {
+      "name": "contact90_ba",
+      "value": 0.304,
+      "min": 0.29,
+      "warnMin": 0.3,
+      "status": "pass"
+    },
+    {
+      "name": "contact30_ba",
+      "value": 0.197,
+      "max": 0.21,
+      "warnMax": 0.2,
+      "status": "pass"
+    },
+    {
+      "name": "power_ev_gap",
+      "value": 6.5,
+      "min": 4,
+      "warnMin": 5,
+      "status": "pass"
+    }
+  ],
+  "counts": {
+    "games": 1,
+    "pa": 7,
+    "ab": 4,
+    "h": 2,
+    "1b": 1,
+    "2b": 0,
+    "3b": 0,
+    "hr": 1,
+    "bb": 1,
+    "hbp": 1,
+    "so": 1,
+    "sf": 1,
+    "sh": 0,
+    "roe": 1,
+    "r": 3,
+    "errors": 1,
+    "pitches": 7,
+    "sb": 0,
+    "cs": 0,
+    "pickoffs": 0,
+    "wpPb": 0,
+    "bip": 0,
+    "evTenths": 0,
+    "gb": 0,
+    "ld": 0,
+    "fb": 0,
+    "pu": 0,
+    "barrels": 0,
+    "pulled": 0
+  },
+  "pass": false
+}

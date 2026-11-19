@@ -1,0 +1,194 @@
+# HTTP API
+
+Base path `/api/v1`, JSON (`internal/api`). Every error has the same shape:
+
+```json
+{"error": {"code": "not_found", "message": "team not found: t_zzz"}}
+```
+
+Common codes: `bad_request` (400), `unauthorized` (401), `not_found` (404), `method_not_allowed` (405), `conflict` and the specific 409 codes below, `unavailable` (503), `internal` (500, whose message never includes the internal error).
+
+Ops endpoints sit outside `/api/v1`: `GET /healthz` (`{"status":"ok"}` while the process is up) and `GET /readyz` (200 `{"status":"ready","checks":{"db":"ok"}}`, or 503 with the failing checks marked `"fail"`).
+
+## Admin
+
+Admin routes need `Authorization: Bearer <ADMIN_TOKEN>`: 401 `unauthorized` without it or with a wrong one, 503 `unavailable` when `ADMIN_TOKEN` is unset (allowed outside prod).
+
+### `POST /admin/exhibition`
+
+Starts an ad-hoc game between two teams (rosters of the `exhibition` season, which `cmd/seed` creates by default).
+
+```json
+{"awayTeamId": "t_1", "homeTeamId": "t_2", "seed": "18446744073709551615", "mode": "live", "pace": 1.0}
+```
+
+| Field | |
+|---|---|
+| `awayTeamId`, `homeTeamId` | required, different |
+| `seed` | optional; a string (seeds go up to 2^64−1, beyond JavaScript's 2^53) or a number. Random when absent. |
+| `mode` | `live` (default: paced, broadcast, stored) or `fast` (unpaced, stored, not broadcast) |
+| `pace` | live only; wait multiplier ≥ 0, default 1.0 (1 event/sec); 0 runs unpaced but still broadcasts |
+| `events` | optional (E10.5): the global events (wind, flavor events) for this game, as the string `"off"` or a partial block merged over `config/events.yaml`, e.g. `{"wind": {"ft_per_mph": 4}, "flavor": {"events": {"brownout": {"enabled": false}}}}`. See [flavor.md](flavor.md#global-events-config-e105). An invalid block (unknown key, range error, unknown flavor event ID) is `400 bad_request` naming its path. Without it, exhibitions use the defaults. |
+
+`201 Created`:
+
+```json
+{"gameId": "EX-01M704CZN9F7WS4ZX0Q957S586", "status": "in_progress", "mode": "live",
+ "seed": "18446744073709551615", "streamUrl": "/api/v1/stream/games/EX-01M7...", "gameUrl": "/api/v1/games/EX-01M7..."}
+```
+
+The game row records the seed, engine version, event schema version and the full setup snapshot (rosters with hidden attributes, park, rules), so it can be replayed exactly.
+
+Errors: 400 `bad_request` (bad JSON, unknown field, same team twice, bad seed, mode or pace), 404 `not_found` (unknown team), 422 `invalid_roster`, 503 `at_capacity` (already `MAX_CONCURRENT_GAMES` running; the game is not created), 503 `unavailable` (shutting down).
+
+### `POST /admin/games/{id}/run?mode=live|fast&pace=1`
+
+Runs a stored game. `202 {"gameId", "status": "in_progress", "mode"}` for a `scheduled` game: it runs from its stored setup, or one built from its teams when it has none.
+
+An `in_progress` game the server isn't running (left by a crash or a shutdown) is recovered instead (E3.4): replayed from its stored log, verified, and continued from the last stored event. If it can't be recovered (another engine version, no stored setup) it's marked `failed` and the call returns 409 `game_failed`.
+
+Errors: 404 `not_found`; 400 `bad_request` (mode or pace); 409 `already_running`; 409 `game_final`; 409 `game_failed` (use replay); 409 `game_aborted`; 503 `at_capacity`.
+
+### `POST /admin/games/{id}/replay?mode=live|fast&pace=1`
+
+Replays a `failed` game from the start: its events (and any stat lines) are deleted, it moves back to `scheduled` with the current engine version, and it runs from its stored setup (same teams and seed). `202` like `run`. Nothing replays automatically. Errors: 404 `not_found`, 409 `not_failed`, and those of `run`.
+
+### `GET /admin/runners`
+
+The games running now:
+
+```json
+[{"gameId": "EX-01M7...", "mode": "live", "state": "running", "lastSeq": 42, "pace": 1, "startedAt": "2026-11-09T12:26:47Z"}]
+```
+
+`state` is `running` or `paused`.
+
+### `GET /admin/ping`
+
+`{"ok": true}`: checks the token.
+
+## Public
+
+### `GET /version`
+
+`{"engineVersion", "goVersion", "revision"}`.
+
+### `GET /games/live`
+
+The games `in_progress`, by scheduled time then id: `{"games": [{id, kind, seasonId, gameDay, status, scheduledAt, startedAt, away, home, score, inning, half, outs}]}`. The score, inning, half and outs come from the hub when it has the game (current to the event), else from the latest stored event (up to ~20 events behind), and are null before the first event. `Cache-Control: no-store`.
+
+### `GET /games/{id}`
+
+A game's metadata and result:
+
+```json
+{"id": "EX-01M7...", "kind": "exhibition", "seasonId": null, "gameDay": null, "status": "final",
+ "scheduledAt": "...", "startedAt": "...", "endedAt": "...", "engineVersion": "...", "schemaVersion": 1,
+ "away": {"id": "t_1", "abbrev": "PAN", "city": "...", "name": "...", "colors": ["#002D72", "#000000"]}, "home": {...},
+ "score": {"away": 5, "home": 4}, "innings": 10,
+ "lineScore": {"away": [0, 1, 0, ...], "home": [...]},
+ "rhe": {"away": {"r": 5, "h": 9, "e": 1}, "home": {...}},
+ "decisions": {"w": PlayerRef, "l": PlayerRef},
+ "state": {...}, "partial": false}
+```
+
+| Status | What it has |
+|---|---|
+| `final` | From the stored final state. `Cache-Control: public, max-age=3600` and an `ETag`; `If-None-Match` gets 304. |
+| `in_progress`, `failed`, `aborted` | Scored from the stored events so far (`partial: true`): `lineScore`, `rhe`, the latest `state`. No `decisions`. `no-store`. `failed` adds `failureReason` (public by product decision). |
+| `scheduled` | Metadata only: empty `lineScore`, `score`, `rhe` and `state` null. |
+
+Three more fields on every game:
+- **`hooks`** lists the game's hooks in the order they run: `[{id, kind, version}]`, where `kind` is `global`, `ability` or `debug` (E8.5). Their parameters aren't served. It's empty for a game without hooks.
+- **`asOfSeq`** is the latest event the response reflects (0 before any). A client adds live events after it, so nothing is counted twice. `/boxscore` has it too.
+- **`lineups`** is null before the game's `lineups_announced` event. Each side is a list of `{player: PlayerRef, order, pos, bats, throws, ratings}`. `ratings` holds the player's visible ratings `{batting, power, running, fielding?, catching?, pitching?, overall}` (no stamina; null when unknown). Hidden attributes are never read: the leak test allows only these keys inside `ratings`.
+
+`PlayerRef` is `{id, firstName, lastName, displayName}` (`Diego "Flash" Rivera` with a nickname). No response carries ratings, attributes, the seed or the setup snapshot; a test checks every key.
+
+### `GET /games/{id}/boxscore`
+
+```json
+{"gameId": "...", "status": "final", "partial": false,
+ "teams": {"away": {"team": TeamRef,
+     "batting": [{"player": PlayerRef, "order": 1, "pos": "SS", "pa": 4, "ab": 4, "r": 1, "h": 2, "d2b": 1, "d3b": 0, "hr": 0,
+                  "rbi": 1, "bb": 0, "so": 1, "hbp": 0, "sb": 0, "cs": 0, "sf": 0, "sh": 0, "lob": 2}],
+     "pitching": [{"player": PlayerRef, "ip": "9.0", "outs": 27, "bf": 38, "h": 5, "r": 2, "er": 2, "bb": 1, "so": 7,
+                   "hbp": 0, "hr": 1, "pitches": 131, "strikes": 84, "decision": "W"}],
+     "fielding": [{"player": PlayerRef, "pos": "SS", "po": 2, "a": 4, "e": 0, "dp": 1}],
+     "totals": {"pa": 38, "ab": 34, "r": 5, "h": 9, ..., "lob": 7, "e": 1}},
+   "home": {...}},
+ "decisions": {"w": PlayerRef, "l": PlayerRef}}
+```
+
+- **Lists:** batters are in batting order, 9 per team; `pitching` has the team's one pitcher (none before the first pitch).
+- **Totals** sum the batting lines, plus the team's errors and its runners left on base. Team LOB is counted per half-inning, so it isn't the sum of the batters' LOB.
+- **Final games** read the stored stat lines and are cacheable like `/games/{id}`.
+- **Other games** are scored from the stored events (`partial: true`, `no-store`). Each game is scored at most every 2 s, however many viewers ask.
+
+### `GET /games/{id}/events?after=0&limit=200&inning=`
+
+The stored event log, a page at a time, for replay (E6.5):
+
+```json
+{"gameId": "...", "events": [Envelope, ...], "nextAfter": 400, "hasMore": true, "gameStatus": "final"}
+```
+
+| Parameter | |
+|---|---|
+| `after` | The events with seq after this (default 0, from the start). Pass the last page's `nextAfter` to get the next one. |
+| `limit` | 1 to 1000, default 200. |
+| `inning` | Optional, at least 1: start at that inning's first event (either half); an inning not reached gives an empty page. It overrides `after`. |
+
+- **Envelopes:** each one is exactly what the game stream sends.
+- **End of the log:** `nextAfter` is null on an empty page, and `hasMore` is false at the end.
+- **Caching:** a final game's pages are immutable: `Cache-Control: public, max-age=86400` and a weak `ETag` (`If-None-Match` gets 304). Others are `no-store`, and the newest few events may not be stored yet (live viewers use the stream).
+- **Errors:** 400 `bad_request` names the bad parameter.
+
+`404 not_found` for an unknown game, on all four.
+
+## League pages (E12.6)
+
+Public, read-only, JSON. Visible data only: players have their visible ratings (batting, power, running, fielding, catching, pitching, overall), never their attributes. Errors are the usual `{"error": {"code", "message"}}`: `404 not_found` for an unknown id, `400 bad_request` for a bad parameter (the error names it). Lists are `{items, limit, offset, total}`, `limit` default 50 and at most 200. `?season=` defaults to the season running, else paused, else scheduled, else the latest, and an unknown one is a 404.
+
+### `GET /teams`
+
+Every team: `{"teams": [{id, abbrev, city, name, colors, league, division, record?}]}`, by league, division and id. `record` is `{w, l}` in the default season, absent before it has a standings row. `Cache-Control: public, max-age=300`.
+
+### `GET /teams/{id}[?season=]`
+
+`{...team, park, season, lineup: [{slot, position, player: PlayerSummary}], pitcherId, stats}`. The lineup is the season's fixed batting order, pitcher included (there is no bench or bullpen); `stats` has the season's `games`, `rs`, `ra`, and summed `batting` and `pitching` lines.
+
+### `GET /players[?team=&position=&sort=&season=&limit=&offset=]`
+
+Players on a roster of the season. `team` is a team id, `position` one of P, C, 1B...RF. `sort` is `name` (default), `overall`, `batting`, `pitching`, `running` or `fielding`, with `-` for descending; a rating a player doesn't have (no repertoire) sorts last, and ties end by id. `total` reflects the filters. A `PlayerSummary` is `{id, firstName, lastName, displayName, nickname?, bats, throws, positions, team?, ratings}`.
+
+### `GET /players/{id}[?season=&gameLogLimit=&gameLogOffset=]`
+
+A `PlayerSummary` plus `pitches: [{kind, grade}]`, `abilities: [{id, name, description, polarity, owner}]` (never the faction or origin), `season: {id, avg?, hr?, era?, batting?, pitching?}` (the Live Game cards read `avg`, `hr` and `era`), and `gameLog`, a page of the player's final games in the season, latest first (default 20): `{gameId, gameDay, endedAt, opponent, home, score, batting?, pitching?}`.
+
+### `GET /seasons`, `GET /seasons/{id}`
+
+`{id, name, status, startsAt?, endsAt?, config}`. `config` has only the public keys of the season config (`teams`, `gamesPerTeam`, `slotLength`, `ruleset`): never seeds. `max-age=15`.
+
+### `GET /seasons/{id}/schedule[?date=&team=&gameDay=&limit=&offset=]`
+
+The season's games in scheduled order: `{gameId, gameDay, scheduledAt, status, away: {id, abbrev}, home, awayScore?, homeScore?, innings?}`. `date` is `YYYY-MM-DD`, the UTC day of `scheduledAt`. Exhibitions have no season and never show.
+
+### `GET /seasons/{id}/standings`
+
+`{season, leagues: [{name, divisions: [{name, teams: [{team, w, l, pct, gb, rs, ra, diff, streak, last10}]}]}]}`, each division best first (win percentage, then wins, then id), `gb` the games behind its leader (`"-"` for the leader). Every team shows, with zeros before it has played.
+
+### `GET /seasons/{id}/leaders?stat=[&limit=]`
+
+`{season, stat, qualified, rows: [{rank, playerId, name, teamAbbrev, value}]}` over final games, `limit` default 10, at most 100; ties share a rank. Batting: `hr`, `rbi`, `h`, `r`, `sb`, `bb`, `so`, `d2b`, `d3b`, and the rates `avg`, `obp`, `slg`, `ops`. Pitching: `k`, `w`, `l`, and `era` and `whip` (lowest first). Rate stats rank qualified players only (`qualified: true`): 3.1 plate appearances, or one inning, per game the most-played team has played. A missing or unknown `stat` is a 400.
+
+### `GET /admin/players/{id}/attributes`
+
+Admin only (`Authorization: Bearer <ADMIN_TOKEN>`), `Cache-Control: no-store`: `{playerId, version, validFrom, attrs}`, the current hidden attributes. 401 without the token.
+
+## Streams
+
+Server-Sent Events, public. Format, resume rules and examples: [live-stream.md](live-stream.md#endpoints).
+
+- `GET /stream/live[?games=a,b]`: every active game's summaries, starting with a snapshot. No resume.
+- `GET /stream/games/{id}`: one game's full envelopes, `id:` = seq, resumable with `Last-Event-ID`. `404 not_found` for an unknown game.

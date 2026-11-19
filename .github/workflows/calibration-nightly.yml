@@ -1,0 +1,76 @@
+# E13.3: the full calibration (20,000 games) every night and on demand. On
+# failure it opens an issue labelled `calibration`, or comments on the open
+# one, with the report table.
+name: Calibration (nightly)
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  calibrate:
+    name: calibrate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build simcli
+        run: go build -o bin/simcli ./cmd/simcli
+
+      - name: Calibrate (20k games, seed 20260101)
+        run: bin/simcli calibrate --games 20000 --seed 20260101 --workers 0 --json calibration.json --fail-on-tolerance
+
+      - name: Step summary
+        if: always()
+        run: |
+          if [ -f calibration.json ]; then
+            bin/simcli calibrate --format markdown --from calibration.json >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "**Calibration: no report.** The run failed before writing calibration.json; see the log." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: calibration-nightly
+          path: calibration.json
+          if-no-files-found: error
+
+      - name: The report exists and passes
+        run: jq -e '.pass' calibration.json
+
+      - name: Open or update the calibration issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The nightly calibration failed: $RUN_URL"
+            echo
+            if [ -f calibration.json ]; then
+              bin/simcli calibrate --format markdown --from calibration.json
+            else
+              echo "No report was written: see the run log (an engine error names the game and its seed)."
+            fi
+            echo
+            echo "Re-tune (E13.2) or justify a target change in config/calibration.yaml: docs/calibration.md."
+          } > issue.md
+          gh label create calibration --color D93F0B --description "Calibration drift (E13.3)" 2>/dev/null || true
+          num=$(gh issue list --label calibration --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body-file issue.md
+          else
+            gh issue create --title "Nightly calibration failed" --label calibration --body-file issue.md
+          fi

@@ -1,0 +1,151 @@
+# The starter flavor events (E10.6). Format and rules: docs/flavor.md.
+#
+# faction and origin are internal design data (lore §0): never shown or
+# served. Narration lines are flavor.<id> (and flavor.<id>.end after a
+# pause) in content/narration/flavor.yaml.
+#
+# Every hindrance and boon hits every player, on both teams. Amounts are
+# starting points on the abilities' scale, smaller because they hit 18
+# players; E13.4 tunes them.
+
+# ---------------------------------------------------------------- hindrances
+
+- id: brownout
+  name: "Brownout"
+  faction: Helios
+  origin: "Helios reroutes the stadium's power to a 'priority customer.' The lights flicker to half."
+  kind: hindrance
+  importance: 2
+  effects:
+    - modifier: { attr: Hands, op: add, amount: -8, duration: ThisInning }
+    - modifier: { attr: Reaction, op: add, amount: -8, duration: ThisInning }
+
+- id: cheese_flood
+  name: "Cheese Flood"
+  faction: Gulp
+  origin: "A Gulp nacho main bursts under the infield. It's a proud piece of civic engineering."
+  kind: hindrance
+  importance: 2
+  effects:
+    - modifier: { attr: Speed, op: add, amount: -10, duration: ThisInning }
+    - modifier: { attr: BaseRunning, op: add, amount: -5, duration: ThisInning }
+
+- id: kazoo_anthem
+  name: "Kazoo Anthem"
+  faction: Null Pointers
+  origin: "The Null Pointers hijack the Jumbotron and play the anthem on kazoo. lol."
+  kind: hindrance
+  importance: 2
+  # Pitching attributes: in effect, both pitchers.
+  effects:
+    - modifier: { attr: Control, op: add, amount: -8, duration: ThisInning }
+    - modifier: { attr: Composure, op: add, amount: -5, duration: ThisInning }
+
+- id: hexed_equipment
+  name: "Hexed Equipment"
+  faction: Phreak Show
+  origin: "A Phreak Show fortune teller was seen near the bat rack."
+  kind: hindrance
+  weight: 0.5
+  importance: 2
+  effects:
+    - modifier: { attr: Contact, op: add, amount: -6, duration: ThisInning }
+    - modifier: { attr: Power, op: add, amount: -6, duration: ThisInning }
+
+# ---------------------------------------------------------------- boons
+
+- id: chant_war
+  name: "Chant War"
+  faction: Bleacher Battalions
+  origin: "\"SECTION! SECTION! SECTION!\" Both sides' bleachers answer each other."
+  kind: boon
+  # The run that changes the lead: at most one per play.
+  trigger: OnEvent(run_scored)
+  condition: "state.Inning >= 7 && event.LeadChanged"
+  chance: 0.5
+  importance: 2
+  effects:
+    - modifier: { attr: Clutch, op: add, amount: 5, duration: ThisInning }
+
+- id: vitality_mist
+  name: "Vitality Mist"
+  faction: Synthexa
+  origin: "The sprinklers mist a free sample of a 'wellness formula.' Side effects are listed in very small print."
+  kind: boon
+  importance: 2
+  effects:
+    - modifier: { attr: Contact, op: add, amount: 5, duration: ThisInning }
+    - modifier: { attr: Speed, op: add, amount: 5, duration: ThisInning }
+
+- id: lighter_vigil
+  name: "Lighter Vigil"
+  faction: Church of the Infinite Inning
+  origin: "Tied late, the faithful raise their lighters: the Eternal Game is near."
+  kind: boon
+  trigger: InningStart
+  condition: "state.Inning >= 7 && state.Tied"
+  chance: 0.4
+  importance: 2
+  effects:
+    - modifier: { attr: Composure, op: add, amount: 5, duration: ThisInning }
+    - modifier: { attr: Clutch, op: add, amount: 5, duration: ThisInning }
+
+# ---------------------------------------------------------------- actions
+
+- id: escaped_specimen
+  name: "Escaped Specimen"
+  faction: Synthexa
+  origin: "Something has escaped from a Synthexa lab. It is, legally, a squirrel."
+  kind: action
+  condition: "!state.Park.Dome"
+  actions:
+    - delay: { ms: 8000 }
+  variants:
+    specimen:
+      - "a two-headed squirrel"
+      - "a glowing raccoon"
+      - "a very polite goose"
+      - "a squirrel with a lab badge"
+      - "an extremely large pigeon"
+      - "a rabbit that hums"
+
+- id: power_outage
+  name: "Power Outage"
+  faction: Helios
+  origin: "A Helios 'load-balancing event.'"
+  kind: action
+  weight: 0.5
+  importance: 2
+  actions:
+    - delay: { ms: 20000 }
+
+- id: hot_dog_cannon
+  name: "Hot-Dog Cannon Misfire"
+  faction: Gulp
+  origin: "The roof cannon fires a whole pallet into the outfield. Everyone stops to eat one."
+  kind: action
+  actions:
+    - delay: { ms: 6000 }
+
+- id: wind_experiment
+  name: "Wind Experiment"
+  faction: Aurelian
+  origin: "Aurelian weather engineers try to tame the wind. Again. It doesn't work. Again."
+  kind: action
+  condition: "!state.Park.Dome"
+  actions:
+    - wind_shift: {}
+
+- id: scoreboard_restored
+  name: "Scoreboard Restored"
+  faction: Byte Knights
+  origin: "The Byte Knights patch the hacked scoreboard, and whatever was wrong is undone."
+  kind: action
+  # Hindrances last the half-inning, so this is checked after each plate
+  # appearance (not at InningStart, when they've already ended), and only
+  # with outs left to play.
+  trigger: PlateAppearanceEnd
+  condition: "state.Flavor.Kind == 'hindrance' && state.Outs < 3"
+  chance: 0.1
+  actions:
+    - clear: {}

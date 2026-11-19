@@ -1,0 +1,99 @@
+# Style guide: README.md in this directory.
+#
+# Note: an out event's state still shows the outs before the play (the
+# batter's own out follows as a runner_advance), so out lines don't quote
+# the out count.
+#
+# M1 baseline lines (E4.4): one line per sub-variant so the generic
+# fallback never has to describe the wrong thing. Plain and neutral; the
+# E4b stories add variety and color.
+
+# Pitches, walks and plate appearances: pitches.yaml (E4b.1).
+
+# Hits
+- key: hit.single
+  text: ["{{.Batter.Last}} singles to {{.ZoneText}}."]
+- key: hit.double
+  text: ["{{.Batter.Last}} doubles to {{.ZoneText}}."]
+- key: hit.triple
+  text: ["{{.Batter.Last}} triples into {{.ZoneText}}!"]
+
+# Outs
+- key: out.groundout
+  text: ["{{.Batter.Last}} grounds out to {{.Fielder.Last}}."]
+- key: out.flyout
+  text: ["{{.Batter.Last}} flies out to {{.Fielder.Last}}."]
+- key: out.lineout
+  text: ["{{.Batter.Last}} lines out to {{.Fielder.Last}}."]
+- key: out.popout
+  text: ["{{.Batter.Last}} pops up. {{.Fielder.Last}} has it."]
+- key: out.force
+  text: ["Force out at second on {{possessive .Batter.Last}} grounder."]
+- key: out.tag
+  text: ["Tagged out on the play."]
+- key: out.double_play
+  text: ["{{.Batter.Last}} grounds into a double play!"]
+
+# The fielder race (E2b.3): diving plays, balls off the wall, close plays
+# at first. The margin tags come from the play's fielded and catch events.
+- key: catch
+  when: { margin: diving }
+  text: ["What a diving catch by {{.Fielder.Last}}!"]
+- key: fielded
+  when: { margin: diving }
+  text: ["Diving stop by {{.Fielder.Last}}!"]
+- key: fielded
+  when: { margin: off_wall }
+  text: ["Off the wall, and {{.Fielder.Last}} plays the carom."]
+- key: out.groundout
+  when: { margin: close_play }
+  text: ["Bang-bang play at first, and {{.Batter.Last}} is out by a step."]
+# The runner race (E2b.4): throws with a runner at stake.
+- key: throw
+  when: { margin: close_play_at_plate }
+  text: ["{{.Fielder.Last}} fires home, and it's going to be close at the plate!"]
+- key: throw
+  when: { margin: close_play }
+  text: ["{{.Fielder.Last}} throws, and it's a bang-bang play."]
+- key: hit.single
+  when: { margin: close_play }
+  text: ["{{.Batter.Last}} beats the throw for an infield single!"]
+
+# Runners
+- key: runner_advance.out
+  text: ["{{.Runner.Last}} is out at {{.ToBase}}."]
+- key: runner_advance.batter_out
+  text: ["That's {{outsText .Outs}}."]
+
+# Strikeouts
+- key: strikeout.swinging
+  text: ["{{.Batter.Last}} strikes out swinging."]
+- key: strikeout.looking
+  text: ["{{.Batter.Last}} is caught looking. Strike three."]
+
+# Sacrifices
+- key: sacrifice.fly
+  text: ["Sacrifice fly by {{.Batter.Last}}."]
+- key: sacrifice.bunt
+  text: ["{{.Batter.Last}} lays down the sacrifice bunt."]
+
+# Game endings, chosen by the selector's end_reason tag (E4.3).
+- key: game_end
+  when: { end_reason: walk_off }
+  text: ["Walk-off! The {{.Home.Name}} win it, {{.Score.Home}} to {{.Score.Away}}!"]
+
+# Custom events (E8.3), by reserved subtype. Neutral lines; flavor events
+# and abilities bring their own keys (flavor.<id>, ability.<id>.trigger).
+- key: custom.flavor_event
+  text: ["Something unusual is happening at the ballpark."]
+# The line after a flavor event's pause (E10.4); each event's own lines
+# are flavor.<id> and flavor.<id>.end (E10.6).
+- key: custom.flavor_event
+  when: { flavor_phase: end }
+  text: ["And just like that, we're back to baseball."]
+- key: custom.crowd_frenzy
+  text: ["The place is going absolutely bananas!"]
+- key: custom.ability_triggered
+  text: ["{{.Player.Last}} is feeling it."]
+- key: custom.delay
+  text: ["A short delay here."]

@@ -1,0 +1,17 @@
+# A small season for local work and tests (E11.1): 6 teams, 2 leagues of 1
+# division, 20 games each (60 games, 20 game-days), a two-minute slot.
+name: "Dev Season"
+seed: 1
+startsAt: "2026-01-05T00:00:00Z"
+teams: 6
+leagues: 2
+divisionsPerLeague: 1
+gamesPerTeam: 20
+seasonDuration: 48m
+slotLength: 2m
+restDays: []             # none: dev games run every slot, any day
+paceMultiplier: 0.1
+seriesLength: [2, 4]
+opponentWeights: { division: 4, league: 2, interleague: 1 }
+maxConcurrentGames: 3
+ruleset: { innings: 9, extraInningRunner: false, infieldFly: true }

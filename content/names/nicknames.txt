@@ -1,0 +1,31 @@
+# Occasional nicknames used in narration. Order matters (picked by index).
+Ace
+Bam-Bam
+Big Train
+Bulldog
+Buzz
+Cannon
+Chief
+Doc
+Flash
+Gator
+Goose
+Hammer
+Hoss
+Iceman
+Jet
+Kid
+Lightning
+Moose
+Pockets
+Professor
+Rocket
+Scooter
+Slick
+Smoke
+Sparky
+Tank
+The Cat
+The Wall
+Tiny
+Wheels

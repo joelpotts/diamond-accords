@@ -1,0 +1,295 @@
+// REST DTOs, hand-written to mirror internal/api (see docs/api.md).
+// TODO: switch to generated types (`npm run gen:api`, openapi-typescript)
+// once api/openapi.yaml exists.
+
+import type { EngineEvent, Half, StateSnapshot } from './events'
+
+/** The body of every error response (E0.7). */
+export interface ApiErrorBody {
+  error: { code: string; message: string }
+}
+
+/** GET /version */
+export interface VersionDTO {
+  engineVersion: string
+  goVersion: string
+  revision?: string
+}
+
+/** Run modes the admin API accepts. */
+export type RunMode = 'live' | 'fast'
+
+/** POST /admin/exhibition request. */
+export interface ExhibitionRequest {
+  awayTeamId: string
+  homeTeamId: string
+  /** decimal string: seeds go up to 2^64-1, beyond Number's 2^53 */
+  seed?: string
+  mode?: RunMode
+  /** live only; wait multiplier >= 0, default 1 */
+  pace?: number
+}
+
+/** POST /admin/exhibition response (201). */
+export interface ExhibitionResponse {
+  gameId: string
+  status: 'in_progress'
+  mode: RunMode
+  seed: string
+  streamUrl: string
+  gameUrl: string
+}
+
+/** POST /admin/games/{id}/run and /replay response (202). */
+export interface StartedResponse {
+  gameId: string
+  status: 'in_progress'
+  mode: RunMode
+}
+
+/** GET /admin/runners item. */
+export interface RunnerDTO {
+  gameId: string
+  mode: RunMode
+  state: 'running' | 'paused'
+  lastSeq: number
+  pace: number
+  /** RFC 3339 */
+  startedAt: string
+}
+
+/** A game's status as the game stream's snapshot reports it. */
+export type GameStreamStatus = 'scheduled' | 'live' | 'final' | 'failed' | 'aborted'
+
+/**
+ * The game stream's `snapshot` data (GET /stream/games/{id}, E5.4):
+ * the state (null before the first event), up to 50 latest envelopes, and
+ * the status. Mirrors realtime.GameSnapshot.
+ */
+export interface GameStreamSnapshot {
+  state: StateSnapshot | null
+  events: EngineEvent[]
+  status: GameStreamStatus
+}
+
+// ---------------------------------------------------------------- game pages (E6.7)
+
+/** A team in a response. */
+export interface TeamRef {
+  id: string
+  abbrev: string
+  city: string
+  name: string
+  colors: [string, string]
+}
+
+/** A player in a response: name only. */
+export interface PlayerRef {
+  id: string
+  firstName: string
+  lastName: string
+  /** `Diego Rivera`, or `Diego "Flash" Rivera` */
+  displayName: string
+}
+
+export interface Score {
+  away: number
+  home: number
+}
+
+/** A game's stored status. */
+export type GameStatus = 'scheduled' | 'in_progress' | 'final' | 'failed' | 'aborted'
+
+/** GET /games/live item. The state is absent before the first event. */
+export interface LiveGameDTO {
+  id: string
+  kind: 'season' | 'exhibition'
+  seasonId: string | null
+  gameDay: number | null
+  status: GameStatus
+  scheduledAt: string | null
+  startedAt: string | null
+  away: TeamRef
+  home: TeamRef
+  score: Score | null
+  inning: number | null
+  half: Half | null
+  outs: number | null
+}
+
+/** GET /games/live */
+export interface LiveGamesResponse {
+  games: LiveGameDTO[]
+}
+
+export interface RHE {
+  r: number
+  h: number
+  e: number
+}
+
+/** Winning and losing pitchers (no saves). */
+export interface Decisions {
+  w?: PlayerRef
+  l?: PlayerRef
+}
+
+/** A player's visible ratings (1-100). No stamina: there is no fatigue. */
+export interface RatingsDTO {
+  batting: number
+  power: number
+  running: number
+  fielding?: number
+  catching?: number
+  pitching?: number
+  overall: number
+}
+
+/** One batter in a lineup (the pitcher bats too). */
+export interface LineupPlayerDTO {
+  player: PlayerRef
+  order: number
+  pos: string
+  bats: string
+  throws: string
+  ratings: RatingsDTO | null
+}
+
+/** GET /games/{id} */
+export interface GameDTO {
+  id: string
+  kind: 'season' | 'exhibition'
+  seasonId: string | null
+  gameDay: number | null
+  status: GameStatus
+  scheduledAt: string | null
+  startedAt: string | null
+  endedAt: string | null
+  engineVersion: string
+  schemaVersion: number
+  /** only for failed games; public by product decision */
+  failureReason?: string
+  /** the game's hooks (abilities, the wind, flavor events; E8.5), in run order */
+  hooks: { id: string; kind: 'global' | 'ability' | 'debug'; version: string }[]
+  away: TeamRef
+  home: TeamRef
+  /** null before the first event */
+  score: Score | null
+  innings: number
+  /** runs per inning; empty before the first event */
+  lineScore: { away: number[]; home: number[] }
+  rhe: { away: RHE; home: RHE } | null
+  /** final games only */
+  decisions: Decisions | null
+  /** the final state, or the latest stored one; null when scheduled */
+  state: StateSnapshot | null
+  /** not final: the line score and RHE are as of the latest stored event */
+  partial: boolean
+  /** the latest event this response reflects (0 before any) */
+  asOfSeq: number
+  /** the batting orders; null before lineups_announced */
+  lineups: { away: LineupPlayerDTO[]; home: LineupPlayerDTO[] } | null
+}
+
+export interface BattingLineDTO {
+  player: PlayerRef
+  order: number
+  pos: string
+  pa: number
+  ab: number
+  r: number
+  h: number
+  d2b: number
+  d3b: number
+  hr: number
+  rbi: number
+  bb: number
+  so: number
+  hbp: number
+  sb: number
+  cs: number
+  sf: number
+  sh: number
+  lob: number
+}
+
+export interface PitchingLineDTO {
+  player: PlayerRef
+  /** innings pitched, "6.1" */
+  ip: string
+  outs: number
+  bf: number
+  h: number
+  r: number
+  er: number
+  bb: number
+  so: number
+  hbp: number
+  hr: number
+  pitches: number
+  strikes: number
+  decision?: 'W' | 'L'
+}
+
+export interface FieldingLineDTO {
+  player: PlayerRef
+  pos: string
+  po: number
+  a: number
+  e: number
+  dp: number
+}
+
+/** Batting totals plus errors and team LOB (per half-inning, not the batters' sum). */
+export interface TeamTotalsDTO {
+  pa: number
+  ab: number
+  r: number
+  h: number
+  d2b: number
+  d3b: number
+  hr: number
+  rbi: number
+  bb: number
+  so: number
+  hbp: number
+  sb: number
+  cs: number
+  sf: number
+  sh: number
+  lob: number
+  e: number
+}
+
+export interface TeamBoxDTO {
+  team: TeamRef
+  /** in batting order */
+  batting: BattingLineDTO[]
+  /** one entry (each team has one pitcher), or none before the first pitch */
+  pitching: PitchingLineDTO[]
+  fielding: FieldingLineDTO[]
+  totals: TeamTotalsDTO
+}
+
+/** GET /games/{id}/boxscore */
+export interface BoxScoreDTO {
+  gameId: string
+  status: GameStatus
+  /** not final: scored from the stored events so far */
+  partial: boolean
+  /** the latest event the box score reflects */
+  asOfSeq: number
+  teams: { away: TeamBoxDTO; home: TeamBoxDTO }
+  decisions: Decisions | null
+}
+
+/** GET /teams item (a thin slice of E12.6's: no season record yet). */
+export interface TeamSummaryDTO extends TeamRef {
+  league: string
+  division: string
+}
+
+/** GET /teams */
+export interface TeamsResponse {
+  teams: TeamSummaryDTO[]
+}

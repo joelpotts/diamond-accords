@@ -1,0 +1,50 @@
+# The story's examples (E10.4), plus a boon. Test fixtures, not content:
+# the starter events are E10.6.
+- id: brownout
+  name: "Brownout"
+  faction: Helios
+  origin: "Helios Power & Light reroutes the stadium's power to a 'priority customer.'"
+  kind: hindrance
+  importance: 2
+  effects:
+    - modifier: { attr: Hands, op: add, amount: -8, duration: ThisInning }
+    - modifier: { attr: Reaction, op: add, amount: -8, duration: ThisInning }
+
+- id: chant_war
+  name: "Chant War"
+  faction: Bleacher Battalions
+  origin: "Two sections of the Bleacher Battalions try to out-chant each other."
+  kind: boon
+  trigger: OnEvent(run_scored)
+  condition: "state.Inning >= 7 && event.LeadChanged"
+  chance: 0.5
+  effects:
+    - modifier: { attr: Clutch, op: add, amount: 6, duration: ThisInning }
+
+- id: power_outage
+  name: "Power Outage"
+  faction: Helios
+  origin: "A substation gets a 'routine efficiency audit.'"
+  kind: action
+  actions:
+    - delay: { ms: 20000, end_key: flavor.power_outage.end }
+
+- id: wind_experiment
+  name: "Wind Experiment"
+  faction: Aurelian
+  origin: "An Aurelian weather-control demo for investors goes sideways."
+  kind: action
+  condition: "!state.Park.Dome"
+  actions:
+    - wind_shift: {}
+
+- id: scoreboard_restored
+  name: "Scoreboard Restored"
+  faction: Byte Knights
+  origin: "The Byte Knights win back the scoreboard from whoever hacked it."
+  kind: action
+  trigger: InningStart
+  condition: "state.Flavor.Active != ''"
+  chance: 0.3
+  actions:
+    - clear: {}

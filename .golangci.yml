@@ -1,0 +1,188 @@
+# golangci-lint v2 configuration (E0.3). CI and `make lint` run the same
+# pinned version (see Makefile GOLANGCI_VERSION).
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - ineffassign
+    - unused
+    - revive
+    - depguard
+    - forbidigo
+
+  settings:
+    depguard:
+      rules:
+        # The engine is pure (plan §16, DoD): no I/O, clocks, network,
+        # database, global randomness, or server-side packages. Same seed,
+        # same game. internal/engine/events/gen and trajectory/gen are build
+        # tools that write files, so they're exempt.
+        # internal/hooks is part of the engine (the engine imports it), so
+        # the same rules apply there.
+        engine-purity:
+          files:
+            - "**/internal/engine/**"
+            - "**/internal/hooks/**"
+            - "!**/internal/engine/events/gen/**"
+            - "!**/internal/engine/trajectory/gen/**"
+            - "!$test"
+          deny:
+            - pkg: "os"
+              desc: "engine-purity: the engine does no I/O; the runner and commands do"
+            - pkg: "io/ioutil"
+              desc: "engine-purity: no I/O in the engine"
+            - pkg: "net"
+              desc: "engine-purity: no network in the engine"
+            - pkg: "database/sql"
+              desc: "engine-purity: storage belongs in internal/store"
+            - pkg: "modernc.org/sqlite"
+              desc: "engine-purity: storage belongs in internal/store"
+            - pkg: "syscall"
+              desc: "engine-purity: no system calls in the engine"
+            - pkg: "path/filepath"
+              desc: "engine-purity: no file paths in the engine"
+            - pkg: "log"
+              desc: "engine-purity: the engine returns errors and emits events; it never logs"
+            - pkg: "math/rand$"
+              desc: "engine-purity: use math/rand/v2 with a seeded stream from internal/engine/rng"
+            - pkg: "crypto/rand"
+              desc: "engine-purity: all randomness comes from seeded streams"
+            - pkg: "baseball-sim/internal/runner"
+              desc: "engine-purity: the runner drives the engine, not the other way round"
+            - pkg: "baseball-sim/internal/store"
+              desc: "engine-purity: storage belongs in internal/store"
+            - pkg: "baseball-sim/internal/realtime"
+              desc: "engine-purity: the engine knows nothing of live delivery"
+            - pkg: "baseball-sim/internal/api"
+              desc: "engine-purity: the engine knows nothing of the HTTP API"
+            - pkg: "baseball-sim/internal/league"
+              desc: "engine-purity: league scheduling sits above the engine"
+            - pkg: "baseball-sim/internal/config"
+              desc: "engine-purity: config is loaded outside and passed in (engine.Constants)"
+        # hooks sits below the engine: it uses the engine's leaf packages
+        # (state, events) and the engine imports it, never the reverse
+        # (ADR 0012). The anchor bans only the top-level engine package.
+        hooks-below-engine:
+          files:
+            - "**/internal/hooks/**"
+            - "!$test"
+          deny:
+            - pkg: "baseball-sim/internal/engine$"
+              desc: "hooks-below-engine: the engine imports hooks; hooks use engine/state and engine/events (ADR 0012)"
+            - pkg: "baseball-sim/internal/abilities"
+              desc: "hooks-below-engine: abilities are built on hooks, not the other way round"
+        # Stats are a pure function of the event log (E6.3): recomputable
+        # anywhere, so no I/O, storage, clock or server packages.
+        stats-purity:
+          files:
+            - "**/internal/stats/**"
+            - "!$test"
+          deny:
+            - pkg: "os"
+              desc: "stats-purity: stats.FromEvents is pure; callers do the I/O"
+            - pkg: "net"
+              desc: "stats-purity: no network in stats"
+            - pkg: "time"
+              desc: "stats-purity: stats don't depend on the clock"
+            - pkg: "database/sql"
+              desc: "stats-purity: storage belongs in internal/store"
+            - pkg: "modernc.org/sqlite"
+              desc: "stats-purity: storage belongs in internal/store"
+            - pkg: "baseball-sim/internal/store"
+              desc: "stats-purity: the store calls stats, not the other way round"
+            - pkg: "baseball-sim/internal/runner"
+              desc: "stats-purity: stats know nothing of the runner"
+            - pkg: "baseball-sim/internal/realtime"
+              desc: "stats-purity: stats know nothing of live delivery"
+            - pkg: "baseball-sim/internal/api"
+              desc: "stats-purity: stats know nothing of the HTTP API"
+        # The schedule generator is a pure function of config, structure and
+        # seed (E11.2): same rules as the engine, so no I/O, clock, global
+        # randomness, database or server packages.
+        schedule-purity:
+          files:
+            - "**/internal/league/schedule/**"
+            - "!$test"
+          deny:
+            - pkg: "os"
+              desc: "schedule-purity: Generate is pure; callers do the I/O"
+            - pkg: "net"
+              desc: "schedule-purity: no network in the schedule generator"
+            - pkg: "time"
+              desc: "schedule-purity: no clock; slot times are E11.3's job"
+            - pkg: "database/sql"
+              desc: "schedule-purity: storage belongs in internal/store"
+            - pkg: "log"
+              desc: "schedule-purity: return errors and a Report; callers log"
+            - pkg: "math/rand$"
+              desc: "schedule-purity: use math/rand/v2 with a seeded stream from internal/engine/rng"
+            - pkg: "crypto/rand"
+              desc: "schedule-purity: all randomness comes from seeded streams"
+            - pkg: "baseball-sim/internal/store"
+              desc: "schedule-purity: the scheduler service (E11.4) reads the store, not Generate"
+            - pkg: "baseball-sim/internal/runner"
+              desc: "schedule-purity: the schedule knows nothing of the runner"
+            - pkg: "baseball-sim/internal/realtime"
+              desc: "schedule-purity: the schedule knows nothing of live delivery"
+            - pkg: "baseball-sim/internal/api"
+              desc: "schedule-purity: the schedule knows nothing of the HTTP API"
+        # The v1 global RNG is never right outside tests.
+        no-global-rand:
+          files:
+            - "$all"
+            - "!$test"
+          deny:
+            - pkg: "math/rand$"
+              desc: "use math/rand/v2 with an explicit, seeded *rand.Rand"
+
+    forbidigo:
+      # depguard can't ban time.Now without banning time.Duration, so the
+      # clock and the global v2 RNG functions are forbidden by call instead
+      # (scoped to internal/engine below).
+      forbid:
+        - pattern: '^time\.(Now|Since|Until|Sleep|After|AfterFunc|Tick|NewTimer|NewTicker)$'
+          msg: "engine-purity: no clocks in the engine (pacing is the runner's job)"
+        - pattern: '^rand\.(Int\w*|Uint\w*|Float\w*|N|Perm|Shuffle|NormFloat64|ExpFloat64)$'
+          msg: "engine-purity: no global random functions; draw from an rng stream"
+
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: dot-imports
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unreachable-code
+        - name: var-declaration
+
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      # forbidigo guards the engine and the schedule generator only.
+      - path-except: 'internal/(engine|hooks|league/schedule)/'
+        linters: [forbidigo]
+      - path: 'internal/engine/events/gen/'
+        linters: [forbidigo]
+      - path: '_test\.go'
+        linters: [forbidigo]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - baseball-sim

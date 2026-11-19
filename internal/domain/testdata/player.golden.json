@@ -1,0 +1,77 @@
+{
+  "id": "p_2210",
+  "firstName": "Ade",
+  "lastName": "Okafor",
+  "nickname": "Oak",
+  "bats": "R",
+  "throws": "R",
+  "positions": [
+    {
+      "position": "P",
+      "proficiency": 90
+    }
+  ],
+  "attrs": {
+    "ArmAccuracy": 50,
+    "ArmStrength": 50,
+    "AvoidK": 50,
+    "BaseRunning": 50,
+    "Blocking": 50,
+    "Bunting": 50,
+    "Clutch": 50,
+    "Composure": 50,
+    "Consistency": 50,
+    "Contact": 50,
+    "Control": 72,
+    "Durability": 50,
+    "Eye": 50,
+    "Framing": 50,
+    "Gap": 50,
+    "Hands": 50,
+    "Holding": 50,
+    "Leadership": 50,
+    "Movement": 50,
+    "Power": 50,
+    "Range": 50,
+    "Reaction": 50,
+    "Speed": 50,
+    "Stamina": 50,
+    "Stealing": 50,
+    "Velocity": 88,
+    "VsLHP": 0,
+    "VsRHP": -4
+  },
+  "pitches": [
+    {
+      "kind": "FourSeam",
+      "grade": 70,
+      "usage": 0.55,
+      "veloOff": 0
+    },
+    {
+      "kind": "Slider",
+      "grade": 64,
+      "usage": 0.3,
+      "veloOff": -9
+    },
+    {
+      "kind": "Changeup",
+      "grade": 51,
+      "usage": 0.15,
+      "veloOff": -8
+    }
+  ],
+  "abilities": [
+    {
+      "id": "workhorse",
+      "params": {
+        "factor": 0.8
+      }
+    }
+  ],
+  "traits": {
+    "pullPct": 0.4,
+    "groundBallPct": 0.45,
+    "aggressiveness": 0.5
+  }
+}

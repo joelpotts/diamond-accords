@@ -1,0 +1,503 @@
+[
+  {
+    "id": "p_1",
+    "firstName": "Connor",
+    "lastName": "Serrano",
+    "nickname": "Smoke",
+    "bats": "R",
+    "throws": "L",
+    "positions": [
+      {
+        "position": "3B",
+        "proficiency": 52
+      }
+    ],
+    "attrs": {
+      "ArmAccuracy": 63,
+      "ArmStrength": 43,
+      "AvoidK": 53,
+      "BaseRunning": 54,
+      "Blocking": 66,
+      "Bunting": 49,
+      "Clutch": 43,
+      "Composure": 42,
+      "Consistency": 38,
+      "Contact": 51,
+      "Control": 49,
+      "Durability": 67,
+      "Eye": 61,
+      "Framing": 33,
+      "Gap": 44,
+      "Hands": 51,
+      "Holding": 67,
+      "Leadership": 46,
+      "Movement": 81,
+      "Power": 39,
+      "Range": 51,
+      "Reaction": 51,
+      "Speed": 47,
+      "Stamina": 44,
+      "Stealing": 48,
+      "Velocity": 55,
+      "VsLHP": 1,
+      "VsRHP": 3
+    },
+    "pitches": null,
+    "abilities": null,
+    "traits": {
+      "pullPct": 0.394,
+      "groundBallPct": 0.45,
+      "aggressiveness": 0.516
+    }
+  },
+  {
+    "id": "p_2",
+    "firstName": "Vincent",
+    "lastName": "Marín",
+    "bats": "L",
+    "throws": "L",
+    "positions": [
+      {
+        "position": "LF",
+        "proficiency": 49
+      }
+    ],
+    "attrs": {
+      "ArmAccuracy": 55,
+      "ArmStrength": 47,
+      "AvoidK": 64,
+      "BaseRunning": 37,
+      "Blocking": 43,
+      "Bunting": 58,
+      "Clutch": 28,
+      "Composure": 56,
+      "Consistency": 59,
+      "Contact": 56,
+      "Control": 49,
+      "Durability": 27,
+      "Eye": 56,
+      "Framing": 47,
+      "Gap": 46,
+      "Hands": 43,
+      "Holding": 49,
+      "Leadership": 43,
+      "Movement": 41,
+      "Power": 49,
+      "Range": 29,
+      "Reaction": 40,
+      "Speed": 64,
+      "Stamina": 52,
+      "Stealing": 52,
+      "Velocity": 56,
+      "VsLHP": 2,
+      "VsRHP": 2
+    },
+    "pitches": null,
+    "abilities": null,
+    "traits": {
+      "pullPct": 0.375,
+      "groundBallPct": 0.461,
+      "aggressiveness": 0.433
+    }
+  },
+  {
+    "id": "p_3",
+    "firstName": "Andre",
+    "lastName": "McAllister",
+    "bats": "L",
+    "throws": "R",
+    "positions": [
+      {
+        "position": "C",
+        "proficiency": 54
+      }
+    ],
+    "attrs": {
+      "ArmAccuracy": 26,
+      "ArmStrength": 51,
+      "AvoidK": 58,
+      "BaseRunning": 56,
+      "Blocking": 40,
+      "Bunting": 43,
+      "Clutch": 57,
+      "Composure": 62,
+      "Consistency": 29,
+      "Contact": 51,
+      "Control": 60,
+      "Durability": 59,
+      "Eye": 45,
+      "Framing": 54,
+      "Gap": 52,
+      "Hands": 22,
+      "Holding": 57,
+      "Leadership": 37,
+      "Movement": 45,
+      "Power": 69,
+      "Range": 40,
+      "Reaction": 66,
+      "Speed": 43,
+      "Stamina": 35,
+      "Stealing": 46,
+      "Velocity": 45,
+      "VsLHP": -12,
+      "VsRHP": 6
+    },
+    "pitches": null,
+    "abilities": null,
+    "traits": {
+      "pullPct": 0.47,
+      "groundBallPct": 0.447,
+      "aggressiveness": 0.469
+    }
+  },
+  {
+    "id": "p_4",
+    "firstName": "Andrew",
+    "lastName": "Ochoa",
+    "bats": "L",
+    "throws": "R",
+    "positions": [
+      {
+        "position": "RF",
+        "proficiency": 30
+      }
+    ],
+    "attrs": {
+      "ArmAccuracy": 50,
+      "ArmStrength": 43,
+      "AvoidK": 62,
+      "BaseRunning": 39,
+      "Blocking": 58,
+      "Bunting": 31,
+      "Clutch": 53,
+      "Composure": 57,
+      "Consistency": 46,
+      "Contact": 54,
+      "Control": 30,
+      "Durability": 38,
+      "Eye": 48,
+      "Framing": 27,
+      "Gap": 38,
+      "Hands": 37,
+      "Holding": 54,
+      "Leadership": 37,
+      "Movement": 56,
+      "Power": 60,
+      "Range": 72,
+      "Reaction": 80,
+      "Speed": 72,
+      "Stamina": 57,
+      "Stealing": 43,
+      "Velocity": 47,
+      "VsLHP": -5,
+      "VsRHP": 6
+    },
+    "pitches": null,
+    "abilities": null,
+    "traits": {
+      "pullPct": 0.391,
+      "groundBallPct": 0.375,
+      "aggressiveness": 0.481
+    }
+  },
+  {
+    "id": "p_5",
+    "firstName": "Dmitri",
+    "lastName": "Ikeda",
+    "bats": "R",
+    "throws": "R",
+    "positions": [
+      {
+        "position": "1B",
+        "proficiency": 40
+      }
+    ],
+    "attrs": {
+      "ArmAccuracy": 60,
+      "ArmStrength": 16,
+      "AvoidK": 68,
+      "BaseRunning": 59,
+      "Blocking": 64,
+      "Bunting": 54,
+      "Clutch": 43,
+      "Composure": 52,
+      "Consistency": 61,
+      "Contact": 37,
+      "Control": 33,
+      "Durability": 38,
+      "Eye": 42,
+      "Framing": 48,
+      "Gap": 43,
+      "Hands": 83,
+      "Holding": 21,
+      "Leadership": 50,
+      "Movement": 45,
+      "Power": 55,
+      "Range": 56,
+      "Reaction": 51,
+      "Speed": 54,
+      "Stamina": 47,
+      "Stealing": 70,
+      "Velocity": 53,
+      "VsLHP": -7,
+      "VsRHP": 1
+    },
+    "pitches": null,
+    "abilities": null,
+    "traits": {
+      "pullPct": 0.45,
+      "groundBallPct": 0.5,
+      "aggressiveness": 0.476
+    }
+  },
+  {
+    "id": "p_6",
+    "firstName": "Landon",
+    "lastName": "Campos",
+    "bats": "R",
+    "throws": "L",
+    "positions": [
+      {
+        "position": "RF",
+        "proficiency": 55
+      }
+    ],
+    "attrs": {
+      "ArmAccuracy": 46,
+      "ArmStrength": 49,
+      "AvoidK": 52,
+      "BaseRunning": 62,
+      "Blocking": 40,
+      "Bunting": 52,
+      "Clutch": 42,
+      "Composure": 44,
+      "Consistency": 53,
+      "Contact": 46,
+      "Control": 77,
+      "Durability": 41,
+      "Eye": 45,
+      "Framing": 38,
+      "Gap": 60,
+      "Hands": 49,
+      "Holding": 42,
+      "Leadership": 82,
+      "Movement": 67,
+      "Power": 51,
+      "Range": 44,
+      "Reaction": 62,
+      "Speed": 32,
+      "Stamina": 43,
+      "Stealing": 56,
+      "Velocity": 14,
+      "VsLHP": 8,
+      "VsRHP": -2
+    },
+    "pitches": null,
+    "abilities": null,
+    "traits": {
+      "pullPct": 0.498,
+      "groundBallPct": 0.37,
+      "aggressiveness": 0.44
+    }
+  },
+  {
+    "id": "p_7",
+    "firstName": "Diego",
+    "lastName": "Dalton",
+    "bats": "R",
+    "throws": "L",
+    "positions": [
+      {
+        "position": "RF",
+        "proficiency": 34
+      }
+    ],
+    "attrs": {
+      "ArmAccuracy": 47,
+      "ArmStrength": 39,
+      "AvoidK": 56,
+      "BaseRunning": 28,
+      "Blocking": 45,
+      "Bunting": 36,
+      "Clutch": 76,
+      "Composure": 60,
+      "Consistency": 20,
+      "Contact": 70,
+      "Control": 58,
+      "Durability": 67,
+      "Eye": 63,
+      "Framing": 55,
+      "Gap": 42,
+      "Hands": 49,
+      "Holding": 55,
+      "Leadership": 42,
+      "Movement": 39,
+      "Power": 59,
+      "Range": 46,
+      "Reaction": 44,
+      "Speed": 52,
+      "Stamina": 41,
+      "Stealing": 41,
+      "Velocity": 54,
+      "VsLHP": 0,
+      "VsRHP": 7
+    },
+    "pitches": null,
+    "abilities": null,
+    "traits": {
+      "pullPct": 0.383,
+      "groundBallPct": 0.444,
+      "aggressiveness": 0.507
+    }
+  },
+  {
+    "id": "p_8",
+    "firstName": "Angel",
+    "lastName": "Whitaker",
+    "bats": "R",
+    "throws": "R",
+    "positions": [
+      {
+        "position": "CF",
+        "proficiency": 67
+      }
+    ],
+    "attrs": {
+      "ArmAccuracy": 57,
+      "ArmStrength": 41,
+      "AvoidK": 58,
+      "BaseRunning": 75,
+      "Blocking": 43,
+      "Bunting": 53,
+      "Clutch": 51,
+      "Composure": 61,
+      "Consistency": 36,
+      "Contact": 49,
+      "Control": 51,
+      "Durability": 58,
+      "Eye": 53,
+      "Framing": 40,
+      "Gap": 40,
+      "Hands": 40,
+      "Holding": 51,
+      "Leadership": 35,
+      "Movement": 32,
+      "Power": 58,
+      "Range": 60,
+      "Reaction": 46,
+      "Speed": 42,
+      "Stamina": 44,
+      "Stealing": 55,
+      "Velocity": 48,
+      "VsLHP": -3,
+      "VsRHP": 0
+    },
+    "pitches": null,
+    "abilities": null,
+    "traits": {
+      "pullPct": 0.391,
+      "groundBallPct": 0.427,
+      "aggressiveness": 0.517
+    }
+  },
+  {
+    "id": "p_9",
+    "firstName": "Miguel",
+    "lastName": "Rivera",
+    "bats": "L",
+    "throws": "R",
+    "positions": [
+      {
+        "position": "SS",
+        "proficiency": 47
+      }
+    ],
+    "attrs": {
+      "ArmAccuracy": 61,
+      "ArmStrength": 38,
+      "AvoidK": 21,
+      "BaseRunning": 27,
+      "Blocking": 47,
+      "Bunting": 79,
+      "Clutch": 70,
+      "Composure": 56,
+      "Consistency": 51,
+      "Contact": 50,
+      "Control": 42,
+      "Durability": 34,
+      "Eye": 55,
+      "Framing": 57,
+      "Gap": 47,
+      "Hands": 28,
+      "Holding": 33,
+      "Leadership": 54,
+      "Movement": 56,
+      "Power": 33,
+      "Range": 64,
+      "Reaction": 54,
+      "Speed": 45,
+      "Stamina": 21,
+      "Stealing": 40,
+      "Velocity": 51,
+      "VsLHP": -8,
+      "VsRHP": 3
+    },
+    "pitches": null,
+    "abilities": null,
+    "traits": {
+      "pullPct": 0.466,
+      "groundBallPct": 0.406,
+      "aggressiveness": 0.535
+    }
+  },
+  {
+    "id": "p_10",
+    "firstName": "Blake",
+    "lastName": "Brennan",
+    "bats": "L",
+    "throws": "R",
+    "positions": [
+      {
+        "position": "RF",
+        "proficiency": 50
+      }
+    ],
+    "attrs": {
+      "ArmAccuracy": 56,
+      "ArmStrength": 38,
+      "AvoidK": 65,
+      "BaseRunning": 62,
+      "Blocking": 36,
+      "Bunting": 63,
+      "Clutch": 69,
+      "Composure": 59,
+      "Consistency": 57,
+      "Contact": 59,
+      "Control": 52,
+      "Durability": 45,
+      "Eye": 51,
+      "Framing": 54,
+      "Gap": 51,
+      "Hands": 51,
+      "Holding": 48,
+      "Leadership": 53,
+      "Movement": 46,
+      "Power": 46,
+      "Range": 54,
+      "Reaction": 49,
+      "Speed": 44,
+      "Stamina": 54,
+      "Stealing": 40,
+      "Velocity": 72,
+      "VsLHP": -4,
+      "VsRHP": 2
+    },
+    "pitches": null,
+    "abilities": null,
+    "traits": {
+      "pullPct": 0.402,
+      "groundBallPct": 0.46,
+      "aggressiveness": 0.505
+    }
+  }
+]

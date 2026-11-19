@@ -1,0 +1,583 @@
+{
+  "team": {
+    "id": "t_1",
+    "city": "Guadalajara",
+    "name": "Bombers",
+    "abbrev": "GUA",
+    "colors": [
+      "#A2AAAD",
+      "#2E6930"
+    ],
+    "leagueId": "",
+    "divisionId": "",
+    "park": {
+      "name": "Guadalajara Stadium",
+      "dimensions": {
+        "points": [
+          {
+            "sprayDeg": -45,
+            "distanceFt": 332,
+            "wallHeightFt": 33
+          },
+          {
+            "sprayDeg": -30,
+            "distanceFt": 348,
+            "wallHeightFt": 11
+          },
+          {
+            "sprayDeg": -15,
+            "distanceFt": 371,
+            "wallHeightFt": 11
+          },
+          {
+            "sprayDeg": 0,
+            "distanceFt": 410,
+            "wallHeightFt": 8
+          },
+          {
+            "sprayDeg": 15,
+            "distanceFt": 389,
+            "wallHeightFt": 10
+          },
+          {
+            "sprayDeg": 30,
+            "distanceFt": 346,
+            "wallHeightFt": 15
+          },
+          {
+            "sprayDeg": 45,
+            "distanceFt": 319,
+            "wallHeightFt": 10
+          }
+        ]
+      },
+      "hrFactor": 1.09,
+      "hitFactor": 0.95,
+      "wind": {
+        "meanMph": 7,
+        "sdMph": 4
+      },
+      "dome": false
+    },
+    "roster": [
+      "p_1",
+      "p_2",
+      "p_3",
+      "p_4",
+      "p_5",
+      "p_6",
+      "p_7",
+      "p_8",
+      "p_9"
+    ],
+    "lineup": [
+      {
+        "playerId": "p_7",
+        "position": "LF"
+      },
+      {
+        "playerId": "p_1",
+        "position": "P"
+      },
+      {
+        "playerId": "p_5",
+        "position": "3B"
+      },
+      {
+        "playerId": "p_4",
+        "position": "2B"
+      },
+      {
+        "playerId": "p_3",
+        "position": "1B"
+      },
+      {
+        "playerId": "p_8",
+        "position": "CF"
+      },
+      {
+        "playerId": "p_9",
+        "position": "RF"
+      },
+      {
+        "playerId": "p_2",
+        "position": "C"
+      },
+      {
+        "playerId": "p_6",
+        "position": "SS"
+      }
+    ]
+  },
+  "players": [
+    {
+      "id": "p_1",
+      "firstName": "Ryan",
+      "lastName": "García",
+      "bats": "R",
+      "throws": "R",
+      "positions": [
+        {
+          "position": "P",
+          "proficiency": 46
+        }
+      ],
+      "attrs": {
+        "ArmAccuracy": 46,
+        "ArmStrength": 54,
+        "AvoidK": 69,
+        "BaseRunning": 65,
+        "Blocking": 71,
+        "Bunting": 37,
+        "Clutch": 55,
+        "Composure": 64,
+        "Consistency": 60,
+        "Contact": 53,
+        "Control": 38,
+        "Durability": 81,
+        "Eye": 43,
+        "Framing": 74,
+        "Gap": 32,
+        "Hands": 49,
+        "Holding": 52,
+        "Leadership": 73,
+        "Movement": 33,
+        "Power": 57,
+        "Range": 56,
+        "Reaction": 41,
+        "Speed": 63,
+        "Stamina": 50,
+        "Stealing": 34,
+        "Velocity": 69,
+        "VsLHP": 2,
+        "VsRHP": 7
+      },
+      "pitches": [
+        {
+          "kind": "Sinker",
+          "grade": 59,
+          "usage": 0.1821535466886225,
+          "veloOff": 0
+        },
+        {
+          "kind": "Knuckle",
+          "grade": 49,
+          "usage": 0.6143825955841741,
+          "veloOff": -17
+        },
+        {
+          "kind": "Splitter",
+          "grade": 57,
+          "usage": 0.20346385772720332,
+          "veloOff": -6.8
+        }
+      ],
+      "abilities": null,
+      "traits": {
+        "pullPct": 0.525,
+        "groundBallPct": 0.48,
+        "aggressiveness": 0.491
+      }
+    },
+    {
+      "id": "p_2",
+      "firstName": "Alex",
+      "lastName": "Castillo",
+      "bats": "L",
+      "throws": "R",
+      "positions": [
+        {
+          "position": "C",
+          "proficiency": 48
+        }
+      ],
+      "attrs": {
+        "ArmAccuracy": 71,
+        "ArmStrength": 43,
+        "AvoidK": 38,
+        "BaseRunning": 55,
+        "Blocking": 53,
+        "Bunting": 23,
+        "Clutch": 44,
+        "Composure": 58,
+        "Consistency": 57,
+        "Contact": 40,
+        "Control": 35,
+        "Durability": 62,
+        "Eye": 54,
+        "Framing": 49,
+        "Gap": 56,
+        "Hands": 44,
+        "Holding": 66,
+        "Leadership": 40,
+        "Movement": 44,
+        "Power": 43,
+        "Range": 57,
+        "Reaction": 59,
+        "Speed": 42,
+        "Stamina": 58,
+        "Stealing": 48,
+        "Velocity": 58,
+        "VsLHP": 5,
+        "VsRHP": 6
+      },
+      "pitches": null,
+      "abilities": null,
+      "traits": {
+        "pullPct": 0.375,
+        "groundBallPct": 0.452,
+        "aggressiveness": 0.539
+      }
+    },
+    {
+      "id": "p_3",
+      "firstName": "Dylan",
+      "lastName": "Foster",
+      "bats": "R",
+      "throws": "R",
+      "positions": [
+        {
+          "position": "1B",
+          "proficiency": 70
+        }
+      ],
+      "attrs": {
+        "ArmAccuracy": 41,
+        "ArmStrength": 60,
+        "AvoidK": 58,
+        "BaseRunning": 58,
+        "Blocking": 56,
+        "Bunting": 67,
+        "Clutch": 47,
+        "Composure": 57,
+        "Consistency": 50,
+        "Contact": 53,
+        "Control": 32,
+        "Durability": 52,
+        "Eye": 60,
+        "Framing": 55,
+        "Gap": 54,
+        "Hands": 39,
+        "Holding": 72,
+        "Leadership": 51,
+        "Movement": 55,
+        "Power": 24,
+        "Range": 54,
+        "Reaction": 31,
+        "Speed": 50,
+        "Stamina": 38,
+        "Stealing": 46,
+        "Velocity": 66,
+        "VsLHP": -2,
+        "VsRHP": -4
+      },
+      "pitches": null,
+      "abilities": null,
+      "traits": {
+        "pullPct": 0.41,
+        "groundBallPct": 0.362,
+        "aggressiveness": 0.495
+      }
+    },
+    {
+      "id": "p_4",
+      "firstName": "Ian",
+      "lastName": "Sullivan",
+      "bats": "L",
+      "throws": "R",
+      "positions": [
+        {
+          "position": "2B",
+          "proficiency": 70
+        }
+      ],
+      "attrs": {
+        "ArmAccuracy": 56,
+        "ArmStrength": 33,
+        "AvoidK": 46,
+        "BaseRunning": 53,
+        "Blocking": 56,
+        "Bunting": 55,
+        "Clutch": 41,
+        "Composure": 69,
+        "Consistency": 84,
+        "Contact": 58,
+        "Control": 58,
+        "Durability": 40,
+        "Eye": 40,
+        "Framing": 50,
+        "Gap": 59,
+        "Hands": 48,
+        "Holding": 67,
+        "Leadership": 40,
+        "Movement": 40,
+        "Power": 39,
+        "Range": 51,
+        "Reaction": 56,
+        "Speed": 41,
+        "Stamina": 72,
+        "Stealing": 46,
+        "Velocity": 64,
+        "VsLHP": 5,
+        "VsRHP": -6
+      },
+      "pitches": null,
+      "abilities": null,
+      "traits": {
+        "pullPct": 0.364,
+        "groundBallPct": 0.393,
+        "aggressiveness": 0.463
+      }
+    },
+    {
+      "id": "p_5",
+      "firstName": "Dmitri",
+      "lastName": "Brooks",
+      "bats": "S",
+      "throws": "R",
+      "positions": [
+        {
+          "position": "3B",
+          "proficiency": 25
+        }
+      ],
+      "attrs": {
+        "ArmAccuracy": 34,
+        "ArmStrength": 50,
+        "AvoidK": 42,
+        "BaseRunning": 46,
+        "Blocking": 45,
+        "Bunting": 45,
+        "Clutch": 38,
+        "Composure": 42,
+        "Consistency": 24,
+        "Contact": 36,
+        "Control": 51,
+        "Durability": 25,
+        "Eye": 58,
+        "Framing": 50,
+        "Gap": 56,
+        "Hands": 75,
+        "Holding": 52,
+        "Leadership": 68,
+        "Movement": 81,
+        "Power": 38,
+        "Range": 58,
+        "Reaction": 33,
+        "Speed": 55,
+        "Stamina": 38,
+        "Stealing": 54,
+        "Velocity": 55,
+        "VsLHP": 2,
+        "VsRHP": -1
+      },
+      "pitches": null,
+      "abilities": null,
+      "traits": {
+        "pullPct": 0.327,
+        "groundBallPct": 0.459,
+        "aggressiveness": 0.464
+      }
+    },
+    {
+      "id": "p_6",
+      "firstName": "Ethan",
+      "lastName": "Torres",
+      "bats": "L",
+      "throws": "R",
+      "positions": [
+        {
+          "position": "SS",
+          "proficiency": 47
+        }
+      ],
+      "attrs": {
+        "ArmAccuracy": 69,
+        "ArmStrength": 53,
+        "AvoidK": 63,
+        "BaseRunning": 50,
+        "Blocking": 79,
+        "Bunting": 50,
+        "Clutch": 72,
+        "Composure": 41,
+        "Consistency": 53,
+        "Contact": 61,
+        "Control": 62,
+        "Durability": 34,
+        "Eye": 37,
+        "Framing": 43,
+        "Gap": 64,
+        "Hands": 52,
+        "Holding": 63,
+        "Leadership": 25,
+        "Movement": 35,
+        "Power": 47,
+        "Range": 56,
+        "Reaction": 43,
+        "Speed": 52,
+        "Stamina": 86,
+        "Stealing": 44,
+        "Velocity": 60,
+        "VsLHP": 3,
+        "VsRHP": 3
+      },
+      "pitches": null,
+      "abilities": null,
+      "traits": {
+        "pullPct": 0.403,
+        "groundBallPct": 0.456,
+        "aggressiveness": 0.454
+      }
+    },
+    {
+      "id": "p_7",
+      "firstName": "Joaquín",
+      "lastName": "Espinoza",
+      "bats": "S",
+      "throws": "L",
+      "positions": [
+        {
+          "position": "LF",
+          "proficiency": 62
+        }
+      ],
+      "attrs": {
+        "ArmAccuracy": 47,
+        "ArmStrength": 52,
+        "AvoidK": 50,
+        "BaseRunning": 46,
+        "Blocking": 58,
+        "Bunting": 76,
+        "Clutch": 44,
+        "Composure": 37,
+        "Consistency": 55,
+        "Contact": 38,
+        "Control": 33,
+        "Durability": 61,
+        "Eye": 53,
+        "Framing": 25,
+        "Gap": 45,
+        "Hands": 38,
+        "Holding": 57,
+        "Leadership": 44,
+        "Movement": 41,
+        "Power": 37,
+        "Range": 67,
+        "Reaction": 53,
+        "Speed": 50,
+        "Stamina": 54,
+        "Stealing": 40,
+        "Velocity": 67,
+        "VsLHP": 6,
+        "VsRHP": -6
+      },
+      "pitches": null,
+      "abilities": null,
+      "traits": {
+        "pullPct": 0.388,
+        "groundBallPct": 0.465,
+        "aggressiveness": 0.501
+      }
+    },
+    {
+      "id": "p_8",
+      "firstName": "Javier",
+      "lastName": "Lara",
+      "bats": "L",
+      "throws": "R",
+      "positions": [
+        {
+          "position": "CF",
+          "proficiency": 42
+        }
+      ],
+      "attrs": {
+        "ArmAccuracy": 36,
+        "ArmStrength": 46,
+        "AvoidK": 28,
+        "BaseRunning": 58,
+        "Blocking": 44,
+        "Bunting": 45,
+        "Clutch": 39,
+        "Composure": 65,
+        "Consistency": 62,
+        "Contact": 70,
+        "Control": 54,
+        "Durability": 69,
+        "Eye": 59,
+        "Framing": 63,
+        "Gap": 55,
+        "Hands": 71,
+        "Holding": 29,
+        "Leadership": 56,
+        "Movement": 38,
+        "Power": 39,
+        "Range": 43,
+        "Reaction": 56,
+        "Speed": 47,
+        "Stamina": 46,
+        "Stealing": 57,
+        "Velocity": 56,
+        "VsLHP": -2,
+        "VsRHP": 1
+      },
+      "pitches": null,
+      "abilities": null,
+      "traits": {
+        "pullPct": 0.313,
+        "groundBallPct": 0.44,
+        "aggressiveness": 0.505
+      }
+    },
+    {
+      "id": "p_9",
+      "firstName": "Max",
+      "lastName": "Cardenas",
+      "bats": "L",
+      "throws": "L",
+      "positions": [
+        {
+          "position": "RF",
+          "proficiency": 69
+        }
+      ],
+      "attrs": {
+        "ArmAccuracy": 36,
+        "ArmStrength": 32,
+        "AvoidK": 64,
+        "BaseRunning": 56,
+        "Blocking": 46,
+        "Bunting": 59,
+        "Clutch": 42,
+        "Composure": 63,
+        "Consistency": 48,
+        "Contact": 29,
+        "Control": 46,
+        "Durability": 52,
+        "Eye": 41,
+        "Framing": 40,
+        "Gap": 51,
+        "Hands": 48,
+        "Holding": 58,
+        "Leadership": 73,
+        "Movement": 62,
+        "Power": 62,
+        "Range": 46,
+        "Reaction": 58,
+        "Speed": 62,
+        "Stamina": 41,
+        "Stealing": 60,
+        "Velocity": 55,
+        "VsLHP": 5,
+        "VsRHP": -2
+      },
+      "pitches": null,
+      "abilities": null,
+      "traits": {
+        "pullPct": 0.421,
+        "groundBallPct": 0.488,
+        "aggressiveness": 0.573
+      }
+    }
+  ]
+}

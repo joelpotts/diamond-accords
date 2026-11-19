@@ -1,0 +1,58 @@
+# Style guide: README.md in this directory.
+#
+# The pregame wind report (E10.1) and wind colour (E10.3), written for E4b.6.
+# In the Sprawl it is always 72 degrees, and the wind is the only weather:
+# a line may say so, and never suggests another temperature or any rain.
+# The report's own fields are {{.Weather.WindMph}} and {{.Weather.WindDir}}
+# ("out to center", "in from left", "left to right").
+
+- key: weather_report
+  when: { wind: [dome] }
+  text:
+    - "We're under the dome tonight: 72 degrees, and not a breath of wind."
+    - "The dome is closed, as it always is, so the air stays perfectly still at 72."
+
+- key: weather_report
+  when: { wind: [calm] }
+  text:
+    - "72 degrees and the flags are hanging limp. No wind to speak of tonight."
+    - "It's a calm one: 72 degrees, and the air isn't moving."
+
+- key: weather_report
+  when: { wind: [blowing_out] }
+  text:
+    - "72 degrees, as always, and the wind is blowing {{.Weather.WindDir}} at {{.Weather.WindMph}} mph. Hitters, take note."
+    - "The flags point toward the fence tonight: {{.Weather.WindMph}} mph, blowing {{.Weather.WindDir}}."
+
+- key: weather_report
+  when: { wind: [blowing_in] }
+  text:
+    - "72 degrees, and the wind is blowing {{.Weather.WindDir}} at {{.Weather.WindMph}} mph. Pitchers will like that."
+    - "A headwind tonight: {{.Weather.WindMph}} mph blowing {{.Weather.WindDir}}, and fly balls will have to fight it."
+
+- key: weather_report
+  when: { wind: [crosswind] }
+  text:
+    - "72 degrees, with a crosswind at {{.Weather.WindMph}} mph, blowing {{.Weather.WindDir}}."
+    - "The wind is sweeping across the field, {{.Weather.WindDir}} at {{.Weather.WindMph}} mph. Fielders will have to read it."
+
+- key: weather_report
+  when: { wind: [strong] }
+  text:
+    - "It's a blustery night: {{.Weather.WindMph}} mph, blowing {{.Weather.WindDir}}. Hold on to your hats."
+    - "That's a serious wind, {{.Weather.WindMph}} mph blowing {{.Weather.WindDir}}, and it will matter all night."
+
+# Colour after a fly ball with the wind behind or against it (E10.3).
+- key: color
+  when: { wind: [blowing_out], hit_type: [fly] }
+  text:
+    - "With the wind blowing out, that ball had help."
+    - "The wind behind it carried that a few feet farther than it looked."
+    - "A day for fly balls: the wind is blowing out at {{.Wind.Mph}} mph."
+
+- key: color
+  when: { wind: [blowing_in], hit_type: [fly] }
+  text:
+    - "The wind knocks it down at the track."
+    - "Into the wind, a ball like that dies a few feet short."
+    - "That wind is blowing in at {{.Wind.Mph}} mph, and the ball can feel it."
