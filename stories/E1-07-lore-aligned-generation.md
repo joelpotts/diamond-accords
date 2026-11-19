@@ -9,13 +9,24 @@
 | **Blocks** | — |
 | **Plan refs** | [lore.md](../lore.md) §2.6, §3.1, §4, §5, §7.1, §8.2, §9, §12; README working assumptions 4, 6, 15 |
 | **Area** | backend, content |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As a fan, I want the teams, ballparks, leagues and players to sound like they belong to the world of the Sprawl (the *OmniDyne Ironclads* playing at *The Foundry*, a shortstop called Rex "Hot Sauce" Voltz) instead of real-world cities and generic names, so that the league feels like the goofy corporate-cartoon world the game is built on.
 
 ## Context
+
+**Revised 2026-11-19 (implemented):** differences from the text below.
+- **Park names may be up to 30 characters** (prefixes and mascots stay at 20). The lore's own *Gulp Field at MegaMart Plaza* is 28, and park names aren't part of a team's name.
+- **NovaCast prefix "Channel Zero" became "JumboTron"** (another NovaCast subsidiary, lore §4.3): "Channel Zero" shares a word with the lore mascot *Channel Surfers*, which the loader rejects.
+- **Nicknames.** "The Duchess's Mistake" (lore §8.2) is left out: 21 characters, over the 18 limit. "Ace" and "Tank" aren't nicknames because they are also first names. Real-world references were avoided (no "Kung-Fu Grip", "Bam-Bam"). Two person-only banned words were added beyond the story's list: Knuckle and Bunt (Sister Knuckle, Brother Bunt, lore §5.2).
+- **First names** were rewritten rather than kept: the old list was all men's names and included one that points at a famous player. The new list has 210 names, all genders, plus retro action-figure names.
+- **The fallback `game_start` line has no place:** "The {{.Home.Name}} host the {{.Away.Name}} tonight." Fallbacks fire in any situation, so they don't depend on a park name. The other six place lines use `{{.Home.Park}}`.
+- **"Only text changed" is a test**, `TestNamesNeverMoveAnything`: three leagues (20 teams normal, 30 spread, 6 calibration) with every name blanked, recorded from the generator before this story (its own commit) and unchanged after. The gen goldens changed only in `city`, `name`, `abbrev`, `colors`, park `name` and player names; the engine goldens only in `parkName`, `displayName` and `shortName`; the narration golden only in names (same template picked for every line). `make calibrate-smoke` prints exactly what it printed on `main`.
+- **`GeneratedLeague.Sponsors`** (`json:"-"`) carries the sponsor keys for the seed dry run and tests; `seed --dry-run` prints the teams, their parks and sponsor counts (`gen.TeamsReport`).
+- **Capacity is 64 teams** (the mascot count); 70 fails with an error.
+- **Web test fixtures** (`leagueFixtures.ts` and friends) still use the old invented names. Only `web/src/test/fixtures/game.ndjson` was regenerated (`go test ./internal/games -run TestWebFixture -update`), because a test requires it. Renaming the others would only churn assertions, and the unmerged E12.4 branch touches the same files.
 
 Generation today (E1.3, E1.4) draws from real-world-flavoured lists in `content/names/`:
 
@@ -210,19 +221,19 @@ Lore §8.2: *"Players should sound like action figures. Mix real-sounding first 
 
 ## Acceptance criteria
 
-- [ ] `content/names/teams.yaml` exists with at least the sponsors, prefixes, mascots, colours and parks in the table above; `cities.txt` and `teams.txt` are deleted, and nothing reads them.
-- [ ] Loading rejects, each with a message naming the entry: an unknown key, a bad colour, a duplicate mascot or park, a prefix and mascot sharing a word, a too-long or quoted entry, an unknown `fits` profile, a missing template, fewer than 6 corps, and a banned lore character word. Table-driven test, one case each.
-- [ ] Over 200 seeds and league sizes 6, 20, 30 and 48: full team names, mascots, abbreviations and park names are unique; abbreviations are 3 letters A–Z; with ≥ 6 teams every corp has a team; with 6 teams there is one team per corp and no independent; no sponsor has more than `ceil(n/6)` teams; every team's colours are two different colours of one sponsor's palette; every park name fits its park (a dome never gets *Cloudtop Park*, and *Cloudtop Park* is only ever an `exposed` park).
-- [ ] The prefix and mascot of every generated team come from the same sponsor (test via the loaded content).
-- [ ] Regenerated goldens for seeds 7 and 42 differ from the current ones only in the fields listed in Technical notes (a test compares the non-name fields of a fresh league with a committed copy of today's, or the reviewer checks the `-update` diff and records it in the story's Revised note).
-- [ ] `make calibrate-smoke` passes with the same numbers as before (calibration uses neutral parks, now named *Accord Field*).
-- [ ] Player names: `last.txt` ≥ 200 unique entries, `first.txt` ≥ 180, `nicknames.txt` ≥ 60 with none over 18 characters or containing `"`; `NicknameRate` is 0.30 and roughly 30% of 10,000 generated players have a nickname (±3 points).
-- [ ] No generated team, park or player name, over 200 seeds, contains a banned lore character word (decision 5).
-- [ ] No API response, event payload, DB column or web type gains a sponsor or faction field (the existing exact-key tests in `internal/api` keep passing unchanged).
-- [ ] Narration: no template uses `.City` as a place; the 7 lines use `.Park`; the narration golden is updated on purpose and reads correctly; template validation knows `Park`.
-- [ ] League names are Skyline/Canyon/Street/Undercity League; division names follow the YAML.
-- [ ] `docs/generation.md` exists; `docs/api.md`, `cmd/simcli/README.md` and `stories/README.md` are updated.
-- [ ] `go run ./cmd/seed --reset --teams 20 --leagues 2 --divisions 2` then `make demo`: the league reads as the Sprawl (screenshot the standings and a team page at 375 and 1280 px; nothing overflows).
+- [x] `content/names/teams.yaml` exists with at least the sponsors, prefixes, mascots, colours and parks in the table above; `cities.txt` and `teams.txt` are deleted, and nothing reads them.
+- [x] Loading rejects, each with a message naming the entry: an unknown key, a bad colour, a duplicate mascot or park, a prefix and mascot sharing a word, a too-long or quoted entry, an unknown `fits` profile, a missing template, fewer than 6 corps, and a banned lore character word. Table-driven test, one case each.
+- [x] Over 200 seeds and league sizes 6, 20, 30 and 48: full team names, mascots, abbreviations and park names are unique; abbreviations are 3 letters A–Z; with ≥ 6 teams every corp has a team; with 6 teams there is one team per corp and no independent; no sponsor has more than `ceil(n/6)` teams; every team's colours are two different colours of one sponsor's palette; every park name fits its park (a dome never gets *Cloudtop Park*, and *Cloudtop Park* is only ever an `exposed` park).
+- [x] The prefix and mascot of every generated team come from the same sponsor (test via the loaded content).
+- [x] Regenerated goldens for seeds 7 and 42 differ from the current ones only in the fields listed in Technical notes (a test compares the non-name fields of a fresh league with a committed copy of today's, or the reviewer checks the `-update` diff and records it in the story's Revised note).
+- [x] `make calibrate-smoke` passes with the same numbers as before (calibration uses neutral parks, now named *Accord Field*).
+- [x] Player names: `last.txt` ≥ 200 unique entries, `first.txt` ≥ 180, `nicknames.txt` ≥ 60 with none over 18 characters or containing `"`; `NicknameRate` is 0.30 and roughly 30% of 10,000 generated players have a nickname (±3 points).
+- [x] No generated team, park or player name, over 200 seeds, contains a banned lore character word (decision 5).
+- [x] No API response, event payload, DB column or web type gains a sponsor or faction field (the existing exact-key tests in `internal/api` keep passing unchanged).
+- [x] Narration: no template uses `.City` as a place; the 7 lines use `.Park`; the narration golden is updated on purpose and reads correctly; template validation knows `Park`.
+- [x] League names are Skyline/Canyon/Street/Undercity League; division names follow the YAML.
+- [x] `docs/generation.md` exists; `docs/api.md`, `cmd/simcli/README.md` and `stories/README.md` are updated.
+- [x] `go run ./cmd/seed --reset --teams 20 --leagues 2 --divisions 2` then `make demo`: the league reads as the Sprawl (screenshot the standings and a team page at 375 and 1280 px; nothing overflows).
 
 ## Test plan
 

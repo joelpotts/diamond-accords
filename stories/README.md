@@ -39,7 +39,7 @@ Until the product owner decides otherwise:
 
 13. **Flavor events, not weather events** (decided 2026-11-11). Random in-game happenings are **flavor events** (E10.4, E10.6): hindrances, boons, or special actions (a pause, a wind shift, clearing an effect). Hindrances and boons always affect **every player in the game, on both teams**, never one side. They're data (`content/flavor/`), each with a lore faction and in-world origin.
 14. **Abilities are boons only for now** (decided 2026-11-11). No drawn ability lowers its owner's attributes; penalizing an opponent is fine (Grudge Holder). Drawbacks are parked in [ability-catalog.md](../ability-catalog.md). Pitchers draw from pitcher and batter abilities, since they bat.
-15. **The world** (2026-11-11): [lore.md](../lore.md) is the world bible (the Sprawl, the Accord League, Article IX) and [ability-catalog.md](../ability-catalog.md) the pool of ability ideas. Abilities and flavor events record a faction and an in-world origin as behind-the-scenes design data: never shown in the UI or sent to clients, only hinted at in narration. Narration stays one neutral voice (assumption 6).
+15. **The world** (2026-11-11): [lore.md](../lore.md) is the world bible (the Sprawl, the Accord League, Article IX) and [ability-catalog.md](../ability-catalog.md) the pool of ability ideas. Abilities and flavor events record a faction and an in-world origin as behind-the-scenes design data: never shown in the UI or sent to clients, only hinted at in narration. Narration stays one neutral voice (assumption 6). Generated names follow the lore too (E1.7, 2026-11-19): teams are `<prefix> <mascot>` of a megacorp or licensed independent sponsor (the sponsor itself stays behind the scenes), parks are named for the sponsor and their wind, and players sound like action figures ([docs/generation.md](../docs/generation.md)).
 
 ## Milestones
 
@@ -104,7 +104,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 | E1.4 | Team generator | 3 | Done | [E1-04-team-generator.md](E1-04-team-generator.md) |
 | E1.5 | Seed command | 2 | Done | [E1-05-seed-command.md](E1-05-seed-command.md) |
 | E1.6 | DB schema for reference data | 3 | Done | [E1-06-reference-data-schema.md](E1-06-reference-data-schema.md) |
-| E1.7 | Lore-aligned generated names (teams, parks, leagues, players) *(added, M4)* | 5 | To do | [E1-07-lore-aligned-generation.md](E1-07-lore-aligned-generation.md) |
+| E1.7 | Lore-aligned generated names (teams, parks, leagues, players) *(added, M4)* | 5 | Done | [E1-07-lore-aligned-generation.md](E1-07-lore-aligned-generation.md) |
 
 ### E2 — Core Engine MVP (M1)
 | ID | Story | Pts | Status | File |
