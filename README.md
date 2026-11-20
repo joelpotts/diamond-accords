@@ -43,6 +43,7 @@ The event envelope (`internal/engine/events`) is the back end/front end contract
 
 More documentation:
 
+- [docs/setup-on-a-mac.md](docs/setup-on-a-mac.md): installing everything on a fresh Mac and running it, from a dev try-out to a home server that starts on boot.
 - [cmd/simcli/README.md](cmd/simcli/README.md): playing games from the command line (flags, output formats, recipes).
 - [internal/engine/README.md](internal/engine/README.md): how the simulation engine works (game loop, rules, pitch and ball-in-play models, randomness, events, testing).
 - [docs/testing.md](docs/testing.md): the test suites, golden files, and reproducing failures.
