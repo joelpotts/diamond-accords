@@ -6,7 +6,7 @@ import BigPlaysTicker from '../BigPlaysTicker.vue'
 import { createAppRouter } from '@/router'
 import { useLiveBoardStore } from '@/stores/liveBoard'
 import { announceEnabled } from '@/utils/announce'
-import { gameView, play } from '@/test/liveTiles'
+import { gameView, play, summaryState } from '@/test/liveTiles'
 
 let pinia: Pinia
 
@@ -108,5 +108,34 @@ describe('BigPlaysTicker', () => {
     await flushPromises()
     expect(announcer().text()).toBe('Gone! BCN 3, POR 2, top 6th.') // muted
     expect(items(w)).toHaveLength(2) // but still shown
+  })
+
+  it('a home run shows once, with the score after it, in the entry and the announcement (E7.1e)', async () => {
+    const store = useLiveBoardStore()
+    const w = mountTicker()
+    const tied = summaryState({ score: [2, 2], inn: 6 })
+    store.apply({
+      kind: 'play',
+      data: play('G1', 11, { t: 'home_run', imp: 3, rbi: 1, txt: 'Gone! BCN 3, POR 2.', s: tied }),
+    })
+    store.apply({
+      kind: 'play',
+      data: play('G1', 12, { t: 'runner_advance', imp: 1, s: tied }),
+    })
+    store.apply({
+      kind: 'play',
+      data: play('G1', 13, {
+        t: 'run_scored',
+        imp: 2,
+        txt: 'Rivera scores.',
+        s: summaryState({ score: [3, 2], inn: 6 }),
+      }),
+    })
+    await flushPromises()
+    expect(items(w)).toHaveLength(1)
+    expect(items(w)[0]!.text()).toContain('BCN 3, POR 2 · Top 6th')
+    expect(w.find('[data-test=announcer]').text()).toBe(
+      'Gone! BCN 3, POR 2. BCN 3, POR 2, top 6th.',
+    )
   })
 })

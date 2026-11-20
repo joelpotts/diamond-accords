@@ -199,4 +199,93 @@ describe('live board reducer', () => {
     reduce(b, { kind: 'snapshot', data: { games: [], slot: null } })
     expect(b.nextSlot).toBeNull()
   })
+
+  describe('a home run is one ticker entry (E7.1e)', () => {
+    const tied = st({ score: [2, 2] })
+    const hr = (seq: number, rbi: number, over: Partial<LiveSummary> = {}) =>
+      ev('G1', seq, { t: 'home_run', imp: 3, rbi, txt: 'Gone!', s: tied, ...over })
+    const run = (seq: number, over: Partial<LiveSummary> = {}) =>
+      ev('G1', seq, { t: 'run_scored', imp: 2, s: tied, ...over })
+    const adv = (seq: number) => ev('G1', seq, { t: 'runner_advance', imp: 1, s: tied })
+    const apply = (b: LiveBoardState, ...evs: LiveSummary[]) =>
+      evs.forEach((e) => reduce(b, { kind: 'play', data: e }, 5))
+
+    it('a solo homer gives one entry with the score after it, and no run_scored entry', () => {
+      const b = board(view('G1', 10))
+      apply(b, hr(11, 1), adv(12), run(13, { s: st({ score: [3, 2] }) }))
+      expect(b.bigPlays).toHaveLength(1)
+      expect(b.bigPlays[0]).toMatchObject({ t: 'home_run', score: [3, 2], seq: 11 })
+    })
+
+    it('adds the runs to the home side in the bottom half', () => {
+      const b = board(view('G1', 10))
+      apply(b, hr(11, 2, { s: st({ half: 'B', score: [2, 2] }) }))
+      expect(b.bigPlays[0]!.score).toEqual([2, 4])
+    })
+
+    it('a grand slam is one entry, plus four; its four run_scored add none', () => {
+      const b = board(view('G1', 10))
+      apply(b, hr(11, 4))
+      for (let i = 0; i < 4; i++) apply(b, adv(12 + 2 * i), run(13 + 2 * i))
+      expect(b.bigPlays).toHaveLength(1)
+      expect(b.bigPlays[0]!.score).toEqual([6, 2])
+      expect(b.tiles.get('G1')!.hrRunsLeft).toBe(0)
+    })
+
+    it('a run_scored that is not from a home run still gets an entry', () => {
+      const b = board(view('G1', 10))
+      apply(b, run(11)) // a double's run
+      expect(b.bigPlays.map((p) => p.t)).toEqual(['run_scored'])
+      apply(b, hr(12, 1), adv(13), run(14), run(15)) // the second is not the homer's
+      expect(b.bigPlays.map((p) => p.seq)).toEqual([15, 12, 11])
+    })
+
+    it('a custom event between the runs does not break the merge', () => {
+      const b = board(view('G1', 10))
+      apply(
+        b,
+        hr(11, 2),
+        adv(12),
+        run(13),
+        ev('G1', 14, { t: 'custom', sub: 'ability_triggered', imp: 2, s: tied }),
+      )
+      apply(b, adv(15), run(16))
+      expect(b.bigPlays.map((p) => p.t)).toEqual(['custom', 'home_run'])
+    })
+
+    it('any other event ends it', () => {
+      const b = board(view('G1', 10))
+      apply(b, hr(11, 3), run(12), ev('G1', 13, { t: 'plate_appearance_start' }), run(14))
+      expect(b.bigPlays.map((p) => p.seq)).toEqual([14, 11])
+    })
+
+    it('a snapshot resets the count', () => {
+      const b = board(view('G1', 10))
+      apply(b, hr(11, 3), run(12))
+      expect(b.tiles.get('G1')!.hrRunsLeft).toBe(2)
+      reduce(b, { kind: 'snapshot', data: { games: [view('G1', 12)], slot: null } }, 6)
+      expect(b.tiles.get('G1')!.hrRunsLeft).toBe(0)
+      apply(b, run(13))
+      expect(b.bigPlays.map((p) => p.seq)).toEqual([13, 11])
+    })
+
+    it('leaves the tile as it was for every event of the play', () => {
+      const b = board(view('G1', 10))
+      apply(b, hr(11, 1), adv(12))
+      const after = st({ score: [3, 2], bases: [0, 0, 0] })
+      apply(b, run(13, { s: after, txt: 'Scores.' }))
+      const tile = b.tiles.get('G1')!
+      expect(tile.s).toEqual(after)
+      expect(tile.lastSeq).toBe(13)
+      expect(tile.lines.at(-1)!.txt).toBe('Scores.')
+      expect(tile.lastBigPlaySeq).toBe(13) // the highlight still follows the run
+      expect(tile.lastImpAt).toBe(5)
+    })
+
+    it('other events keep their own score', () => {
+      const b = board(view('G1', 10))
+      apply(b, ev('G1', 11, { t: 'hit', imp: 2, rbi: undefined, s: tied }))
+      expect(b.bigPlays[0]!.score).toEqual([2, 2])
+    })
+  })
 })

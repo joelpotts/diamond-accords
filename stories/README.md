@@ -188,7 +188,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 | E7.1b | Live Board page | 5 | Done | [E7-01b-live-board-page.md](E7-01b-live-board-page.md) |
 | E7.1c | Big plays ticker & tile highlight | 2 | Done | [E7-01c-big-plays-ticker.md](E7-01c-big-plays-ticker.md) |
 | E7.1d | Between-rounds state | 2 | Done | [E7-01d-between-rounds-state.md](E7-01d-between-rounds-state.md) |
-| E7.1e | Home runs: one ticker entry, with the new score *(added)* | 1 | To do | [E7-01e-home-run-single-ticker-entry.md](E7-01e-home-run-single-ticker-entry.md) |
+| E7.1e | Home runs: one ticker entry, with the new score *(added)* | 1 | Done | [E7-01e-home-run-single-ticker-entry.md](E7-01e-home-run-single-ticker-entry.md) |
 | E7.2 | Scorebug + count/outs lights | 3 | Done | [E7-02-scorebug.md](E7-02-scorebug.md) |
 | E7.3 | ~~Base diamond SVG with runner animations~~ (cancelled) | 3 | Cancelled | [E7-03-base-diamond-svg.md](E7-03-base-diamond-svg.md) |
 | E7.4 | Play-by-play feed | 3 | Done | [E7-04-play-by-play-feed.md](E7-04-play-by-play-feed.md) |
