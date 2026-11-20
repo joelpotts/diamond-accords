@@ -49,6 +49,7 @@ More documentation:
 - [docs/api.md](docs/api.md): the HTTP API, including the admin endpoints that start games.
 - [docs/live-stream.md](docs/live-stream.md): the SSE streams (Live Board and single game), their formats, resume rules and the realtime hub.
 - [docs/ops/streaming.md](docs/ops/streaming.md): running the streams in production: server timeouts, HTTP/2, reverse proxy samples (`deploy/`).
+- [docs/ops/backup-restore.md](docs/ops/backup-restore.md): backing up and restoring the SQLite database (`deploy/scripts/backup.sh`, `restore.sh`, `dbtool`).
 - [docs/export.md](docs/export.md): exporting a season to Parquet for DuckDB or pandas (`make export SEASON=<id>`).
 - [docs/perf/sse-load.md](docs/perf/sse-load.md): the SSE load test (`make loadtest`) and its results.
 - [docs/abilities.md](docs/abilities.md): modifiers (targets, durations, stacking, conditions) and, from E9, abilities.
