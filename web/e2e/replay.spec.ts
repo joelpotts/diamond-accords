@@ -110,3 +110,22 @@ test('works at 375px: controls wrap, no sideways scroll', async ({ page }) => {
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
   ).toBeLessThanOrEqual(0)
 })
+
+// The spray chart (E12.5) follows the replay: only balls in play up to the
+// position are plotted.
+test('the spray chart shows only the balls in play played so far', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 })
+  await mockReplay(page)
+  await page.goto('/games/FIXTURE-1/replay?seq=300&speed=5')
+  const upTo = (seq: number) =>
+    events.filter((e) => e.type === 'ball_in_play' && e.seq <= seq).length
+  await expect(page.getByTestId('spray-point')).toHaveCount(upTo(300))
+  await page.getByTestId('jump').selectOption('end')
+  await expect(page.getByTestId('spray-point')).toHaveCount(upTo(last.seq))
+  await page.getByTestId('spray-team').selectOption('away')
+  const away = events.filter((e) => e.type === 'ball_in_play' && e.simTime.half === 'top').length
+  await expect(page.getByTestId('spray-point')).toHaveCount(away)
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0)
+})
