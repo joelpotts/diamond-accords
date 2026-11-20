@@ -255,7 +255,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 | E13.1 | Calibration harness & report | 3 | Done | [E13-01-calibration-harness.md](E13-01-calibration-harness.md) |
 | E13.2 | Tune constants to targets | 5 | Done | [E13-02-tune-constants.md](E13-02-tune-constants.md) |
 | E13.3 | Calibration CI gate | 2 | Done | [E13-03-calibration-ci-gate.md](E13-03-calibration-ci-gate.md) |
-| E13.4 | Ability balance report | 3 | To do | [E13-04-ability-balance-report.md](E13-04-ability-balance-report.md) |
+| E13.4 | Ability balance report | 3 | Done | [E13-04-ability-balance-report.md](E13-04-ability-balance-report.md) |
 
 ### E14 — Ops & Hardening (M4)
 | ID | Story | Pts | Status | File |
