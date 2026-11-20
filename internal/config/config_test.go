@@ -55,7 +55,7 @@ func TestLoad(t *testing.T) {
 					},
 					SSEKeepalive: 20 * time.Second, SSEReplayLimit: 1000, SSEWriteTimeout: 10 * time.Second,
 					DemoPace: 1, HubSubscriberBuffer: 256, HubRingSize: 500,
-					SchedulerPollInterval: 10 * time.Second,
+					SchedulerPollInterval: 10 * time.Second, ShutdownTimeout: 25 * time.Second,
 				}
 				if c != want {
 					t.Errorf("got  %+v\nwant %+v", c, want)
