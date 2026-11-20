@@ -64,6 +64,7 @@ func newHandler(a app, st *store.Store, gs gameServices) http.Handler {
 		// Ready only while the season scheduler's loop keeps ticking (E11.4).
 		d.Checks = append(d.Checks, api.Check("scheduler", gs.scheduler.Healthy))
 	}
+	d.SPA, _ = spaFS(a.cfg.SPADir) // the web app, if one is built in or SPA_DIR names one (E14.3)
 	return api.New(d)
 }
 
@@ -163,7 +164,8 @@ func setup(logOut io.Writer) (app, error) {
 		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog}
 
 	// Config implements slog.LogValuer, so the admin token is masked here.
-	logger.Info("server starting", "config", cfg, "engine_version", a.engineVersion, "narration_version", lib.Version(),
+	_, spaSource := spaFS(cfg.SPADir)
+	logger.Info("server starting", "config", cfg, "version", version, "web_app", spaSource, "engine_version", a.engineVersion, "narration_version", lib.Version(),
 		"abilities", len(abilityRegistry.IDs()), "flavor_events", flavorCatalog.Len())
 	return a, nil
 }

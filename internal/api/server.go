@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
@@ -68,6 +69,10 @@ type Deps struct {
 	// Seasons, when set, serves the admin season controls (E11.7) and
 	// force-runs season games through the scheduler.
 	Seasons SeasonAdmin
+	// SPA, when set, is the built Vue app (the contents of web/dist): it is
+	// served at / after every other route, with the history-mode fallback
+	// (E14.3). Without it / says where to get one.
+	SPA fs.FS
 }
 
 type server struct {
@@ -113,6 +118,11 @@ func New(d Deps) http.Handler {
 	s.teamRoutes()
 	s.leagueRoutes()
 	s.statsRoutes()
+	if d.SPA != nil {
+		s.mux.Handle("GET /", spaHandler(d.SPA))
+	} else {
+		s.mux.HandleFunc("GET /{$}", noSPA)
+	}
 
 	return chain(s, s.log)
 }

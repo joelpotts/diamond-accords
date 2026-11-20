@@ -58,6 +58,10 @@ type Config struct {
 	HubRingSize         int `env:"HUB_RING_SIZE" envDefault:"500"`
 	// TLS: both set serves HTTPS (and so HTTP/2) directly; both empty
 	// serves plain HTTP for a reverse proxy to terminate TLS.
+	// SPADir serves the web app from this directory (a built web/dist) instead
+	// of the one embedded in the binary: for trying a production build
+	// without rebuilding the binary (E14.3).
+	SPADir      string `env:"SPA_DIR"`
 	TLSCertFile string `env:"TLS_CERT_FILE"`
 	TLSKeyFile  string `env:"TLS_KEY_FILE"`
 	// Demo mode (dev only, `make demo`): keep DemoGames live exhibitions
@@ -286,6 +290,7 @@ func (c Config) LogValue() slog.Value {
 		slog.Duration("sse_write_timeout", r.SSEWriteTimeout),
 		slog.Int("hub_subscriber_buffer", r.HubSubscriberBuffer),
 		slog.Int("hub_ring_size", r.HubRingSize),
+		slog.String("spa_dir", r.SPADir),
 		slog.String("tls_cert_file", r.TLSCertFile),
 		slog.String("tls_key_file", r.TLSKeyFile),
 		slog.Int("demo_games", r.DemoGames),
