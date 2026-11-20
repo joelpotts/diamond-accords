@@ -16,7 +16,8 @@
     "format": "prettier --write --experimental-cli src/",
     "check:lint": "oxlint . && eslint .",
     "check:format": "prettier --check --experimental-cli src/",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:prod": "playwright test -c playwright.prod.config.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
