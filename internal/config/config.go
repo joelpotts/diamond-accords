@@ -58,6 +58,10 @@ type Config struct {
 	HubRingSize         int `env:"HUB_RING_SIZE" envDefault:"500"`
 	// TLS: both set serves HTTPS (and so HTTP/2) directly; both empty
 	// serves plain HTTP for a reverse proxy to terminate TLS.
+	// SPADir serves the web app from this directory (a built web/dist) instead
+	// of the one embedded in the binary: for trying a production build
+	// without rebuilding the binary (E14.3).
+	SPADir      string `env:"SPA_DIR"`
 	TLSCertFile string `env:"TLS_CERT_FILE"`
 	TLSKeyFile  string `env:"TLS_KEY_FILE"`
 	// Demo mode (dev only, `make demo`): keep DemoGames live exhibitions
@@ -67,7 +71,12 @@ type Config struct {
 	// The season scheduler (E11.4): how often it looks for due games, and
 	// how late a game may start and still play live (0: the season's
 	// slotLength); later than that it catches up in fast mode.
-	SchedulerPollInterval     time.Duration `env:"SCHEDULER_POLL_INTERVAL" envDefault:"10s"`
+	SchedulerPollInterval time.Duration `env:"SCHEDULER_POLL_INTERVAL" envDefault:"10s"`
+	// ShutdownTimeout is how long the whole shutdown sequence may take
+	// after SIGTERM (E14.2): stop the scheduler, stop and flush every game,
+	// close the streams, drain requests, close the database. Keep it under
+	// the orchestrator's grace period (compose: 30s).
+	ShutdownTimeout           time.Duration `env:"SHUTDOWN_TIMEOUT" envDefault:"25s"`
 	SchedulerCatchUpThreshold time.Duration `env:"SCHEDULER_CATCHUP_THRESHOLD" envDefault:"0s"`
 }
 
@@ -195,6 +204,9 @@ func (c Config) validate(req Requirements, unparsed map[string]bool) error {
 	if !unparsed["SCHEDULER_POLL_INTERVAL"] && c.SchedulerPollInterval <= 0 {
 		errs = append(errs, fmt.Errorf("SCHEDULER_POLL_INTERVAL %v: must be more than 0", c.SchedulerPollInterval))
 	}
+	if !unparsed["SHUTDOWN_TIMEOUT"] && c.ShutdownTimeout <= 0 {
+		errs = append(errs, fmt.Errorf("SHUTDOWN_TIMEOUT %v: must be more than 0", c.ShutdownTimeout))
+	}
 	if !unparsed["SCHEDULER_CATCHUP_THRESHOLD"] && c.SchedulerCatchUpThreshold < 0 {
 		errs = append(errs, fmt.Errorf("SCHEDULER_CATCHUP_THRESHOLD %v: must be 0 (the season's slotLength) or more", c.SchedulerCatchUpThreshold))
 	}
@@ -276,6 +288,7 @@ func (c Config) LogValue() slog.Value {
 		slog.String("ratings_config_path", r.RatingsConfigPath),
 		slog.String("content_dir", r.ContentDir),
 		slog.Int("max_concurrent_games", r.MaxConcurrentGames),
+		slog.Duration("shutdown_timeout", r.ShutdownTimeout),
 		slog.Bool("narration_hot_reload", r.NarrationHotReload),
 		slog.Int("narration_repeat_window", r.NarrationRepeatWindow),
 		slog.Float64("narration_repeat_penalty", r.NarrationRepeatPenalty),
@@ -286,6 +299,7 @@ func (c Config) LogValue() slog.Value {
 		slog.Duration("sse_write_timeout", r.SSEWriteTimeout),
 		slog.Int("hub_subscriber_buffer", r.HubSubscriberBuffer),
 		slog.Int("hub_ring_size", r.HubRingSize),
+		slog.String("spa_dir", r.SPADir),
 		slog.String("tls_cert_file", r.TLSCertFile),
 		slog.String("tls_key_file", r.TLSKeyFile),
 		slog.Int("demo_games", r.DemoGames),

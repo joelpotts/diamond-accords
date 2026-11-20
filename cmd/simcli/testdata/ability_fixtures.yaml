@@ -1,0 +1,35 @@
+# Test abilities for simcli abilities-report (E13.4): the two the balance
+# checks need and no shipped ability is. Not content: loaded only by
+# abilities_report_test.go.
+
+# Always fires and changes nothing: the report must show no effect at all.
+- id: noop_test
+  name: "No-Op Test"
+  description: "Always fires and does nothing."
+  faction: unaffiliated
+  origin: "A test fixture."
+  polarity: positive
+  owner: batter
+  trigger: PlateAppearanceStart
+  condition: "actor.IsBatter"
+  effects:
+    - modifier: { attr: Contact, op: add, amount: 0, duration: ThisPA }
+  proc_chance: 1.0
+  narration_key: ability.noop_test.trigger
+  announce: always
+
+# A negative ability: -30 Contact for the holder every plate appearance.
+- id: negative_test
+  name: "Negative Test"
+  description: "Always costs its holder 30 Contact."
+  faction: unaffiliated
+  origin: "A test fixture."
+  polarity: negative
+  owner: batter
+  trigger: PlateAppearanceStart
+  condition: "actor.IsBatter"
+  effects:
+    - modifier: { attr: Contact, op: add, amount: -30, duration: ThisPA }
+  proc_chance: 1.0
+  narration_key: ability.negative_test.trigger
+  announce: always

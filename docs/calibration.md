@@ -30,6 +30,10 @@ The seed is fixed, so the result is the same on every run (for any number of wor
 
 `.github/workflows/calibration-nightly.yml` runs the full 20,000 games at the same seed every night and from the Actions tab (`workflow_dispatch`). When it fails it opens an issue labelled `calibration`, or comments on the open one, with the table and a link to the run.
 
+## Abilities (E13.4)
+
+The league rates above are for average players with no abilities. How much each ability moves them is `simcli abilities-report` ([abilities.md](abilities.md#balancing-e134)): an A/B experiment in this same average league, plus a win expectancy table, `config/win_expectancy.json`, that is built from it. After a change that moves scoring, rebuild the table with `go run ./cmd/simcli abilities-report --build-we` (about 10 s); the report says when it is from another engine version.
+
 ## How to tune (E13.2)
 
 Tune in this order, re-running after each step: each step mostly moves its own metrics, and the later ones depend on the earlier ones.

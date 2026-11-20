@@ -29,7 +29,9 @@ services:
       # A named volume, never a host file: SQLite's WAL locking isn't
       # reliable over Docker Desktop's file sharing.
       - dbdata:/data
-    stop_grace_period: 15s
+    # Longer than SHUTDOWN_TIMEOUT (25s), so Docker waits for the server's own
+    # shutdown sequence instead of killing it (docs/ops/shutdown.md).
+    stop_grace_period: 30s
 
   web:
     image: node:22

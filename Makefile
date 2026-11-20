@@ -1,4 +1,4 @@
-.PHONY: dev demo demo-server demo-seed season season-server season-setup loadtest export abilities-check flavor-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full calibrate calibrate-smoke
+.PHONY: dev demo demo-server demo-seed season season-server season-setup loadtest export abilities-check flavor-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full calibrate calibrate-smoke abilities-report
 
 # sqlc is a build tool, run at a pinned version with `go run pkg@version`
 # so it never adds dependencies (or a newer go directive) to go.mod.
@@ -131,9 +131,13 @@ compose-seed:
 loadtest:
 	./deploy/loadtest.sh
 
+# Every command into bin/, and bin/server with the web app built into it
+# (E14.3): run it with DATABASE_PATH and ADMIN_TOKEN and nothing else.
 build:
-	go build -o bin/ ./cmd/...
+	npm --prefix web ci
 	npm --prefix web run build-only
+	go build -o bin/ ./cmd/...
+	go build -tags embedspa -trimpath -ldflags "-s -w -X main.version=$$(git describe --always --dirty 2>/dev/null || echo dev)" -o bin/server ./cmd/server
 
 test:
 	go test ./...
@@ -200,3 +204,8 @@ calibrate:
 
 calibrate-smoke:
 	go run ./cmd/simcli calibrate --games 2000 --seed 20260101 --fail-on-tolerance
+
+# Ability balance (E13.4): an A/B experiment for every ability, about 70 s.
+# A report, not a gate. See docs/abilities.md.
+abilities-report:
+	go run ./cmd/simcli abilities-report

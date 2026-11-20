@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -64,6 +65,10 @@ func newHandler(a app, st *store.Store, gs gameServices) http.Handler {
 		// Ready only while the season scheduler's loop keeps ticking (E11.4).
 		d.Checks = append(d.Checks, api.Check("scheduler", gs.scheduler.Healthy))
 	}
+	if gs.draining != nil {
+		d.Checks = append(d.Checks, gs.draining.check())
+	}
+	d.SPA, _ = spaFS(a.cfg.SPADir) // the web app, if one is built in or SPA_DIR names one (E14.3)
 	return api.New(d)
 }
 
@@ -77,6 +82,14 @@ type gameServices struct {
 	recoverer *games.Recoverer
 	scheduler *league.SeasonScheduler // starts season games (E11.4)
 	seasons   *league.Admin           // the admin season controls (E11.7)
+	draining  *draining               // set when shutdown starts: /readyz answers 503 (E14.2)
+}
+
+// newBuilder makes each game's setup. Its hooks: the global ones (the
+// weather, E10.1; flavor events, E10.4), then each roster's abilities (E9.2).
+func newBuilder(a app, st *store.Store) *games.Builder {
+	return &games.Builder{Store: st, Constants: a.constants,
+		Planner: games.Planners{games.GlobalEvents{Flavor: a.flavor}, games.RosterAbilities{Registry: a.abilities}}}
 }
 
 func newGameServices(a app, st *store.Store) gameServices {
@@ -95,11 +108,7 @@ func newGameServices(a app, st *store.Store) gameServices {
 		Writer: store.WriterOptions{Logger: a.logger},
 	})
 	manager := runner.NewManager(cfg.MaxConcurrentGames, factory, lifecycle, a.logger)
-	// Each game's hooks: the players' abilities (E9.2); the global events
-	// join with E10.5.
-	// The global hooks (the weather, E10.1; flavor events, E10.4), then each roster's abilities.
-	builder := &games.Builder{Store: st, Constants: a.constants,
-		Planner: games.Planners{games.GlobalEvents{Flavor: a.flavor}, games.RosterAbilities{Registry: a.abilities}}}
+	builder := newBuilder(a, st)
 	recoverer := &games.Recoverer{Store: st, Manager: manager, Builder: builder, Logger: a.logger}
 	svc := &games.Service{Store: st, Manager: manager, Logger: a.logger, Builder: builder, Recoverer: recoverer}
 	scheduler := league.NewSeasonScheduler(league.SchedulerDeps{
@@ -107,16 +116,7 @@ func newGameServices(a app, st *store.Store) gameServices {
 		Poll: cfg.SchedulerPollInterval, CatchUp: cfg.SchedulerCatchUpThreshold, Logger: a.logger,
 	})
 	seasons := &league.Admin{Store: st, Scheduler: scheduler, Generate: schedule.Games, Logger: a.logger}
-	return gameServices{hub: hub, manager: manager, games: svc, recoverer: recoverer, scheduler: scheduler, seasons: seasons}
-}
-
-// shutdown stops the games (each flushes its events; they stay in_progress
-// for recovery) and closes every stream.
-func (g gameServices) shutdown(ctx context.Context, logger *slog.Logger) {
-	if err := g.manager.Shutdown(ctx); err != nil {
-		logger.Error("stopping games", "err", err)
-	}
-	g.hub.Close()
+	return gameServices{hub: hub, manager: manager, games: svc, recoverer: recoverer, scheduler: scheduler, seasons: seasons, draining: &draining{}}
 }
 
 // setup loads and validates everything the server needs before it serves:
@@ -163,7 +163,8 @@ func setup(logOut io.Writer) (app, error) {
 		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog}
 
 	// Config implements slog.LogValuer, so the admin token is masked here.
-	logger.Info("server starting", "config", cfg, "engine_version", a.engineVersion, "narration_version", lib.Version(),
+	_, spaSource := spaFS(cfg.SPADir)
+	logger.Info("server starting", "config", cfg, "version", version, "web_app", spaSource, "engine_version", a.engineVersion, "narration_version", lib.Version(),
 		"abilities", len(abilityRegistry.IDs()), "flavor_events", flavorCatalog.Len())
 	return a, nil
 }
@@ -257,30 +258,39 @@ func main() {
 	// deadlines for their requests and set one per write instead.
 	srv := api.NewHTTPServer(cfg.HTTPAddr, newHandler(a, st, gs))
 	// Shutdown waits for every request to finish, and SSE streams never do
-	// on their own: closing the hub ends them (clients reconnect after
-	// their retry delay).
+	// on their own: the shutdown sequence closes the hub first (clients
+	// reconnect after their retry delay).
 	srv.RegisterOnShutdown(gs.hub.Close)
-	err = serve(srv, cfg.TLSCertFile, cfg.TLSKeyFile, logger)
-	stopDemo()
-	stopScheduler()
-	<-schedDone
-	sctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
-	gs.shutdown(sctx, logger)
-	cancel()
-	st.Close()
+
+	// SIGINT or SIGTERM starts the shutdown sequence (E14.2); a second one
+	// while it runs exits at once.
+	sigs := make(chan os.Signal, 2)
+	signal.Notify(sigs, os.Interrupt, syscall.SIGTERM)
+	errc := listen(srv, cfg.TLSCertFile, cfg.TLSKeyFile, logger)
+	var serveErr error
+	select {
+	case serveErr = <-errc: // failed to start, e.g. the port is taken
+	case sig := <-sigs:
+		logger.Info("shutting down", "signal", sig.String(), "timeout", cfg.ShutdownTimeout)
+	}
+	go forceExitOnSignal(sigs, os.Exit, logger)
+	err = shutdownPlan{
+		logger: logger, timeout: cfg.ShutdownTimeout, draining: gs.draining,
+		stopDemo: stopDemo, stopScheduler: stopScheduler, schedDone: schedDone, gs: gs, srv: srv, st: st,
+	}.run()
+	if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+		logger.Error("server stopped", "err", serveErr)
+		os.Exit(1)
+	}
 	if err != nil {
-		logger.Error("server stopped", "err", err)
+		logger.Error("server stopped uncleanly", "err", err)
 		os.Exit(1)
 	}
 	logger.Info("server stopped")
 }
 
-// serve runs srv until SIGINT or SIGTERM, then shuts it down, giving
-// in-flight requests up to shutdownTimeout. main then stops the games and
-// the hub. E14.2 extends this (scheduler, streams).
-func serve(srv *http.Server, certFile, keyFile string, logger *slog.Logger) error {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
+// listen starts srv in the background and returns what ends it.
+func listen(srv *http.Server, certFile, keyFile string, logger *slog.Logger) <-chan error {
 	errc := make(chan error, 1)
 	go func() {
 		if certFile != "" {
@@ -293,15 +303,5 @@ func serve(srv *http.Server, certFile, keyFile string, logger *slog.Logger) erro
 		logger.Info("listening", "addr", srv.Addr)
 		errc <- srv.ListenAndServe()
 	}()
-	select {
-	case err := <-errc: // failed to start, e.g. the port is taken
-		return err
-	case <-ctx.Done():
-	}
-	logger.Info("shutting down")
-	sctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
-	defer cancel()
-	return srv.Shutdown(sctx)
+	return errc
 }
-
-const shutdownTimeout = 10 * time.Second

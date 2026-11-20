@@ -254,14 +254,14 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 |---|---|---|---|---|
 | E13.1 | Calibration harness & report | 3 | Done | [E13-01-calibration-harness.md](E13-01-calibration-harness.md) |
 | E13.2 | Tune constants to targets | 5 | Done | [E13-02-tune-constants.md](E13-02-tune-constants.md) |
-| E13.3 | Calibration CI gate | 2 | In progress | [E13-03-calibration-ci-gate.md](E13-03-calibration-ci-gate.md) |
-| E13.4 | Ability balance report | 3 | To do | [E13-04-ability-balance-report.md](E13-04-ability-balance-report.md) |
+| E13.3 | Calibration CI gate | 2 | Done | [E13-03-calibration-ci-gate.md](E13-03-calibration-ci-gate.md) |
+| E13.4 | Ability balance report | 3 | Done | [E13-04-ability-balance-report.md](E13-04-ability-balance-report.md) |
 
 ### E14 — Ops & Hardening (M4)
 | ID | Story | Pts | Status | File |
 |---|---|---|---|---|
 | E14.1 | Metrics & dashboards | 3 | To do | [E14-01-metrics-dashboards.md](E14-01-metrics-dashboards.md) |
-| E14.2 | Graceful shutdown | 2 | To do | [E14-02-graceful-shutdown.md](E14-02-graceful-shutdown.md) |
-| E14.3 | Embedded SPA single binary | 2 | To do | [E14-03-embedded-spa-binary.md](E14-03-embedded-spa-binary.md) |
+| E14.2 | Graceful shutdown | 2 | Done | [E14-02-graceful-shutdown.md](E14-02-graceful-shutdown.md) |
+| E14.3 | Embedded SPA single binary | 2 | Done | [E14-03-embedded-spa-binary.md](E14-03-embedded-spa-binary.md) |
 | E14.4 | Backup/restore notes | 1 | Done | [E14-04-backup-restore-notes.md](E14-04-backup-restore-notes.md) |
 | E14.5 | Admin auth hardening | 2 | To do | [E14-05-admin-auth.md](E14-05-admin-auth.md) |

@@ -9,13 +9,15 @@
 | **Blocks** | — |
 | **Plan refs** | §17 (Calibration: "CI fails if outside tolerance"), §18 (CI: calibration smoke 2k games), §6.3 |
 | **Area** | infra |
-| **Status** | In progress |
+| **Status** | Done |
 
 ## User story
 
 As a maintainer, I want CI to run a 2k-game calibration smoke on every PR and fail when league rates drift outside tolerance so that engine or config changes can't silently break realism.
 
 ## Context
+
+**Revised 2026-11-20 (closed):** re-verified locally on the current engine (`0.8.0`). The committed config exits 0 with `pass: true`; `--set pitch.contactInZone.base=0.88` exits 1, `jq -e '.pass'` fails and the Markdown marks K% **FAIL**; 1 and 8 workers give the same JSON (ignoring `elapsedMs`); the smoke takes about 3.5 s on a laptop. The story is Done on that basis. The ACs that need a real GitHub run (a throwaway-branch failure, the required check blocking a merge, the artifact and summary, a nightly run, the runner time) stay unticked: tick them from the first PR and the first nightly. The optional baseline diff against `main`'s artifact was not built (it needs `gh run download` in the job; revisit if drift creeps in unnoticed).
 
 **Revised 2026-11-12 (implemented; the GitHub checks are still to do):** how the code differs from the text below.
 - **Done locally:** the `calibration-smoke` job in `ci.yml`, the nightly workflow (`calibration-nightly.yml`), `simcli calibrate --format markdown [--from calibration.json]`, `--workers 0`, `make calibrate-smoke` (exactly the CI command), and [docs/calibration.md](../docs/calibration.md). The job's steps were run by hand: the committed config exits 0 with `pass: true`, and the same JSON comes out with 1 and 8 workers. A `sim.yaml` with `contactInZone.base` 0.88 (K% 24.8%) exits 1 with `pass: false`, and the Markdown marks K% **FAIL**. The run takes about 2 s after the build.

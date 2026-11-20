@@ -49,6 +49,7 @@ More documentation:
 - [docs/api.md](docs/api.md): the HTTP API, including the admin endpoints that start games.
 - [docs/live-stream.md](docs/live-stream.md): the SSE streams (Live Board and single game), their formats, resume rules and the realtime hub.
 - [docs/ops/streaming.md](docs/ops/streaming.md): running the streams in production: server timeouts, HTTP/2, reverse proxy samples (`deploy/`).
+- [docs/ops/deploy.md](docs/ops/deploy.md): the production build, one binary and one image with the web app built in.
 - [docs/ops/backup-restore.md](docs/ops/backup-restore.md): backing up and restoring the SQLite database (`deploy/scripts/backup.sh`, `restore.sh`, `dbtool`).
 - [docs/export.md](docs/export.md): exporting a season to Parquet for DuckDB or pandas (`make export SEASON=<id>`).
 - [docs/perf/sse-load.md](docs/perf/sse-load.md): the SSE load test (`make loadtest`) and its results.
@@ -108,6 +109,8 @@ Process settings come from environment variables (`internal/config`). Every vari
 | `RATINGS_CONFIG_PATH` | `config/ratings.yaml` | visible rating weights |
 | `CONTENT_DIR` | `content` | names, narration and ability YAML |
 | `MAX_CONCURRENT_GAMES` | `50` | maximum live games at once |
+| `SHUTDOWN_TIMEOUT` | `25s` | how long the shutdown after SIGTERM may take in total ([docs/ops/shutdown.md](docs/ops/shutdown.md)); keep it under the orchestrator's grace period |
+| `SPA_DIR` | none | serve the web app from this directory (a built `web/dist`) instead of the one embedded in the binary ([docs/ops/deploy.md](docs/ops/deploy.md)) |
 | `SCHEDULER_POLL_INTERVAL` | `10s` | how often the season scheduler looks for due games (it also wakes at the next game's start) |
 | `SCHEDULER_CATCHUP_THRESHOLD` | `0s` | how late a season game may start and still play live; later it catches up in fast mode. `0s`: the season's `slotLength` |
 | `NARRATION_HOT_RELOAD` | `false` | reload `content/narration` on change (dev only; refused in prod) |

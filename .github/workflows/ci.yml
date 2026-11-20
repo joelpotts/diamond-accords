@@ -109,6 +109,49 @@ jobs:
       - name: Build the server image
         run: docker build -f deploy/Dockerfile.server .
 
+  # E14.3: the production image, with the web app built in. It must be small,
+  # run as a non-root user, and serve the app and the live stream. Not in the
+  # aggregate `ci` check's needs until it has run green on GitHub.
+  image:
+    name: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the production image
+        run: docker build -f deploy/Dockerfile -t baseball-sim .
+
+      - name: The image is small and non-root
+        run: |
+          size=$(docker image inspect baseball-sim --format '{{.Size}}')
+          echo "image size: $size bytes"
+          [ "$size" -lt 52428800 ]
+          [ "$(docker image inspect baseball-sim --format '{{.Config.User}}')" = nonroot ]
+
+      - name: Run the image
+        run: |
+          docker run -d --name app -p 8080:8080 -e ADMIN_TOKEN=ci baseball-sim
+          for i in $(seq 1 30); do curl -fsS localhost:8080/healthz && break; sleep 1; done
+          curl -fsS localhost:8080/healthz
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Smoke test the image in a browser (the app loads, a snapshot arrives)
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          PROD_URL=http://localhost:8080 npm run test:e2e:prod
+
+      - name: The container's log, on failure
+        if: failure()
+        run: docker logs app
+
   # E13.3: an average league against config/calibration.yaml, 2,000 games
   # on a fixed seed, so the result only changes when the engine or its
   # constants do. A failure means re-tune (E13.2) or justify a target change,
