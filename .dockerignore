@@ -1,11 +1,15 @@
 # Keep the build context small: the server image needs cmd, internal,
-# migrations, config and content, plus go.mod and go.sum.
+# migrations, config and content, plus go.mod and go.sum; the production
+# image (deploy/Dockerfile) also builds web/ (not its node_modules or dist).
 .git
 .github
 bin/
 data/
 out/
-web/
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
 docs/
 stories/
 *.db

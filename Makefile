@@ -131,9 +131,13 @@ compose-seed:
 loadtest:
 	./deploy/loadtest.sh
 
+# Every command into bin/, and bin/server with the web app built into it
+# (E14.3): run it with DATABASE_PATH and ADMIN_TOKEN and nothing else.
 build:
-	go build -o bin/ ./cmd/...
+	npm --prefix web ci
 	npm --prefix web run build-only
+	go build -o bin/ ./cmd/...
+	go build -tags embedspa -trimpath -ldflags "-s -w -X main.version=$$(git describe --always --dirty 2>/dev/null || echo dev)" -o bin/server ./cmd/server
 
 test:
 	go test ./...
