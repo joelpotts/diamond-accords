@@ -1,47 +1,67 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import ScoreBug from '@/components/game/ScoreBug.vue'
-import MiniDiamond from './MiniDiamond.vue'
+import Frame from '@/components/ds/Frame.vue'
+import Tag from '@/components/ds/Tag.vue'
+import TeamBadge from '@/components/ds/TeamBadge.vue'
+import OutsPips from '@/components/ds/OutsPips.vue'
+import BasesDiamond from '@/components/ds/BasesDiamond.vue'
 import { useTile } from '@/stores/liveBoard'
 import { useHighlight } from '@/composables/useHighlight'
-import { fromSummaryState } from '@/game/stateAdapters'
-import type { ScoreBugStatus, TeamMeta } from '@/types/game'
-import { inningLabel } from '@/utils/format'
+import { useTeamNames } from '@/composables/useTeamNames'
+import { ordinal } from '@/utils/format'
 
 defineOptions({ name: 'GameTile' })
 
-// One game on the Live Board: the shared ScoreBug (size sm) with the bases,
-// then the batter and pitcher and the latest narration. It takes only the
-// id and reads its own entry, so an event re-renders this tile and no other
-// (plan §15.3).
+// One game on the Live page, as the design's game card: the status bar
+// (tag and inning), both teams with the leader in full colour, the count,
+// outs and bases, the batter and pitcher, and the latest two play-by-play
+// lines. It takes only the id and reads its own entry, so an event
+// re-renders this card and no other (plan §15.3). A big play frames it in
+// accent-2 for 3 s; nothing moves.
 const props = defineProps<{ gameId: string }>()
 const tile = useTile(() => props.gameId)
-// A big play lights the tile for 3 s (E7.1c); a newer one restarts it.
 const highlighted = useHighlight(() => tile.value?.lastBigPlaySeq)
+const { name } = useTeamNames()
 
+const live = computed(() => tile.value?.status === 'live')
 const final = computed(() => tile.value?.status === 'final')
-/** "Final", or "F/10" for extra innings */
-const finalLabel = computed(() => {
-  const inn = tile.value?.s.inn ?? 9
-  return inn > 9 ? `F/${inn}` : 'Final'
+
+const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
+/** "Top 7th" while live, "10th inn." for a final in extras, the start time before */
+const inning = computed(() => {
+  const t = tile.value
+  if (!t) return ''
+  if (live.value) return `${t.s.half === 'T' ? 'Top' : 'Bot'} ${ordinal(t.s.inn)}`
+  if (final.value) return t.s.inn > 9 ? `${ordinal(t.s.inn)} inn.` : ''
+  return t.scheduledAt && !Number.isNaN(Date.parse(t.scheduledAt))
+    ? clock.format(new Date(t.scheduledAt))
+    : ''
 })
-const away = computed(() => tile.value?.away?.abbrev ?? 'AWAY')
-const home = computed(() => tile.value?.home?.abbrev ?? 'HOME')
-const awayMeta = computed<TeamMeta>(() => ({
-  abbrev: away.value,
-  color: tile.value?.away?.colors[0],
-}))
-const homeMeta = computed<TeamMeta>(() => ({
-  abbrev: home.value,
-  color: tile.value?.home?.colors[0],
-}))
-const situation = computed(() => fromSummaryState(tile.value!.s))
-const status = computed<ScoreBugStatus>(() =>
-  tile.value?.status === 'scheduled' ? 'pregame' : (tile.value?.status ?? 'live'),
-)
-const awayScore = computed(() => situation.value.score.away)
-const homeScore = computed(() => situation.value.score.home)
+
+// Each name is its own string computed, so the team list arriving (or
+// refetching unchanged) re-renders no card whose names didn't change.
+const awayName = computed(() => name(tile.value?.away?.id, tile.value?.away?.abbrev ?? 'AWAY'))
+const homeName = computed(() => name(tile.value?.home?.id, tile.value?.home?.abbrev ?? 'HOME'))
+
+const teams = computed(() => {
+  const t = tile.value
+  if (!t) return []
+  const [a, h] = t.s.score
+  return [
+    { side: 'away', info: t.away, fallback: 'AWAY', full: awayName.value, score: a, other: h },
+    { side: 'home', info: t.home, fallback: 'HOME', full: homeName.value, score: h, other: a },
+  ].map((x) => ({
+    side: x.side,
+    abbrev: x.info?.abbrev ?? x.fallback,
+    color: x.info?.colors[0],
+    name: x.full,
+    score: x.score,
+    // the leader (both, when level) in full colour; the trailing team muted
+    leading: x.score >= x.other,
+  }))
+})
+
 /** the latest two narration lines (first line only: a colour line may follow) */
 const lines = computed(() =>
   (tile.value?.lines ?? [])
@@ -49,89 +69,144 @@ const lines = computed(() =>
     .map((l) => l.txt.split('\n')[0] ?? '')
     .filter(Boolean),
 )
+const previous = computed(() => (lines.value.length > 1 ? lines.value[0] : ''))
+const latest = computed(() => lines.value[lines.value.length - 1] ?? '')
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+const countLabel = computed(() =>
+  tile.value ? `${plural(tile.value.s.b, 'ball')}, ${plural(tile.value.s.st, 'strike')}` : '',
+)
+
 const accessibleName = computed(() => {
-  const t = tile.value
-  if (!t) return 'Open game'
-  const where = final.value
-    ? finalLabel.value.toLowerCase()
-    : inningLabel(t.s.inn, t.s.half).toLowerCase()
-  return `${away.value} ${awayScore.value}, ${home.value} ${homeScore.value}, ${where}. Open game`
+  const [away, home] = teams.value
+  if (!away || !home) return 'Open game'
+  const where = live.value ? inning.value.toLowerCase() : final.value ? 'final' : 'not started'
+  return `${away.name} ${away.score}, ${home.name} ${home.score}, ${where}. Open game`
 })
 </script>
 
 <template>
-  <RouterLink
+  <Frame
     v-if="tile"
+    :as="RouterLink"
     :to="{ name: 'game', params: { id: gameId } }"
     :aria-label="accessibleName"
     :data-game="gameId"
     :data-status="tile.status"
     :data-highlight="highlighted"
-    :class="[
-      'group flex flex-col gap-2 rounded-lg border bg-white p-3 shadow-sm transition-[box-shadow,background-color,border-color] duration-500 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 motion-reduce:transition-none dark:bg-slate-900',
-      highlighted
-        ? 'border-amber-400 bg-amber-50 ring-2 ring-amber-400 motion-safe:animate-big-play dark:border-amber-500 dark:bg-amber-950/30'
-        : 'border-slate-200 dark:border-slate-800',
-    ]"
+    :highlight="highlighted"
+    fill-class="flex flex-col"
   >
-    <ScoreBug
-      size="sm"
-      :away="awayMeta"
-      :home="homeMeta"
-      :score="situation.score"
-      :inning="situation.inning"
-      :half="situation.half"
-      :balls="situation.balls"
-      :strikes="situation.strikes"
-      :outs="situation.outs"
-      :status="status"
-      :innings="final ? situation.inning : undefined"
-      :scheduled-at="tile.scheduledAt"
-    >
-      <template #extra>
-        <MiniDiamond
-          :first="situation.bases[0]"
-          :second="situation.bases[1]"
-          :third="situation.bases[2]"
-        />
-      </template>
-    </ScoreBug>
-
-    <!-- Batter and pitcher -->
+    <!-- Status bar -->
     <div
-      v-if="!final && (tile.s.bat || tile.s.pit)"
-      class="flex justify-between gap-2 text-xs text-slate-600 dark:text-slate-400"
-      data-test="matchup"
+      class="flex items-center justify-between gap-3 border-b-2 border-line bg-raised py-3.5 pr-5 pl-6"
     >
-      <span class="truncate"><span class="font-semibold">AB</span> {{ tile.s.bat }}</span>
-      <span class="truncate"
-        ><span class="font-semibold">P</span> {{ tile.s.pit
-        }}<template v-if="tile.s.pc"> ({{ tile.s.pc }})</template></span
-      >
+      <div class="flex items-center gap-3">
+        <Tag :variant="live ? 'live' : final ? 'final' : 'next'" data-test="status-tag">{{
+          live ? 'Live' : final ? 'Final' : 'Up next'
+        }}</Tag>
+        <span v-if="inning" class="font-display text-[17px]" data-test="inning">{{ inning }}</span>
+      </div>
     </div>
 
-    <!-- Latest narration -->
-    <ul
-      v-if="lines.length"
-      class="grid gap-1 border-t border-slate-100 pt-2 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400"
+    <!-- Teams -->
+    <div class="flex flex-col gap-3.5 px-6 py-[22px]">
+      <div
+        v-for="t in teams"
+        :key="t.side"
+        class="flex items-center gap-3.5"
+        :data-test="t.side"
+        :data-leading="t.leading"
+      >
+        <TeamBadge :abbrev="t.abbrev" :color="t.color" />
+        <span
+          :class="[
+            'min-w-0 flex-1 text-base leading-tight md:text-lg',
+            t.leading ? 'font-bold text-text' : 'font-medium text-muted',
+          ]"
+          >{{ t.name }}</span
+        >
+        <span
+          v-if="tile.status !== 'scheduled'"
+          :class="[
+            'min-w-11 text-right font-display text-[40px] leading-none tabular-nums',
+            t.leading ? 'text-text' : 'text-muted',
+          ]"
+          data-test="score"
+          >{{ t.score }}</span
+        >
+      </div>
+    </div>
+
+    <template v-if="live">
+      <!-- Count, outs, bases -->
+      <div
+        class="mx-6 grid grid-cols-3 gap-3 border-y-2 border-dashed border-line py-4"
+        data-test="situation"
+      >
+        <div class="flex flex-col gap-2">
+          <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted">COUNT</span>
+          <span
+            role="img"
+            :aria-label="countLabel"
+            class="font-display text-[26px] leading-none"
+            data-test="count"
+            >{{ tile.s.b }}-{{ tile.s.st }}</span
+          >
+        </div>
+        <div class="flex flex-col gap-2">
+          <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted">OUTS</span>
+          <OutsPips :outs="tile.s.o" />
+        </div>
+        <div class="flex flex-col items-start gap-1.5">
+          <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted">BASES</span>
+          <BasesDiamond
+            :first="!!tile.s.bases[0]"
+            :second="!!tile.s.bases[1]"
+            :third="!!tile.s.bases[2]"
+          />
+        </div>
+      </div>
+
+      <!-- Batter and pitcher -->
+      <div
+        v-if="tile.s.bat || tile.s.pit"
+        class="grid grid-cols-2 gap-4 px-6 py-4"
+        data-test="matchup"
+      >
+        <div class="flex min-w-0 flex-col gap-1">
+          <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted">AT BAT</span>
+          <span class="text-[17px] leading-tight font-bold">{{ tile.s.bat }}</span>
+        </div>
+        <div class="flex min-w-0 flex-col gap-1">
+          <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted">PITCHING</span>
+          <span class="text-[17px] leading-tight font-bold">{{ tile.s.pit }}</span>
+          <span v-if="tile.s.pc" class="text-sm font-medium text-muted"
+            >{{ tile.s.pc }} pitches</span
+          >
+        </div>
+      </div>
+    </template>
+
+    <!-- Play-by-play -->
+    <div
+      v-if="lines.length || final"
+      class="mt-auto flex flex-col gap-2 border-t-2 border-line bg-raised px-6 pt-[18px] pb-[22px]"
       data-test="lines"
     >
-      <li
-        v-for="(line, i) in lines"
-        :key="i"
-        class="line-clamp-2"
-        :class="{ 'text-slate-900 dark:text-slate-100': i === lines.length - 1 }"
+      <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-link">PLAY-BY-PLAY</span>
+      <p v-if="previous" class="m-0 text-[15px] leading-snug font-medium text-muted">
+        {{ previous }}
+      </p>
+      <p v-if="latest" class="m-0 text-[17px] leading-snug font-semibold text-text">
+        {{ latest }}
+      </p>
+      <span
+        v-if="final"
+        class="mt-2.5 self-start cut-md bg-accent-2 px-4 py-2.5 text-[15px] font-bold tracking-[0.06em] text-on-accent-2 uppercase"
+        data-test="box-score"
+        >Box score / Replay →</span
       >
-        {{ line }}
-      </li>
-    </ul>
-
-    <p
-      v-if="final"
-      class="text-xs font-medium text-sky-700 dark:text-sky-400"
-      data-test="box-score"
-    >
-      Box score / Replay →
-    </p>
-  </RouterLink>
+    </div>
+  </Frame>
 </template>

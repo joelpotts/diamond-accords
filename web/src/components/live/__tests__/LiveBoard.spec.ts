@@ -4,19 +4,23 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { createMemoryHistory } from 'vue-router'
 import type { ComponentPublicInstance } from 'vue'
 import LiveBoard from '../LiveBoard.vue'
-import { closeGamesOrder, loadSort, saveSort } from '../tileSort'
+import { closeGamesOrder, latestInningOrder, loadSort, saveSort } from '../tileSort'
 import { createAppRouter } from '@/router'
 import { useLiveBoardStore } from '@/stores/liveBoard'
 import { gameView, play, summaryState } from '@/test/liveTiles'
+import { queryPlugin } from '@/test/queryPlugin'
 
 let pinia: Pinia
 
 beforeEach(() => {
   pinia = createPinia()
   setActivePinia(pinia)
+  // GET /teams never answers: names stay abbreviations, nothing re-renders
+  vi.stubGlobal('fetch', () => new Promise(() => {}))
 })
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 const ids = ['A', 'B', 'C', 'D', 'E']
@@ -49,7 +53,10 @@ function mountBoard(sort: 'schedule' | 'close' = 'schedule') {
   }
   const wrapper = mount(LiveBoard, {
     props: { sort },
-    global: { plugins: [pinia, createAppRouter(createMemoryHistory())], mixins: [counter] },
+    global: {
+      plugins: [pinia, createAppRouter(createMemoryHistory()), queryPlugin()],
+      mixins: [counter],
+    },
   })
   return { store, wrapper, updates }
 }
@@ -125,7 +132,7 @@ describe('LiveBoard', () => {
     })
     const wrapper = mount(LiveBoard, {
       props: { sort: 'close', resortMs: 10_000 },
-      global: { plugins: [pinia, createAppRouter(createMemoryHistory())] },
+      global: { plugins: [pinia, createAppRouter(createMemoryHistory()), queryPlugin()] },
     })
     await flushPromises()
     expect(shown(wrapper)).toEqual(['C', 'B', 'A']) // tied games, later inning first
@@ -159,7 +166,29 @@ describe('tile sorting', () => {
     expect(closeGamesOrder(store.order, store.tiles)).toEqual(['B', 'C', 'A'])
   })
 
+  it('latest inning first: the furthest-along live game first, bottom before top', () => {
+    const store = useLiveBoardStore()
+    store.apply({
+      kind: 'snapshot',
+      data: {
+        games: [
+          gameView('A', { status: 'final', s: summaryState({ inn: 9 }) }),
+          gameView('B', { s: summaryState({ inn: 3, half: 'T' }) }),
+          gameView('C', { s: summaryState({ inn: 7, half: 'T' }) }),
+          gameView('D', { s: summaryState({ inn: 3, half: 'B' }) }),
+          gameView('E', { s: summaryState({ inn: 7, half: 'T' }) }),
+        ],
+        slot: null,
+      },
+    })
+    expect(latestInningOrder(store.order, store.tiles)).toEqual(['C', 'E', 'D', 'B', 'A'])
+  })
+
   it('remembers the choice, and survives storage that throws', () => {
+    saveSort('latest')
+    expect(loadSort()).toBe('latest')
+    localStorage.setItem('baseball-sim.liveBoard.sort', 'bogus')
+    expect(loadSort()).toBe('schedule')
     saveSort('close')
     expect(loadSort()).toBe('close')
     saveSort('schedule')

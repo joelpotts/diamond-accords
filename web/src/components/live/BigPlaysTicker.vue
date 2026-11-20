@@ -1,48 +1,46 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import SectionTitle from '@/components/ds/SectionTitle.vue'
 import { useLiveBoardStore } from '@/stores/liveBoard'
 import type { BigPlay } from '@/stores/liveBoardReducer'
 import { announceEnabled } from '@/utils/announce'
 import { inningLabel } from '@/utils/format'
 
 // "Around the League": the latest big plays (imp >= 2) from every game,
-// newest first. The store keeps 20; 5 show on wide screens, 3 on phones,
-// the rest behind "More".
+// newest first, as highlight cards in a sideways scroller. The store keeps
+// 20; five show, the rest behind "More highlights". The biggest plays
+// (imp 3) get the accent-2 frame.
 const store = useLiveBoardStore()
 
-const wide = ref(false)
-const query =
-  typeof window !== 'undefined' && window.matchMedia
-    ? window.matchMedia('(min-width: 768px)')
-    : null
-if (query) {
-  wide.value = query.matches
-  const onChange = (e: MediaQueryListEvent) => (wide.value = e.matches)
-  query.addEventListener('change', onChange)
-  onScopeDispose(() => query.removeEventListener('change', onChange))
-}
+const VISIBLE = 5
+const expanded = ref(false)
+const items = computed(() => (expanded.value ? store.bigPlays : store.bigPlays.slice(0, VISIBLE)))
+const hidden = computed(() => store.bigPlays.length - VISIBLE)
 
-const expanded = ref(false) // "More"
-const collapsed = ref(false) // phones: the whole section folds
-const visibleCount = computed(() => (wide.value ? 5 : 3))
-const items = computed(() =>
-  expanded.value ? store.bigPlays : store.bigPlays.slice(0, visibleCount.value),
-)
-const hidden = computed(() => store.bigPlays.length - visibleCount.value)
-
-// An ability's ID as a chip label: clutch_gene -> Clutch Gene.
+// An ability's ID as a label: clutch_gene -> Clutch Gene.
 const abilityLabel = (id: string) =>
   id
     .split('_')
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(' ')
 
+/** "SNK 6 · NCK 6 · BOT 9" (or FINAL, F/10 for the game's last play): the score line */
+const scoreLine = (p: BigPlay) => {
+  const when =
+    p.t === 'game_end'
+      ? p.inn > 9
+        ? `F/${p.inn}`
+        : 'Final'
+      : `${p.half === 'T' ? 'Top' : 'Bot'} ${p.inn}`
+  return `${p.away} ${p.score[0]} · ${p.home} ${p.score[1]} · ${when}`
+}
+
 const describe = (p: BigPlay) =>
   `${p.away} ${p.score[0]}, ${p.home} ${p.score[1]}, ${inningLabel(p.inn, p.half).toLowerCase()}`
 
 // Screen readers hear each new big play once (never the list, so expanding
-// "More" or a reconnect doesn't read everything out), unless muted.
+// or a reconnect doesn't read everything out), unless muted.
 const announcement = ref('')
 watch(
   () => store.bigPlays[0],
@@ -58,80 +56,78 @@ watch(
   <section
     v-if="store.bigPlays.length"
     aria-labelledby="ticker-heading"
-    class="space-y-2"
+    class="flex flex-col gap-3.5"
     data-test="ticker"
   >
-    <div class="flex items-center justify-between gap-2">
-      <h2
-        id="ticker-heading"
-        class="text-sm font-semibold tracking-wide text-slate-600 uppercase dark:text-slate-400"
-      >
+    <SectionTitle id="ticker-heading" alt>
+      Around the League
+      <template #aside>
         <button
           type="button"
-          class="inline-flex items-center gap-1 md:pointer-events-none"
-          :aria-expanded="!collapsed"
-          aria-controls="ticker-list"
-          @click="collapsed = !collapsed"
+          class="focus-ring min-h-11 border-2 border-line bg-transparent px-3.5 text-sm font-semibold tracking-[0.04em] text-muted uppercase"
+          :aria-pressed="!announceEnabled"
+          @click="announceEnabled = !announceEnabled"
         >
-          Around the League
-          <svg
-            viewBox="0 0 10 6"
-            class="h-1.5 w-2.5 fill-current md:hidden"
-            :class="{ 'rotate-180': !collapsed }"
-            aria-hidden="true"
-          >
-            <polygon points="0,0 10,0 5,6" />
-          </svg>
+          {{ announceEnabled ? 'Mute announcements' : 'Unmute announcements' }}
         </button>
-      </h2>
-      <button
-        type="button"
-        class="text-xs text-slate-500 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-sky-500"
-        :aria-pressed="!announceEnabled"
-        @click="announceEnabled = !announceEnabled"
-      >
-        {{ announceEnabled ? 'Mute announcements' : 'Unmute announcements' }}
-      </button>
-    </div>
+      </template>
+    </SectionTitle>
 
-    <div id="ticker-list" :class="collapsed ? 'hidden md:block' : 'block'">
-      <ol class="grid gap-2 md:grid-cols-3 xl:grid-cols-5">
-        <li v-for="p in items" :key="`${p.g}:${p.seq}`" :data-imp="p.imp">
-          <RouterLink
-            :to="{ name: 'game', params: { id: p.g } }"
+    <ol class="m-0 flex list-none gap-3.5 overflow-x-auto p-0 pr-2 pb-2.5" data-test="ticker-list">
+      <li
+        v-for="p in items"
+        :key="`${p.g}:${p.seq}`"
+        :data-imp="p.imp"
+        class="flex w-[260px] shrink-0 md:w-[280px]"
+      >
+        <RouterLink
+          :to="{ name: 'game', params: { id: p.g } }"
+          :aria-label="`${p.txt.split('\n')[0]} ${describe(p)}. Open game`"
+          :class="[
+            'focus-ring flex flex-1 cut-tab p-[3px] no-underline',
+            p.imp >= 3 ? 'bg-accent-2' : 'bg-line',
+          ]"
+        >
+          <span
             :class="[
-              'flex h-full flex-col gap-1 rounded-md border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500',
-              p.imp >= 3
-                ? 'border-amber-400 bg-amber-50 dark:border-amber-500/60 dark:bg-amber-950/40'
-                : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900',
+              'flex flex-1 cut-tab-in flex-col gap-2.5 px-[15px] py-[13px]',
+              p.imp >= 3 ? 'bg-raised' : 'bg-surface',
             ]"
           >
-            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {{ p.away }} {{ p.score[0] }}, {{ p.home }} {{ p.score[1] }} ·
-              {{ inningLabel(p.inn, p.half) }}
+            <span class="flex flex-wrap items-center gap-2">
+              <span
+                :class="[
+                  'self-start font-mono text-xs font-bold tracking-[0.06em] uppercase',
+                  p.imp >= 3
+                    ? 'cut-sm bg-accent-2 px-2 py-[3px] text-on-accent-2'
+                    : 'py-[3px] text-muted',
+                ]"
+                >{{ scoreLine(p) }}</span
+              >
+              <span
+                v-if="p.ab"
+                class="cut-sm border-2 border-line px-1.5 py-px font-mono text-[11px] font-bold tracking-[0.06em] text-muted uppercase"
+                data-test="ability-chip"
+                >{{ abilityLabel(p.ab) }}</span
+              >
             </span>
-            <span
-              v-if="p.ab"
-              class="w-fit rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800 dark:bg-sky-900/60 dark:text-sky-200"
-              data-test="ability-chip"
-              >{{ abilityLabel(p.ab) }}</span
-            >
-            <span :class="['line-clamp-2', { 'font-semibold': p.imp >= 3 }]">{{
+            <span class="text-[17px] leading-snug font-semibold text-text">{{
               p.txt.split('\n')[0]
             }}</span>
-          </RouterLink>
-        </li>
-      </ol>
-      <button
-        v-if="hidden > 0"
-        type="button"
-        class="mt-2 text-xs font-medium text-sky-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-sky-500 dark:text-sky-400"
-        :aria-expanded="expanded"
-        @click="expanded = !expanded"
-      >
-        {{ expanded ? 'Fewer' : `More (${hidden})` }}
-      </button>
-    </div>
+          </span>
+        </RouterLink>
+      </li>
+    </ol>
+    <button
+      v-if="hidden > 0"
+      type="button"
+      class="focus-ring min-h-11 self-start bg-transparent p-0 text-[15px] font-bold tracking-[0.04em] text-link uppercase"
+      :aria-expanded="expanded"
+      data-test="more"
+      @click="expanded = !expanded"
+    >
+      {{ expanded ? 'Fewer highlights' : `More highlights (${hidden}) →` }}
+    </button>
 
     <p class="sr-only" role="log" aria-live="polite" data-test="announcer">{{ announcement }}</p>
   </section>

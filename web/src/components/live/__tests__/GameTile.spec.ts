@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { createMemoryHistory } from 'vue-router'
@@ -6,9 +6,40 @@ import GameTile from '../GameTile.vue'
 import { createAppRouter } from '@/router'
 import { useLiveBoardStore } from '@/stores/liveBoard'
 import { gameView, summaryState } from '@/test/liveTiles'
+import { queryPlugin } from '@/test/queryPlugin'
 import type { LiveGameView } from '@/types/liveSummary'
 
 let pinia: Pinia
+
+// GET /teams: full names for the abbreviations the stream carries.
+const teamsFetch = vi.fn<typeof fetch>(
+  async () =>
+    new Response(
+      JSON.stringify({
+        teams: [
+          {
+            id: 't_BCN',
+            abbrev: 'BCN',
+            city: 'Beacon',
+            name: 'Comets',
+            colors: ['#002D72', '#fff'],
+            league: 'L',
+            division: 'D',
+          },
+          {
+            id: 't_POR',
+            abbrev: 'POR',
+            city: 'Port',
+            name: 'Rovers',
+            colors: ['#FFC72C', '#000'],
+            league: 'L',
+            division: 'D',
+          },
+        ],
+      }),
+      { status: 200 },
+    ),
+)
 
 async function mountTile(view: LiveGameView) {
   const router = createAppRouter(createMemoryHistory())
@@ -16,66 +47,81 @@ async function mountTile(view: LiveGameView) {
   useLiveBoardStore().apply({ kind: 'snapshot', data: { games: [view], slot: null } })
   const wrapper = mount(GameTile, {
     props: { gameId: view.g },
-    global: { plugins: [pinia, router] },
+    global: { plugins: [pinia, router, queryPlugin()] },
   })
+  await flushPromises()
   return { wrapper, router }
 }
 
 beforeEach(() => {
   pinia = createPinia()
   setActivePinia(pinia)
+  vi.stubGlobal('fetch', teamsFetch)
 })
+afterEach(() => vi.unstubAllGlobals())
 
 describe('GameTile', () => {
-  it('shows a live game', async () => {
+  it('shows a live game as a card', async () => {
     const { wrapper } = await mountTile(gameView('G1'))
     const link = wrapper.get('a')
     expect(link.attributes('href')).toBe('/games/G1')
-    expect(link.attributes('aria-label')).toBe('BCN 3, POR 2, top 6th. Open game')
-    expect(wrapper.get('[data-test=inning]').text()).toContain('6th')
-    expect(wrapper.get('[data-test=inning] .sr-only').text()).toBe('Top 6th')
-    expect(wrapper.get('[data-test=away]').text()).toBe('BCN3')
-    expect(wrapper.get('[data-test=home]').text()).toBe('POR2')
-    expect(wrapper.get('[data-test=away-score]').classes()).toContain('font-bold') // the leader
-    expect(wrapper.get('[data-test=home-score]').classes()).not.toContain('font-bold')
-    expect(wrapper.get('[data-test=matchup]').text()).toMatch(/AB Rivera\s*P Okafor \(78\)/)
-    expect(wrapper.get('[role=img][aria-label^="1 ball"]').attributes('aria-label')).toBe(
-      '1 ball, 2 strikes, 1 out',
+    expect(link.attributes('aria-label')).toBe('Beacon Comets 3, Port Rovers 2, top 6th. Open game')
+    expect(wrapper.get('[data-test=status-tag]').text()).toBe('Live')
+    expect(wrapper.get('[data-test=inning]').text()).toBe('Top 6th')
+    // Full names from /teams; the leader in full colour, the trailing team muted.
+    expect(wrapper.get('[data-test=away]').text()).toBe('BCNBeacon Comets3')
+    expect(wrapper.get('[data-test=away]').attributes('data-leading')).toBe('true')
+    expect(wrapper.get('[data-test=home]').attributes('data-leading')).toBe('false')
+    expect(wrapper.get('[data-test=home] [data-test=score]').classes()).toContain('text-muted')
+    // The team colour comes from the stream, never from a token.
+    expect(wrapper.get('[data-test=home] [data-test=team-badge]').attributes('style')).toContain(
+      'background-color: rgb(255, 199, 44)',
     )
-    expect(wrapper.get('svg[role=img]').attributes('aria-label')).toBe('Runner on first')
-    // The last two lines, first line of each only.
-    expect(wrapper.findAll('[data-test=lines] li').map((li) => li.text())).toEqual([
-      'Older line.',
-      'Rivera lines one into the gap!',
-    ])
+    expect(wrapper.get('[data-test=count]').text()).toBe('1-2')
+    expect(wrapper.get('[data-test=count]').attributes('aria-label')).toBe('1 ball, 2 strikes')
+    expect(wrapper.get('[aria-label="1 out"]').findAll('[data-on=true]')).toHaveLength(1)
+    expect(wrapper.get('[aria-label^="Runner"]').attributes('aria-label')).toBe('Runner on 1st')
+    expect(wrapper.get('[data-test=matchup]').text()).toMatch(
+      /AT BAT\s*Rivera\s*PITCHING\s*Okafor\s*78 pitches/,
+    )
+    // The last two lines, first line of each only: the older muted, the newest in text.
+    const lines = wrapper.findAll('[data-test=lines] p').map((p) => p.text())
+    expect(lines).toEqual(['Older line.', 'Rivera lines one into the gap!'])
+    expect(wrapper.find('[data-test=box-score]').exists()).toBe(false)
   })
 
-  it('shows a final game without the count', async () => {
+  it('shows a final game without the situation, with the box score link', async () => {
     const { wrapper } = await mountTile(
       gameView('G1', { status: 'final', s: summaryState({ inn: 9, half: 'B', score: [2, 5] }) }),
     )
-    expect(wrapper.get('[data-test=final]').text()).toBe('Final')
+    expect(wrapper.get('[data-test=status-tag]').text()).toBe('Final')
     expect(wrapper.find('[data-test=inning]').exists()).toBe(false)
-    expect(wrapper.find('[aria-label$="out"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test=situation]').exists()).toBe(false)
     expect(wrapper.find('[data-test=matchup]').exists()).toBe(false)
-    expect(wrapper.get('a').attributes('aria-label')).toBe('BCN 2, POR 5, final. Open game')
+    expect(wrapper.get('[data-test=box-score]').text()).toBe('Box score / Replay →')
+    expect(wrapper.get('a').attributes('aria-label')).toBe(
+      'Beacon Comets 2, Port Rovers 5, final. Open game',
+    )
   })
 
-  it('says F/10 after extra innings', async () => {
+  it('says how many innings after extras', async () => {
     const { wrapper } = await mountTile(
       gameView('G1', { status: 'final', s: summaryState({ inn: 10 }) }),
     )
-    expect(wrapper.get('[data-test=final]').text()).toBe('F/10')
+    expect(wrapper.get('[data-test=inning]').text()).toBe('10th inn.')
   })
 
-  it('copes with a tile that has no team info yet', async () => {
-    const { wrapper } = await mountTile(
-      gameView('G1', { away: undefined as never, home: undefined as never }),
+  it('falls back to the abbreviation, or AWAY/HOME without team info', async () => {
+    teamsFetch.mockImplementationOnce(async () => new Response('{}', { status: 500 }))
+    const { wrapper } = await mountTile(gameView('G1'))
+    expect(wrapper.get('[data-test=away]').text()).toBe('BCNBCN3')
+    const bare = await mountTile(
+      gameView('G2', { away: undefined as never, home: undefined as never }),
     )
-    expect(wrapper.get('[data-test=away]').text()).toContain('AWAY')
+    expect(bare.wrapper.get('[data-test=away]').text()).toContain('AWAY')
   })
 
-  it('follows the store', async () => {
+  it('follows the store, and frames a big play in accent-2', async () => {
     const { wrapper } = await mountTile(gameView('G1'))
     useLiveBoardStore().apply({
       kind: 'play',
@@ -89,10 +135,12 @@ describe('GameTile', () => {
       },
     })
     await flushPromises()
-    expect(wrapper.get('[data-test=away]').text()).toBe('BCN5')
-    expect(wrapper.get('svg[role=img]').attributes('aria-label')).toBe('Bases empty')
-    const lines = wrapper.findAll('[data-test=lines] li')
+    expect(wrapper.get('[data-test=away] [data-test=score]').text()).toBe('5')
+    expect(wrapper.get('[aria-label^="Bases"]').attributes('aria-label')).toBe('Bases empty')
+    const lines = wrapper.findAll('[data-test=lines] p')
     expect(lines[lines.length - 1]?.text()).toBe('Gone!')
+    expect(wrapper.get('a').attributes('data-highlight')).toBe('true')
+    expect(wrapper.get('a').classes()).toContain('bg-accent-2')
   })
 
   it('navigates to the game', async () => {
@@ -108,7 +156,7 @@ describe('GameTile', () => {
     const router = createAppRouter(createMemoryHistory())
     const wrapper = mount(GameTile, {
       props: { gameId: 'nope' },
-      global: { plugins: [pinia, router] },
+      global: { plugins: [pinia, router, queryPlugin()] },
     })
     expect(wrapper.find('a').exists()).toBe(false)
   })

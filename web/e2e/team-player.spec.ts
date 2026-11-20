@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { leagueFetch } from '../src/test/leagueFixtures'
 import { playerDetail, teamFetch } from '../src/test/teamFixtures'
 
-// The team and player pages (E12.4), reached from the Live Board: a leader
-// in the side panel → the player page → the team link → the team page →
+// The team and player pages (E12.4), reached from the Leaders page: the home
+// run leader → the player page → the team link → the team page →
 // a player in the lineup. The API is mocked.
 async function mock(page: Page) {
   await page.route('**/api/v1/stream/live', (route) =>
@@ -52,11 +52,12 @@ for (const { name, width, phone } of [
   test.describe(name, () => {
     test.use({ viewport: { width, height: 900 } })
 
-    test('Live Board → player → team → player', async ({ page }) => {
+    // The Live page no longer has a leaders panel (the redesign): start from
+    // the Leaders page.
+    test('Leaders → player → team → player', async ({ page }) => {
       const admin = await mock(page)
-      await page.goto('/')
-      if (phone) await page.getByTestId('side-panel-toggle').click()
-      await page.locator('[data-test="leaders-snippet"] li a').first().click()
+      await page.goto('/leaders')
+      await page.locator('[data-player="p_hr_0"] a').first().click()
 
       // The player page
       await expect(page).toHaveURL('/players/p_hr_0')

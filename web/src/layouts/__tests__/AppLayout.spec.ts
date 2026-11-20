@@ -86,7 +86,10 @@ describe('AppLayout', () => {
   })
 
   it('keeps pages that are not redesigned in the legacy panel', async () => {
-    const { wrapper } = await mountAt('/standings')
+    const { wrapper, router } = await mountAt('/standings')
     expect(wrapper.find('[data-test="legacy-page"]').exists()).toBe(true)
+    await router.push('/') // the Live page is redesigned
+    await flushPromises()
+    expect(wrapper.find('[data-test="legacy-page"]').exists()).toBe(false)
   })
 })

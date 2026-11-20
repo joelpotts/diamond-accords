@@ -67,7 +67,8 @@ test('tiles render, update, and open their game', async ({ page }) => {
   const g3 = page.locator('[data-game=G3]')
   await expect(g3).toHaveAccessibleName('A3 7, H3 0, top 4th. Open game')
   await expect(g3).toContainText('G3 lines one into the gap!')
-  await expect(g3).toContainText('AB Rivera')
+  await expect(g3).toContainText('AT BAT')
+  await expect(g3).toContainText('Rivera')
 
   // Keyboard: focus the tile and press Enter.
   await g3.focus()
@@ -108,7 +109,11 @@ test('reconnecting rebuilds the board from the new snapshot', async ({ page }) =
 test('the empty state links to admin and the schedule', async ({ page }) => {
   await mockLiveStream(page, [[frame('snapshot', { games: [], slot: null })]])
   await page.goto('/')
-  await expect(page.getByText('No games live right now')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No games right now' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'View schedule' })).toHaveAttribute(
+    'href',
+    '/schedule',
+  )
   await expect(page.getByTestId('empty').getByRole('link', { name: 'Admin' })).toHaveAttribute(
     'href',
     '/admin',
@@ -128,8 +133,9 @@ test('the sort choice is remembered', async ({ page }) => {
 
 for (const [width, cols] of [
   [375, 1],
-  [1280, 4],
-  [1920, 5],
+  // 370px-minimum cards in a 1280px container: three across from desktop up
+  [1280, 3],
+  [1920, 3],
 ] as const) {
   test(`${cols} column(s) at ${width}px, no sideways scroll`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
@@ -185,7 +191,9 @@ test('big plays fill the ticker and light their tile', async ({ page }) => {
   const g1 = page.locator('[data-game=G1]')
   await expect(g1).toHaveAttribute('data-highlight', 'true', { timeout: 10_000 })
   await expect(ticker.locator('li').first()).toContainText('G1 sends one over the wall!')
-  expect(await g1.evaluate((el) => getComputedStyle(el).animationName)).toBe('big-play')
+  // The redesign is still: the frame turns accent-2, nothing animates.
+  expect(await g1.evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
+  expect(await g1.evaluate((el) => el.classList.contains('bg-accent-2'))).toBe(true)
   await expect(g1).toHaveAttribute('data-highlight', 'false', { timeout: 5000 })
   await ticker.locator('li').first().getByRole('link').click()
   await expect(page).toHaveURL('/games/G1')
@@ -220,8 +228,9 @@ test('between rounds: finals and a countdown to the next slot', async ({ page })
   ])
   await page.setViewportSize({ width: 375, height: 900 })
   await page.goto('/')
-  await expect(page.getByTestId('countdown')).toContainText(/Game-day 2 starts in (9|10):\d\d/)
-  await expect(page.getByTestId('countdown')).toContainText('BCN @ NYH')
+  await expect(page.getByRole('heading', { name: 'Game-day 2 starts in' })).toBeVisible()
+  await expect(page.getByTestId('remaining')).toHaveText(/^(9|10):\d\d$/)
+  await expect(page.getByTestId('countdown')).toContainText('BCN at NYH')
   await expect(page.getByRole('heading', { name: 'Final scores' })).toBeVisible()
   await expect(page.locator('[data-status=final]')).toHaveCount(2)
   // Phone: the countdown sits above the finals, one column.

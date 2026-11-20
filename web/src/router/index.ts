@@ -21,7 +21,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/',
     name: 'live-board',
     component: () => import('@/views/LiveBoardView.vue'),
-    meta: { title: 'Live' },
+    meta: { title: 'Live', redesigned: true },
   },
   {
     path: '/games/:id',

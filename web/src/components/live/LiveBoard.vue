@@ -2,11 +2,13 @@
 import { onScopeDispose, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import GameTile from './GameTile.vue'
-import { closeGamesOrder, type BoardSort } from './tileSort'
+import { closeGamesOrder, latestInningOrder, type BoardSort } from './tileSort'
 import { useLiveBoardStore } from '@/stores/liveBoard'
 
-// The grid of tiles. It iterates ids only, so a play (which changes one
-// tile's fields, never the order) doesn't re-render the grid.
+// The grid of game cards: as many 370px-minimum columns as fit (three at
+// 1280px, one on a phone), with room between rows for the hard shadows. It
+// iterates ids only, so a play (which changes one tile's fields, never the
+// order) doesn't re-render the grid.
 const props = withDefaults(defineProps<{ sort?: BoardSort; resortMs?: number }>(), {
   sort: 'schedule',
   resortMs: 10_000,
@@ -15,17 +17,21 @@ const props = withDefaults(defineProps<{ sort?: BoardSort; resortMs?: number }>(
 const store = useLiveBoardStore()
 const { order } = storeToRefs(store)
 
-// "Close games first" is recomputed on a timer (and when games come, go or
-// end), not on every play, so tiles don't jump around.
-const closeOrder = ref<string[]>([])
-const resort = () => (closeOrder.value = closeGamesOrder(store.order, store.tiles))
+// The ranked orders are recomputed on a timer (and when games come, go or
+// end), not on every play, so cards don't jump around.
+const ranked = ref<string[]>([])
+const resort = () =>
+  (ranked.value = (props.sort === 'latest' ? latestInningOrder : closeGamesOrder)(
+    store.order,
+    store.tiles,
+  ))
 let timer: ReturnType<typeof setInterval> | undefined
 
 watch(
   () => props.sort,
   (sort) => {
     clearInterval(timer)
-    if (sort !== 'close') return
+    if (sort === 'schedule') return
     resort()
     timer = setInterval(resort, props.resortMs)
   },
@@ -34,18 +40,18 @@ watch(
 // Watches only the statuses (which change on game_end), not the scores.
 watch(
   () => [store.order, store.order.map((id) => store.tiles.get(id)?.status)] as const,
-  () => props.sort === 'close' && resort(),
+  () => props.sort !== 'schedule' && resort(),
 )
 onScopeDispose(() => clearInterval(timer))
 </script>
 
 <template>
   <ul
-    class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+    class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,370px),1fr))] gap-x-6 gap-y-7 p-0"
     aria-label="Games"
     data-test="board"
   >
-    <li v-for="id in sort === 'close' ? closeOrder : order" :key="id">
+    <li v-for="id in sort === 'schedule' ? order : ranked" :key="id" class="min-w-0">
       <GameTile :game-id="id" />
     </li>
   </ul>
