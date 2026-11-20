@@ -165,6 +165,20 @@ func TestAbilityTriggeredSummary(t *testing.T) {
 	}
 }
 
+func TestHomeRunSummaryHasRBI(t *testing.T) {
+	env := events.Envelope{GameID: "G", Seq: 9, Type: events.TypeHomeRun, Importance: 3,
+		Payload: events.HomeRun{BatterID: "p_1042", Distance: 410, Zone: "left_field", RBI: 4}}
+	if got, _ := json.Marshal(realtime.Summarize(env, exampleNames)); !strings.Contains(string(got), `"rbi":4`) {
+		t.Errorf("rbi missing from %s", got)
+	}
+	for _, p := range []events.Payload{events.Hit{Kind: "double"}, events.RunScored{}, events.Out{}} {
+		env.Type, env.Payload = events.TypeHit, p
+		if got, _ := json.Marshal(realtime.Summarize(env, exampleNames)); strings.Contains(string(got), `"rbi"`) {
+			t.Errorf("rbi on %T: %s", p, got)
+		}
+	}
+}
+
 func TestZeroCountsAreKept(t *testing.T) {
 	got, _ := json.Marshal(realtime.Summarize(events.Envelope{GameID: "G", Seq: 1, Type: events.TypePitch}, nil))
 	for _, k := range []string{`"b":0`, `"st":0`, `"o":0`, `"bases":[0,0,0]`, `"score":[0,0]`, `"half":"T"`} {

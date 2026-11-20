@@ -42,6 +42,8 @@ export interface LiveSummary {
   sub?: string
   /** ability_triggered: the ability's ID, e.g. clutch_gene (E9.4) */
   ab?: string
+  /** home_run: the runs it scores (the ticker adds them to `s.score`, which is before them); absent otherwise (E7.1e) */
+  rbi?: number
   /** narration; absent when empty */
   txt?: string
   s: LiveSummaryState
