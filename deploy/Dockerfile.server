@@ -16,14 +16,14 @@ COPY cmd ./cmd
 COPY internal ./internal
 COPY migrations ./migrations
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    go build -trimpath -ldflags "-s -w" -o /out/ ./cmd/server ./cmd/seed \
+    go build -trimpath -ldflags "-s -w" -o /out/ ./cmd/server ./cmd/seed ./cmd/dbtool \
     && mkdir /out/data
 
 # distroless static, as the nonroot user (65532). /data is created owned by
 # that user, so a new named volume mounted there starts out writable by it.
 FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
-COPY --from=build /out/server /out/seed /app/
+COPY --from=build /out/server /out/seed /out/dbtool /app/
 COPY config ./config
 COPY content ./content
 COPY --from=build --chown=65532:65532 /out/data /data
