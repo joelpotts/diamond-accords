@@ -5,7 +5,8 @@
 //	season --teams 6 --leagues 2 --divisions 1 --games 20 --slot 5m --pace 0.25
 //
 // The season starts at the current slot (so its first game-day is due at
-// once) and lasts exactly as long as its game-days need: one every --slot,
+// once), or with --catch-up at the start of the week, so it is already
+// under way and lasts exactly as long as its game-days need: one every --slot,
 // skipping --rest-days. The server's scheduler (E11.4) then starts every
 // game-day on time.
 package main
@@ -45,6 +46,7 @@ type flags struct {
 	restDays                  string
 	start                     string
 	noStart                   bool
+	catchUp                   bool
 }
 
 func parseFlags(args []string, stderr io.Writer) (flags, error) {
@@ -61,6 +63,7 @@ func parseFlags(args []string, stderr io.Writer) (flags, error) {
 	fs.Float64Var(&f.pace, "pace", 0.25, "game speed: 1 is live (a game takes about 15 minutes), 0.25 about 4, 0 runs games in fast mode (not shown live)")
 	fs.StringVar(&f.restDays, "rest-days", "", `UTC weekdays with no games, comma-separated (e.g. "saturday,sunday"); empty: games every day`)
 	fs.StringVar(&f.start, "start", "now", `when the first game-day starts: "now" (the current slot) or an RFC 3339 time on a slot boundary`)
+	fs.BoolVar(&f.catchUp, "catch-up", false, `start the season at the beginning of this week (Monday 00:00 UTC, or the first playing slot after it), so it is where it would be by now: the game-days already due are played at once, in fast mode, and the current one is shown live, partway through`)
 	fs.BoolVar(&f.noStart, "no-start", false, "create the season but leave it scheduled (start it from /admin)")
 	if err := fs.Parse(args); err != nil {
 		return f, err
@@ -70,6 +73,9 @@ func parseFlags(args []string, stderr io.Writer) (flags, error) {
 	}
 	if f.slot <= 0 {
 		return f, fmt.Errorf("--slot %v: want more than 0", f.slot)
+	}
+	if f.catchUp && f.start != "now" {
+		return f, errors.New("--catch-up chooses the start itself: leave --start out")
 	}
 	return f, nil
 }
@@ -97,9 +103,12 @@ func seasonConfig(f flags, now time.Time) (league.SeasonConfig, error) {
 	if len(cfg.RestDays) >= 7 {
 		return cfg, errors.New("--rest-days: leave at least one day to play on")
 	}
-	if f.start == "now" {
+	switch {
+	case f.catchUp:
+		cfg.StartsAt = weekStart(cfg, now)
+	case f.start == "now":
 		cfg.StartsAt = currentSlot(cfg, now)
-	} else {
+	default:
 		t, err := time.Parse(time.RFC3339, f.start)
 		if err != nil {
 			return cfg, fmt.Errorf("--start %q: want now or an RFC 3339 time", f.start)
@@ -108,6 +117,23 @@ func seasonConfig(f flags, now time.Time) (league.SeasonConfig, error) {
 	}
 	cfg.SeasonDuration = league.Duration(lengthFor(cfg))
 	return cfg, cfg.Validate()
+}
+
+// weekStart is where a season started on Monday would be: Monday 00:00 UTC
+// of the week now falls in, or the first playing slot after it when Monday
+// is a rest day.
+func weekStart(cfg league.SeasonConfig, now time.Time) time.Time {
+	day := now.UTC().Truncate(24 * time.Hour)
+	back := (int(day.Weekday()) + 6) % 7 // days since Monday
+	t := day.AddDate(0, 0, -back)
+	slot := cfg.SlotLength.D()
+	for range 8 * 24 * int(time.Hour/slot+1) {
+		if !cfg.IsRestDay(t) {
+			break
+		}
+		t = t.Add(slot)
+	}
+	return t
 }
 
 // currentSlot is the start of the slot now falls in (slots are multiples

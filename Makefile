@@ -58,6 +58,10 @@ demo-seed:
 # REST_DAYS  UTC weekdays with no games, e.g. REST_DAYS=saturday,sunday
 # START      now (the current slot: the first games start at once) or an
 #            RFC 3339 time on a slot boundary
+# CATCH_UP   CATCH_UP=1 starts the season at the beginning of this week
+#            (Monday 00:00 UTC), so it is where it would be by now: the
+#            game-days already due play at once, and the current one is
+#            shown live, partway through. Don't combine it with START.
 # SEED       league and season seed (default: random each run)
 # PORT       API port (default 8080; change it if another server uses it)
 SEASON_DB ?= data/season.db
@@ -69,6 +73,7 @@ SLOT ?= 5m
 PACE ?= 0.25
 REST_DAYS ?=
 START ?= now
+CATCH_UP ?=
 PORT ?= 8080
 NEW ?= 1
 ifndef SEED
@@ -91,7 +96,7 @@ ifeq ($(NEW),1)
 	@rm -f $(SEASON_DB) $(SEASON_DB)-wal $(SEASON_DB)-shm
 	@DATABASE_PATH=$(SEASON_DB) go run ./cmd/seed --seed $(SEED) --teams $(TEAMS) --leagues $(LEAGUES) --divisions $(DIVISIONS) >/dev/null
 	@DATABASE_PATH=$(SEASON_DB) go run ./cmd/season --seed $(SEED) --teams $(TEAMS) --leagues $(LEAGUES) --divisions $(DIVISIONS) \
-		--games $(GAMES) --slot $(SLOT) --pace $(PACE) --rest-days '$(REST_DAYS)' --start $(START)
+		--games $(GAMES) --slot $(SLOT) --pace $(PACE) --rest-days '$(REST_DAYS)' $(if $(CATCH_UP),--catch-up,--start $(START))
 endif
 
 # Validate content/abilities (E9.1); the server, simcli and seed refuse to
