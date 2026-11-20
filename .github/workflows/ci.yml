@@ -42,6 +42,10 @@ jobs:
         with:
           version: ${{ env.GOLANGCI_VERSION }}
 
+      # E14.4: the backup and restore scripts (shellcheck is on the runner).
+      - name: shellcheck (deploy scripts)
+        run: shellcheck deploy/scripts/*.sh
+
       - uses: sqlc-dev/setup-sqlc@v4
         with:
           sqlc-version: ${{ env.SQLC_VERSION }}

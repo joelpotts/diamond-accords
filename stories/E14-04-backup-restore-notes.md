@@ -9,13 +9,20 @@
 | **Blocks** | — |
 | **Plan refs** | §10.4, §12.1, §12.2, §12.3, §18, D3, D8, D10 |
 | **Area** | infra / docs |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As an operator, I want a short, tested backup and restore runbook for the SQLite database file, so that a season's data (and in-flight games) survive a lost disk or a bad migration.
 
 ## Context
+
+**Revised 2026-11-20 (implemented):** how the code differs from the text below. The runbook, with the drill record: [docs/ops/backup-restore.md](../docs/ops/backup-restore.md).
+- **`dbtool backup`** writes to `<dest>.partial`, runs `integrity_check` on it and renames it, so a killed backup never leaves a file that looks like a snapshot; the source is opened read-only. `dbtool` is in the server image (`/app/dbtool`).
+- **Scripts** prune by the timestamp in the file name (every snapshot of 7 days, plus Sunday ones for 4 weeks), not by mtime. `restore.sh` moves the old database and its `-wal` and `-shm` aside (`.replaced-<time>`) instead of leaving them where a stale `-wal` could meet the snapshot; it also refuses while `HEALTH_URL` answers. The Compose recipe in the doc is for the distroless image (a throwaway container on the volume) and was **not run**; the scripts are for a host with the file on disk.
+- **CI** runs `shellcheck deploy/scripts/*.sh`. shellcheck isn't installed here, so I could only check syntax with `bash -n` and exercise the scripts (retention on fabricated files, both refusals, the drill).
+- **Drill** done 2026-11-20 on a local database: backup mid-game, `kill -9`, delete the files, restore, restart: both in-progress games resumed and finished, `recompute-stats --dry-run` reported no changes.
+- **Not done:** "reviewed by one other team member" (the AC stays unticked), and the Compose volume drill.
 
 SQLite is the single source of truth (D8, revised): one database file (`DATABASE_PATH`) in WAL mode, with `-wal` and `-shm` side files next to it. The append-only `game_events` log is the most valuable data: stats are always recomputable from it (`cmd/recompute-stats`, §12.3, [E6.3](E6-03-box-score-from-events.md)). Games record `seed`, `engine_version` and `setup_snapshot` (D10), so any game can be re-simulated exactly with the same engine version. Volume: ~2–3 GB per season including indexes (§12.2). Hosting assumption: a single VPS/container with the DB file on a persistent volume (README working assumption #8).
 
@@ -25,7 +32,7 @@ Restore interplay with recovery (§10.4, [E3.4](E3-04-crash-recovery.md)): after
 
 ## Scope
 
-- [ ] `docs/ops/backup-restore.md` covering:
+- [x] `docs/ops/backup-restore.md` covering:
   - **What to back up:** the whole DB file. Priority: `game_events`, `games` (incl. `setup_snapshot`, `seed`, `engine_version`), reference data, `seasons`. Derived tables (`*_lines`, `standings`, `season_batting`, `season_pitching`) are rebuildable.
   - **How:** `VACUUM INTO '<dest>.db'` produces a consistent, compacted copy while the server keeps running (it reads a snapshot and does not block the writer for long). Nightly, with 7 daily + 4 weekly retention, copied off-host (e.g. S3-compatible bucket). Never copy the live `.db` file with `cp`/`rsync`: committed data still in the `-wal` file would be missing or torn.
   - **Optional later:** Litestream streaming the WAL to object storage for point-in-time recovery during a live season.
@@ -34,9 +41,9 @@ Restore interplay with recovery (§10.4, [E3.4](E3-04-crash-recovery.md)): after
   - **Restore procedure:** stop server -> move the old `baseball.db`, `baseball.db-wal` and `baseball.db-shm` aside -> copy the snapshot to `DATABASE_PATH` -> `PRAGMA integrity_check` -> start server (migrations run on start, no-op if at head) -> optional `cmd/recompute-stats --season <id> --dry-run` to verify derived data -> recovery resumes `in_progress` games.
   - **Engine version caveat:** restoring mid-season requires deploying the same `engine_version` as in-progress games. Otherwise recovery (E3.4) marks them `failed` with `engine_version_mismatch`.
   - **Before migrations:** take an on-demand snapshot before every production migration.
-- [ ] A small Go command `cmd/dbtool` with `backup <dest>` (runs `VACUUM INTO`; refuses to overwrite an existing file) and `check <path>` (runs `PRAGMA integrity_check`). It works inside the distroless image, which has no `sqlite3` CLI.
-- [ ] `deploy/scripts/backup.sh` (calls `dbtool backup` with a timestamped filename + retention prune) and `deploy/scripts/restore.sh` (with a confirmation prompt; refuses to run while the server is up), both parameterized by `DATABASE_PATH`.
-- [ ] Perform one restore drill on a local DB file (or the Compose volume) and record the date, duration and result in the doc.
+- [x] A small Go command `cmd/dbtool` with `backup <dest>` (runs `VACUUM INTO`; refuses to overwrite an existing file) and `check <path>` (runs `PRAGMA integrity_check`). It works inside the distroless image, which has no `sqlite3` CLI.
+- [x] `deploy/scripts/backup.sh` (calls `dbtool backup` with a timestamped filename + retention prune) and `deploy/scripts/restore.sh` (with a confirmation prompt; refuses to run while the server is up), both parameterized by `DATABASE_PATH`.
+- [x] Perform one restore drill on a local DB file (or the Compose volume) and record the date, duration and result in the doc.
 
 ## Out of scope
 
@@ -54,9 +61,9 @@ Restore interplay with recovery (§10.4, [E3.4](E3-04-crash-recovery.md)): after
 
 ## Acceptance criteria
 
-- [ ] `backup.sh` produces a snapshot of the dev database that passes `dbtool check`. `restore.sh` puts it in place, and the server starts against it.
-- [ ] Drill: back up mid-game, delete the DB file (and its `-wal`/`-shm`), restore, restart. The in-progress game resumes via recovery and finishes. `recompute-stats --dry-run` reports no differences for final games.
-- [ ] The runbook is reviewed by one other team member, and the drill result is recorded in the doc.
+- [x] `backup.sh` produces a snapshot of the dev database that passes `dbtool check`. `restore.sh` puts it in place, and the server starts against it.
+- [x] Drill: back up mid-game, delete the DB file (and its `-wal`/`-shm`), restore, restart. The in-progress game resumes via recovery and finishes. `recompute-stats --dry-run` reports no differences for final games.
+- [ ] The runbook is reviewed by one other team member, and the drill result is recorded in the doc. (Recorded; not yet reviewed.)
 
 ## Test plan
 
