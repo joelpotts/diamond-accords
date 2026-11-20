@@ -108,6 +108,7 @@ Process settings come from environment variables (`internal/config`). Every vari
 | `RATINGS_CONFIG_PATH` | `config/ratings.yaml` | visible rating weights |
 | `CONTENT_DIR` | `content` | names, narration and ability YAML |
 | `MAX_CONCURRENT_GAMES` | `50` | maximum live games at once |
+| `SHUTDOWN_TIMEOUT` | `25s` | how long the shutdown after SIGTERM may take in total ([docs/ops/shutdown.md](docs/ops/shutdown.md)); keep it under the orchestrator's grace period |
 | `SPA_DIR` | none | serve the web app from this directory (a built `web/dist`) instead of the one embedded in the binary ([docs/ops/deploy.md](docs/ops/deploy.md)) |
 | `SCHEDULER_POLL_INTERVAL` | `10s` | how often the season scheduler looks for due games (it also wakes at the next game's start) |
 | `SCHEDULER_CATCHUP_THRESHOLD` | `0s` | how late a season game may start and still play live; later it catches up in fast mode. `0s`: the season's `slotLength` |

@@ -193,6 +193,82 @@ GROUP BY 1 ORDER BY 1;
 
 Both SQLite queries are tested (`internal/games/abilities_test.go`).
 
+## Balancing (E13.4)
+
+`simcli abilities-report` says how often each ability fires and how much it matters. It reports; it never changes an ability and nothing gates on it. Balance changes are content PRs (`content/abilities`) informed by it.
+
+```sh
+go run ./cmd/simcli abilities-report                        # A/B, 4,000 games per ability, all abilities (about 70 s on an M1)
+go run ./cmd/simcli abilities-report --abilities clutch_gene,speed_demon --games 10000
+go run ./cmd/simcli abilities-report --mode log --season 2026-S1      # a stored season (SQLite, read-only)
+go run ./cmd/simcli abilities-report --mode log --season 2026-S1 --parquet out   # the same from a cmd/export directory
+go run ./cmd/simcli abilities-report --build-we             # regenerate config/win_expectancy.json
+```
+
+### The A/B experiment (`--mode ab`)
+
+For each ability the average league ([calibration.md](calibration.md): every attribute 50, neutral parks) plays N games **with** the ability on one player and the **same N games without it**: the same seeds, teams and holder, so the only difference is the ability (the engine draws each hook's randomness from its own stream, so an ability changes only its own rolls and what follows from them). The pairing removes most of the variance: an ability that changes nothing gives identical games and every delta is exactly 0, and the result is the same for any `--workers`.
+
+- **Who holds it.** A pitching ability goes to the team's pitcher; a batting one to the third batter (`owner: any` is tested as a batter, and an ability only pitchers are drawn, like Two-Way Threat, goes to the pitcher, who bats); a runner's to the leadoff man; a fielder's to the right fielder, or to the position named in `placements` in `config/ability_balance.yaml` (Human Vacuum is an infielder's ability, so it's at shortstop). The holder is on the home team in odd games and the away team in even ones.
+- **Rates, with a 95% CI**, with the ability minus without it, by role: a batter's BA, OBP, SLG, K%, BB% and HR/PA; a pitcher's K%, BB%, opponents' BA and runs per 9; a fielder's errors and outs per ball hit toward them (home runs aren't chances) and outfield assists per game; a runner's steal attempts per game and SB%. Rates are pooled (total hits over total at-bats) and the CI is the delta method over games, paired.
+- **Team impact**: the holder's team's runs per game and win%, as paired differences with CIs.
+- **Proc rate**: `procs/g` counts the ability's `ability_triggered` announcements, which an ability that doesn't announce (`announce: none`) never makes, so `active/g` is also shown: the plate appearances per game in which an event carried the ability's `ability_active` tag or the ability announced itself. The JSON also has procs per opportunity (plate appearances for a batter or runner, batters faced for a pitcher, balls hit toward a fielder).
+- **Grudge Holder** also reports `cursed_ops`: the OPS of the batters it cursed in their plate appearances after the curse minus their plate appearances before it, in the same game (the plate appearance with the home run is in neither). A negative number is the curse working.
+- **WPA** (win probability added) is the holder's team's win probability gained over the plate appearances where the ability was active, per game. A plate appearance is the unit because an event's own state can lag the play it describes (a home run's state still has the old score until its `run_scored` events), while the state a plate appearance starts in is settled. The sum over all plate appearances of a game is the whole swing from its first state to the result.
+
+### The win expectancy table
+
+`config/win_expectancy.json` is the home team's win probability by situation: `(inning capped at 10, half, outs, base-state bitmask, run differential clamped to ±6)`. `--build-we` plays `--we-games` (20,000) average-league games, counts the state each plate appearance starts in against the game's result, and writes the table, stamped with the engine version and seed. A thin cell is pulled toward its inning-half-score situation, then toward the score alone, then toward the home win rate; then each row is made monotonic in the run differential, so a bigger lead is never worse. In the bottom of the 9th or later with the home team ahead the game is over, so it is 1.
+
+It describes the engine it was built with. The report says when its version differs from the current engine's (`stale`); rebuild it (about 10 s) after a change that moves scoring, with the calibration run.
+
+### Flags
+
+Thresholds are in `config/ability_balance.yaml` and are in every JSON report (`thresholds`). In this order:
+
+| Flag | Meaning |
+|---|---|
+| `unexpected_sign` | A boon that hurts its holder, or a `negative` ability that helps: the win% change or a headline rate with a good direction (K% is good for a pitcher and bad for a batter) moved against its polarity by at least `signZ` standard errors. Every shipped ability is a boon. |
+| `strong` | \|win% delta\| above `winPctStrong` (3 points), or a headline rate moved by more than its `thresholds` entry (for example .030 BA, 3 points K%) with a CI that excludes 0. |
+| `weak` | It almost never fires (`procs/g` and `active/g` both under `minProcsPerGame`), or nothing it changes is significant. |
+
+A flag is a prompt to look, not a verdict: a `weak` ability that fires rarely may be a rare-moment ability on purpose, and a `strong` one may be the point.
+
+### The log mode (`--mode log`)
+
+Reads the stored events of a season, streamed a game at a time (the database is opened read-only, so a running server is fine; a long season never sits in memory), and reports every ability that announced itself: the announcement count in every game of the season (the number the SQL in [Queries](#queries) gives, and the same from a Parquet export), the procs and active plate appearances per game, WPA, and for batting and pitching abilities the holder's rates in plate appearances where the ability was active minus their other plate appearances.
+
+It is **observational and confounded**, and the report says so. An ability that needs two strikes is compared with plate appearances that never had them; Clutch Gene fires only late with runners in scoring position. The rate differences say where an ability fires, not what it does, so the log mode flags only `weak`. Fielders and runners get proc rates and WPA only. Use the A/B run for the effect, and the log to check that abilities fire in a real season about as often as they do in the experiment.
+
+### The starters, at 4,000 games (engine 0.8.0)
+
+```
+ability              role     procs/g active/g  key rate                       win% delta           WPA/g  flag
+bases_loaded_calm    pitcher     0.38    0.70  BB% -0.0±0.0 pts               +0.2±0.3 pts        -0.010
+cannon_arm           fielder     0.01    0.01  err/chance +0.0±0.0 pts        +0.0±0.0 pts        +0.001  weak
+clutch_gene          batter      0.32    0.32  SLG +.006±.002                 +0.2±0.2 pts        +0.004
+code_of_honor        batter      0.67    0.67  SLG +.011±.004                 +0.4±0.3 pts        +0.002
+grudge_holder        pitcher     0.87    1.94  opp BA -.003±.001              +1.1±0.7 pts        +0.012
+high_voltage         pitcher     1.00   12.44  K% +0.2±0.1 pts                +0.7±0.6 pts        +0.016
+home_cooking         batter      0.00    2.09  SLG +.022±.005                 +0.0±0.5 pts        +0.002
+human_vacuum         fielder     2.78   11.57  outs/chance +0.3±0.2 pts       +0.7±0.6 pts        +0.046
+hydraulic_swing      batter      1.00    1.61  HR/PA +0.3±0.1 pts             +0.4±0.4 pts        +0.006
+moonshot             batter      0.00    0.00  BA +.000±.000                  +0.0±0.0 pts        +0.000  weak
+night_owl            batter      0.98    1.37  SLG +.029±.005                 +0.4±0.5 pts        +0.005
+overclocked          pitcher     1.00   12.56  K% +0.3±0.1 pts                +1.6±1.3 pts        +0.013
+pack_mentality       batter      0.56    0.56  SLG +.016±.005                 +0.3±0.4 pts        +0.007
+seventh_heaven       batter      0.68    0.68  HR/PA +0.1±0.1 pts            +0.1±0.2 pts        +0.001
+sewer_rat            batter      0.95    2.02  SLG +.012±.006                 +0.3±0.7 pts        -0.004
+showboat             batter      2.04    2.04  SLG +.021±.005                 +0.6±0.5 pts        +0.004
+speed_demon          runner      0.00    2.46  SB att/g +.082±.010            -0.2±0.6 pts        +0.003
+strikeout_artist     pitcher     3.72   20.17  K% +0.8±0.1 pts                +2.1±1.3 pts        +0.125
+sugar_rush           batter      1.68    1.68  SLG +.035±.008                 +1.1±0.8 pts        +0.007
+third_eye            batter      0.92    1.99  BB% +0.5±0.1 pts               +0.5±0.4 pts        +0.006
+two_way_threat       batter      0.00    4.05  SLG +.159±.014                 +2.5±1.1 pts        +0.025  strong
+```
+
+Reading it: every boon helps its holder or does nothing, and none is `unexpected_sign`. Two-Way Threat is the one `strong` ability: +10 Contact and +10 Power on every plate appearance of the pitcher, +.159 SLG and +2.5 points of win%, the biggest swing per plate appearance in the catalogue. Cannon Arm and Moonshot are `weak`. Moonshot announces only after a home run, and then 25% of the time, so about twice in 1,000 games. Cannon Arm announces only on an outfield assist, and its modifiers changed a roll in 0.01 plate appearances a game: it is close to inert in an average league, which is worth a look at the ability or at how often outfielders get to throw. `speed_demon` and `home_cooking` show 0.00 `procs/g` because they announce on a steal and not at all, so read their `active/g`.
+
 ## Modifiers
 
 A hook asks for one with `hc.AddModifier(m)`:

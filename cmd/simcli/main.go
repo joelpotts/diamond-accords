@@ -39,13 +39,14 @@ func main() {
 const usage = `usage: simcli <command> [flags]
 
 commands:
-  game     play one game and print it
-  games    play many games and print a summary
-  abilities  play many games with every ability and report how often each fires
-  flavor     play many games with and without the flavor events and compare
-  calibrate  simulate an average league and compare its rates with targets
-  schedule   generate a season schedule and report on it
-  version  print the engine version and sim config hash
+  game              play one game and print it
+  games             play many games and print a summary
+  abilities         play many games with every ability and report how often each fires
+  abilities-report  how much each ability matters: an A/B experiment or a stored season
+  flavor            play many games with and without the flavor events and compare
+  calibrate         simulate an average league and compare its rates with targets
+  schedule          generate a season schedule and report on it
+  version           print the engine version and sim config hash
 
 run "simcli <command> -h" for a command's flags`
 
@@ -68,6 +69,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		cmd = cmdGames
 	case "abilities":
 		cmd = cmdAbilities
+	case "abilities-report":
+		cmd = cmdAbilitiesReport
 	case "flavor":
 		cmd = cmdFlavor
 	case "calibrate":

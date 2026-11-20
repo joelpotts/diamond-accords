@@ -46,4 +46,4 @@ PROD_URL=http://localhost:8080 npm --prefix web run test:e2e:prod
 
 A Playwright run against the real server: the app loads under its CSP with no console errors, a `snapshot` arrives on the live stream, deep links return the app and missing files and API paths are 404. CI builds the image, checks it is under 50 MB and non-root, runs it and runs this.
 
-See also [shutdown.md](shutdown.md) if present on your branch, and [backup-restore.md](backup-restore.md) for the volume.
+See also [shutdown.md](shutdown.md) for stopping it, and `backup-restore.md` (E14.4, in this directory once merged) for the volume.
