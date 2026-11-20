@@ -113,6 +113,43 @@ func TestOneEventPerSecond(t *testing.T) {
 	}
 }
 
+// A game that starts late catches up: the first elapsed of real time is
+// skipped (at the game's pace), every event is still stored and published,
+// and pacing resumes from there.
+func TestCatchUp(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		pace    float64
+		elapsed time.Duration
+		want    time.Duration // how long the clock moves
+		timers  int
+	}{
+		{"a minute and a half of a 100 s game", 1, 90 * time.Second, 10 * time.Second, 1},
+		{"at half pace the skipped time counts double", 0.5, 20 * time.Second, 30 * time.Second, 1}, // 40 s of display skipped, 60 s left, half of it
+		{"all of it, and more", 1, 10 * time.Minute, 0, 0},
+		{"nothing", 1, 0, 100 * time.Second, 1},
+		{"fast mode ignores it", 0, 30 * time.Second, 0, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t, &runnertest.Script{Batches: runnertest.Events(repeat(events.TypePitch, 100)...)}, true, runner.Options{Pace: tc.pace})
+			f.r.CatchUp(tc.elapsed)
+			start := f.clock.Now()
+			if _, err := f.r.Run(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			if got := f.clock.Now().Sub(start); got != tc.want {
+				t.Errorf("clock moved %v, want %v", got, tc.want)
+			}
+			if got := f.clock.TimersCreated(); got != tc.timers {
+				t.Errorf("%d timers created, want %d", got, tc.timers)
+			}
+			if a, p := f.rec.Count("Append"), f.rec.Count("Publish"); a != 100 || p != 100 {
+				t.Errorf("%d events stored and %d published, want all 100 of each", a, p)
+			}
+		})
+	}
+}
+
 // custom is a custom event asking for a display time or a delay (E8.3).
 func custom(hint, delay int) events.Envelope {
 	return events.Envelope{Type: events.TypeCustom, Payload: events.Custom{Subtype: "delay", DisplayMsHint: hint, DelayMs: delay}}

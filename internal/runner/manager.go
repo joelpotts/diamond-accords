@@ -113,7 +113,14 @@ func (m *Manager) StartResume(ctx context.Context, setup engine.Setup, fromSeq i
 	return m.start(ctx, setup, mode, pace, fromSeq)
 }
 
-func (m *Manager) start(ctx context.Context, setup engine.Setup, mode Mode, pace float64, fromSeq int64) error {
+// StartLate is Start for a game whose slot began elapsed ago: it plays live
+// but catches up first (Runner.CatchUp), so it shows where the game would be
+// by now.
+func (m *Manager) StartLate(ctx context.Context, setup engine.Setup, mode Mode, pace float64, elapsed time.Duration) error {
+	return m.start(ctx, setup, mode, pace, 0, elapsed)
+}
+
+func (m *Manager) start(ctx context.Context, setup engine.Setup, mode Mode, pace float64, fromSeq int64, catchUp ...time.Duration) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -126,6 +133,9 @@ func (m *Manager) start(ctx context.Context, setup engine.Setup, mode Mode, pace
 		return err
 	}
 	m.metrics.GamesRunning(n)
+	for _, d := range catchUp {
+		h.r.CatchUp(d) // before the goroutine starts: the runner isn't running yet
+	}
 
 	go func() {
 		defer m.wg.Done()

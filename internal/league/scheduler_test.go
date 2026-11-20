@@ -63,6 +63,7 @@ type fakeGames struct {
 	mu      sync.Mutex
 	running map[string]*fakeRun
 	starts  []start
+	lates   map[string]time.Duration // StartLate's elapsed, by game
 	cbs     []func(runner.GameResult, error)
 }
 
@@ -90,6 +91,21 @@ func (f *fakeGames) Start(ctx context.Context, setup engine.Setup, mode runner.M
 	}
 	f.running[setup.GameID] = &fakeRun{mode: mode, pace: pace}
 	f.starts = append(f.starts, start{setup.GameID, mode, pace, f.clock.Now()})
+	return nil
+}
+
+// StartLate is Start for a live game that began late, as the runner
+// manager's is; it records how late.
+func (f *fakeGames) StartLate(ctx context.Context, setup engine.Setup, mode runner.Mode, pace float64, elapsed time.Duration) error {
+	if err := f.Start(ctx, setup, mode, pace); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.lates == nil {
+		f.lates = map[string]time.Duration{}
+	}
+	f.lates[setup.GameID] = elapsed
 	return nil
 }
 
@@ -433,6 +449,47 @@ func TestSchedulerCatchesUp(t *testing.T) {
 	h.tick(t)
 	if h.sched.GamesBehind() != 0 {
 		t.Errorf("%d games behind after catching up", h.sched.GamesBehind())
+	}
+}
+
+// A live game that starts well into its slot is started partway through
+// (StartLate, with how late it is); one that starts on time, or a few
+// seconds late, from the first pitch; a game later than the catch-up
+// threshold is fast, not live at all.
+func TestSchedulerStartsALateGamePartwayThrough(t *testing.T) {
+	h := newHarness(t, 10)
+	ctx := context.Background()
+	if err := h.sched.Start(ctx, h.season); err != nil {
+		t.Fatal(err)
+	}
+	h.tick(t) // day 1, on time
+	h.games.finish()
+	if len(h.games.lates) != 0 {
+		t.Fatalf("on-time games started late: %v", h.games.lates)
+	}
+	// Back after downtime, a third of the way into day 5's slot.
+	third := h.cfg.SlotLength.D() / 3
+	h.clock.Add(4*h.cfg.SlotLength.D() + third)
+	for range 10 {
+		h.tick(t)
+		h.games.finish()
+	}
+	days := map[string]int{}
+	for _, r := range h.games_(t) {
+		days[r.ID] = int(*r.GameDay)
+	}
+	for _, s := range h.games.startsOf() {
+		elapsed, late := h.games.lates[s.id]
+		switch days[s.id] {
+		case 5:
+			if !late || elapsed < third || elapsed > third+h.cfg.SlotLength.D()/10 || s.mode != runner.ModeLive {
+				t.Errorf("day 5 %s: live=%v late=%v elapsed %v, want live and about %v late", s.id, s.mode == runner.ModeLive, late, elapsed, third)
+			}
+		default:
+			if late {
+				t.Errorf("day %d %s was started late (%v), want from the start", days[s.id], s.id, elapsed)
+			}
+		}
 	}
 }
 

@@ -158,6 +158,11 @@ type Runner struct {
 	done    chan struct{}
 	started atomic.Bool
 
+	// skipLeft is display time (unscaled, as stored in displayMs) still to
+	// skip: events are stored and published at once, without waiting, until
+	// it is used up (CatchUp).
+	skipLeft time.Duration
+
 	// Owned by the Run goroutine.
 	pace   float64
 	paused bool
@@ -398,7 +403,28 @@ func (r *Runner) process(ctx context.Context, ev events.Envelope) error {
 			r.log.Warn("sink flush failed at inning end; continuing", logging.Seq(ev.Seq), "err", err)
 		}
 	}
-	return r.wait(ctx, time.Duration(ev.DisplayMs)*time.Millisecond)
+	d := time.Duration(ev.DisplayMs) * time.Millisecond
+	if r.skipLeft > 0 {
+		if d <= r.skipLeft {
+			r.skipLeft -= d
+			return nil
+		}
+		d -= r.skipLeft
+		r.skipLeft = 0
+	}
+	return r.wait(ctx, d)
+}
+
+// CatchUp makes a game that started late play as if it had started on
+// time: the first elapsed of real time (at the game's pace) is skipped, its
+// events stored and published at once without pacing, so a viewer who joins
+// sees the game where it would be by now, and live pacing begins from there.
+// Call it before Run. It does nothing for a game without pacing (fast
+// mode, pace 0).
+func (r *Runner) CatchUp(elapsed time.Duration) {
+	if r.pace > 0 && elapsed > 0 {
+		r.skipLeft = time.Duration(float64(elapsed) / r.pace)
+	}
 }
 
 // replayed handles an event regenerated while resuming: verified, never
