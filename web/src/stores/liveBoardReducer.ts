@@ -39,6 +39,11 @@ export interface TileState {
   /** when the latest big play (imp >= 2) arrived, ms since the epoch */
   lastImpAt?: number
   lastBigPlaySeq?: number
+  /**
+   * run_scored events still to come from the home run just played: the
+   * ticker has already counted them in the home run's entry (E7.1e)
+   */
+  hrRunsLeft?: number
   /** when the board learned the game was final */
   finalAt?: number
 }
@@ -160,6 +165,7 @@ function applySnapshot(state: LiveBoardState, snap: LiveSnapshot, now: number): 
       lastSeq: g.lastSeq,
       s: g.s,
       lines: g.lines.map((txt) => ({ txt })),
+      hrRunsLeft: 0, // a snapshot says nothing of a home run's runs to come
     }
     const tile = state.tiles.get(g.g)
     if (tile) {
@@ -249,6 +255,16 @@ function applySummary(state: LiveBoardState, ev: LiveSummary, now: number): Summ
   }
   tile.lastSeq = ev.seq
   tile.s = ev.s
+  // A home run is followed by a run_scored for each of its runs. The ticker
+  // shows the home run once, with the score after them, so those runs don't
+  // get entries. Anything but the play's own running events (a hook's custom
+  // event may come between them) ends it.
+  const foldedRun = ev.t === 'run_scored' && (tile.hrRunsLeft ?? 0) > 0
+  if (foldedRun) tile.hrRunsLeft!--
+  else if (ev.t !== 'runner_advance' && ev.t !== 'run_scored' && ev.t !== 'custom') {
+    tile.hrRunsLeft = 0
+  }
+  if (ev.t === 'home_run') tile.hrRunsLeft = ev.rbi ?? 0
   if (ev.txt) {
     tile.lines.push({ txt: ev.txt, seq: ev.seq, t: ev.t, imp: ev.imp })
     if (tile.lines.length > MAX_LINES) tile.lines.splice(0, tile.lines.length - MAX_LINES)
@@ -256,7 +272,7 @@ function applySummary(state: LiveBoardState, ev: LiveSummary, now: number): Summ
   if (ev.imp >= BIG_PLAY_IMPORTANCE) {
     tile.lastImpAt = now
     tile.lastBigPlaySeq = ev.seq
-    addBigPlay(state, ev, tile, now)
+    if (!foldedRun) addBigPlay(state, ev, tile, now)
   }
   return 'applied'
 }
@@ -274,11 +290,21 @@ function addBigPlay(state: LiveBoardState, ev: LiveSummary, tile: TileState, now
     // Copied: the ticker outlives the tile, and the score moves on.
     away: tile.away?.abbrev ?? 'AWAY',
     home: tile.home?.abbrev ?? 'HOME',
-    score: [ev.s.score[0], ev.s.score[1]],
+    score: scoreAfter(ev),
     ...(ev.ab ? { ab: ev.ab } : {}),
     at: now,
   })
   if (state.bigPlays.length > MAX_BIG_PLAYS) state.bigPlays.splice(MAX_BIG_PLAYS)
+}
+
+/**
+ * scoreAfter is the score a ticker entry shows: the event's own, except a
+ * home run's, whose state is before its runs (E7.1e).
+ */
+function scoreAfter(ev: LiveSummary): [number, number] {
+  const score: [number, number] = [ev.s.score[0], ev.s.score[1]]
+  if (ev.t === 'home_run' && ev.rbi) score[ev.s.half === 'T' ? 0 : 1] += ev.rbi
+  return score
 }
 
 /**

@@ -35,12 +35,16 @@ type SummaryState struct {
 
 // Summary is one event on the Live stream (§11.4).
 type Summary struct {
-	G   string       `json:"g"`             // game ID
-	Seq int64        `json:"seq"`           // per-game sequence; clients dedupe on it
-	T   string       `json:"t"`             // event type
-	Imp int          `json:"imp"`           // importance 0-3
-	Sub string       `json:"sub,omitempty"` // custom events' subtype (E8.3)
-	Ab  string       `json:"ab,omitempty"`  // ability_triggered: the ability ID, for the ticker's chip (E9.4)
+	G   string `json:"g"`             // game ID
+	Seq int64  `json:"seq"`           // per-game sequence; clients dedupe on it
+	T   string `json:"t"`             // event type
+	Imp int    `json:"imp"`           // importance 0-3
+	Sub string `json:"sub,omitempty"` // custom events' subtype (E8.3)
+	Ab  string `json:"ab,omitempty"`  // ability_triggered: the ability ID, for the ticker's chip (E9.4)
+	// RBI is a home run's runs, so the ticker can show the score after the
+	// play and fold its run_scored events into one entry (E7.1e). Only on
+	// home_run; S stays the state at that event, before the runs.
+	RBI int          `json:"rbi,omitempty"`
 	Txt string       `json:"txt,omitempty"`
 	S   SummaryState `json:"s"`
 }
@@ -52,6 +56,9 @@ func Summarize(env events.Envelope, names NameLookup) Summary {
 	s := Summary{
 		G: env.GameID, Seq: env.Seq, T: string(env.Type), Imp: env.Importance, Txt: env.Narration,
 		S: summaryState(env.State, names),
+	}
+	if hr, ok := env.Payload.(events.HomeRun); ok {
+		s.RBI = hr.RBI
 	}
 	if c, ok := env.Payload.(events.Custom); ok {
 		s.Sub = c.Subtype

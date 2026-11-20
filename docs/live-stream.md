@@ -21,6 +21,7 @@ data: {"g":"S1-G0457","seq":183,"t":"hit","imp":2,"txt":"Rivera lines one into t
 | `imp` | importance 0–3, passed through from the envelope (drives tile highlights and the ticker) |
 | `sub` | a custom event's subtype (`flavor_event`, `ability_triggered`, …; E8.3); absent for other events |
 | `ab` | on `ability_triggered`, the ability's ID (`clutch_gene`), for the big-plays ticker's chip (E9.4) |
+| `rbi` | on `home_run`, the runs it scores (`1`-`4`); absent for other events. `s` is still the state at the home run, before those runs; the ticker adds `rbi` to the batting side's score and folds the `run_scored` events that follow into the home run's entry (E7.1e) |
 | `txt` | narration; absent when the event has none |
 | `s.inn`, `s.half` | inning, `"T"` or `"B"` |
 | `s.b`, `s.st`, `s.o` | balls, strikes, outs: always present, even when 0 |

@@ -9,13 +9,20 @@
 | **Blocks** | — |
 | **Plan refs** | §7.1, §11.4, §15.3 |
 | **Area** | frontend / backend (narration, live summary) |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As a Live Board viewer, I want a home run to appear once in "Around the League", with the score after the home run, so that I don't see the old score first and a second entry for the run a moment later.
 
 ## Context
+
+**Revised 2026-11-20 (implemented):** differences from the text below.
+- **Narration:** `BuildData` adds a home run's `RBI` to the batting side and recomputes `Leader` through a new `setLeader` helper. `fallback.home_run` is unchanged and now correct. Only the fallback line prints a score; the `homeruns.yaml` lines do not, so the recorded web fixture did not change.
+- **Summary:** `Summary.RBI` (`rbi`, omitted when 0) is set on `home_run` only. `SummaryVersion` stays 1: the field is additive and optional.
+- **Reducer:** `TileState.hrRunsLeft` as proposed. A folded `run_scored` still updates `s`, lines, `lastSeq`, `lastImpAt` and `lastBigPlaySeq`; only the ticker entry is skipped. A snapshot sets it to 0. A game_start for a new tile starts with it unset.
+- **Engine test:** `TestHomeRunRBIEqualsRunScoredEvents` (300 seeds, 60 with `-short`) was committed first, on the unchanged engine, and passes. The engine itself is untouched, so no calibration or golden run was needed.
+- Not done, as out of scope: extra-base hits still give a `hit` entry and a `run_scored` entry.
 
 **The bug (reported 2026-11-11).** A solo home run gives two ticker entries:
 
@@ -35,17 +42,17 @@ A home run with runners on gives one extra entry per runner, so a grand slam giv
 
 ## Scope
 
-- [ ] **Narration (`internal/narration/data.go`, `BuildData`):** for an `events.HomeRun`, `.Score` is the score after the play. Add `p.RBI` to the batting side (`Score.Batting`, and `Away` or `Home` by `st.Half`), then recompute `.Score.Leader`. Update the `ScoreInfo` comment ("the score after the event; for a home run, after its runs") and the `.Score` line in `docs/narration.md`. Leave `fallback.home_run`'s text as it is: it becomes correct.
-- [ ] **Live summary (`internal/realtime/summary.go`):** add `RBI int json:"rbi,omitempty"` to `Summary`, set from `events.HomeRun.RBI` on `home_run` only.
+- [x] **Narration (`internal/narration/data.go`, `BuildData`):** for an `events.HomeRun`, `.Score` is the score after the play. Add `p.RBI` to the batting side (`Score.Batting`, and `Away` or `Home` by `st.Half`), then recompute `.Score.Leader`. Update the `ScoreInfo` comment ("the score after the event; for a home run, after its runs") and the `.Score` line in `docs/narration.md`. Leave `fallback.home_run`'s text as it is: it becomes correct.
+- [x] **Live summary (`internal/realtime/summary.go`):** add `RBI int json:"rbi,omitempty"` to `Summary`, set from `events.HomeRun.RBI` on `home_run` only.
   - Leave `s` (the state) alone: tiles keep showing true state, and the `run_scored` events update them as now.
   - Add the `rbi` row to `docs/live-stream.md` (next to `sub` and `ab`) and `rbi?: number` to `web/src/types/liveSummary.ts`.
   - Regenerate the summary goldens: `go test ./internal/realtime/ -run Golden -update` rewrites `testdata/summary/home_run.json` and `web/src/types/liveSummary.sample.ts`.
-- [ ] **Ticker reducer (`web/src/stores/liveBoardReducer.ts`):**
+- [x] **Ticker reducer (`web/src/stores/liveBoardReducer.ts`):**
   - On a `home_run` big play, set the entry's `score` to `ev.s.score` plus `ev.rbi` on the batting side. Index 0 is away and is batting when `ev.s.half === 'T'`.
   - Remember on the tile how many of its runs are still to come: a new `TileState` field, e.g. `hrRunsLeft = ev.rbi ?? 0`.
   - While `hrRunsLeft > 0`, a `run_scored` for that game decrements it and is **not** added to `bigPlays`. Everything else `applySummary` does for it still happens: `s`, `lines`, `lastSeq`, and `lastImpAt`/`lastBigPlaySeq` for the tile highlight.
   - Reset `hrRunsLeft` to 0 on any event for that game other than `runner_advance`, `run_scored` or `custom`, and on a snapshot. A hook may emit a custom event during `PhaseRunScored`, so `custom` must not reset it.
-- [ ] **Screen reader:** `BigPlaysTicker.vue` builds its announcement from the newest entry's `txt` and `score`, so it is right once the two items above are done. Check it in the component test.
+- [x] **Screen reader:** `BigPlaysTicker.vue` builds its announcement from the newest entry's `txt` and `score`, so it is right once the two items above are done. Check it in the component test.
 
 ## Out of scope
 
@@ -69,13 +76,13 @@ A home run with runners on gives one extra entry per runner, so a grand slam giv
 
 ## Acceptance criteria
 
-- [ ] A solo home run in a game tied 2–2 (away batting) gives exactly **one** ticker entry. Its text and score line both say 3–2, and no `run_scored` entry follows it.
-- [ ] A grand slam gives one entry with the score plus 4; none of its four `run_scored` events add entries.
-- [ ] A `run_scored` that isn't from a home run (e.g. on a double, or a wild pitch) still adds a ticker entry as before.
-- [ ] The tile's state, lines and highlight are unchanged for every event of the play.
-- [ ] `fallback.home_run` narration shows the score after the home run (narration unit test with RBI 1 and 3, both halves).
-- [ ] The live summary of a `home_run` has `rbi`; other events don't (golden and unit test).
-- [ ] The screen-reader announcement for the home run has the new score.
+- [x] A solo home run in a game tied 2–2 (away batting) gives exactly **one** ticker entry. Its text and score line both say 3–2, and no `run_scored` entry follows it.
+- [x] A grand slam gives one entry with the score plus 4; none of its four `run_scored` events add entries.
+- [x] A `run_scored` that isn't from a home run (e.g. on a double, or a wild pitch) still adds a ticker entry as before.
+- [x] The tile's state, lines and highlight are unchanged for every event of the play.
+- [x] `fallback.home_run` narration shows the score after the home run (narration unit test with RBI 1 and 3, both halves).
+- [x] The live summary of a `home_run` has `rbi`; other events don't (golden and unit test).
+- [x] The screen-reader announcement for the home run has the new score.
 
 ## Test plan
 

@@ -23,7 +23,7 @@ export const sampleSummaries: LiveSummary[] = [
   {"g":"2026-S1-G0457","seq":17,"t":"walk","imp":1,"txt":"Example narration for walk.","s":{"inn":6,"half":"T","b":1,"st":2,"o":1,"bases":[1,0,0],"score":[3,2],"bat":"Rivera","pit":"Okafor","pc":87}},
   {"g":"2026-S1-G0457","seq":18,"t":"hit_by_pitch","imp":1,"txt":"Example narration for hit_by_pitch.","s":{"inn":6,"half":"T","b":1,"st":2,"o":1,"bases":[1,0,0],"score":[3,2],"bat":"Rivera","pit":"Okafor","pc":87}},
   {"g":"2026-S1-G0457","seq":19,"t":"hit","imp":2,"txt":"Example narration for hit.","s":{"inn":6,"half":"T","b":1,"st":2,"o":1,"bases":[1,0,0],"score":[3,2],"bat":"Rivera","pit":"Okafor","pc":87}},
-  {"g":"2026-S1-G0457","seq":20,"t":"home_run","imp":3,"txt":"Example narration for home_run.","s":{"inn":6,"half":"T","b":1,"st":2,"o":1,"bases":[1,0,0],"score":[3,2],"bat":"Rivera","pit":"Okafor","pc":87}},
+  {"g":"2026-S1-G0457","seq":20,"t":"home_run","imp":3,"rbi":2,"txt":"Example narration for home_run.","s":{"inn":6,"half":"T","b":1,"st":2,"o":1,"bases":[1,0,0],"score":[3,2],"bat":"Rivera","pit":"Okafor","pc":87}},
   {"g":"2026-S1-G0457","seq":21,"t":"out","imp":2,"txt":"Example narration for out.","s":{"inn":6,"half":"T","b":1,"st":2,"o":1,"bases":[1,0,0],"score":[3,2],"bat":"Rivera","pit":"Okafor","pc":87}},
   {"g":"2026-S1-G0457","seq":22,"t":"sacrifice","imp":1,"txt":"Example narration for sacrifice.","s":{"inn":6,"half":"T","b":1,"st":2,"o":1,"bases":[1,0,0],"score":[3,2],"bat":"Rivera","pit":"Okafor","pc":87}},
   {"g":"2026-S1-G0457","seq":23,"t":"runner_advance","imp":1,"txt":"Example narration for runner_advance.","s":{"inn":6,"half":"T","b":1,"st":2,"o":1,"bases":[1,0,0],"score":[3,2],"bat":"Rivera","pit":"Okafor","pc":87}},
