@@ -34,7 +34,8 @@ type PitchInfo struct {
 	Result string
 }
 
-// ScoreInfo is the score after the event.
+// ScoreInfo is the score after the event; for a home run, after its runs
+// (the engine's home_run event carries the state before them).
 type ScoreInfo struct {
 	Away, Home, Batting, Fielding int
 	Leader                        string // the leading team's abbreviation; "" when tied
@@ -182,12 +183,7 @@ func BuildData(ev events.Event, prev events.StateSnapshot, dir Directory, tags T
 	if w := st.Wind; w != nil {
 		d.Wind = WindInfo{Mph: w.Mph, Dir: windWords[w.Dir]}
 	}
-	switch {
-	case score[0] > score[1]:
-		d.Score.Leader = d.Away.Abbrev
-	case score[1] > score[0]:
-		d.Score.Leader = d.Home.Abbrev
-	}
+	d.setLeader()
 
 	switch p := ev.Payload.(type) {
 	case events.Custom:
@@ -248,6 +244,16 @@ func BuildData(ev events.Event, prev events.StateSnapshot, dir Directory, tags T
 		d.Batter = dir.Person(p.BatterID)
 		d.setZone(p.Zone)
 		d.Distance, d.RBI, d.Runs = p.Distance, p.RBI, p.RBI
+		// The engine emits the home run before its runs score, so its state
+		// still has the old score. The line tells the score after the play
+		// (E7.1e).
+		d.Score.Batting += p.RBI
+		if batting == 0 {
+			d.Score.Away += p.RBI
+		} else {
+			d.Score.Home += p.RBI
+		}
+		d.setLeader()
 	case events.Out:
 		d.Batter = dir.Person(p.BatterID)
 		if len(p.FielderIDs) > 0 {
@@ -275,6 +281,18 @@ func BuildData(ev events.Event, prev events.StateSnapshot, dir Directory, tags T
 		d.Winner, d.Loser = dir.Team(w), dir.Team(1-w)
 	}
 	return d
+}
+
+// setLeader sets Score.Leader from Score.Away and Score.Home.
+func (d *TemplateData) setLeader() {
+	switch {
+	case d.Score.Away > d.Score.Home:
+		d.Score.Leader = d.Away.Abbrev
+	case d.Score.Home > d.Score.Away:
+		d.Score.Leader = d.Home.Abbrev
+	default:
+		d.Score.Leader = ""
+	}
 }
 
 func (d *TemplateData) setZone(zone string) {

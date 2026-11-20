@@ -79,7 +79,7 @@ To see how a template change affects a whole game, run `go test ./internal/narra
 The other fields:
 
 - **Teams:** `.Away`, `.Home`, `.BattingTeam`, `.FieldingTeam` (each with `.City`, `.Name`, `.Abbrev`, `.Park`). `.City` is the first part of the team's name (a sponsor, subsidiary or district: *Forge-Tek* of the *Forge-Tek Smelters*), not a place, so a line that needs a place uses `.Park` ("Welcome to {{.Home.Park}}"). `.Park` is the team's home park (*The Foundry*).
-- **The game:** `.Score` (`.Away`, `.Home`, `.Batting`, `.Fielding`, `.Leader`), `.Inning`, `.Half`, `.Outs`.
+- **The game:** `.Score` (`.Away`, `.Home`, `.Batting`, `.Fielding`, `.Leader`), `.Inning`, `.Half`, `.Outs`. `.Score` is the score after the event; for a home run, after its runs (the engine emits that event before they score).
 - **The count:** `.Count` (after the event) and `.CountBefore`.
 - **The pitch:** `.Pitch` (`.Kind`, `.Mph`, `.Result`).
 - **The batted ball:** `.Zone`, `.ZoneText`, `.HitType`, `.Quality`, `.ExitVelo`, `.LaunchAngle`, `.Distance`.
