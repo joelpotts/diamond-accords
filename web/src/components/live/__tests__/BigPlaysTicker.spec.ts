@@ -124,6 +124,10 @@ describe('BigPlaysTicker', () => {
     await flushPromises()
     expect(announcer().text()).toBe('Gone! BCN 3, POR 2, top 6th.')
 
+    // visually hidden until focused: a screen-reader setting
+    expect(w.get('button[aria-pressed]').classes()).toEqual(
+      expect.arrayContaining(['sr-only', 'focus:not-sr-only']),
+    )
     await w.get('button[aria-pressed]').trigger('click')
     expect(announceEnabled.value).toBe(false)
     expect(w.get('button[aria-pressed]').text()).toBe('Unmute announcements')

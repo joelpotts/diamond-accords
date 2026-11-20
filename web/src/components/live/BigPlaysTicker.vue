@@ -84,9 +84,12 @@ watch(
     <SectionTitle id="ticker-heading" alt>
       Around the League
       <template #aside>
+        <!-- For screen readers only (it silences the announcements below):
+             visually hidden until it has keyboard focus, so sighted users
+             don't see a button that seems to do nothing -->
         <button
           type="button"
-          class="focus-ring min-h-11 border-2 border-line bg-transparent px-3.5 text-sm font-semibold tracking-[0.04em] text-muted uppercase"
+          class="focus-ring sr-only bg-surface text-sm font-semibold tracking-[0.04em] text-muted uppercase focus:not-sr-only focus:min-h-11 focus:border-2 focus:border-line focus:px-3.5"
           :aria-pressed="!announceEnabled"
           @click="announceEnabled = !announceEnabled"
         >

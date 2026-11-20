@@ -317,3 +317,17 @@ test('a game card is the same height whatever its latest play says', async ({ pa
   await expect(page.locator('[data-game]')).toHaveCount(2)
   expect(await height('G1')).toBe(await height('G2'))
 })
+
+test('the mute toggle is for screen readers: hidden until it has keyboard focus', async ({
+  page,
+}) => {
+  await mockLiveStream(page, manyBigPlays)
+  await page.goto('/')
+  const mute = page.getByRole('button', { name: 'Mute announcements' })
+  await expect(mute).toHaveCount(1)
+  expect(await mute.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(1)
+  await mute.focus()
+  expect(await mute.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(40)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Unmute announcements' })).toBeFocused()
+})
