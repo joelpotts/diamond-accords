@@ -15,8 +15,9 @@ defineOptions({ name: 'GameTile' })
 
 // One game on the Live page, as the design's game card: the status bar
 // (tag and inning), both teams with the leader in full colour, the count,
-// outs and bases, the batter and pitcher, and the latest two play-by-play
-// lines. It takes only the id and reads its own entry, so an event
+// outs and bases, the batter and pitcher, and the latest play-by-play line.
+// Every part keeps a fixed height while the game is live, so updates
+// replace text without the card (or its grid row) changing size. It takes only the id and reads its own entry, so an event
 // re-renders this card and no other (plan §15.3). A big play frames it in
 // accent-2 for 3 s; nothing moves.
 const props = defineProps<{ gameId: string }>()
@@ -62,15 +63,11 @@ const teams = computed(() => {
   }))
 })
 
-/** the latest two narration lines (first line only: a colour line may follow) */
-const lines = computed(() =>
-  (tile.value?.lines ?? [])
-    .slice(-2)
-    .map((l) => l.txt.split('\n')[0] ?? '')
-    .filter(Boolean),
-)
-const previous = computed(() => (lines.value.length > 1 ? lines.value[0] : ''))
-const latest = computed(() => lines.value[lines.value.length - 1] ?? '')
+/** the latest narration line (its first line only: a colour line may follow) */
+const latest = computed(() => {
+  const lines = tile.value?.lines ?? []
+  return lines[lines.length - 1]?.txt.split('\n')[0] ?? ''
+})
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const countLabel = computed(() =>
@@ -168,37 +165,41 @@ const accessibleName = computed(() => {
         </div>
       </div>
 
-      <!-- Batter and pitcher -->
-      <div
-        v-if="tile.s.bat || tile.s.pit"
-        class="grid grid-cols-2 gap-4 px-6 py-4"
-        data-test="matchup"
-      >
+      <!-- Batter and pitcher: one line each, and the pitch-count line keeps
+           its space, so a new batter never changes the card's height -->
+      <div class="grid grid-cols-2 gap-4 px-6 py-4" data-test="matchup">
         <div class="flex min-w-0 flex-col gap-1">
           <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted">AT BAT</span>
-          <span class="text-[17px] leading-tight font-bold">{{ tile.s.bat }}</span>
+          <span class="truncate text-[17px] leading-tight font-bold" :title="tile.s.bat">{{
+            tile.s.bat || '–'
+          }}</span>
         </div>
         <div class="flex min-w-0 flex-col gap-1">
           <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted">PITCHING</span>
-          <span class="text-[17px] leading-tight font-bold">{{ tile.s.pit }}</span>
-          <span v-if="tile.s.pc" class="text-sm font-medium text-muted"
-            >{{ tile.s.pc }} pitches</span
-          >
+          <span class="truncate text-[17px] leading-tight font-bold" :title="tile.s.pit">{{
+            tile.s.pit || '–'
+          }}</span>
+          <span class="h-5 text-sm font-medium text-muted" data-test="pitches">{{
+            tile.s.pc ? `${tile.s.pc} pitches` : ''
+          }}</span>
         </div>
       </div>
     </template>
 
-    <!-- Play-by-play -->
+    <!-- Play-by-play: the latest line only, in a box that is always three
+         lines tall (a longer line is cut with an ellipsis), so new plays
+         replace the text without the card growing or shrinking -->
     <div
-      v-if="lines.length || final"
+      v-if="tile.status !== 'scheduled'"
       class="mt-auto flex flex-col gap-2 border-t-2 border-line bg-raised px-6 pt-[18px] pb-[22px]"
       data-test="lines"
     >
       <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-link">PLAY-BY-PLAY</span>
-      <p v-if="previous" class="m-0 text-[15px] leading-snug font-medium text-muted">
-        {{ previous }}
-      </p>
-      <p v-if="latest" class="m-0 text-[17px] leading-snug font-semibold text-text">
+      <p
+        class="m-0 line-clamp-3 h-[4.125em] text-[17px] leading-snug font-semibold text-text"
+        :title="latest"
+        data-test="latest-play"
+      >
         {{ latest }}
       </p>
       <span

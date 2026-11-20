@@ -243,3 +243,77 @@ test('between rounds: finals and a countdown to the next slot', async ({ page })
     .evaluate((el) => el.getBoundingClientRect().top)
   expect(countdownBottom).toBeLessThan(firstTileTop)
 })
+
+// Eight big plays with texts of very different lengths.
+const manyBigPlays = [
+  [
+    frame('snapshot', { games: games.map((g, i) => tile(g, i + 1)), slot: null }),
+    ...Array.from({ length: 8 }, (_, i) =>
+      frame('play', {
+        g: games[i % 6],
+        seq: 11 + i,
+        t: 'single',
+        imp: 2,
+        txt:
+          i % 2
+            ? 'Short.'
+            : 'A long, winding play that goes on and on, past the mound, around the bases and into the gap in right-center field!',
+        s: state([i % 6, 0]),
+      }),
+    ),
+  ],
+]
+
+for (const width of [1440, 390]) {
+  test(`at ${width}px the ticker shows one row with no sideways scroll; More adds rows`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await mockLiveStream(page, manyBigPlays)
+    await page.goto('/')
+    const list = page.getByTestId('ticker-list')
+    await expect(list.locator('li').first()).toBeVisible()
+    const rows = () =>
+      list.evaluate(
+        (el) => new Set([...el.children].map((li) => li.getBoundingClientRect().top)).size,
+      )
+    expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+    expect(await rows()).toBe(1)
+    const shown = await list.locator('li').count()
+    await expect(page.getByTestId('more')).toHaveText(`More highlights (${8 - shown}) →`)
+    // Every card in the row is the same height, whatever its text.
+    const heights = await list.evaluate((el) => [...el.children].map((li) => li.clientHeight))
+    expect(new Set(heights).size).toBe(1)
+
+    await page.getByTestId('more').click()
+    await expect(list.locator('li')).toHaveCount(8)
+    expect(await rows()).toBeGreaterThan(1)
+    expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+  })
+}
+
+test('a game card is the same height whatever its latest play says', async ({ page }) => {
+  // One column, so each card's height is its own: G1's line is short, G2's long.
+  await page.setViewportSize({ width: 390, height: 900 })
+  await mockLiveStream(page, [
+    [
+      frame('snapshot', {
+        games: [
+          { ...tile('G1', 1), lines: ['Ball one.'] },
+          {
+            ...tile('G2', 2),
+            lines: [
+              'A long, winding play that goes on and on, past the mound, around the bases, into the gap in right-center and all the way to the wall before anyone can reach it!',
+            ],
+          },
+        ],
+        slot: null,
+      }),
+    ],
+  ])
+  await page.goto('/')
+  const height = (g: string) =>
+    page.locator(`[data-game=${g}]`).evaluate((el) => el.getBoundingClientRect().height)
+  await expect(page.locator('[data-game]')).toHaveCount(2)
+  expect(await height('G1')).toBe(await height('G2'))
+})

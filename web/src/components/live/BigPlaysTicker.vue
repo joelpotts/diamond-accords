@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
 import { useLiveBoardStore } from '@/stores/liveBoard'
@@ -8,15 +8,37 @@ import { announceEnabled } from '@/utils/announce'
 import { inningLabel } from '@/utils/format'
 
 // "Around the League": the latest big plays (imp >= 2) from every game,
-// newest first, as highlight cards in a sideways scroller. The store keeps
-// 20; five show, the rest behind "More highlights". The biggest plays
-// (imp 3) get the accent-2 frame.
+// newest first, as highlight cards in a grid. Collapsed it shows one row:
+// as many cards as fit the width (never a sideways scroll); "More
+// highlights" adds rows below for the rest the store keeps (20). The
+// biggest plays (imp 3) get the accent-2 frame. Each card's text has a
+// fixed height, so new plays never change the section's height.
 const store = useLiveBoardStore()
 
-const VISIBLE = 5
+// How many cards fit one row: the number of columns the auto-fill grid
+// makes, re-read when it resizes. Without layout (tests, no
+// ResizeObserver) it stays at five.
+const list = ref<HTMLElement | null>(null)
+const perRow = ref(5)
+let observer: ResizeObserver | undefined
+const measure = (el: HTMLElement) => {
+  const tracks = getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length
+  if (el.clientWidth > 0 && tracks > 0) perRow.value = tracks
+}
+watch(list, (el) => {
+  observer?.disconnect()
+  if (!el || typeof ResizeObserver === 'undefined') return
+  observer = new ResizeObserver(() => measure(el))
+  observer.observe(el)
+  measure(el)
+})
+onScopeDispose(() => observer?.disconnect())
+
 const expanded = ref(false)
-const items = computed(() => (expanded.value ? store.bigPlays : store.bigPlays.slice(0, VISIBLE)))
-const hidden = computed(() => store.bigPlays.length - VISIBLE)
+const items = computed(() =>
+  expanded.value ? store.bigPlays : store.bigPlays.slice(0, perRow.value),
+)
+const hidden = computed(() => store.bigPlays.length - perRow.value)
 
 // An ability's ID as a label: clutch_gene -> Clutch Gene.
 const abilityLabel = (id: string) =>
@@ -73,13 +95,12 @@ watch(
       </template>
     </SectionTitle>
 
-    <ol class="m-0 flex list-none gap-3.5 overflow-x-auto p-0 pr-2 pb-2.5" data-test="ticker-list">
-      <li
-        v-for="p in items"
-        :key="`${p.g}:${p.seq}`"
-        :data-imp="p.imp"
-        class="flex w-[260px] shrink-0 md:w-[280px]"
-      >
+    <ol
+      ref="list"
+      class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3.5 p-0 md:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]"
+      data-test="ticker-list"
+    >
+      <li v-for="p in items" :key="`${p.g}:${p.seq}`" :data-imp="p.imp" class="flex min-w-0">
         <RouterLink
           :to="{ name: 'game', params: { id: p.g } }"
           :aria-label="`${p.txt.split('\n')[0]} ${describe(p)}. Open game`"
@@ -111,9 +132,11 @@ watch(
                 >{{ abilityLabel(p.ab) }}</span
               >
             </span>
-            <span class="text-[17px] leading-snug font-semibold text-text">{{
-              p.txt.split('\n')[0]
-            }}</span>
+            <!-- three lines, always: a longer play is cut with an ellipsis -->
+            <span
+              class="line-clamp-3 h-[4.05em] text-[17px] leading-[1.35] font-semibold text-text"
+              >{{ p.txt.split('\n')[0] }}</span
+            >
           </span>
         </RouterLink>
       </li>

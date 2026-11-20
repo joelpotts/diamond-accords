@@ -84,10 +84,23 @@ describe('GameTile', () => {
     expect(wrapper.get('[data-test=matchup]').text()).toMatch(
       /AT BAT\s*Rivera\s*PITCHING\s*Okafor\s*78 pitches/,
     )
-    // The last two lines, first line of each only: the older muted, the newest in text.
-    const lines = wrapper.findAll('[data-test=lines] p').map((p) => p.text())
-    expect(lines).toEqual(['Older line.', 'Rivera lines one into the gap!'])
+    // Only the latest line (its first line), in a box of fixed height.
+    const latest = wrapper.get('[data-test=latest-play]')
+    expect(latest.text()).toBe('Rivera lines one into the gap!')
+    expect(latest.classes()).toEqual(expect.arrayContaining(['line-clamp-3', 'h-[4.125em]']))
+    expect(wrapper.text()).not.toContain('Older line.')
     expect(wrapper.find('[data-test=box-score]').exists()).toBe(false)
+  })
+
+  it('keeps the same parts, at the same heights, whatever the plays say', async () => {
+    const { wrapper } = await mountTile(
+      gameView('G1', { lines: [], s: summaryState({ bat: '', pit: '', pc: undefined }) }),
+    )
+    // Before the first narration and with no batter yet, every part is
+    // still there, so the first play doesn't push the card taller.
+    expect(wrapper.get('[data-test=latest-play]').text()).toBe('')
+    expect(wrapper.get('[data-test=matchup]').text()).toContain('AT BAT')
+    expect(wrapper.get('[data-test=pitches]').classes()).toContain('h-5')
   })
 
   it('shows a final game without the situation, with the box score link', async () => {
@@ -137,8 +150,7 @@ describe('GameTile', () => {
     await flushPromises()
     expect(wrapper.get('[data-test=away] [data-test=score]').text()).toBe('5')
     expect(wrapper.get('[aria-label^="Bases"]').attributes('aria-label')).toBe('Bases empty')
-    const lines = wrapper.findAll('[data-test=lines] p')
-    expect(lines[lines.length - 1]?.text()).toBe('Gone!')
+    expect(wrapper.get('[data-test=latest-play]').text()).toBe('Gone!')
     expect(wrapper.get('a').attributes('data-highlight')).toBe('true')
     expect(wrapper.get('a').classes()).toContain('bg-accent-2')
   })
