@@ -64,15 +64,29 @@ describe('AppLayout', () => {
     expect(wrapper.find('main h1').text()).toBe('Page not found')
   })
 
-  it('toggles the menu and closes it after navigating', async () => {
-    const { wrapper, router } = await mountAt('/')
-    const button = wrapper.find('button[aria-controls="main-nav"]')
-    expect(button.attributes('aria-expanded')).toBe('false')
-    await button.trigger('click')
-    expect(button.attributes('aria-expanded')).toBe('true')
-    expect(wrapper.find('#main-nav').classes()).toContain('block')
-    await router.push('/leaders')
+  it('picks a theme: data-theme, the footer line and storage follow', async () => {
+    const { wrapper } = await mountAt('/')
+    const select = wrapper.find<HTMLSelectElement>('[data-test="theme-select"]')
+    expect(select.findAll('option').map((o) => o.text())).toEqual([
+      'Accord Arcade',
+      'OmniDyne',
+      'Synthexa',
+      'NovaCast',
+      'Aurelian',
+      'Gulp',
+      'Helios',
+    ])
+    expect(wrapper.find('[data-test="footer"]').text()).toContain('Accord League')
+    await select.setValue('gulp')
     await flushPromises()
-    expect(button.attributes('aria-expanded')).toBe('false')
+    expect(document.documentElement.dataset.theme).toBe('gulp')
+    expect(localStorage.getItem('baseball-sim.theme')).toBe('gulp')
+    expect(wrapper.find('[data-test="footer"]').text()).toBe('Gulp Corporation · “Gulp It Down!”')
+    await select.setValue('accord')
+  })
+
+  it('keeps pages that are not redesigned in the legacy panel', async () => {
+    const { wrapper } = await mountAt('/standings')
+    expect(wrapper.find('[data-test="legacy-page"]').exists()).toBe(true)
   })
 })

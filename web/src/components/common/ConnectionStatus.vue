@@ -4,18 +4,20 @@ import { useLiveBoardStore } from '@/stores/liveBoard'
 import type { SseStatus } from '@/realtime/sse'
 
 // A stream's state: the Live stream's by default (the header), or the one
-// passed (the game page's own stream). Hidden when closed.
+// passed (the game page's own stream). Hidden when closed. The text takes
+// its colour from where it sits (the themed header, or a page not yet
+// redesigned); the dot is static.
 const props = defineProps<{ status?: SseStatus }>()
 const store = useLiveBoardStore()
 
 const view = computed(() => {
   switch (props.status ?? store.connection) {
     case 'open':
-      return { text: 'Live', dot: 'bg-emerald-500 animate-pulse motion-reduce:animate-none' }
+      return { text: 'Live', dot: 'bg-accent' }
     case 'connecting':
       return { text: 'Connecting…', dot: 'bg-slate-400' }
     case 'reconnecting':
-      return { text: 'Reconnecting…', dot: 'bg-amber-500' }
+      return { text: 'Reconnecting…', dot: 'bg-accent-2' }
     default:
       return null
   }
@@ -24,11 +26,8 @@ const view = computed(() => {
 
 <template>
   <div aria-live="polite" class="text-sm" data-test="connection">
-    <span
-      v-if="view"
-      class="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300"
-    >
-      <span :class="['size-2 rounded-full', view.dot]" aria-hidden="true" />
+    <span v-if="view" class="inline-flex items-center gap-1.5 font-semibold">
+      <span :class="['size-2.5 cut-xs', view.dot]" aria-hidden="true" />
       {{ view.text }}
     </span>
   </div>

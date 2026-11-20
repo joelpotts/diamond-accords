@@ -1,0 +1,136 @@
+/* The seven corpo themes (Diamond Accords design system, docs/design/).
+   Generated from the design system's tokens.css: colour roles per theme,
+   selected with data-theme on <html> (useTheme). Team colours are not
+   here: they come from the API (TeamRef.colors). */
+
+:root,
+[data-theme='accord'] {
+  --bg: #140b34;
+  --grid: rgba(91, 73, 194, 0.22);
+  --surface: #1f1450;
+  --raised: #2a1c66;
+  --line: #5b49c2;
+  --text: #ffffff;
+  --muted: #c3b9f0;
+  --accent: #00e5ff;
+  --on-accent: #140b34;
+  --accent-2: #ff3dcb;
+  --on-accent-2: #140b34;
+  --link: #00e5ff;
+  --shadow-ink: #ff3dcb;
+  --cut: 16px;
+  color-scheme: dark;
+}
+[data-theme='omnidyne'] {
+  --bg: #121418;
+  --grid: rgba(90, 97, 110, 0.22);
+  --surface: #1f2229;
+  --raised: #2b2f38;
+  --line: #5a616e;
+  --text: #f4f5f7;
+  --muted: #b3bac5;
+  --accent: #ff2a2a;
+  --on-accent: #121418;
+  --accent-2: #ffd600;
+  --on-accent-2: #121418;
+  --link: #ffd600;
+  --shadow-ink: #ff2a2a;
+  --cut: 20px;
+  color-scheme: dark;
+}
+[data-theme='synthexa'] {
+  --bg: #efffd9;
+  --grid: rgba(28, 15, 51, 0.07);
+  --surface: #ffffff;
+  --raised: #f4fbe9;
+  --line: #1c0f33;
+  --text: #1c0f33;
+  --muted: #4e4568;
+  --accent: #9dff00;
+  --on-accent: #1c0f33;
+  --accent-2: #8a2be2;
+  --on-accent-2: #ffffff;
+  --link: #7a1fd6;
+  --shadow-ink: #8a2be2;
+  --cut: 14px;
+  color-scheme: light;
+}
+[data-theme='novacast'] {
+  --bg: #0d0221;
+  --grid: rgba(122, 43, 217, 0.22);
+  --surface: #1a0640;
+  --raised: #26095c;
+  --line: #7a2bd9;
+  --text: #ffffff;
+  --muted: #cdb6f5;
+  --accent: #ff1f8e;
+  --on-accent: #0d0221;
+  --accent-2: #00f0ff;
+  --on-accent-2: #0d0221;
+  --link: #00f0ff;
+  --shadow-ink: #00f0ff;
+  --cut: 16px;
+  color-scheme: dark;
+}
+[data-theme='aurelian'] {
+  --bg: #ddeeff;
+  --grid: rgba(19, 40, 74, 0.07);
+  --surface: #ffffff;
+  --raised: #f2f8ff;
+  --line: #13284a;
+  --text: #13284a;
+  --muted: #45597a;
+  --accent: #ffc300;
+  --on-accent: #13284a;
+  --accent-2: #2e7bff;
+  --on-accent-2: #ffffff;
+  --link: #1f5fd6;
+  --shadow-ink: #ffc300;
+  --cut: 12px;
+  color-scheme: light;
+}
+[data-theme='gulp'] {
+  --bg: #fff0c7;
+  --grid: rgba(59, 26, 10, 0.07);
+  --surface: #ffffff;
+  --raised: #fff8e4;
+  --line: #3b1a0a;
+  --text: #3b1a0a;
+  --muted: #6e4a33;
+  --accent: #e8231b;
+  --on-accent: #ffffff;
+  --accent-2: #ffc000;
+  --on-accent-2: #3b1a0a;
+  --link: #c81e15;
+  --shadow-ink: #e8231b;
+  --cut: 14px;
+  color-scheme: light;
+}
+[data-theme='helios'] {
+  --bg: #060b26;
+  --grid: rgba(53, 80, 176, 0.24);
+  --surface: #0e1840;
+  --raised: #16225a;
+  --line: #3550b0;
+  --text: #ffffff;
+  --muted: #b4c1ee;
+  --accent: #ff7a00;
+  --on-accent: #060b26;
+  --accent-2: #ffe500;
+  --on-accent-2: #060b26;
+  --link: #ffe500;
+  --shadow-ink: #ff7a00;
+  --cut: 18px;
+  color-scheme: dark;
+}
+
+:root {
+  /* the inner cut keeps a 3px frame even along the diagonal: cut - 3px * (2 - sqrt 2) */
+  --cut-in: calc(var(--cut) - 1.76px);
+  --cut-xs: 4px; /* out pips */
+  --cut-sm: 6px; /* tags and team badges */
+  --cut-md: 8px; /* buttons and the current nav item */
+  --cut-tab: 14px; /* the single top-right cut on highlight cards */
+  --cut-tab-in: calc(var(--cut-tab) - 1.76px);
+  --touch: 44px; /* minimum height of anything tappable */
+}

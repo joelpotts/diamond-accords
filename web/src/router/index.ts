@@ -4,6 +4,11 @@ declare module 'vue-router' {
   interface RouteMeta {
     /** the page title, before " · Baseball Sim" */
     title?: string
+    /**
+     * built to the Diamond Accords redesign: the page sits on the themed
+     * ground. Pages without it keep their earlier look in a plain panel.
+     */
+    redesigned?: boolean
   }
 }
 
