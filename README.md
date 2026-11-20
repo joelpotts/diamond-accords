@@ -34,6 +34,7 @@ make loadtest  # 500 Live + 100 game stream viewers against 15 live games for 10
 | `PACE` | `0.25` | game speed: 1 is live (a game takes about 15 minutes), 0.25 about 4, 0 plays games in fast mode (finished at once, not shown live). Keep a game shorter than `SLOT` |
 | `REST_DAYS` | none | UTC weekdays with no games, e.g. `REST_DAYS=saturday,sunday` |
 | `START` | `now` | the first game-day: `now` (the current slot) or an RFC 3339 time on a slot boundary |
+| `CATCH_UP` | off | `CATCH_UP=1` starts the season at the beginning of this week (Monday 00:00 UTC), so it is where it would be by now: the game-days already due are played at once, in fast mode, and the game-day in progress is shown live, partway through. Don't combine it with `START` |
 | `SEED` | random | league and season seed: the same seed and options give the same league and schedule |
 | `PORT` | 8080 | the API's port (the UI proxies to it): change it if something else uses 8080 |
 

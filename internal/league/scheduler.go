@@ -36,6 +36,18 @@ var (
 // timer wakes it sooner (SCHEDULER_POLL_INTERVAL).
 const DefaultPollInterval = 10 * time.Second
 
+// lateStarter is a GameStarter that can start a live game partway through
+// (the runner manager): the scheduler uses it for a game whose slot began
+// more than lateGrace ago.
+type lateStarter interface {
+	StartLate(ctx context.Context, setup engine.Setup, mode runner.Mode, pace float64, elapsed time.Duration) error
+}
+
+// lateGrace is how late a live game may start before it is shown partway
+// through: the scheduler wakes at a slot's start, so a few seconds of lag is
+// not worth skipping the first pitches for.
+const lateGrace = 30 * time.Second
+
 // GameStarter is what the scheduler needs from runner.Manager (E3.2).
 type GameStarter interface {
 	Start(ctx context.Context, setup engine.Setup, mode runner.Mode, pace float64) error
@@ -334,7 +346,15 @@ func (s *SeasonScheduler) start(ctx context.Context, season SeasonID, cfg Season
 	if !claimed {
 		return errClaimed
 	}
-	if err := s.d.Games.Start(ctx, prep.Setup, mode, pace); err != nil {
+	late := s.clock.Now().Sub(g.ScheduledAt)
+	if ls, ok := s.d.Games.(lateStarter); ok && mode == runner.ModeLive && late > lateGrace {
+		// Live, but its slot began a while ago: show it where it would be by
+		// now, not from the first pitch.
+		err = ls.StartLate(ctx, prep.Setup, mode, pace, late)
+	} else {
+		err = s.d.Games.Start(ctx, prep.Setup, mode, pace)
+	}
+	if err != nil {
 		return err
 	}
 	if mode == runner.ModeLive && s.d.Hub != nil {

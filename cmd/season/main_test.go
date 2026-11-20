@@ -130,3 +130,54 @@ func TestRunNeedsAMatchingLeague(t *testing.T) {
 		t.Errorf("err %v", err)
 	}
 }
+
+// --catch-up starts the season at the beginning of the week, so that on a
+// Friday afternoon it is already well under way.
+func TestCatchUpStartsAtTheBeginningOfTheWeek(t *testing.T) {
+	args := []string{"--catch-up", "--slot", "1h", "--rest-days", "saturday,sunday", "--teams", "20", "--leagues", "2", "--divisions", "2", "--games", "114"}
+	friday := at("2026-11-20T14:30:00Z")
+	cfg, err := seasonConfig(defaults(t, args...), friday)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.StartsAt.Equal(at("2026-11-16T00:00:00Z")) {
+		t.Errorf("starts %v, want Monday 00:00 UTC of that week", cfg.StartsAt)
+	}
+	// 114 hourly game-days from Monday 00:00 end on Friday 17:00, so at
+	// 14:30 on Friday the season is nearly over: 110 game-days are due.
+	due := 0
+	for d := 1; d <= cfg.GameDays(); d++ {
+		if at, ok := cfg.SlotTime(d); ok && !at.After(friday) {
+			due++
+		}
+	}
+	if due != 111 {
+		t.Errorf("%d game-days due by Friday 14:30, want 111 (the current one included)", due)
+	}
+	// Any day of the week gives that week's Monday; Sunday is still the same week.
+	for now, want := range map[string]string{
+		"2026-11-16T00:00:00Z": "2026-11-16T00:00:00Z",
+		"2026-11-22T23:59:00Z": "2026-11-16T00:00:00Z",
+		"2026-11-23T08:00:00Z": "2026-11-23T00:00:00Z",
+	} {
+		cfg, err := seasonConfig(defaults(t, args...), at(now))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !cfg.StartsAt.Equal(at(want)) {
+			t.Errorf("at %s the season starts %v, want %s", now, cfg.StartsAt, want)
+		}
+	}
+	// With Monday off the first playing slot is Tuesday 00:00.
+	cfg, err = seasonConfig(defaults(t, "--catch-up", "--slot", "1h", "--rest-days", "monday"), friday)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.StartsAt.Equal(at("2026-11-17T00:00:00Z")) {
+		t.Errorf("with Monday off: starts %v", cfg.StartsAt)
+	}
+	// It chooses the start itself.
+	if _, err := parseFlags([]string{"--catch-up", "--start", "2026-11-16T00:00:00Z"}, &bytes.Buffer{}); err == nil {
+		t.Error("--catch-up with --start was accepted")
+	}
+}
