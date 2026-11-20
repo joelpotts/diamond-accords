@@ -5,6 +5,7 @@ import ScoreBug from './ScoreBug.vue'
 import PlayByPlayFeed from './PlayByPlayFeed.vue'
 import LineScore from './LineScore.vue'
 import BoxScore from './BoxScore.vue'
+import SprayChart from './SprayChart.vue'
 import MiniDiamond from '@/components/live/MiniDiamond.vue'
 import PlayerCard from '@/components/player/PlayerCard.vue'
 import { fromEnvelopeState } from '@/game/stateAdapters'
@@ -13,6 +14,7 @@ import { seedFromEvents } from '@/game/lineScore'
 import { useBoxScoreQuery } from '@/composables/useGameQueries'
 import { gamePlayers, usePlayerDetail } from '@/composables/useGamePlayers'
 import { refreshOnHalfEnd, useTodayLines } from '@/composables/useGameDetailData'
+import { useFullEventLog } from '@/composables/useFullEventLog'
 import { refetchGameOnGap, useLineScore } from '@/composables/useLineScore'
 import type { GameStore } from '@/stores/game'
 import type { GameDTO } from '@/types/api'
@@ -87,6 +89,13 @@ const liveLine = useLineScore(
 if (props.mode === 'live') refetchGameOnGap(() => gameId.value, liveLine.needsRefetch)
 const lineModel = computed(() =>
   props.mode === 'replay' ? seedFromEvents(props.store.events) : liveLine.model(),
+)
+// The spray chart needs the whole game: live pages page in what the store
+// dropped after a snapshot; replay has what has been played so far.
+const sprayEvents = useFullEventLog(
+  () => gameId.value,
+  () => props.store.events,
+  () => props.mode === 'live',
 )
 const announce = computed(() => props.mode !== 'replay' || (props.speed ?? 1) < 5)
 
@@ -245,7 +254,12 @@ function onTabKey(e: KeyboardEvent): void {
             :replay="mode === 'replay'"
           />
         </div>
-        <slot name="spray" />
+        <SprayChart
+          :events="sprayEvents"
+          :players="players"
+          :away-abbrev="away.abbrev"
+          :home-abbrev="home.abbrev"
+        />
       </div>
     </template>
   </div>
