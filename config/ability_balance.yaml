@@ -1,0 +1,40 @@
+# Ability balance thresholds (E13.4): how simcli abilities-report flags an
+# ability. Not engine constants: editing this file doesn't change the
+# engine version. Rates are fractions (0.03 is 3 points).
+#
+# Flags, in this order of precedence:
+#   unexpected_sign  a boon that hurts its holder (or a negative ability
+#                    that helps): the win% change, or a headline rate that
+#                    has a good direction, moved against its polarity with
+#                    |delta / standard error| >= signZ.
+#   strong           |win% delta| > winPctStrong, or a headline rate moved
+#                    by more than its threshold below.
+#   weak             it almost never fires (procs per game < minProcsPerGame),
+#                    or nothing it changes is significant.
+confidence: 0.95 # the CIs in the report
+winPctStrong: 0.03 # 3 points of win%
+minProcsPerGame: 0.01
+signZ: 3.0
+
+# A headline rate that moves by more than this makes an ability strong.
+thresholds:
+  ba: 0.030
+  obp: 0.030
+  slg: 0.050
+  k_pct: 0.030
+  bb_pct: 0.030
+  hr_per_pa: 0.015
+  opp_ba: 0.030
+  r_per_9: 1.0
+  err_per_chance: 0.030
+  out_conv: 0.030
+  assists_per_game: 0.15
+  sb_att_per_game: 0.30
+  sb_pct: 0.10
+  cursed_ops: 0.100
+
+# Who gets the ability in an A/B run. Batters bat third; a runner leads off;
+# a pitcher is the team's pitcher. A fielder plays right field unless the
+# ability needs another position.
+placements:
+  human_vacuum: SS # its condition is an infielder's ground ball
