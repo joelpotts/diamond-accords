@@ -9,6 +9,7 @@ Use it to watch the engine play, to reproduce and debug a game from its seed, to
 - [simcli game](#simcli-game)
 - [simcli games](#simcli-games)
 - [simcli abilities](#simcli-abilities)
+- [simcli abilities-report](#simcli-abilities-report)
 - [simcli flavor](#simcli-flavor)
 - [simcli calibrate](#simcli-calibrate)
 - [simcli schedule](#simcli-schedule)
@@ -190,6 +191,45 @@ league AVG: .237 (68948 AB)
 ```
 
 Per ability: `owners` is owners × games; `announce`, the `ability_triggered` events per owner per game; `max`, the most by one owner in one game; `active`, the events per owner per game whose rolls the ability changed (tagged `ability_active:<id>`); and the batting average on those events, with their at-bats. [docs/abilities.md](../../docs/abilities.md#the-starters-e93) explains the numbers.
+## simcli abilities-report
+
+How much each ability matters (E13.4): how often it fires, what it changes for its holder and their team, and the win probability it adds. [docs/abilities.md](../../docs/abilities.md#balancing-e134) explains the method and how to read the table.
+
+```sh
+simcli abilities-report [flags]
+```
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--mode` | `ab` | `ab`: every ability, played with and without it on the same seeds. `log`: a stored season. |
+| `--games` | `4000` | `ab`: games per ability (each is played twice). |
+| `--seed` | `1` | `ab`: base seed; game *i* uses `rng.Hash64(seed, i)` with and without the ability, for every ability. |
+| `--abilities` | all | `ab`: only these ability IDs, comma-separated. |
+| `--workers` | `0` (all CPUs) | Changes the speed, never the results. |
+| `--teams` | `8` | `ab`: teams in the average league. |
+| `--season` | none | `log`: the season ID (required). |
+| `--db` | `$DATABASE_PATH` | `log`: the SQLite database, opened read-only. |
+| `--parquet` | none | `log`: read a [cmd/export](../../docs/export.md) export instead (its `game_events.parquet`, or the directory holding it); the same report. |
+| `--balance` | `config/ability_balance.yaml` | The flag thresholds. |
+| `--we` | `config/win_expectancy.json` | The win expectancy table. |
+| `--build-we`, `--we-games` | off, `20000` | Play average-league games, write the table to `--we`, stop. |
+| `--json` | none | Also write the report as JSON: abilities, engine version, N, seed, thresholds and the win expectancy table's version. |
+| `--sim-config` | `config/sim.yaml` | The simulation constants file. |
+
+```
+$ simcli abilities-report --abilities strikeout_artist,grudge_holder --games 1000
+abilities-report: A/B, 1000 games per ability (each with and without it, same seeds), seed 1, engine 0.8.0+48a3884390ad
+deltas are with the ability minus without it ± a 95% CI; procs/g are its announcements and active/g the plate appearances where it changed a roll; WPA is the holder team's win probability gained in plate appearances where the ability was active
+ability              role     procs/g active/g  key rate                       win% delta           WPA/g  flag
+strikeout_artist     pitcher     3.73   20.06  K% +0.6±0.2 pts                +3.7±2.6 pts        +0.127  strong
+grudge_holder        pitcher     0.83    1.79  cursed OPS -.117±.070          +0.0±1.4 pts        +0.011  strong
+flags:
+  strikeout_artist: strong (win% +3.7 pts)
+  grudge_holder: strong (cursed OPS -.117)
+```
+
+Exit codes: 0, 1 usage, 2 an engine error in an experiment (the message names the ability and the game). It never writes to the database.
+
 ## simcli flavor
 
 Plays many games twice, with the flavor events in `content/flavor` and without, on the same seeds, and reports how often each event happens and whether they change the game: the balance smoke test (E10.6).
