@@ -262,6 +262,6 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 |---|---|---|---|---|
 | E14.1 | Metrics & dashboards | 3 | To do | [E14-01-metrics-dashboards.md](E14-01-metrics-dashboards.md) |
 | E14.2 | Graceful shutdown | 2 | To do | [E14-02-graceful-shutdown.md](E14-02-graceful-shutdown.md) |
-| E14.3 | Embedded SPA single binary | 2 | To do | [E14-03-embedded-spa-binary.md](E14-03-embedded-spa-binary.md) |
+| E14.3 | Embedded SPA single binary | 2 | Done | [E14-03-embedded-spa-binary.md](E14-03-embedded-spa-binary.md) |
 | E14.4 | Backup/restore notes | 1 | To do | [E14-04-backup-restore-notes.md](E14-04-backup-restore-notes.md) |
 | E14.5 | Admin auth hardening | 2 | To do | [E14-05-admin-auth.md](E14-05-admin-auth.md) |
