@@ -1,0 +1,61 @@
+{
+ "source": "docs/design/Baseball Sim — Leaders redesign.html",
+ "page": "Leaders redesign",
+ "boards": [
+  {
+   "key": "desktop-batting",
+   "label": "Desktop — batting",
+   "width": 1440,
+   "at": [
+    0,
+    0
+   ],
+   "props": {}
+  },
+  {
+   "key": "desktop-pitching",
+   "label": "Desktop — pitching",
+   "width": 1440,
+   "at": [
+    1540,
+    0
+   ],
+   "props": {
+    "tab": "pitching",
+    "cat": "era",
+    "theme": "aurelian"
+   }
+  },
+  {
+   "key": "mobile-batting",
+   "label": "Mobile — batting",
+   "width": 390,
+   "at": [
+    3080,
+    0
+   ],
+   "props": {
+    "tab": "batting",
+    "cat": "avg",
+    "device": "mobile",
+    "theme": "helios"
+   }
+  },
+  {
+   "key": "mobile-pitching",
+   "label": "Mobile — pitching, glossary open",
+   "width": 390,
+   "at": [
+    3570,
+    0
+   ],
+   "props": {
+    "tab": "pitching",
+    "cat": "whip",
+    "device": "mobile",
+    "glossary": "open",
+    "theme": "novacast"
+   }
+  }
+ ]
+}
