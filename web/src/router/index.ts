@@ -54,7 +54,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'team',
     component: () => import('@/views/TeamView.vue'),
     props: true,
-    meta: { title: 'Team' },
+    meta: { title: 'Team', redesigned: true },
   },
   {
     path: '/players/:id',

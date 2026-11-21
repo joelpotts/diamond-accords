@@ -36,57 +36,109 @@ async function mountAt(component: object, path: string, id: string) {
 const HIDDEN = /stamina|discipline|velocity|faction|origin|fieldingByPos/i
 
 describe('TeamView', () => {
-  it('shows the header in team colours, the pitcher card and the lineup', async () => {
+  it('shows the header: code on the team colour, record, place, streak and run differential', async () => {
     const { w } = await mountAt(TeamView, '/teams/t_1', 't_1')
     const header = w.get('[data-test="team-header"]')
     expect(header.get('h1').text()).toBe('Barcelona Comets')
-    expect(header.attributes('style')).toContain('background-color: rgb(0, 45, 114)')
-    expect(header.attributes('style')).toContain('color: rgb(255, 255, 255)') // dark navy: white text
-    expect(header.get('[data-test="team-where"]').text()).toBe('Atlantic League · North')
-    expect(header.get('[data-test="team-record"]').text()).toMatch(/^7-3\s*· 2nd in division$/)
-    expect(header.get('[data-test="team-park"]').text()).toBe('Harbour Field')
-
-    const card = w.get('[data-test="team-pitcher"]')
-    expect(card.text()).toContain('Pitches every game')
-    expect(card.get('a').attributes('href')).toBe(`/players/${playerId('P')}`)
-    expect(card.get('[data-test="repertoire"]').text()).toMatch(/Four-seam fastball\s*75/)
-    expect(card.get('[data-test="pitcher-season"]').text()).toMatch(
-      /7-3, 2\.74 ERA, 88\.2 IP, 95 SO/,
-    )
-    expect(card.findAll('[data-test="value"]').map((v) => v.text())).toEqual(['81', '22'])
-
-    // the pitcher is also in the batting order, 9th
-    const rows = w.findAll('[data-test="lineup-row"]')
-    expect(rows).toHaveLength(9)
-    expect(rows[8]!.attributes('data-player')).toBe(playerId('P'))
+    const slab = header.get('[data-test="team-slab"]')
+    expect(slab.attributes('style')).toContain('background-color: rgb(0, 45, 114)')
+    expect(slab.attributes('style')).toContain('color: rgb(255, 255, 255)') // dark navy: white text
+    const where = header.get('[data-test="team-where"]')
+    expect(where.text()).toBe('Atlantic League · North')
+    expect(where.attributes('href')).toBe('/standings?league=Atlantic+League&season=S1')
+    expect(header.get('[data-test="team-park"]').text()).toBe('Home park: Harbour Field')
+    const tile = (k: string) => header.get(`[data-test="team-${k}"]`)
+    expect(tile('record').get('dd').text()).toBe('7-3')
+    expect(tile('rank').get('dd').text()).toBe('2nd')
+    expect(tile('rank').get('dt').text()).toBe('In North')
+    expect(tile('streak').get('dd').text()).toBe('W2') // from the standings
+    expect(tile('diff').get('dd').text()).toBe('+22')
     expect(calls).toContain('/api/v1/teams/t_1')
+    expect(calls).toContain('/api/v1/seasons/S1/standings')
+    w.unmount()
   })
 
-  it('has keyboard tabs in ?tab=, and the Stats tab totals', async () => {
-    const { w, router } = await mountAt(TeamView, '/teams/t_1', 't_1')
-    const tabs = w.findAll('[role="tab"]')
-    expect(w.find('[role="tablist"]').exists()).toBe(true)
-    expect(tabs.map((t) => t.attributes('aria-selected'))).toEqual(['true', 'false'])
-    expect(tabs.map((t) => t.attributes('tabindex'))).toEqual(['0', '-1'])
+  it('puts the pitcher on the mound, then the nine as cards and phone rows', async () => {
+    const { w } = await mountAt(TeamView, '/teams/t_1', 't_1')
+    const card = w.get('[data-test="team-pitcher"]')
+    expect(card.get('a').attributes('href')).toBe(`/players/${playerId('P')}`)
+    expect(card.get('[data-test="pitcher-meta"]').text()).toMatch(/9th in the batting order$/)
+    expect(card.findAll('[data-test="rating-value"]').map((v) => v.text())).toEqual(['81', '22'])
+    expect(card.get('[data-test="repertoire"]').text()).toMatch(/Four-seam fastball\s*75/)
+    const season = card.get('[data-test="pitcher-season"]').text()
+    for (const v of ['7-3', '2.74', '88.2', '95']) expect(season).toContain(v)
 
-    await tabs[0]!.trigger('keydown', { key: 'ArrowRight' })
+    // the pitcher is also in the batting order, 9th, in both layouts
+    const cards = w.findAll('[data-test="lineup-cards"] > li article')
+    expect(cards).toHaveLength(9)
+    expect(cards[8]!.attributes('data-player')).toBe(playerId('P'))
+    expect(w.findAll('[data-player-row]')).toHaveLength(9)
+    w.unmount()
+  })
+
+  it('opens a phone row to the ratings, the abilities and the player page', async () => {
+    const { w } = await mountAt(TeamView, '/teams/t_1', 't_1')
+    const row = w.get(`[data-player-row="${playerId('SS')}"]`)
+    expect(row.text()).toContain('1 ability')
+    await row.get('button').trigger('click')
+    expect(row.get('button').attributes('aria-expanded')).toBe('true')
+    const details = row.get('[data-test="lineup-details"]')
+    expect(details.findAll('[data-test="rating"]')).toHaveLength(4)
+    expect(details.get('[data-test="ability"]').text()).toContain('+12 Contact')
+    expect(details.get('a').attributes('href')).toBe(`/players/${playerId('SS')}`)
+    w.unmount()
+  })
+
+  it("shows an ability's description from its tag", async () => {
+    const { w } = await mountAt(TeamView, '/teams/t_1', 't_1')
+    const tag = w.get(`article[data-player="${playerId('SS')}"] [data-test="ability-tag"]`)
+    await tag.trigger('focus')
+    expect(document.body.querySelector('[role=tooltip]')?.textContent).toContain('+12 Contact')
+    w.unmount()
+  })
+
+  it('sorts the lineup by a rating in ?sort=', async () => {
+    const { w, router } = await mountAt(TeamView, '/teams/t_1', 't_1')
+    await w.get('[data-test="lineup-sort"]').setValue('power')
+    await settle()
+    expect(router.currentRoute.value.query.sort).toBe('power')
+    const first = w.get('[data-test="lineup-cards"] > li article')
+    expect(first.attributes('data-player')).toBe(playerId('1B')) // the most power
+    w.unmount()
+  })
+
+  it('switches to the Stats tab in ?tab=: batting with the totals, then the pitching', async () => {
+    const { w, router } = await mountAt(TeamView, '/teams/t_1', 't_1')
+    const tab = (v: string) => w.get(`[role="group"][aria-label="View"] [data-value="${v}"]`)
+    expect(tab('lineup').attributes('aria-pressed')).toBe('true')
+    await tab('stats').trigger('click')
     await settle()
     expect(router.currentRoute.value.query.tab).toBe('stats')
-    expect(document.activeElement?.id).toBe('team-tab-stats')
-    const panel = w.get('[role="tabpanel"]')
-    expect(panel.attributes('aria-labelledby')).toBe('team-tab-stats')
-    const totals = w.get('[data-test="team-totals"]').text()
-    expect(totals).toMatch(/Record\s*7-3/)
-    expect(totals).toMatch(/Runs scored \/ allowed\s*52 \/ 30/)
-    expect(totals).toMatch(/Team AVG\s*\.268/)
-    expect(totals).toMatch(/Team ERA\s*2\.74/)
     expect(w.findAll('[data-test="team-batting-row"]')).toHaveLength(9)
-    expect(w.text()).toContain('Pitching · Sam Novak')
+    const totals = w.get('[data-test="team-totals"]')
+    expect(totals.text()).toContain('Team totals')
+    expect(totals.get('[data-col="avg"]').text()).toBe('.268')
+    expect(w.get('[data-test="bat-meta"]').text()).toBe('In batting order · 10 games')
+    const pitching = w.get('[data-test="team-pitching"]').text()
+    expect(pitching).toMatch(/Earned run avg\. ERA\s*2\.74/) // label, then the value
+    expect(w.text()).toContain('Sam Novak')
+    expect(w.findAll('[data-stat-row]')).toHaveLength(10) // phones: nine and the totals
 
-    await w.get('[role="tab"]').trigger('keydown', { key: 'Home' })
+    await tab('lineup').trigger('click')
     await settle()
     expect(router.currentRoute.value.query.tab).toBeUndefined()
     expect(w.find('[data-test="lineup"]').exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('has a glossary for each tab, folded away on phones', async () => {
+    const { w } = await mountAt(TeamView, '/teams/t_1', 't_1')
+    const gloss = () => w.get('[data-test="glossary"]')
+    expect(gloss().text()).toContain('Repertoire')
+    expect(gloss().text()).not.toMatch(/drawback/i)
+    expect(gloss().classes()).toContain('hidden')
+    await w.get('[data-test="glossary-toggle"]').trigger('click')
+    expect(gloss().classes()).not.toContain('hidden')
     w.unmount()
   })
 
@@ -95,14 +147,17 @@ describe('TeamView', () => {
     expect(calls).toContain('/api/v1/teams/t_1?season=S1')
   })
 
-  it('says when the team is not found', async () => {
+  it('says when the team is not found, in the themed empty state', async () => {
     const { w } = await mountAt(TeamView, '/teams/nope', 'nope')
     expect(w.get('h1').text()).toBe('Team not found')
+    expect(w.get('[data-test="not-found"] a').attributes('href')).toBe('/standings')
+    w.unmount()
   })
 
-  it('never asks /admin/ and renders no hidden attribute', async () => {
+  it('never asks /admin/ and renders no hidden attribute or lore', async () => {
     const { w } = await mountAt(TeamView, '/teams/t_1', 't_1')
-    await w.get('#team-tab-stats').trigger('click')
+    expect(w.html()).not.toMatch(/Iron Arm|every inning/i)
+    await w.get('[data-value="stats"]').trigger('click')
     await settle()
     expect(calls.some((c) => c.includes('/admin/'))).toBe(false)
     expect(w.html()).not.toMatch(HIDDEN)
