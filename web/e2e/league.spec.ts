@@ -99,16 +99,37 @@ test('a focused league tab shows its ring outside the cut', async ({ page }) => 
   expect(ring).toBe('solid 3px')
 })
 
-test('the leaders expand a stat and come back', async ({ page }) => {
+test('the leaders feature a category, open its full board and switch tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/leaders?tab=pitching')
   await expect(page.locator('[data-stat]')).toHaveCount(6)
-  await page.locator('[data-stat="era"]').getByTestId('more').click()
-  await expect(page).toHaveURL(/stat=era/)
-  await expect(page.locator('[data-stat="era"] li')).toHaveCount(12)
-  await expect(page.locator('[data-stat="era"]').getByTestId('qualified')).toBeVisible()
-  await page.getByTestId('back').click()
-  await expect(page).not.toHaveURL(/stat=/)
-  await expect(page.locator('[data-stat]')).toHaveCount(6)
+  await expect(page.locator('[data-feature="era"] ol li')).toHaveCount(9)
+  await page.locator('[data-stat="whip"]').getByRole('button', { name: 'Top 10 →' }).click()
+  await expect(page).toHaveURL(/stat=whip/)
+  await expect(page.locator('[data-feature="whip"]').getByTestId('qualified')).toBeVisible()
+  await page.getByRole('link', { name: 'Full leaderboard →' }).click()
+  await expect(page).toHaveURL(/full=1/)
+  await expect(page.locator('[data-feature="whip"] ol li')).toHaveCount(11)
+  await page.getByRole('link', { name: '← Top 10 only' }).click()
+  await expect(page).not.toHaveURL(/full=/)
+  await page
+    .getByRole('group', { name: 'Stat type' })
+    .getByRole('button', { name: 'Batting' })
+    .click()
+  await expect(page.locator('[data-feature="hr"]')).toBeVisible()
+  await expect(page.locator('[data-stat]')).toHaveCount(10)
+})
+
+test('cut leaders controls show a focus ring', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/leaders')
+  const chip = page.locator('[data-chip="avg"]')
+  await chip.focus()
+  const s = await chip.evaluate((e) => {
+    const st = getComputedStyle(e.parentElement!)
+    return `${st.outlineStyle} ${st.outlineWidth}`
+  })
+  expect(s).toBe('solid 3px')
 })
 
 test('switching seasons reloads the view', async ({ page }) => {
@@ -118,9 +139,9 @@ test('switching seasons reloads the view', async ({ page }) => {
   await expect(page.locator('table')).toHaveCount(1)
 })
 
-test('an unknown season is a 404', async ({ page }) => {
+test('an unknown season says so', async ({ page }) => {
   await page.goto('/leaders?season=nope')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found')
+  await expect(page.getByTestId('not-found')).toContainText('Season not found')
 })
 
 test.describe('on a phone', () => {
@@ -132,7 +153,7 @@ test.describe('on a phone', () => {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await expect(
         page
-          .locator('[data-game], table, [data-stat], [data-team-row]')
+          .locator('[data-game], table, [data-stat], [data-feature], [data-team-row]')
           .filter({ visible: true })
           .first(),
       ).toBeVisible()

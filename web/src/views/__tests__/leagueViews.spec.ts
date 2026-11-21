@@ -241,48 +241,102 @@ describe('StandingsView', () => {
 })
 
 describe('LeadersView', () => {
-  it('shows the top 10 per category, the qualified note on rate stats', async () => {
+  const stats = (w: Awaited<ReturnType<typeof mountAt>>['w']) =>
+    w.findAll('[data-stat]').map((c) => c.attributes('data-stat'))
+
+  it('features home runs, with a card per batting category and the glossary', async () => {
     const { w } = await mountAt(LeadersView, '/leaders')
-    const cards = w.findAll('[data-stat]')
-    expect(cards.map((c) => c.attributes('data-stat'))).toEqual([
-      'avg',
-      'obp',
-      'slg',
-      'ops',
-      'hr',
-      'rbi',
-      'r',
-      'h',
-      'sb',
-      'bb',
+    expect(w.get('h1').text()).toBe('Leaders')
+    expect(w.get('[data-test=subtitle]').text()).toBe(
+      'The top 10 in every category · 3 games played',
+    )
+    const feat = w.get('[data-feature]')
+    expect(feat.attributes('data-feature')).toBe('hr')
+    expect(feat.get('#feat-title').text()).toBe('Home runs')
+    expect(feat.find('[data-test=qualified]').exists()).toBe(false)
+    const spot = feat.get('[data-test=spotlight]')
+    expect(spot.text()).toContain('No. 1 · Leader')
+    expect(spot.get('[data-test=value]').text()).toBe('20')
+    expect(spot.text()).toContain('City 1 BCN') // the team's full name, by abbreviation
+    expect(spot.get('[data-test=note]').text()).toBe('Ahead of Player 1 (19)')
+    expect(spot.get('a').attributes('href')).toBe('/players/p_hr_0')
+    expect(feat.findAll('ol li').map((l) => l.get('[data-test=rank]').text())).toEqual([
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      '10',
     ])
-    expect(cards[0]!.findAll('li')).toHaveLength(10)
-    expect(cards[0]!.find('[data-test="qualified"]').exists()).toBe(true)
-    expect(cards[0]!.get('[data-test="value"]').text()).toBe('.400')
-    expect(cards[4]!.find('[data-test="qualified"]').exists()).toBe(false)
+    expect(calls).toContain('/api/v1/seasons/S1/leaders?stat=hr&limit=10')
+
+    expect(stats(w)).toEqual(['avg', 'obp', 'slg', 'ops', 'hr', 'rbi', 'r', 'h', 'sb', 'bb'])
+    const avgCard = w.get('[data-stat=avg]')
+    expect(avgCard.get('[data-test=value]').text()).toBe('.400')
+    expect(avgCard.findAll('li')).toHaveLength(2) // the next two
+    const hrPick = w.get('[data-stat=hr] [data-test=pick]')
+    expect(hrPick.attributes('aria-pressed')).toBe('true')
+    expect(hrPick.text()).toBe('Showing above')
+    expect(w.findAll('[data-test=glossary] dt')).toHaveLength(12)
   })
 
-  it('keeps the tab and the expanded stat in the URL', async () => {
+  it('keeps the tab, the featured stat and the full board in the URL', async () => {
     const { w, router } = await mountAt(LeadersView, '/leaders')
-    await w.get('[data-test="tab-pitching"]').trigger('click')
+    await w.get('[data-stat=avg] [data-test=pick]').trigger('click')
     await settle()
-    expect(router.currentRoute.value.query.tab).toBe('pitching')
-    expect(w.findAll('[data-stat]').map((c) => c.attributes('data-stat'))).toEqual([
-      'era',
-      'whip',
-      'k',
-      'w',
-      'k9',
-      'pitches',
-    ])
-    expect(w.get('[data-stat="era"] [data-test="value"]').text()).toBe('0.40')
+    expect(router.currentRoute.value.query.stat).toBe('avg')
+    expect(w.get('[data-feature]').attributes('data-feature')).toBe('avg')
+    expect(w.find('[data-feature] [data-test=qualified]').exists()).toBe(true)
 
-    await router.push('/leaders?stat=era')
+    // the phone chips pick too
+    await w.get('[data-chip=sb]').trigger('click')
     await settle()
-    expect(w.findAll('[data-stat]')).toHaveLength(1)
-    expect(w.get('[data-test="tab-pitching"]').attributes('aria-selected')).toBe('true')
-    expect(calls).toContain('/api/v1/seasons/S1/leaders?stat=era&limit=50')
-    expect(w.findAll('[data-stat="era"] li')).toHaveLength(12) // the fixture's whole list
+    expect(router.currentRoute.value.query.stat).toBe('sb')
+    expect(w.get('[data-chip=sb]').attributes('aria-pressed')).toBe('true')
+
+    // the full leaderboard: the top 50 (the fixture has 12)
+    await w.get('[data-test=full]').trigger('click')
+    await settle()
+    expect(router.currentRoute.value.query.full).toBe('1')
+    expect(calls).toContain('/api/v1/seasons/S1/leaders?stat=sb&limit=50')
+    expect(w.findAll('[data-feature] ol li')).toHaveLength(11)
+
+    // Pitching resets the stat: ERA is featured, lowest first
+    await w.get('[role=group][aria-label="Stat type"] [data-value=pitching]').trigger('click')
+    await settle()
+    expect(router.currentRoute.value.query).toMatchObject({ tab: 'pitching' })
+    expect(router.currentRoute.value.query.stat).toBeUndefined()
+    expect(router.currentRoute.value.query.full).toBeUndefined()
+    expect(stats(w)).toEqual(['era', 'whip', 'k', 'w', 'k9', 'pitches'])
+    expect(w.get('[data-feature]').attributes('data-feature')).toBe('era')
+    expect(w.get('[data-feature] [data-test=lower]').text()).toBe('Lower is better')
+    expect(w.get('[data-test=spotlight] [data-test=value]').text()).toBe('0.40')
+    // The Wins entry says what a win is, nothing more.
+    expect(w.get('[data-test=glossary]').text()).toContain(
+      'Games won with this pitcher on the mound.',
+    )
+    expect(w.get('[data-test=glossary]').text()).not.toContain('Iron Arm')
+
+    // ?stat= alone picks its tab
+    await router.push('/leaders?stat=whip')
+    await settle()
+    expect(w.get('[data-value=pitching]').attributes('aria-pressed')).toBe('true')
+    expect(w.get('[data-feature]').attributes('data-feature')).toBe('whip')
+  })
+
+  it('folds the glossary away on phones until asked', async () => {
+    const { w } = await mountAt(LeadersView, '/leaders')
+    const toggle = w.get('[data-test=glossary-toggle]')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(toggle.text()).toBe('Show all 12')
+    expect(w.get('[data-test=glossary]').classes()).toContain('hidden')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(toggle.text()).toBe('Hide')
+    expect(w.get('[data-test=glossary]').classes()).not.toContain('hidden')
   })
 
   it('reloads for the season the picker selects', async () => {
@@ -291,5 +345,10 @@ describe('LeadersView', () => {
     await settle()
     expect(router.currentRoute.value.query.season).toBe('S0')
     expect(calls).toContain('/api/v1/seasons/S0/leaders?stat=avg&limit=10')
+  })
+
+  it('shows a themed empty state for an unknown season', async () => {
+    const { w } = await mountAt(LeadersView, '/leaders?season=nope')
+    expect(w.get('[data-test=not-found]').text()).toContain('Season not found')
   })
 })

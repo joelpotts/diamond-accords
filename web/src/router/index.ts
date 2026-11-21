@@ -67,7 +67,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/leaders',
     name: 'leaders',
     component: () => import('@/views/LeadersView.vue'),
-    meta: { title: 'Leaders' },
+    meta: { title: 'Leaders', redesigned: true },
   },
   {
     path: '/admin',
