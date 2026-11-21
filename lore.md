@@ -7,9 +7,10 @@
 
 ## 0. How to Use This Document
 
-This is a **behind-the-scenes lore bible**. Players of the game will never read it. It exists to make
-our content consistent and flavorful: ability names, team names, stadiums, random events, narration
-lines, player names and nicknames, and new mechanics.
+This is a **behind-the-scenes lore bible**. Players of the game will never read it: the game may
+reference the lore, but never explains it (see 0.3). It exists to make our content consistent and
+flavorful: ability names, team names, stadiums, random events, narration lines, player names and
+nicknames, and new mechanics.
 
 When you're inventing something new, ask:
 
@@ -42,6 +43,37 @@ looks like aggressive advertising, terrible loyalty programs and mandatory jingl
   Baseball is the war now, so the worst thing that can happen to you is a bad box score.
 - **No real-world brands, people or teams.** Invent everything. Riff on archetypes, not on IP.
 - **Light on gore, heavy on chrome.** Cybernetics are shiny and clanky, not body horror.
+
+### 0.3 Reference the Lore, Never Explain It
+
+The game may **reference** the lore, but it never **explains** it. Players should feel a big, strange
+world behind the broadcast without ever being told how it works.
+
+**Allowed in the game** (narration, UI copy, names, flavor events):
+
+- Corporation and subsidiary names, and their slogans dropped in here and there ("brought to you
+  by Gulp Cola", "We Keep the Lights On").
+- Running jokes and odd details with no context: "Another day of perfect May weather", "A gorgeous
+  night at 72 degrees", "Old Man Gust is blowing out to right."
+- Stating how things are, without saying why: the pitcher always bats; the pitcher pitches every
+  inning; it never rains.
+- Lore terms used as color, if no explanation is attached.
+
+**Never in the game:**
+
+- The reason behind a rule, a quirk or a running joke. Say "Another day of perfect May weather",
+  never "...because we banned rain after the Drizzle Incident". Say "The pitcher steps in to hit",
+  never "...because of the Iron Arm Clause".
+- History, origins and backstory told outright: how a faction came to be, what an event was, why
+  the Accords exist.
+- A glossary or tooltip that defines a lore term.
+
+If a line would only make sense to someone who has read this document, that's fine: let it be a
+little mysterious. If a line *teaches* this document, cut the teaching part.
+
+The data stays behind the scenes too. Lore attributes such as a faction or an origin live in
+content definitions only, not in API responses, event payloads or the database. Names already carry
+the brand (*OmniDyne Ironclads*), which is reference enough.
 
 ---
 
