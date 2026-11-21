@@ -45,20 +45,20 @@ const season = computed(() => {
     fill-class="flex flex-wrap gap-5 p-4 md:gap-7 md:px-6 md:py-[22px]"
   >
     <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-3.5">
-      <div class="flex items-center gap-3">
+      <!-- a grid, so the order and position boxes centre on the name's own
+           lines (one or two) and the hands line sits under the name -->
+      <div class="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5">
         <NumberChip :size="40" tone="accent-2">{{ entry.slot }}</NumberChip>
         <PositionTag>{{ entry.position }}</PositionTag>
-        <div class="flex min-w-0 flex-col gap-0.5">
-          <RouterLink
-            :to="{ name: 'player', params: { id: p.id } }"
-            class="focus-ring font-display text-[22px] leading-[1.15] text-text no-underline"
-            >{{ p.displayName }}</RouterLink
-          >
-          <span class="text-sm font-semibold text-muted" data-test="pitcher-meta">{{
-            pitcherLine(entry)
-          }}</span>
-        </div>
-        <Overall :value="p.ratings.overall" size="lg" class="ml-auto" />
+        <RouterLink
+          :to="{ name: 'player', params: { id: p.id } }"
+          class="focus-ring font-display text-[22px] leading-[1.15] text-text no-underline"
+          >{{ p.displayName }}</RouterLink
+        >
+        <Overall :value="p.ratings.overall" size="lg" class="row-span-2 self-center" />
+        <span class="col-start-3 text-sm font-semibold text-muted" data-test="pitcher-meta">{{
+          pitcherLine(entry)
+        }}</span>
       </div>
       <div class="flex flex-col gap-2">
         <RatingRow
@@ -88,13 +88,17 @@ const season = computed(() => {
       <span v-if="!entry.pitches?.length" class="text-muted">—</span>
     </div>
 
-    <dl
-      v-if="line"
-      class="m-0 grid flex-[1_1_100%] grid-cols-3 content-start gap-2 md:flex-[0_1_280px] md:grid-cols-2"
-      data-test="pitcher-season"
-    >
-      <StatTile v-for="k in season" :key="k.label" :label="k.label" :value="k.value" />
-    </dl>
+    <div v-if="line" class="flex flex-[1_1_100%] flex-col gap-2 md:flex-[0_1_280px]">
+      <!-- where the three columns share a row, the tiles start level with the
+           repertoire's first pitch (under its label), not at the card's top -->
+      <span aria-hidden="true" class="invisible hidden label-mono lg:block">Season</span>
+      <dl
+        class="m-0 grid grid-cols-3 content-start gap-2 md:grid-cols-2"
+        data-test="pitcher-season"
+      >
+        <StatTile v-for="k in season" :key="k.label" :label="k.label" :value="k.value" />
+      </dl>
+    </div>
     <p v-else class="m-0 flex-[0_1_280px] self-center text-muted" data-test="pitcher-season">
       No games yet this season.
     </p>
