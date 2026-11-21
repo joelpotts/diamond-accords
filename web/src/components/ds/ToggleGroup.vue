@@ -3,8 +3,16 @@ defineOptions({ name: 'DsToggleGroup' })
 
 // A row of cut buttons where one is chosen (league tabs, batting/pitching):
 // aria-pressed buttons in a labelled group. The chosen one fills with
-// accent; on phones the buttons share the width.
-defineProps<{ label: string; options: readonly { value: T; label: string }[] }>()
+// accent; on phones the buttons share the width. `dense` narrows the side
+// padding on phones (8px), for three tabs or long labels on one line.
+withDefaults(
+  defineProps<{
+    label: string
+    options: readonly { value: T; label: string }[]
+    dense?: boolean
+  }>(),
+  { dense: false },
+)
 const model = defineModel<T>({ required: true })
 </script>
 
@@ -17,7 +25,8 @@ const model = defineModel<T>({ required: true })
         :aria-pressed="model === o.value"
         :data-value="o.value"
         :class="[
-          'min-h-11 flex-1 cut-md px-5 text-[15px] font-bold tracking-[0.06em] uppercase',
+          'min-h-11 flex-1 cut-md text-[15px] font-bold tracking-[0.06em] uppercase',
+          dense ? 'px-2 whitespace-nowrap md:px-5' : 'px-5',
           model === o.value ? 'bg-accent text-on-accent' : 'bg-raised text-muted',
         ]"
         @click="model = o.value"

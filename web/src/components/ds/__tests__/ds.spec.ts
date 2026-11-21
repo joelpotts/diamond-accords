@@ -19,6 +19,7 @@ import PositionTag from '../PositionTag.vue'
 import EmptyState from '../EmptyState.vue'
 import TeamBadge from '../TeamBadge.vue'
 import MonoTag from '../MonoTag.vue'
+import ToggleGroup from '../ToggleGroup.vue'
 import RatingDetailRow from '../RatingDetailRow.vue'
 import AbilityItem from '../AbilityItem.vue'
 
@@ -359,6 +360,39 @@ describe('Player page pieces', () => {
   it('draws a chip as a thin-lined count', () => {
     expect(mount(MonoTag, { props: { variant: 'chip' } }).classes()).toEqual(
       expect.arrayContaining(['border', 'text-[10px]', 'text-text']),
+    )
+  })
+})
+
+describe('Game page pieces', () => {
+  it('MonoTag tones colour fills and outlines', () => {
+    const tag = (
+      variant: 'fill' | 'outline',
+      tone: 'muted' | 'accent' | 'accent-2' | 'link' | 'text',
+    ) => mount(MonoTag, { props: { variant, tone }, slots: { default: 'X' } }).classes()
+    expect(tag('fill', 'muted')).toEqual(expect.arrayContaining(['bg-raised', 'text-muted']))
+    expect(tag('fill', 'accent')).toEqual(expect.arrayContaining(['bg-accent', 'text-on-accent']))
+    expect(tag('fill', 'accent-2')).toEqual(
+      expect.arrayContaining(['bg-accent-2', 'text-on-accent-2']),
+    )
+    expect(tag('outline', 'link')).toEqual(
+      expect.arrayContaining(['border-2', 'border-link', 'text-link']),
+    )
+    expect(tag('outline', 'text')).toEqual(expect.arrayContaining(['border-line', 'text-text']))
+  })
+
+  it('ToggleGroup dense narrows the buttons on phones and keeps labels on one line', () => {
+    const options = [
+      { value: 'a', label: 'Box score' },
+      { value: 'b', label: 'Spray chart' },
+    ]
+    const plain = mount(ToggleGroup, { props: { label: 'X', options, modelValue: 'a' } })
+    expect(plain.get('button').classes()).toContain('px-5')
+    const dense = mount(ToggleGroup, {
+      props: { label: 'X', options, modelValue: 'a', dense: true },
+    })
+    expect(dense.get('button').classes()).toEqual(
+      expect.arrayContaining(['px-2', 'md:px-5', 'whitespace-nowrap']),
     )
   })
 })
