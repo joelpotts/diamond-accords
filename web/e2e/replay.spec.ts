@@ -122,7 +122,7 @@ test('the spray chart shows only the balls in play played so far', async ({ page
   await expect(page.getByTestId('spray-point')).toHaveCount(upTo(300))
   await page.getByTestId('jump').selectOption('end')
   await expect(page.getByTestId('spray-point')).toHaveCount(upTo(last.seq))
-  await page.getByTestId('spray-team').selectOption('away')
+  await page.getByTestId('spray-team').getByRole('button', { name: 'AWY' }).click()
   const away = events.filter((e) => e.type === 'ball_in_play' && e.simTime.half === 'top').length
   await expect(page.getByTestId('spray-point')).toHaveCount(away)
   expect(

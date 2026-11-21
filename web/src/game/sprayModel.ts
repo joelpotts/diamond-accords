@@ -333,16 +333,16 @@ export const OUTCOME_LABEL: Record<SprayOutcome, string> = {
   pending: 'In play',
 }
 
-/** Colours by outcome, readable on white and on dark slate (sacrifices read as outs). */
+/** Colours by outcome, as theme tokens (the design's four: out, hit, home run, error). */
 export const OUTCOME_COLOR: Record<SprayOutcome, string> = {
-  out: '#64748b',
-  sacrifice: '#64748b',
-  single: '#0284c7',
-  double: '#16a34a',
-  triple: '#d97706',
-  home_run: '#e11d48',
-  error: '#9333ea',
-  pending: '#94a3b8',
+  out: 'var(--muted)',
+  sacrifice: 'var(--muted)',
+  single: 'var(--accent-2)',
+  double: 'var(--accent-2)',
+  triple: 'var(--accent-2)',
+  home_run: 'var(--accent)',
+  error: 'var(--text)',
+  pending: 'var(--line)',
 }
 
 export const HIT_TYPE_LABEL: Record<HitType, string> = {
