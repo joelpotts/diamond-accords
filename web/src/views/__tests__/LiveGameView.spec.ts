@@ -362,3 +362,49 @@ describe('LiveGameView play-by-play: every inning, one at a time', () => {
     w.unmount()
   })
 })
+
+describe('LiveGameView stream', () => {
+  function mountView(id: string) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    return mount(LiveGameView, {
+      props: { id },
+      global: { plugins: [router, [VueQueryPlugin, { queryClient: client }]] },
+    })
+  }
+
+  it('an unknown game says so, and opens no stream', async () => {
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(JSON.stringify({ error: { code: 'not_found', message: 'x' } }), {
+          status: 404,
+        }),
+    )
+    await router.push('/games/nope')
+    const w = mountView('nope')
+    await vi.waitFor(() => expect(w.find('[data-test=not-found]').exists()).toBe(true))
+    expect(w.get('h1').text()).toBe('Game not found')
+    expect(FakeEventSource.instances.every((es) => es.closed)).toBe(true)
+    w.unmount()
+  })
+
+  it('opens the game stream, titles the tab, and closes the stream on leaving', async () => {
+    vi.stubGlobal('fetch', async (u: string | URL | Request) =>
+      String(u).endsWith('/games/G1')
+        ? new Response(JSON.stringify(gameDTO('in_progress')))
+        : new Response('{}', { status: 404 }),
+    )
+    await router.push('/games/G1')
+    const w = mountView('G1')
+    await flushPromises()
+    expect(FakeEventSource.latest().url).toBe('/api/v1/stream/games/G1')
+    FakeEventSource.latest().emit(
+      'snapshot',
+      { state: EVENTS[4]!.state, events: EVENTS, status: 'live' },
+      '5',
+    )
+    await vi.waitFor(() => expect(document.title).toBe('SNK 2 – NCK 1 · Bot 1st'))
+    w.unmount()
+    expect(FakeEventSource.latest().closed).toBe(true)
+  })
+})
