@@ -7,6 +7,7 @@ import { qk } from '@/api/queryClient'
 import type { TeamSummaryDTO } from '@/types/api'
 import PageTitle from '@/components/ds/PageTitle.vue'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
+import Glossary from '@/components/ds/Glossary.vue'
 import EmptyState from '@/components/ds/EmptyState.vue'
 import Button from '@/components/ds/Button.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
@@ -187,32 +188,13 @@ const glossOpen = ref(false)
             </Button>
           </template>
         </SectionTitle>
-        <dl
+        <Glossary
           id="glossary-list"
-          :class="[
-            'm-0 grid-cols-1 gap-3 md:grid md:grid-cols-2 lg:grid-cols-4',
-            glossOpen ? 'grid' : 'hidden',
-          ]"
+          :items="glossary"
+          :current="featured.abbr"
+          :collapsed="!glossOpen"
           data-test="glossary"
-        >
-          <div
-            v-for="g in glossary"
-            :key="g.abbr"
-            :class="[
-              'flex flex-col gap-1.5 border-2 px-4 py-3.5',
-              g.abbr === featured.abbr ? 'border-accent-2 bg-raised' : 'border-line bg-surface',
-            ]"
-          >
-            <dt class="flex flex-wrap items-center gap-2 text-base font-bold">
-              {{ g.term }}
-              <span
-                class="bg-raised px-1.5 py-0.5 font-mono text-[11px] font-bold tracking-[0.08em] text-muted"
-                >{{ g.abbr }}</span
-              >
-            </dt>
-            <dd class="m-0 text-[15px] leading-[1.45] font-medium text-muted">{{ g.text }}</dd>
-          </div>
-        </dl>
+        />
       </section>
     </template>
   </section>

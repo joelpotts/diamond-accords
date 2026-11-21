@@ -129,9 +129,7 @@ const label = computed(() => {
       class="mt-auto flex items-center justify-between gap-2.5 border-t-2 border-dashed border-line px-6 pt-3.5 pb-[18px]"
     >
       <div class="flex flex-col gap-0.5">
-        <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted uppercase"
-          >First pitch</span
-        >
+        <span class="label-mono text-muted">First pitch</span>
         <span class="font-display text-xl text-link" data-test="time">{{ time || '—' }}</span>
       </div>
       <Button :to="{ name: 'game', params: { id: game.gameId } }" variant="outline">Matchup</Button>

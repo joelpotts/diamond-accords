@@ -261,7 +261,7 @@ const teamDetail = useQuery({
               data-test="team-stats"
             >
               <div v-for="s in stats" :key="s.label" class="flex flex-col gap-1.5">
-                <dt class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted uppercase">
+                <dt class="label-mono text-muted">
                   {{ s.label }}
                 </dt>
                 <dd class="m-0 font-display text-[26px] leading-none">{{ s.value }}</dd>

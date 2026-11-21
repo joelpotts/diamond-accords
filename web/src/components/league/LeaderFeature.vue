@@ -9,6 +9,7 @@ import Frame from '@/components/ds/Frame.vue'
 import Tag from '@/components/ds/Tag.vue'
 import TeamBadge from '@/components/ds/TeamBadge.vue'
 import Button from '@/components/ds/Button.vue'
+import MonoTag from '@/components/ds/MonoTag.vue'
 import { barWidth, rankLabel, spotNote, type LeaderCategory } from './leaderStats'
 
 defineOptions({ name: 'LeaderFeature' })
@@ -62,18 +63,10 @@ const color = (abbrev: string) => props.teams.get(abbrev)?.colors[0]
             {{ category.label }}
           </h2>
           <Tag variant="live">{{ category.abbr }}</Tag>
-          <span
-            v-if="leaders.data.value?.qualified"
-            class="border-2 border-line px-2 py-0.5 font-mono text-[11px] font-bold tracking-[0.08em] text-muted uppercase"
-            data-test="qualified"
-            >Qualified players only</span
+          <MonoTag v-if="leaders.data.value?.qualified" variant="outline" data-test="qualified"
+            >Qualified players only</MonoTag
           >
-          <span
-            v-if="category.low"
-            class="border-2 border-line px-2 py-0.5 font-mono text-[11px] font-bold tracking-[0.08em] text-muted uppercase"
-            data-test="lower"
-            >Lower is better</span
-          >
+          <MonoTag v-if="category.low" variant="outline" data-test="lower">Lower is better</MonoTag>
         </div>
         <p class="m-0 max-w-[640px] text-base leading-[1.45] font-medium text-muted">
           {{ category.def }}

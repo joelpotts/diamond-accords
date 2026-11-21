@@ -6,6 +6,7 @@ import { STALE, getStandings } from '@/api/league'
 import { qk } from '@/api/queryClient'
 import PageTitle from '@/components/ds/PageTitle.vue'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
+import Glossary from '@/components/ds/Glossary.vue'
 import EmptyState from '@/components/ds/EmptyState.vue'
 import Button from '@/components/ds/Button.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
@@ -130,22 +131,7 @@ const glossary = [
 
       <section aria-labelledby="glossary-heading" class="flex flex-col gap-4">
         <SectionTitle id="glossary-heading" alt>Reading the standings</SectionTitle>
-        <dl class="m-0 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
-          <div
-            v-for="g in glossary"
-            :key="g.abbr"
-            class="flex flex-col gap-1.5 border-2 border-line bg-surface px-4 py-3.5"
-          >
-            <dt class="flex items-center gap-2 text-base font-bold">
-              {{ g.term }}
-              <span
-                class="bg-raised px-1.5 py-0.5 font-mono text-[11px] font-bold tracking-[0.08em] text-muted"
-                >{{ g.abbr }}</span
-              >
-            </dt>
-            <dd class="m-0 text-[15px] leading-[1.45] font-medium text-muted">{{ g.text }}</dd>
-          </div>
-        </dl>
+        <Glossary :items="glossary" />
       </section>
     </template>
   </section>

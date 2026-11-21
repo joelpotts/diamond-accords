@@ -143,7 +143,7 @@ const accessibleName = computed(() => {
         data-test="situation"
       >
         <div class="flex flex-col gap-2">
-          <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted">COUNT</span>
+          <span class="label-mono text-muted">COUNT</span>
           <span
             role="img"
             :aria-label="countLabel"
@@ -153,11 +153,11 @@ const accessibleName = computed(() => {
           >
         </div>
         <div class="flex flex-col gap-2">
-          <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted">OUTS</span>
+          <span class="label-mono text-muted">OUTS</span>
           <OutsPips :outs="tile.s.o" />
         </div>
         <div class="flex flex-col items-start gap-1.5">
-          <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted">BASES</span>
+          <span class="label-mono text-muted">BASES</span>
           <BasesDiamond
             :first="!!tile.s.bases[0]"
             :second="!!tile.s.bases[1]"
@@ -170,13 +170,13 @@ const accessibleName = computed(() => {
            its space, so a new batter never changes the card's height -->
       <div class="grid grid-cols-2 gap-4 px-6 py-4" data-test="matchup">
         <div class="flex min-w-0 flex-col gap-1">
-          <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted">AT BAT</span>
+          <span class="label-mono text-muted">AT BAT</span>
           <span class="truncate text-[17px] leading-tight font-bold" :title="tile.s.bat">{{
             tile.s.bat || '–'
           }}</span>
         </div>
         <div class="flex min-w-0 flex-col gap-1">
-          <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted">PITCHING</span>
+          <span class="label-mono text-muted">PITCHING</span>
           <span class="truncate text-[17px] leading-tight font-bold" :title="tile.s.pit">{{
             tile.s.pit || '–'
           }}</span>
@@ -195,7 +195,7 @@ const accessibleName = computed(() => {
       class="mt-auto flex flex-col gap-2 border-t-2 border-line bg-raised px-6 pt-[18px] pb-[22px]"
       data-test="lines"
     >
-      <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-link">PLAY-BY-PLAY</span>
+      <span class="label-mono text-link">PLAY-BY-PLAY</span>
       <p
         class="m-0 line-clamp-3 h-[4.125em] text-[17px] leading-snug font-semibold text-text"
         :title="latest"

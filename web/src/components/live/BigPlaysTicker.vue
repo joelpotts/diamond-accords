@@ -3,6 +3,8 @@ import { computed, onScopeDispose, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
 import Button from '@/components/ds/Button.vue'
+import Tag from '@/components/ds/Tag.vue'
+import MonoTag from '@/components/ds/MonoTag.vue'
 import { useLiveBoardStore } from '@/stores/liveBoard'
 import type { BigPlay } from '@/stores/liveBoardReducer'
 import { announceEnabled } from '@/utils/announce'
@@ -125,21 +127,12 @@ watch(
             ]"
           >
             <span class="flex flex-wrap items-center gap-2">
-              <span
-                :class="[
-                  'self-start font-mono text-xs font-bold tracking-[0.06em] uppercase',
-                  p.imp >= 3
-                    ? 'cut-sm bg-accent-2 px-2 py-[3px] text-on-accent-2'
-                    : 'py-[3px] text-muted',
-                ]"
-                >{{ scoreLine(p) }}</span
-              >
-              <span
-                v-if="p.ab"
-                class="cut-sm border-2 border-line px-1.5 py-px font-mono text-[11px] font-bold tracking-[0.06em] text-muted uppercase"
-                data-test="ability-chip"
-                >{{ abilityLabel(p.ab) }}</span
-              >
+              <Tag :variant="p.imp >= 3 ? 'next' : 'quiet'" size="sm" class="self-start">{{
+                scoreLine(p)
+              }}</Tag>
+              <MonoTag v-if="p.ab" variant="outline" data-test="ability-chip">{{
+                abilityLabel(p.ab)
+              }}</MonoTag>
             </span>
             <!-- three lines, always: a longer play is cut with an ellipsis -->
             <span

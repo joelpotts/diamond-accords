@@ -110,9 +110,7 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
       class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-3.5 py-4 lg:pt-[18px] lg:pr-5 lg:pb-4 lg:pl-6"
     >
       <div class="flex flex-col gap-1">
-        <span class="font-mono text-[11px] font-bold tracking-[0.12em] text-muted uppercase">{{
-          league
-        }}</span>
+        <span class="label-mono text-muted">{{ league }}</span>
         <h2
           class="m-0 flex items-center gap-2.5 font-display text-[22px] leading-[1.1] font-normal"
         >
