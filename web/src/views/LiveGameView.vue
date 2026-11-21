@@ -40,7 +40,7 @@ defineOptions({ name: 'LiveGameView' })
 // progress adds the batter and the pitcher. The game's own stream feeds
 // its store (never the Live stream: one connection per page); the REST
 // game gives teams and lineups. Choices go in the URL: ?tab=, ?plays=all,
-// ?box=home. Switching games reuses this view, so everything follows the id.
+// ?inning=, ?box=home. Switching games reuses this view, so everything follows the id.
 const props = defineProps<{ id: string }>()
 
 const game = useGameQuery(() => props.id)
@@ -96,14 +96,15 @@ const batterDetail = usePlayerDetail(batterId)
 const pitcherDetail = usePlayerDetail(pitcherId)
 const teamOf = (side?: Side) => (side ? g.value?.[side] : undefined)
 
-// The line score: the REST seed plus live events. The spray chart pages in
-// the events the store dropped after a snapshot.
+// The line score: the REST seed plus live events. The play-by-play and the
+// spray chart need the whole game: the earlier events the store dropped
+// after a snapshot are paged in.
 const lineScore = useLineScore(
   () => g.value,
   () => store.value?.events ?? [],
 )
 refetchGameOnGap(() => props.id, lineScore.needsRefetch)
-const sprayEvents = useFullEventLog(
+const fullEvents = useFullEventLog(
   () => props.id,
   () => store.value?.events ?? [],
   () => true,
@@ -135,6 +136,14 @@ const panel = computed<'box' | 'spray'>({
 const mode = computed<'key' | 'all'>({
   get: () => (param('plays').value === 'all' ? 'all' : 'key'),
   set: (v) => set({ plays: v === 'all' ? v : undefined }),
+})
+// The inning the play-by-play shows; unset follows the latest.
+const inning = computed<number | undefined>({
+  get: () => {
+    const n = Number(param('inning').value)
+    return Number.isInteger(n) && n > 0 ? n : undefined
+  },
+  set: (v) => set({ inning: v }),
 })
 const boxTeam = computed<Side>({
   get: () => (param('box').value === 'home' ? 'home' : 'away'),
@@ -297,13 +306,15 @@ watchEffect(() => {
 
           <GamePlayByPlay
             v-model:mode="mode"
+            v-model:inning="inning"
             :class="[
               'lg:col-start-1 lg:row-span-2 lg:row-start-1',
               tab === 'plays' ? '' : 'hidden lg:flex',
             ]"
-            :events="store.events"
+            :events="fullEvents"
             :reset-key="store.snapshots"
             :abbrevs="abbrevs"
+            :live="phase === 'live' ? situation?.inning : undefined"
           />
 
           <div
@@ -323,7 +334,7 @@ watchEffect(() => {
             />
             <SprayChart
               v-else
-              :events="sprayEvents"
+              :events="fullEvents"
               :players="players"
               :away-abbrev="abbrevs.away"
               :home-abbrev="abbrevs.home"

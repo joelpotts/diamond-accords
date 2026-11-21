@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
 import MonoTag from '@/components/ds/MonoTag.vue'
 import Frame from '@/components/ds/Frame.vue'
-import Button from '@/components/ds/Button.vue'
+import InningPager from './InningPager.vue'
 import { FeedModel, type FeedItem } from '@/game/feedModel'
 import { useAnnouncer } from '@/composables/useAnnouncer'
 import { announceEnabled } from '@/utils/announce'
@@ -17,9 +17,12 @@ defineOptions({ name: 'GamePlayByPlay' })
 // a panel with its title, the runs scored and the score, its plays newest
 // first. Big moments (home runs, the final out) are framed in accent-2;
 // RUN SCORES and custom events are tagged. Key plays (each at-bat's
-// result) or All pitches (`mode`, in the URL). The latest three halves
-// show; "Show innings 1–n" opens the rest. New plays are announced to
-// screen readers (the button shows on keyboard focus, as on Live).
+// result) or All pitches (`mode`, in the URL). One inning at a time, picked
+// in the inning strip (`inning`, in the URL; unset follows the latest, so a
+// live game stays on the inning being played). The events are the whole
+// game: the page loads the earlier ones, and the feed rebuilds quietly when
+// they arrive. New plays are announced to screen readers (the button shows
+// on keyboard focus, as on Live).
 const props = withDefaults(
   defineProps<{
     events: readonly EngineEvent[]
@@ -28,10 +31,14 @@ const props = withDefaults(
     abbrevs: Abbrevs
     /** whether new plays may be announced */
     announce?: boolean
+    /** the inning being played, while live */
+    live?: number
   }>(),
   { resetKey: 0, announce: true },
 )
 const mode = defineModel<'key' | 'all'>('mode', { required: true })
+/** the inning shown; undefined: the latest */
+const inning = defineModel<number | undefined>('inning')
 
 const { message, say } = useAnnouncer()
 let model = new FeedModel()
@@ -42,10 +49,12 @@ function rebuild(): void {
   items.value = [...model.items]
 }
 rebuild()
+// A snapshot (resetKey) or the earlier events arriving (a new first event)
+// rebuilds quietly; anything else is new plays, appended and announced.
 watch(
-  () => [props.resetKey, props.events[props.events.length - 1]?.seq] as const,
-  ([reset], [prevReset]) => {
-    if (reset !== prevReset) {
+  () => [props.resetKey, props.events[0]?.seq, props.events[props.events.length - 1]?.seq] as const,
+  ([reset, first], [prevReset, prevFirst]) => {
+    if (reset !== prevReset || first !== prevFirst) {
       rebuild()
       return
     }
@@ -56,12 +65,16 @@ watch(
   },
 )
 
-const SHOWN = 3
 const all = computed(() => playGroups(items.value, props.abbrevs, mode.value))
-const expanded = ref(false)
-const groups = computed(() => (expanded.value ? all.value : all.value.slice(0, SHOWN)))
-// "Show innings 1–9": up to the newest inning that's folded away.
-const lastHidden = computed(() => all.value[SHOWN]?.inning)
+/** innings with plays: the newest group's */
+const innings = computed(() => all.value[0]?.inning ?? 0)
+const shown = computed(() => Math.min(Math.max(1, inning.value ?? innings.value), innings.value))
+const page = computed({
+  get: () => shown.value,
+  // back on the latest inning: follow the game again
+  set: (n: number) => (inning.value = n === innings.value ? undefined : n),
+})
+const groups = computed(() => all.value.filter((g) => g.inning === shown.value))
 
 const modes = [
   { value: 'key', label: 'Key plays' },
@@ -88,6 +101,8 @@ const modes = [
         </div>
       </template>
     </SectionTitle>
+
+    <InningPager v-if="innings > 1" v-model="page" :innings="innings" :live="live" />
 
     <div class="flex flex-col gap-3.5" data-test="feed-list">
       <p v-if="!groups.length" class="m-0 text-muted" data-test="feed-empty">No plays yet.</p>
@@ -158,17 +173,6 @@ const modes = [
           </li>
         </ol>
       </section>
-
-      <Button
-        v-if="lastHidden !== undefined"
-        variant="ghost"
-        block
-        :aria-expanded="expanded"
-        data-test="show-earlier"
-        @click="expanded = !expanded"
-      >
-        {{ expanded ? 'Hide' : 'Show' }} innings 1–{{ lastHidden }}
-      </Button>
     </div>
 
     <p class="sr-only" :aria-live="announceEnabled ? 'polite' : 'off'" data-test="feed-announcer">

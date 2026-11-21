@@ -276,3 +276,89 @@ describe('LiveGameView (redesign)', () => {
     w.unmount()
   })
 })
+
+describe('LiveGameView play-by-play: every inning, one at a time', () => {
+  // Three innings; the stream's snapshot holds only the 3rd, so the page
+  // loads the rest from GET /games/{id}/events.
+  const at = (seq: number, inning: number, half: Half, text: string): EngineEvent => {
+    const e = ev(seq, 'out', 1, text, half, [0, 0])
+    return {
+      ...e,
+      simTime: { ...e.simTime, inning },
+      state: { ...e.state, inning },
+    } as EngineEvent
+  }
+  const ALL = [1, 2, 3].flatMap((inning, i) => [
+    at(i * 2 + 1, inning, 'top', `Top ${inning} out.`),
+    at(i * 2 + 2, inning, 'bottom', `Bottom ${inning} out.`),
+  ])
+
+  async function mountFull(path: string) {
+    vi.stubGlobal('fetch', async (u: string | URL | Request) => {
+      const url = String(u)
+      if (url.endsWith('/games/G1')) return new Response(JSON.stringify(gameDTO('final', 3)))
+      if (url.includes('/games/G1/events'))
+        return new Response(
+          JSON.stringify({
+            gameId: 'G1',
+            events: ALL,
+            nextAfter: null,
+            hasMore: false,
+            gameStatus: 'final',
+          }),
+        )
+      if (url.includes('/games/G1/boxscore')) return new Response(JSON.stringify(BOX))
+      return new Response('{}', { status: 404 })
+    })
+    await router.push(path)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const w = mount(LiveGameView, {
+      props: { id: 'G1' },
+      global: { plugins: [router, [VueQueryPlugin, { queryClient: client }]] },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    FakeEventSource.latest().emit(
+      'snapshot',
+      { state: ALL[5]!.state, events: ALL.slice(4), status: 'final' },
+      '6',
+    )
+    for (let i = 0; i < 8; i++) await flushPromises()
+    return w
+  }
+  const halves = (w: Awaited<ReturnType<typeof mountFull>>) =>
+    w.findAll('[data-test=feed-list] h3').map((h) => h.text())
+
+  it('loads the earlier innings and opens on the latest', async () => {
+    const w = await mountFull('/games/G1')
+    expect(
+      w.findAll('[data-test=inning-pager] [data-day]').map((b) => b.attributes('data-day')),
+    ).toEqual(['1', '2', '3'])
+    expect(w.get('[data-test=inning-pager] [aria-current=true]').attributes('data-day')).toBe('3')
+    expect(halves(w)).toEqual(['Bottom 3rd · NCK', 'Top 3rd · SNK'])
+    w.unmount()
+  })
+
+  it('picks an inning in ?inning=, steps with the arrows, and the latest clears it', async () => {
+    const w = await mountFull('/games/G1')
+    await w.get('[data-test=inning-pager] [data-day="1"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.inning).toBe('1')
+    expect(halves(w)).toEqual(['Bottom 1st · NCK', 'Top 1st · SNK'])
+    expect(w.get('[data-test=prev-inning]').attributes('disabled')).toBeDefined()
+    await w.get('[data-test=next-inning]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.inning).toBe('2')
+    await w.get('[data-test=next-inning]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.inning).toBeUndefined()
+    expect(halves(w)).toEqual(['Bottom 3rd · NCK', 'Top 3rd · SNK'])
+    w.unmount()
+  })
+
+  it('opens on the inning in the URL', async () => {
+    const w = await mountFull('/games/G1?inning=2')
+    expect(halves(w)).toEqual(['Bottom 2nd · NCK', 'Top 2nd · SNK'])
+    w.unmount()
+  })
+})
