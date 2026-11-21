@@ -177,7 +177,7 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
             :class="['relative h-[68px] border-t-2 border-line', leader(r) ? 'bg-raised' : '']"
           >
             <td class="py-2.5 pl-5 text-center">
-              <NumberChip :highlight="leader(r)" data-col="rank">{{
+              <NumberChip :tone="leader(r) ? 'accent-2' : 'plain'" data-col="rank">{{
                 rank.get(r.team.id)
               }}</NumberChip>
             </td>
@@ -248,7 +248,9 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
           class="focus-ring flex min-h-16 w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-text"
           @click="toggle(r.team.id)"
         >
-          <NumberChip size="sm" :highlight="leader(r)">{{ rank.get(r.team.id) }}</NumberChip>
+          <NumberChip :size="26" :tone="leader(r) ? 'accent-2' : 'plain'">{{
+            rank.get(r.team.id)
+          }}</NumberChip>
           <TeamBadge :abbrev="r.team.abbrev" :color="r.team.colors[0]" size="sm" />
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="truncate text-base leading-tight font-bold">{{ teamName(r) }}</span>

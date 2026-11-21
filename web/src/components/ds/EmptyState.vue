@@ -4,8 +4,9 @@ import Frame from './Frame.vue'
 defineOptions({ name: 'DsEmptyState' })
 
 // A framed panel for "nothing here": the diamond icon, a heading, copy and
-// actions. The heading's id labels the section.
-defineProps<{ id: string; title: string }>()
+// actions. The heading's id labels the section. `level` 1 makes the heading
+// the page's h1 (a record that isn't there, with no page title above).
+withDefaults(defineProps<{ id: string; title: string; level?: 1 | 2 }>(), { level: 2 })
 </script>
 
 <template>
@@ -20,7 +21,12 @@ defineProps<{ id: string; title: string }>()
       <path d="M36 22 L50 36 L36 50 L22 36 Z" class="stroke-muted" stroke-width="3" />
       <path d="M24 24 L48 48" class="stroke-accent" stroke-width="5" stroke-linecap="square" />
     </svg>
-    <h2 :id="id" class="m-0 font-display text-[30px] leading-tight font-normal">{{ title }}</h2>
+    <component
+      :is="level === 1 ? 'h1' : 'h2'"
+      :id="id"
+      class="m-0 font-display text-[30px] leading-tight font-normal"
+      >{{ title }}</component
+    >
     <div class="max-w-[480px] text-lg leading-normal font-medium text-muted">
       <slot />
     </div>

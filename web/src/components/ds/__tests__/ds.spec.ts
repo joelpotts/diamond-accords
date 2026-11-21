@@ -10,6 +10,12 @@ import NumberChip from '../NumberChip.vue'
 import Glossary from '../Glossary.vue'
 import GameCard from '../GameCard.vue'
 import SectionTitle from '../SectionTitle.vue'
+import StatTile from '../StatTile.vue'
+import RatingRow from '../RatingRow.vue'
+import AbilityTag from '../AbilityTag.vue'
+import Overall from '../Overall.vue'
+import PositionTag from '../PositionTag.vue'
+import EmptyState from '../EmptyState.vue'
 
 const router = () => ({ global: { plugins: [createAppRouter(createMemoryHistory())] } })
 
@@ -134,9 +140,11 @@ describe('DsPill and DsNumberChip', () => {
     expect(win.get('[data-col=streak]').classes()).toContain('bg-accent-2')
   })
 
-  it('cuts and fills only the highlighted number', () => {
-    expect(mount(NumberChip, { props: { highlight: true } }).classes()).toContain('cut-sm')
-    expect(mount(NumberChip).classes()).toEqual(expect.arrayContaining(['text-muted']))
+  it('cuts and fills only the toned numbers, at the design sizes', () => {
+    const lead = mount(NumberChip, { props: { tone: 'accent-2', size: 40 } })
+    expect(lead.classes()).toEqual(expect.arrayContaining(['cut-sm', 'bg-accent-2', 'size-10']))
+    expect(mount(NumberChip, { props: { tone: 'inverse' } }).classes()).toContain('bg-text')
+    expect(mount(NumberChip).classes()).toEqual(expect.arrayContaining(['text-muted', 'size-8']))
     expect(mount(NumberChip).classes()).not.toContain('cut-sm')
   })
 })
@@ -190,5 +198,78 @@ describe('DsSectionTitle', () => {
     expect(w.get('.label-mono').text()).toBe('Skyline League')
     expect(w.get('h2').classes()).toContain('text-[22px]')
     expect(w.get('h2').text()).toBe('Heights')
+  })
+})
+
+describe('Team page pieces', () => {
+  it('shows a stat tile value above its label, with the code when abbreviated', () => {
+    const w = mount(StatTile, {
+      props: { label: 'Earned run avg.', value: '2.94', abbr: 'ERA', variant: 'abbreviated' },
+    })
+    expect(w.classes()).toContain('flex-col-reverse')
+    expect(w.get('dt').text()).toBe('Earned run avg. ERA')
+    expect(w.get('dd').text()).toBe('2.94')
+    expect(
+      mount(StatTile, { props: { label: 'x', value: 1, variant: 'highlight' } })
+        .get('dd')
+        .classes(),
+    ).toContain('text-link')
+  })
+
+  it('draws a rating against the league average: accent-2 from 50, muted below, a tick at 50', () => {
+    const hi = mount(RatingRow, { props: { label: 'Power', value: 71 } })
+    expect(hi.get('[data-test=rating-value]').text()).toBe('71')
+    expect(hi.get('[data-test=bar-fill]').attributes('style')).toContain('width: 71%')
+    expect(hi.get('[data-test=bar-fill]').classes()).toContain('bg-accent-2')
+    expect(hi.find('[data-test=bar-tick]').exists()).toBe(true)
+    const lo = mount(RatingRow, {
+      props: { label: 'Running', value: 40, size: 'lg', track: 'surface' },
+    })
+    expect(lo.get('[data-test=bar-fill]').classes()).toContain('bg-muted')
+    expect(lo.get('[aria-hidden]').classes()).toEqual(
+      expect.arrayContaining(['h-2.5', 'bg-surface']),
+    )
+  })
+
+  it('opens an ability tag description on focus and closes it on Escape', async () => {
+    const ability = {
+      id: 'a',
+      name: 'Speed Demon',
+      description: '+10 Running.',
+      polarity: 'positive' as const,
+    }
+    const w = mount(AbilityTag, { props: { ability } })
+    expect(w.find('[role=tooltip]').exists()).toBe(false)
+    await w.get('button').trigger('focus')
+    expect(w.get('[role=tooltip]').text()).toBe('+10 Running.')
+    expect(w.get('button').attributes('aria-describedby')).toBe(
+      w.get('[role=tooltip]').attributes('id'),
+    )
+    await w.get('button').trigger('keydown', { key: 'Escape' })
+    expect(w.find('[role=tooltip]').exists()).toBe(false)
+    const neg = mount(AbilityTag, {
+      props: { ability: { ...ability, polarity: 'negative' as const } },
+    })
+    expect(neg.get('button').text()).toBe('Speed Demon (drawback)')
+    expect(neg.get('button').classes()).not.toContain('bg-raised')
+  })
+
+  it('labels the overall rating and sizes the position', () => {
+    expect(mount(Overall, { props: { value: 62, size: 'lg' } }).attributes('aria-label')).toBe(
+      'Overall 62',
+    )
+    expect(
+      mount(PositionTag, { props: { size: 'sm' }, slots: { default: 'CF' } }).classes(),
+    ).toContain('h-[30px]')
+  })
+
+  it('makes the empty state heading the h1 when asked', () => {
+    const w = mount(EmptyState, { props: { id: 'x', title: 'Team not found', level: 1 } })
+    expect(w.get('h1').text()).toBe('Team not found')
+    expect(
+      mount(EmptyState, { props: { id: 'y', title: 'z' } })
+        .find('h2')
+        .exists(),
+    ).toBe(true)
   })
 })
