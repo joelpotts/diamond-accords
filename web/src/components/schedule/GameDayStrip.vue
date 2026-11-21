@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import type { SeasonStatus } from '@/types/api'
 import { dayState, type DayState } from './scheduleSummary'
+import SelectField from '@/components/ds/SelectField.vue'
 
 defineOptions({ name: 'GameDayStrip' })
 
@@ -131,21 +132,11 @@ const arrow =
           <span aria-hidden="true" class="size-3.5 border-2 border-line bg-bg" />Upcoming
         </li>
       </ul>
-      <label
-        class="flex items-center gap-2.5 font-mono text-xs font-bold tracking-widest text-muted uppercase"
-      >
-        Go to
-        <select
-          :value="model"
-          class="focus-ring h-11 border-2 border-line bg-raised px-3 font-body text-[15px] font-semibold tracking-normal text-text normal-case"
-          data-test="day-picker"
-          @change="model = Number(($event.target as HTMLSelectElement).value)"
-        >
-          <option v-for="d in gameDays" :key="d" :value="d">
-            Game-day {{ d }} of {{ gameDays }}
-          </option>
-        </select>
-      </label>
+      <SelectField v-model="model" label="Go to" data-test="day-picker">
+        <option v-for="d in gameDays" :key="d" :value="d">
+          Game-day {{ d }} of {{ gameDays }}
+        </option>
+      </SelectField>
     </div>
   </section>
 </template>

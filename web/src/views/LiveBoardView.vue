@@ -5,6 +5,7 @@ import PageTitle from '@/components/ds/PageTitle.vue'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
 import EmptyState from '@/components/ds/EmptyState.vue'
 import ActionLink from '@/components/ds/ActionLink.vue'
+import SelectField from '@/components/ds/SelectField.vue'
 import BigPlaysTicker from '@/components/live/BigPlaysTicker.vue'
 import LiveBoard from '@/components/live/LiveBoard.vue'
 import NextSlotCountdown from '@/components/live/NextSlotCountdown.vue'
@@ -52,21 +53,11 @@ const subtitle = computed(() => {
     <PageTitle id="live-heading" :subtitle="subtitle">
       Live
       <template #actions>
-        <label
-          v-if="store.phase === 'live'"
-          class="flex items-center gap-2.5 font-mono text-xs font-bold tracking-widest text-muted uppercase"
-        >
-          Sort
-          <select
-            v-model="sort"
-            class="focus-ring h-11 border-2 border-line bg-raised px-3 font-body text-[15px] font-semibold tracking-normal text-text normal-case"
-            data-test="sort"
-          >
-            <option value="schedule">Schedule order</option>
-            <option value="close">Closest games first</option>
-            <option value="latest">Latest inning first</option>
-          </select>
-        </label>
+        <SelectField v-if="store.phase === 'live'" v-model="sort" label="Sort" data-test="sort">
+          <option value="schedule">Schedule order</option>
+          <option value="close">Closest games first</option>
+          <option value="latest">Latest inning first</option>
+        </SelectField>
       </template>
     </PageTitle>
 

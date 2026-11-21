@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { APP_NAME } from '@/router'
 import { useTheme } from '@/composables/useTheme'
+import SelectField from '@/components/ds/SelectField.vue'
 
 const links = [
   { to: '/', label: 'Live' },
@@ -13,6 +14,7 @@ const links = [
 ]
 
 const { themes, themeId, theme, setTheme } = useTheme()
+const themeModel = computed({ get: () => themeId.value, set: (id: string) => setTheme(id) })
 
 // Pages built to the redesign (route meta `redesigned`) sit on the themed
 // ground. The others keep their earlier look in a plain panel until their
@@ -53,20 +55,17 @@ const redesigned = computed(() => route.meta.redesigned === true)
         <div class="ml-auto flex items-center gap-3 md:order-last md:ml-0">
           <!-- Connection status (E7.1a) -->
           <slot name="status" />
-          <label
-            class="flex items-center gap-2.5 font-mono text-xs font-bold tracking-widest text-muted"
+          <!-- the label is visually hidden on phones, not removed -->
+          <SelectField
+            v-model="themeModel"
+            label="Theme"
+            hide-label="mobile"
+            compact="mobile"
+            select-class="max-w-[150px] md:max-w-none"
+            data-test="theme-select"
           >
-            <!-- visually hidden on phones, not removed -->
-            <span class="sr-only uppercase md:not-sr-only">Theme</span>
-            <select
-              :value="themeId"
-              class="focus-ring h-11 max-w-[150px] border-2 border-line bg-raised px-2 font-body text-sm font-semibold tracking-normal text-text md:max-w-none md:px-3 md:text-[15px]"
-              data-test="theme-select"
-              @change="setTheme(($event.target as HTMLSelectElement).value)"
-            >
-              <option v-for="t in themes" :key="t.id" :value="t.id">{{ t.name }}</option>
-            </select>
-          </label>
+            <option v-for="t in themes" :key="t.id" :value="t.id">{{ t.name }}</option>
+          </SelectField>
         </div>
 
         <!-- One nav: a sideways scroller under the brand row on phones,
