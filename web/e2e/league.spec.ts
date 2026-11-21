@@ -26,22 +26,47 @@ test.beforeEach(async ({ page }) => mockLeague(page))
 test('the schedule steps through game-days and lists a team', async ({ page }) => {
   await page.goto('/schedule')
   await expect(page.getByTestId('day-picker')).toHaveValue('3')
-  await expect(page.locator('[data-game]')).toHaveCount(3)
+  await expect(page.locator('article[data-game]')).toHaveCount(3)
   await expect(page.getByTestId('live')).toHaveAttribute('href', '/games/S1-G0008')
   await expect(page.getByTestId('not-played')).toHaveText('Not played')
 
   await page.getByTestId('next-day').click()
   await expect(page).toHaveURL(/gameDay=4/)
-  await expect(page.locator('[data-game]').first()).toHaveAttribute('data-game', 'S1-G0010')
+  await expect(page.locator('article[data-game]').first()).toHaveAttribute('data-game', 'S1-G0010')
   await page.reload()
   await expect(page.getByTestId('day-picker')).toHaveValue('4')
+  await page.getByRole('button', { name: 'Game-day 2, played' }).click()
+  await expect(page).toHaveURL(/gameDay=2/)
 
-  await page.getByTestId('view-team').click()
-  await page.getByTestId('team-picker').selectOption('t_2')
+  await page
+    .getByRole('group', { name: 'Show the schedule' })
+    .getByRole('button', { name: 'By team' })
+    .click()
+  await page.getByRole('button', { name: 'City 2 POR' }).click()
   await expect(page).toHaveURL(/view=team.*team=t_2|team=t_2.*view=team/)
-  await expect(page.locator('[data-game]')).toHaveCount(20)
-  await page.locator('[data-game="S1-G0001"]').getByRole('link', { name: 'Replay' }).click()
-  await expect(page).toHaveURL('/games/S1-G0001/replay')
+  await expect(page.locator('li[data-game]')).toHaveCount(20)
+  await page.locator('li[data-game="S1-G0001"]').getByRole('link').click()
+  await expect(page).toHaveURL('/games/S1-G0001')
+})
+
+test('cut schedule controls show a focus ring', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/schedule')
+  // the cut would clip the element's own ring: its unclipped parent draws it
+  const ring = async (child: string) => {
+    const el = page.locator(child)
+    await el.focus()
+    const s = await el.evaluate((e) => {
+      const st = getComputedStyle(e.parentElement!)
+      return `${st.outlineStyle} ${st.outlineWidth}`
+    })
+    expect(s).toBe('solid 3px')
+  }
+  await ring('[data-day="3"]')
+  await ring('article[data-game="S1-G0007"] a[href$="/replay"]')
+  await page.goto('/schedule?view=team&team=t_1')
+  await ring('[data-team="t_2"]')
+  await ring('li[data-game="S1-G0003"] a')
 })
 
 test('the standings show one league at a time and sort a column', async ({ page }) => {

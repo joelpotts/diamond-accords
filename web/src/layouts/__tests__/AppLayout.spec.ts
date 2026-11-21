@@ -86,9 +86,9 @@ describe('AppLayout', () => {
   })
 
   it('keeps pages that are not redesigned in the legacy panel', async () => {
-    const { wrapper, router } = await mountAt('/schedule')
+    const { wrapper, router } = await mountAt('/leaders')
     expect(wrapper.find('[data-test="legacy-page"]').exists()).toBe(true)
-    await router.push('/') // the Live page is redesigned
+    await router.push('/schedule') // the Schedule page is redesigned
     await flushPromises()
     expect(wrapper.find('[data-test="legacy-page"]').exists()).toBe(false)
   })

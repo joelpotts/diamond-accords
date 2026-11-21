@@ -32,65 +32,115 @@ const settle = async () => {
 }
 
 describe('ScheduleView', () => {
-  it('opens on the current game-day with final, live and failed rows', async () => {
+  it('opens on the current game-day with final, live and failed cards', async () => {
     const { w } = await mountAt(ScheduleView, '/schedule')
-    const rows = w.findAll('[data-game]')
-    expect(rows).toHaveLength(3)
+    expect(w.get('h1').text()).toBe('Schedule')
+    expect(w.get('[data-test=subtitle]').text()).toBe('20 game-days · 3 games each · 2 played')
     expect((w.get('[data-test="day-picker"]').element as HTMLSelectElement).value).toBe('3')
-    // final in extras: the score, F/10, and links to the game and its replay
-    expect(rows[0]!.get('[data-test="matchup"]').text()).toMatch(/3\s*@\s*\w+\s*2/)
-    expect(rows[0]!.text()).toContain('F/10')
-    const links = rows[0]!.findAll('a').map((a) => a.attributes('href'))
+    // the strip: played before today, today current and chosen, then upcoming
+    const state = (d: number) => w.get(`[data-day="${d}"]`)
+    expect(state(2).attributes('data-state')).toBe('played')
+    expect(state(3).attributes('data-state')).toBe('current')
+    expect(state(3).attributes('aria-current')).toBe('true')
+    expect(state(3).attributes('aria-label')).toBe('Game-day 3, current')
+    expect(state(4).attributes('data-state')).toBe('upcoming')
+    expect(w.get('#gd-title').text()).toBe('Game-day 3 of 20')
+    expect(w.get('[data-test=day-meta]').text()).toMatch(/· 3 games · 1 live$/)
+
+    const cards = w.findAll('article[data-game]')
+    expect(cards).toHaveLength(3)
+    // final in extras: the tag, full names, scores, the box score and replay
+    expect(cards[0]!.text()).toContain('Final · 10')
+    expect(cards[0]!.findAll('[data-test=team-name]').map((n) => n.text())).toEqual([
+      'City 4 OSL',
+      'City 1 BCN',
+    ])
+    expect(cards[0]!.findAll('[data-test=score]').map((n) => n.text())).toEqual(['3', '2'])
+    expect(cards[0]!.attributes('aria-label')).toBe(
+      'City 4 OSL 3 at City 1 BCN 2, final in 10 innings',
+    )
+    const links = cards[0]!.findAll('a').map((a) => a.attributes('href'))
     expect(links).toEqual(['/games/S1-G0007', '/games/S1-G0007/replay'])
-    // live: a Live badge to the game; failed: "Not played", no score
-    expect(rows[1]!.get('[data-test="live"]').attributes('href')).toBe('/games/S1-G0008')
-    expect(rows[2]!.get('[data-test="not-played"]').text()).toBe('Not played')
-    expect(rows[2]!.get('[data-test="matchup"]').text()).not.toMatch(/\d/)
+    // live: a link to the game; failed: "Not played", no score
+    expect(cards[1]!.get('[data-test="live"]').attributes('href')).toBe('/games/S1-G0008')
+    expect(cards[2]!.get('[data-test="not-played"]').text()).toBe('Not played')
+    expect(cards[2]!.find('[data-test=score]').exists()).toBe(false)
+    // team badges take the API colour
+    expect(cards[0]!.get('[data-test=team-badge]').attributes('style')).toContain(
+      'background-color: rgb(0, 0, 0)',
+    )
   })
 
   it('lists exactly a game-day and steps through the days in the URL', async () => {
     const { w, router } = await mountAt(ScheduleView, '/schedule?view=day&gameDay=5')
-    expect(w.findAll('[data-game]').map((r) => r.attributes('data-game'))).toEqual([
+    expect(w.findAll('article[data-game]').map((r) => r.attributes('data-game'))).toEqual([
       'S1-G0013',
       'S1-G0014',
       'S1-G0015',
     ])
     expect(calls).toContain('/api/v1/seasons/S1/schedule?gameDay=5&limit=200')
+    // an upcoming game: the first pitch and the matchup
+    expect(w.findAll('article')[0]!.text()).toContain('Scheduled')
+    expect(w.findAll('article')[0]!.text()).toContain('First pitch')
+    expect(w.findAll('article')[0]!.get('a').attributes('href')).toBe('/games/S1-G0013')
     await w.get('[data-test="next-day"]').trigger('click')
     await settle()
     expect(router.currentRoute.value.query.gameDay).toBe('6')
-    expect(w.findAll('[data-game]')[0]!.attributes('data-game')).toBe('S1-G0016')
+    expect(w.findAll('article[data-game]')[0]!.attributes('data-game')).toBe('S1-G0016')
     await w.get('[data-test="prev-day"]').trigger('click')
     await settle()
     await w.get('[data-test="prev-day"]').trigger('click')
     await settle()
     expect(router.currentRoute.value.query.gameDay).toBe('4')
+    // a day in the strip, then the select
+    await w.get('[data-day="2"]').trigger('click')
+    await settle()
+    expect(router.currentRoute.value.query.gameDay).toBe('2')
+    expect(w.get('[data-test=day-meta]').text()).toMatch(/· 3 games, all final$/)
+    await w.get('[data-test="day-picker"]').setValue('9')
+    await settle()
+    expect(router.currentRoute.value.query.gameDay).toBe('9')
     // Day 20 is the last: Next is disabled there.
     await router.replace({ query: { gameDay: '20' } })
     await settle()
     expect(w.get('[data-test="next-day"]').attributes('disabled')).toBeDefined()
   })
 
-  it("lists a team's games in order, 50 at a time", async () => {
+  it("shows a team's whole season under its record", async () => {
     vi.stubGlobal('fetch', leagueFetch(calls, 60)) // 60 game-days: 60 games a team
     const { w, router } = await mountAt(ScheduleView, '/schedule?view=team')
     expect(w.find('[data-test="choose-team"]').exists()).toBe(true)
-    await w.get('[data-test="team-picker"]').setValue('t_1')
+    const pick = w.get('[data-team="t_1"]')
+    expect(pick.attributes('aria-label')).toBe('City 1 BCN')
+    await pick.trigger('click')
     await settle()
     expect(router.currentRoute.value.query.team).toBe('t_1')
-    const days = () => w.findAll('[data-game]').map((r) => Number(r.text().match(/Day (\d+)/)?.[1]))
-    expect(days()).toEqual(Array.from({ length: 50 }, (_, i) => i + 1))
-    expect(calls).toContain('/api/v1/seasons/S1/schedule?team=t_1&limit=50&offset=0')
-    await w.get('[data-test="load-more"]').trigger('click')
-    await settle()
-    expect(days()).toEqual(Array.from({ length: 60 }, (_, i) => i + 1))
-    expect(calls).toContain('/api/v1/seasons/S1/schedule?team=t_1&limit=50&offset=50')
+    expect(w.get('[data-team="t_1"]').attributes('aria-pressed')).toBe('true')
+    expect(w.get('#team-name').text()).toBe('City 1 BCN')
+    // one request for the season; no Load more
+    expect(calls).toContain('/api/v1/seasons/S1/schedule?team=t_1&limit=200&offset=0')
     expect(w.find('[data-test="load-more"]').exists()).toBe(false)
+    const cells = w.findAll('li[data-game]')
+    expect(cells).toHaveLength(60)
+    // t_1 is at home and loses days 1-3 (day 3 in ten); day 4 is next, away
+    expect(w.findAll('[data-test=team-stats] dd').map((d) => d.text())).toEqual([
+      '0-3',
+      '0-3',
+      '0-0',
+      'L3',
+    ])
+    expect(cells[0]!.get('[data-test=result]').text()).toBe('L 2-5')
+    expect(cells[0]!.text()).toContain('vs')
+    expect(cells[2]!.get('[data-test=flag]').text()).toBe('F/10')
+    expect(cells[3]!.get('[data-test=flag]').text()).toBe('NEXT')
+    expect(cells[3]!.text()).toContain('@')
+    expect(cells[3]!.get('a').attributes('aria-label')).toMatch(/^Game-day 4, away at City 4 OSL, /)
+    expect(w.get('[data-test=next-line]').text()).toMatch(/^Next: game-day 4, at OSL · /)
   })
 
-  it('shows the 404 page for an unknown season', async () => {
+  it('shows a themed empty state for an unknown season', async () => {
     const { w } = await mountAt(ScheduleView, '/schedule?season=nope')
-    expect(w.text()).toContain('Page not found')
+    expect(w.get('[data-test=not-found]').text()).toContain('Season not found')
   })
 
   it('shows an empty game-day', async () => {
