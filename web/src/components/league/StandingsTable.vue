@@ -239,16 +239,22 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
               </span>
             </td>
             <td class="text-center">
+              <!-- A win streak is a filled tag. Any other is outlined: a
+                   line-coloured shape with the fill inset 2px, so the outline
+                   follows the cut corners too (a clip-path would cut a border). -->
               <span
-                :class="[
-                  'inline-block cut-sm px-2 py-1 font-mono text-[13px] font-bold tracking-[0.06em]',
-                  streakWin(r)
-                    ? 'bg-accent-2 text-on-accent-2'
-                    : 'bg-raised text-muted shadow-[inset_0_0_0_2px_var(--line)]',
-                ]"
+                v-if="streakWin(r)"
+                class="inline-block cut-sm bg-accent-2 px-2 py-1 font-mono text-[13px] font-bold tracking-[0.06em] text-on-accent-2"
                 data-col="streak"
-                >{{ r.streak || '–' }}</span
+                >{{ r.streak }}</span
               >
+              <span v-else class="inline-block cut-sm bg-line p-0.5" data-test="streak-outline">
+                <span
+                  class="block cut-sm-in bg-raised px-1.5 py-0.5 font-mono text-[13px] font-bold tracking-[0.06em] text-muted"
+                  data-col="streak"
+                  >{{ r.streak || '–' }}</span
+                >
+              </span>
             </td>
             <td class="pr-5">
               <span class="flex items-center gap-2">
