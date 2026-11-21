@@ -10,6 +10,7 @@ import Tag from '@/components/ds/Tag.vue'
 import TeamBadge from '@/components/ds/TeamBadge.vue'
 import Button from '@/components/ds/Button.vue'
 import MonoTag from '@/components/ds/MonoTag.vue'
+import StatBar from '@/components/ds/StatBar.vue'
 import { barWidth, rankLabel, spotNote, type LeaderCategory } from './leaderStats'
 
 defineOptions({ name: 'LeaderFeature' })
@@ -166,9 +167,7 @@ const color = (abbrev: string) => props.teams.get(abbrev)?.colors[0]
             category.format(r.value)
           }}</span>
           <span />
-          <span aria-hidden="true" class="col-span-2 block h-1.5 border border-line bg-raised">
-            <span class="block h-full bg-accent" :style="{ width: `${r.width}%` }" />
-          </span>
+          <StatBar :value="r.width / 100" class="col-span-2" />
         </li>
       </ol>
     </div>

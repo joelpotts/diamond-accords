@@ -4,6 +4,10 @@ import { RouterLink } from 'vue-router'
 import Frame from '@/components/ds/Frame.vue'
 import TeamBadge from '@/components/ds/TeamBadge.vue'
 import Button from '@/components/ds/Button.vue'
+import SectionTitle from '@/components/ds/SectionTitle.vue'
+import NumberChip from '@/components/ds/NumberChip.vue'
+import Pill from '@/components/ds/Pill.vue'
+import StatBar from '@/components/ds/StatBar.vue'
 import LastTenPips from './LastTenPips.vue'
 import type { StandingsRowDTO } from '@/types/api'
 import { sortStandings, type SortDir, type StandingsKey } from './standingsSort'
@@ -77,14 +81,8 @@ function ariaSort(key: StandingsKey): 'ascending' | 'descending' | 'none' {
 }
 
 const leader = (r: StandingsRowDTO) => gbNumber(r.gb) === 0
-const pctWidth = (r: StandingsRowDTO) => `${Math.round(Math.min(1, Number(r.pct) || 0) * 100)}%`
-/** half of the 88px diff bar each side of zero */
-const diffBar = (r: StandingsRowDTO) => {
-  const half = Math.round((Math.abs(r.diff) / props.maxDiff) * 42)
-  return r.diff >= 0
-    ? { left: '44px', width: `${half}px` }
-    : { left: `${44 - half}px`, width: `${half}px` }
-}
+/** the run differential against the page's biggest, for the diverging bar */
+const diffShare = (r: StandingsRowDTO) => (props.maxDiff ? r.diff / props.maxDiff : 0)
 const streakWin = (r: StandingsRowDTO) => r.streak.startsWith('W')
 const rowLabel = (r: StandingsRowDTO) =>
   `${rank.value.get(r.team.id)}. ${teamName(r)}, ${r.w} wins, ${r.l} losses, ${leader(r) ? 'division leader' : gbLine(r)}`
@@ -106,24 +104,21 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
 <template>
   <Frame as="section" shadow="panel" :aria-label="division" :data-division-panel="division">
     <!-- Division header -->
-    <div
-      class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-3.5 py-4 lg:pt-[18px] lg:pr-5 lg:pb-4 lg:pl-6"
+    <SectionTitle
+      :eyebrow="league"
+      size="lg"
+      class="px-3.5 py-4 lg:pt-[18px] lg:pr-5 lg:pb-4 lg:pl-6"
     >
-      <div class="flex flex-col gap-1">
-        <span class="label-mono text-muted">{{ league }}</span>
-        <h2
-          class="m-0 flex items-center gap-2.5 font-display text-[22px] leading-[1.1] font-normal"
+      {{ division }}
+      <template #aside>
+        <span
+          v-if="summary"
+          class="text-[15px] font-semibold text-muted"
+          data-test="division-summary"
+          >{{ summary }}</span
         >
-          <span aria-hidden="true" class="size-3.5 shrink-0 rotate-45 bg-accent" />{{ division }}
-        </h2>
-      </div>
-      <span
-        v-if="summary"
-        class="text-[15px] font-semibold text-muted"
-        data-test="division-summary"
-        >{{ summary }}</span
-      >
-    </div>
+      </template>
+    </SectionTitle>
 
     <!-- Large screens: the table (it scrolls inside the panel if it must) -->
     <div class="hidden overflow-x-auto lg:block">
@@ -182,14 +177,9 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
             :class="['relative h-[68px] border-t-2 border-line', leader(r) ? 'bg-raised' : '']"
           >
             <td class="py-2.5 pl-5 text-center">
-              <span
-                :class="[
-                  'inline-flex size-8 items-center justify-center font-display text-base',
-                  leader(r) ? 'cut-sm bg-accent-2 text-on-accent-2' : 'text-muted',
-                ]"
-                data-col="rank"
-                >{{ rank.get(r.team.id) }}</span
-              >
+              <NumberChip :highlight="leader(r)" data-col="rank">{{
+                rank.get(r.team.id)
+              }}</NumberChip>
             </td>
             <th scope="row" class="px-1 py-2.5 text-left font-normal">
               <span class="flex min-w-0 items-center gap-3">
@@ -208,11 +198,7 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
             <td class="text-center">
               <span class="flex flex-col items-center gap-1.5">
                 <span class="font-display text-lg" data-col="pct">{{ r.pct }}</span>
-                <span
-                  aria-hidden="true"
-                  class="block h-1.5 w-[72px] bg-raised shadow-[inset_0_0_0_1px_var(--line)]"
-                  ><span class="block h-full bg-accent" :style="{ width: pctWidth(r) }"
-                /></span>
+                <StatBar :value="Number(r.pct)" class="w-[72px]" />
               </span>
             </td>
             <td class="text-center text-lg font-semibold" data-col="gb">{{ gbText(r.gb) }}</td>
@@ -225,35 +211,14 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
                   data-col="diff"
                   >{{ diffText(r.diff) }}</span
                 >
-                <span
-                  aria-hidden="true"
-                  class="relative block h-1.5 w-[88px] bg-raised shadow-[inset_0_0_0_1px_var(--line)]"
-                >
-                  <span class="absolute -top-[3px] left-[43px] h-3 w-0.5 bg-line" />
-                  <span
-                    :class="['absolute top-0 h-1.5', r.diff >= 0 ? 'bg-accent-2' : 'bg-muted']"
-                    :style="diffBar(r)"
-                  />
-                </span>
+                <StatBar :value="diffShare(r)" diverging class="w-[88px]" />
               </span>
             </td>
             <td class="text-center">
-              <!-- A win streak is a filled tag. Any other is outlined: a
-                   line-coloured shape with the fill inset 2px, so the outline
-                   follows the cut corners too (a clip-path would cut a border). -->
-              <span
-                v-if="streakWin(r)"
-                class="inline-block cut-sm bg-accent-2 px-2 py-1 font-mono text-[13px] font-bold tracking-[0.06em] text-on-accent-2"
-                data-col="streak"
-                >{{ r.streak }}</span
-              >
-              <span v-else class="inline-block cut-sm bg-line p-0.5" data-test="streak-outline">
-                <span
-                  class="block cut-sm-in bg-raised px-1.5 py-0.5 font-mono text-[13px] font-bold tracking-[0.06em] text-muted"
-                  data-col="streak"
-                  >{{ r.streak || '–' }}</span
-                >
-              </span>
+              <!-- a win streak is filled; any other is the outlined, muted pill -->
+              <Pill :tone="streakWin(r) ? 'accent-2' : 'muted'" data-col="streak">{{
+                r.streak || '–'
+              }}</Pill>
             </td>
             <td class="pr-5">
               <span class="flex items-center gap-2">
@@ -283,13 +248,7 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
           class="focus-ring flex min-h-16 w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-text"
           @click="toggle(r.team.id)"
         >
-          <span
-            :class="[
-              'inline-flex size-[26px] shrink-0 items-center justify-center font-display text-sm',
-              leader(r) ? 'cut-sm bg-accent-2 text-on-accent-2' : 'text-muted',
-            ]"
-            >{{ rank.get(r.team.id) }}</span
-          >
+          <NumberChip size="sm" :highlight="leader(r)">{{ rank.get(r.team.id) }}</NumberChip>
           <TeamBadge :abbrev="r.team.abbrev" :color="r.team.colors[0]" size="sm" />
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span class="truncate text-base leading-tight font-bold">{{ teamName(r) }}</span>
