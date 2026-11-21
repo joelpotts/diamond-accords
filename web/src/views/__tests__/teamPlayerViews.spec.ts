@@ -4,7 +4,6 @@ import { createMemoryHistory, type Router } from 'vue-router'
 import { createAppRouter } from '@/router'
 import TeamView from '../TeamView.vue'
 import PlayerView from '../PlayerView.vue'
-import playerViewSource from '../PlayerView.vue?raw'
 import { queryPlugin } from '@/test/queryPlugin'
 import { playerId, teamFetch } from '@/test/teamFixtures'
 
@@ -170,50 +169,56 @@ describe('PlayerView', () => {
     findAll: (s: string) => { attributes: (a: string) => string | undefined }[]
   }) => w.findAll('[data-test="ratings"] [data-rating]').map((li) => li.attributes('data-rating'))
 
-  it('a shortstop: bio, position-player ratings, abilities, batting line', async () => {
+  it('a shortstop: the header, position-player ratings, abilities, batting line', async () => {
     const { w } = await mountAt(PlayerView, '/players/p_ss', 'p_ss')
     const bio = w.get('[data-test="player-bio"]')
-    expect(bio.get('h1').text()).toMatch(/^Sam Rivera\s*“Flash”$/)
+    expect(bio.get('h1').text()).toBe('Sam "Flash" Rivera')
+    expect(bio.get('[data-test="player-slab"]').text()).toContain('SS')
     expect(bio.get('[data-test="team-link"]').attributes('href')).toBe('/teams/t_1')
-    expect(bio.get('[data-test="positions"]').text()).toBe('SS')
-    expect(bio.get('[data-test="bats-throws"]').text()).toBe('Bats R · Throws R')
+    expect(bio.get('[data-test="positions"]').text()).toBe('Shortstop')
+    expect(bio.get('[data-test="bats-throws"]').text()).toBe('Bats right · Throws right')
+    expect(bio.get('[data-test="player-key"]').text()).toContain('.355')
 
     expect(ratingKeys(w)).toEqual(['overall', 'batting', 'power', 'running', 'fielding'])
-    const ratingsText = w.get('[data-test="ratings"]').text()
-    expect(ratingsText).not.toMatch(/Catching|Pitching|Stamina/)
-    // the radar has loaded (its own chunk) and is decorative
-    await vi.waitFor(() => expect(w.find('[data-test="ratings-radar"]').exists()).toBe(true))
-    const radar = w.get('[data-test="ratings-radar"]')
-    expect(radar.attributes('aria-hidden')).toBe('true')
-    expect(radar.findAll('text').map((t) => t.text())).toEqual([
-      'Overall',
-      'Batting',
-      'Power',
-      'Running',
-      'Fielding',
-    ])
+    expect(w.get('[data-test="ratings"]').text()).not.toMatch(/Pitching|Stamina/)
+    // each rating explained against the league average
+    expect(w.findAll('[data-test="ratings"] [data-test="verdict"]')).toHaveLength(5)
 
-    const abilities = w.get('[data-test="ability-list"]')
-    expect(abilities.get('[data-test="ability-badge"]').text()).toBe('Clutch Gene')
-    expect(abilities.get('[data-test="ability-description"]').text()).toContain('+12 Contact')
+    const abilities = w.get('[data-test="abilities"]')
+    expect(abilities.get('h3').text()).toBe('Clutch Gene')
+    expect(abilities.text()).toContain('+12 Contact')
+    expect(w.get('[data-test="ability-count"]').text()).toBe('1')
 
     expect(w.find('[data-test="repertoire"]').exists()).toBe(false)
-    expect(w.get('[data-test="season-batting"] [data-stat="avg"]').text()).toBe('.355')
+    expect(w.get('[data-test="season-batting"] [data-stat="avg"]').text()).toContain('.355')
     expect(w.find('[data-test="season-pitching"]').exists()).toBe(false)
   })
 
-  it('a pitcher who bats: Pitching and Batting, both season lines, the repertoire', async () => {
+  it('a pitcher who bats: Pitching second, the repertoire, pitching then batting', async () => {
     const { w } = await mountAt(PlayerView, '/players/p_p', 'p_p')
-    expect(ratingKeys(w)).toEqual(['overall', 'batting', 'power', 'running', 'pitching'])
+    expect(ratingKeys(w)).toEqual(['overall', 'pitching', 'batting', 'power', 'running'])
     expect(w.get('[data-test="repertoire"]').text()).toMatch(
-      /Four-seam fastball\s*75\s*Slider\s*68\s*Changeup\s*55/,
+      /Four-seam fastball[\s\S]*75[\s\S]*Slider[\s\S]*68[\s\S]*Changeup[\s\S]*55/,
     )
-    expect(w.get('[data-test="season-batting"] [data-stat="g"]').text()).toBe('10')
+    const seasons = w.findAll('[data-test^="season-"]').map((s) => s.attributes('data-test'))
+    expect(seasons).toEqual(['season-pitching', 'season-batting'])
+    expect(w.get('[data-test="season-batting"] [data-stat="g"]').text()).toContain('10')
     const pitching = w.get('[data-test="season-pitching"]')
-    expect(pitching.get('[data-stat="ip"]').text()).toBe('88.2')
-    expect(pitching.get('[data-stat="wl"]').text()).toBe('7-3')
-    expect(pitching.get('[data-stat="era"]').text()).toBe('2.74')
-    expect(pitching.get('[data-stat="whip"]').text()).toBe('1.02')
+    expect(pitching.get('[data-stat="ip"]').text()).toContain('88.2')
+    expect(pitching.get('[data-stat="w-l"]').text()).toContain('7-3')
+    expect(pitching.get('[data-stat="era"]').text()).toContain('2.74')
+    expect(pitching.get('[data-stat="whip"]').text()).toContain('1.02')
+  })
+
+  it("shows a pitcher's log as pitching, and their batting in ?log=", async () => {
+    const { w, router } = await mountAt(PlayerView, '/players/p_p', 'p_p')
+    const first = () => w.findAll('[data-test="game-log-row"]')[0]!
+    expect(first().get('[data-test="line"]').text()).toMatch(/9\.0 IP/)
+    const batting = w.findAll('button').find((b) => b.text() === 'Batting')!
+    await batting.trigger('click')
+    await settle()
+    expect(router.currentRoute.value.query.log).toBe('batting')
+    expect(first().get('[data-test="line"]').text()).toMatch(/^1-3/)
   })
 
   it('a catcher: Catching, no Pitching; no abilities says so', async () => {
@@ -227,14 +232,16 @@ describe('PlayerView', () => {
       'catching',
     ])
     expect(w.get('[data-test="ability-empty"]').text()).toBe('No special abilities')
+    expect(w.find('[data-test="ability-count"]').exists()).toBe(false)
   })
 
-  it('links each game, and Load more fetches the next page of the log', async () => {
+  it('links each game as a card, and Load more fetches the next page of the log', async () => {
     const { w } = await mountAt(PlayerView, '/players/p_ss', 'p_ss')
     const rows = () => w.findAll('[data-test="game-log-row"]')
     expect(rows()).toHaveLength(20)
     expect(rows()[0]!.get('a').attributes('href')).toBe('/games/S1-G0100')
-    expect(rows()[0]!.text()).toMatch(/Day 25.*vs POR\s*W 5-2\s*1-3/)
+    expect(rows()[0]!.text()).toMatch(/GD 25[\s\S]*W 5-2[\s\S]*vs[\s\S]*POR[\s\S]*1-3/)
+    expect(w.get('[data-test="form"]').text()).toMatch(/^Last \d+: \d+ for \d+/)
     expect(calls).toContain('/api/v1/players/p_ss?gameLogLimit=20&gameLogOffset=0')
 
     await w.get('[data-test="load-more"]').trigger('click')
@@ -245,9 +252,13 @@ describe('PlayerView', () => {
     expect(w.find('[data-test="load-more"]').exists()).toBe(false)
   })
 
-  it('loads the radar in its own chunk (a dynamic import only)', () => {
-    expect(playerViewSource).toContain("import('@/components/player/RatingsRadar.vue')")
-    expect(playerViewSource).not.toMatch(/import\s+\w+\s+from\s+['"][^'"]*RatingsRadar/)
+  it('has a glossary, folded away on phones', async () => {
+    const { w } = await mountAt(PlayerView, '/players/p_ss', 'p_ss')
+    const toggle = w.get('[data-test="glossary-toggle"]')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(w.get('[data-test="glossary"]').text()).toContain('OPS')
   })
 
   it('says when the player is not found', async () => {
@@ -255,7 +266,7 @@ describe('PlayerView', () => {
     expect(w.get('h1').text()).toBe('Player not found')
   })
 
-  it('never asks /admin/ and renders no hidden attribute', async () => {
+  it('never asks /admin/ and renders no hidden attribute or lore', async () => {
     for (const id of ['p_ss', 'p_p', 'p_c']) {
       const { w } = await mountAt(PlayerView, `/players/${id}`, id)
       expect(w.html()).not.toMatch(HIDDEN)

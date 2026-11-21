@@ -61,14 +61,21 @@ for (const { name, width, phone } of [
 
       // The player page
       await expect(page).toHaveURL('/players/p_hr_0')
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Sam Rivera/)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Sam .*Rivera/)
       const ratings = page.getByTestId('ratings')
       await expect(ratings).toContainText('Fielding')
       await expect(ratings).not.toContainText('Pitching')
-      await expect(page.getByTestId('ratings-radar')).toBeVisible() // lazy chunk loaded
+      await expect(page.getByTestId('abilities')).toContainText('Clutch Gene')
       await expect(page.getByTestId('game-log-row')).toHaveCount(20)
       await page.getByTestId('load-more').click()
       await expect(page.getByTestId('game-log-row')).toHaveCount(25)
+      // a log card is cut, so its unclipped li draws the focus ring
+      const card = page.getByTestId('game-log-row').first()
+      await card.getByRole('link').focus()
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Tab')
+      await expect(card).toHaveCSS('outline-style', 'solid')
+      await expect(card).toHaveCSS('outline-width', '3px')
       await noPageScroll(page)
 
       // The team page

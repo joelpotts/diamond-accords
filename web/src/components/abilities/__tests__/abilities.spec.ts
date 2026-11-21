@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import AbilityBadge from '../AbilityBadge.vue'
-import AbilityList from '../AbilityList.vue'
+import AbilityItem from '@/components/ds/AbilityItem.vue'
 import { byId, negativeFixture, shippedAbilities } from '@/test/abilityFixtures'
 
 const badge = (ability = byId('clutch_gene'), size?: 'sm' | 'md') =>
@@ -78,26 +78,6 @@ describe('AbilityBadge', () => {
   })
 })
 
-describe('AbilityList', () => {
-  it('lists every ability with its name and description', () => {
-    const abilities = [byId('clutch_gene'), byId('strikeout_artist'), byId('seventh_heaven')]
-    const w = mount(AbilityList, { props: { abilities } })
-    const items = w.findAll('[data-test=ability-item]')
-    expect(items).toHaveLength(3)
-    items.forEach((li, i) => {
-      expect(li.get('[data-test=ability-badge]').text()).toBe(abilities[i]!.name)
-      expect(li.get('[data-test=ability-description]').text()).toBe(abilities[i]!.description)
-    })
-    expect(w.find('[data-test=ability-empty]').exists()).toBe(false)
-  })
-
-  it('says so when a player has none', () => {
-    const w = mount(AbilityList, { props: { abilities: [] } })
-    expect(w.get('[data-test=ability-empty]').text()).toBe('No special abilities')
-    expect(w.find('ul').exists()).toBe(false)
-  })
-})
-
 // The starters and the first catalog batch, all 21.
 describe('the shipped abilities', () => {
   it('are all there', () => {
@@ -111,8 +91,10 @@ describe('the shipped abilities', () => {
       const w = mount(AbilityBadge, { props: { ability: a, size: 'md' } })
       await w.get('button').trigger('click')
       expect(w.text()).toBe(`${a.name}${a.description}`)
-      const list = mount(AbilityList, { props: { abilities: [a] } })
-      expect(list.text()).toBe(`${a.name}${a.description}`)
+      // The Player page's item: the name, when it applies, the description.
+      const item = mount(AbilityItem, { props: { ability: a } })
+      expect(item.get('h3').text()).toBe(a.name)
+      expect(item.get('p').text()).toBe(a.description)
     },
   )
 

@@ -86,7 +86,7 @@ describe('AppLayout', () => {
   })
 
   it('keeps pages that are not redesigned in the legacy panel', async () => {
-    const { wrapper, router } = await mountAt('/players/p_1')
+    const { wrapper, router } = await mountAt('/admin')
     expect(wrapper.find('[data-test="legacy-page"]').exists()).toBe(true)
     await router.push('/leaders') // the Leaders page is redesigned
     await flushPromises()
