@@ -102,6 +102,9 @@ const modes = [
       </template>
     </SectionTitle>
 
+    <!-- the page's own lead-in (the Replay page's current play) -->
+    <slot name="lead" />
+
     <InningPager v-if="innings > 1" v-model="page" :innings="innings" :live="live" />
 
     <div class="flex flex-col gap-3.5" data-test="feed-list">

@@ -15,7 +15,11 @@ const props = defineProps<{
   home: { abbrev: string; name: string }
   current?: { inning: number; half: Half }
   final?: boolean
+  /** the phone sizes at every width (the Replay scoreboard's narrow column) */
+  compact?: boolean
 }>()
+// classes that apply from md, unless compact
+const md = (c: string) => (props.compact ? '' : c)
 
 const columns = computed(() =>
   Math.max(
@@ -49,7 +53,10 @@ const head = 'py-2 text-center font-mono text-[11px] font-bold text-muted'
 <template>
   <div class="overflow-x-auto">
     <table
-      class="w-full min-w-[300px] border-2 border-line font-display text-[13px] md:min-w-[560px] md:text-base"
+      :class="[
+        'w-full min-w-[300px] border-2 border-line font-display text-[13px]',
+        md('md:min-w-[560px] md:text-base'),
+      ]"
       data-test="line-score"
     >
       <caption class="sr-only">
@@ -57,7 +64,9 @@ const head = 'py-2 text-center font-mono text-[11px] font-bold text-muted'
       </caption>
       <thead>
         <tr>
-          <th scope="col" class="w-11 md:w-[72px]"><span class="sr-only">Team</span></th>
+          <th scope="col" :class="['w-11', md('md:w-[72px]')]">
+            <span class="sr-only">Team</span>
+          </th>
           <th v-for="i in columns" :key="i" scope="col" :class="head">
             <abbr :title="`Inning ${i}`" class="no-underline">{{ i }}</abbr>
           </th>
@@ -75,7 +84,8 @@ const head = 'py-2 text-center font-mono text-[11px] font-bold text-muted'
             v-for="(_, i) in columns"
             :key="i"
             :class="[
-              'min-w-[22px] py-2 text-center tabular-nums md:min-w-[34px]',
+              'min-w-[22px] py-2 text-center tabular-nums',
+              md('md:min-w-[34px]'),
               runsIn(r.side, i) ? 'bg-accent text-on-accent' : 'text-muted',
               isCurrent(r.half, i) ? 'shadow-[inset_0_0_0_2px_var(--accent)]' : '',
             ]"
@@ -84,15 +94,18 @@ const head = 'py-2 text-center font-mono text-[11px] font-bold text-muted'
             {{ cell(r.side, i) }}
           </td>
           <td
-            class="min-w-7 bg-raised py-2 text-center text-[15px] tabular-nums md:min-w-10 md:text-[19px]"
+            :class="[
+              'min-w-7 bg-raised py-2 text-center text-[15px] tabular-nums',
+              md('md:min-w-10 md:text-[19px]'),
+            ]"
             data-test="runs"
           >
             {{ model.totals[r.side].r }}
           </td>
-          <td class="min-w-7 py-2 text-center tabular-nums md:min-w-10">
+          <td :class="['min-w-7 py-2 text-center tabular-nums', md('md:min-w-10')]">
             {{ model.totals[r.side].h }}
           </td>
-          <td class="min-w-7 py-2 text-center tabular-nums md:min-w-10">
+          <td :class="['min-w-7 py-2 text-center tabular-nums', md('md:min-w-10')]">
             {{ model.totals[r.side].e }}
           </td>
         </tr>

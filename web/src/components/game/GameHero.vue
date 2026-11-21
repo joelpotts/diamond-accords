@@ -6,14 +6,12 @@ import Tag from '@/components/ds/Tag.vue'
 import Button from '@/components/ds/Button.vue'
 import TeamBadge from '@/components/ds/TeamBadge.vue'
 import MonoTag from '@/components/ds/MonoTag.vue'
-import OutsPips from '@/components/ds/OutsPips.vue'
-import BasesDiamond from '@/components/ds/BasesDiamond.vue'
 import GameLineScore from './GameLineScore.vue'
+import GameSituation from './GameSituation.vue'
 import type { Decision, Side } from './gameSummary'
 import type { LineScoreModel } from '@/game/lineScore'
 import type { Situation } from '@/types/game'
 import type { TeamRef } from '@/types/api'
-import { ordinal } from '@/utils/format'
 
 defineOptions({ name: 'GameHero' })
 
@@ -59,7 +57,6 @@ const teams = computed(() =>
 const tag = computed(() =>
   props.phase === 'final' ? 'final' : props.phase === 'live' ? 'live' : 'next',
 )
-const half = computed(() => (props.situation?.half === 'top' ? 'Top' : 'Bot'))
 </script>
 
 <template>
@@ -148,39 +145,11 @@ const half = computed(() => (props.situation?.half === 'top' ? 'Top' : 'Bot'))
         </div>
       </dl>
 
-      <dl
+      <GameSituation
         v-else-if="phase === 'live' && situation"
-        class="m-0 grid flex-[1_1_100%] grid-cols-[auto_auto_auto_auto] justify-start gap-x-4 gap-y-1.5 md:gap-x-6 md:flex-[0_1_auto]"
-        data-test="situation"
-      >
-        <div class="flex flex-col gap-1.5">
-          <dt class="label-mono">Inning</dt>
-          <dd class="m-0 flex items-center gap-2">
-            <MonoTag tone="accent-2">{{ half }}</MonoTag>
-            <span class="font-display text-2xl leading-none">{{ ordinal(situation.inning) }}</span>
-          </dd>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <dt class="label-mono">Count</dt>
-          <dd class="m-0 font-display text-2xl leading-none whitespace-nowrap" data-test="count">
-            {{ situation.balls }}-{{ situation.strikes }}
-          </dd>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <dt class="label-mono">Outs</dt>
-          <dd class="m-0"><OutsPips :outs="situation.outs" /></dd>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <dt class="label-mono">Bases</dt>
-          <dd class="m-0">
-            <BasesDiamond
-              :first="situation.bases[0]"
-              :second="situation.bases[1]"
-              :third="situation.bases[2]"
-            />
-          </dd>
-        </div>
-      </dl>
+        :situation="situation"
+        class="flex-[1_1_100%] md:flex-[0_1_auto]"
+      />
     </div>
 
     <div v-if="phase !== 'pregame'" class="px-3 pb-4 md:px-6 md:pb-[22px]">

@@ -8,7 +8,7 @@ defineOptions({ name: 'DsAbilityTag' })
 // raised, outlined in accent-2 (a drawback: muted, no fill). An uncut
 // rectangle, so the outline is drawn inside it. Its description opens below
 // on hover, on keyboard focus and on a tap (Escape, leaving or a second tap
-// closes it), as the legacy AbilityBadge does. Static: no animation. The
+// closes it). Static: no animation. The
 // description is teleported to the body at a fixed position (below the tag,
 // or above it near the bottom of the window), so a card's cut corners
 // (clip-path) never cut it off.

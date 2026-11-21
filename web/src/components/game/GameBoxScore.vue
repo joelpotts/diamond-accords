@@ -12,7 +12,16 @@ defineOptions({ name: 'GameBoxScore' })
 // URL): its batters in order with AB R H RBI BB SO and the totals, the
 // notes (doubles, home runs, steals, errors), then its pitcher's line with
 // the decision. While the game is on, the totals read "So far".
-const props = defineProps<{ box?: BoxScoreDTO; loading?: boolean; abbrevs: Abbrevs }>()
+const props = withDefaults(
+  defineProps<{
+    box?: BoxScoreDTO
+    loading?: boolean
+    abbrevs: Abbrevs
+    /** the line over an unfinished box score */
+    partialNote?: string
+  }>(),
+  { partialNote: 'In progress: updated at the end of each half-inning.' },
+)
 const team = defineModel<Side>('team', { required: true })
 
 const t = computed(() => props.box?.teams[team.value])
@@ -68,7 +77,7 @@ const num = (v: number | string) => [
 
     <template v-else>
       <p v-if="box?.partial" class="m-0 text-sm font-medium text-muted" data-test="box-partial">
-        In progress: updated at the end of each half-inning.
+        {{ partialNote }}
       </p>
       <div class="border-2 border-line bg-surface" :data-test="`box-${t.team.abbrev}`">
         <table class="w-full table-fixed border-collapse">
