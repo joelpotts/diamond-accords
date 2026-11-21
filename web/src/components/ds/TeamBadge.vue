@@ -7,9 +7,12 @@ defineOptions({ name: 'DsTeamBadge' })
 // A team's code on its colour (TeamRef.colors[0], generated per team), in
 // display type with the small cut: a solid block, no border (the design).
 // Without a colour it falls back to raised.
-const props = withDefaults(defineProps<{ abbrev: string; color?: string; size?: 'md' | 'sm' }>(), {
-  size: 'md',
-})
+// Sizes: md for game cards (68×42), row for table rows (60×36), sm for
+// compact lists (52×30).
+const props = withDefaults(
+  defineProps<{ abbrev: string; color?: string; size?: 'md' | 'row' | 'sm' }>(),
+  { size: 'md' },
+)
 
 const style = computed(() =>
   props.color ? { backgroundColor: props.color, color: readableTextColor(props.color) } : undefined,
@@ -20,7 +23,11 @@ const style = computed(() =>
   <span
     :class="[
       'inline-flex shrink-0 cut-sm items-center justify-center font-display',
-      size === 'sm' ? 'h-[30px] w-[52px] text-[13px]' : 'h-[42px] w-[68px] text-[17px]',
+      size === 'sm'
+        ? 'h-[30px] w-[52px] text-[13px]'
+        : size === 'row'
+          ? 'h-9 w-[60px] text-[15px]'
+          : 'h-[42px] w-[68px] text-[17px]',
       { 'bg-raised text-text': !color },
     ]"
     :style="style"
