@@ -12,6 +12,8 @@ import type { EngineEvent } from '@/types/events'
 export interface BatterToday {
   pa: number
   ab: number
+  /** runs scored */
+  r: number
   h: number
   d2b: number
   d3b: number
@@ -20,12 +22,14 @@ export interface BatterToday {
   bb: number
   so: number
   hbp: number
+  sb: number
 }
 
 export interface PitcherToday {
   outs: number
   h: number
   r: number
+  er: number
   bb: number
   so: number
   hr: number
@@ -35,11 +39,14 @@ export interface PitcherToday {
 export interface Tally {
   batters: Map<string, BatterToday>
   pitchers: Map<string, PitcherToday>
+  /** errors by fielder */
+  errors: Map<string, number>
 }
 
 const newBatter = (): BatterToday => ({
   pa: 0,
   ab: 0,
+  r: 0,
   h: 0,
   d2b: 0,
   d3b: 0,
@@ -48,12 +55,23 @@ const newBatter = (): BatterToday => ({
   bb: 0,
   so: 0,
   hbp: 0,
+  sb: 0,
 })
-const newPitcher = (): PitcherToday => ({ outs: 0, h: 0, r: 0, bb: 0, so: 0, hr: 0, pitches: 0 })
+const newPitcher = (): PitcherToday => ({
+  outs: 0,
+  h: 0,
+  r: 0,
+  er: 0,
+  bb: 0,
+  so: 0,
+  hr: 0,
+  pitches: 0,
+})
 
 /** tallyGame tallies every batter and pitcher over the events (in order). */
 export function tallyGame(events: readonly EngineEvent[]): Tally {
-  const t: Tally = { batters: new Map(), pitchers: new Map() }
+  const t: Tally = { batters: new Map(), pitchers: new Map(), errors: new Map() }
+  const charge = (id: string) => t.errors.set(id, (t.errors.get(id) ?? 0) + 1)
   const bat = (id: string) => {
     let l = t.batters.get(id)
     if (!l) t.batters.set(id, (l = newBatter()))
@@ -127,10 +145,18 @@ export function tallyGame(events: readonly EngineEvent[]): Tally {
         // The batter reached on the error: an at-bat without a hit.
         if (batter && ballInPlay) bat(batter).ab++
         ballInPlay = false
+        charge(ev.payload.fielderId)
+        break
+      case 'stolen_base':
+        bat(ev.payload.runnerId).sb++
+        // the throw got away: an error on the catcher
+        if (ev.payload.error) charge(ev.payload.catcherId)
         break
       case 'run_scored':
         if (ev.payload.batterId) bat(ev.payload.batterId).rbi++
+        bat(ev.payload.runnerId).r++
         pit(ev.payload.responsiblePitcherId).r++
+        if (ev.payload.earned) pit(ev.payload.responsiblePitcherId).er++
         break
     }
   }
