@@ -79,6 +79,18 @@
     0 calc(var(--cut-sm) - 1.17px)
   );
 }
+/* the fill inside a 2px frame cut with cut-md: 8px - 2px * (2 - sqrt 2)
+   (the schedule's season cells) */
+@utility cut-md-in {
+  clip-path: polygon(
+    calc(var(--cut-md) - 1.17px) 0,
+    100% 0,
+    100% calc(100% - (var(--cut-md) - 1.17px)),
+    calc(100% - (var(--cut-md) - 1.17px)) 100%,
+    0 100%,
+    0 calc(var(--cut-md) - 1.17px)
+  );
+}
 /* tab cut: top-right only (highlight cards) */
 @utility cut-tab {
   clip-path: polygon(0 0, calc(100% - var(--cut-tab)) 0, 100% var(--cut-tab), 100% 100%, 0 100%);
