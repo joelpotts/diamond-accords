@@ -11,6 +11,7 @@ import Glossary from '@/components/ds/Glossary.vue'
 import EmptyState from '@/components/ds/EmptyState.vue'
 import Button from '@/components/ds/Button.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
+import CategoryTab from '@/components/ds/CategoryTab.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import LeaderCard from '@/components/league/LeaderCard.vue'
 import LeaderFeature from '@/components/league/LeaderFeature.vue'
@@ -121,22 +122,16 @@ const glossOpen = ref(false)
         class="flex flex-wrap gap-2 md:hidden"
         data-test="chips"
       >
-        <span v-for="c in cats" :key="c.stat" class="focus-ring-wrap flex">
-          <button
-            type="button"
-            :aria-pressed="c.stat === featured.stat"
-            :aria-label="c.label"
-            :title="c.label"
-            :data-chip="c.stat"
-            :class="[
-              'min-h-11 min-w-14 cut-sm px-3.5 font-mono text-xs font-bold tracking-[0.06em]',
-              c.stat === featured.stat ? 'bg-accent text-on-accent' : 'bg-raised text-text',
-            ]"
-            @click="pick(c.stat)"
-          >
-            {{ c.abbr }}
-          </button>
-        </span>
+        <CategoryTab
+          v-for="c in cats"
+          :key="c.stat"
+          :pressed="c.stat === featured.stat"
+          :aria-label="c.label"
+          :title="c.label"
+          :data-chip="c.stat"
+          @click="pick(c.stat)"
+          >{{ c.abbr }}</CategoryTab
+        >
       </div>
 
       <LeaderFeature

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import type { SeasonStatus } from '@/types/api'
-import { dayState, type DayState } from './scheduleSummary'
+import { dayState } from './scheduleSummary'
+import GameDayButton from './GameDayButton.vue'
 import SelectField from '@/components/ds/SelectField.vue'
 
 defineOptions({ name: 'GameDayStrip' })
@@ -47,20 +48,6 @@ const days = computed(() => {
   })
 })
 
-const words: Record<DayState, string> = {
-  played: 'played',
-  current: 'current',
-  upcoming: 'upcoming',
-}
-const frame = (d: { n: number; state: DayState }) =>
-  d.n === model.value ? 'bg-accent' : d.state === 'current' ? 'bg-accent-2' : 'bg-line'
-const fill = (d: { n: number; state: DayState }) =>
-  d.n === model.value
-    ? 'bg-accent text-on-accent'
-    : d.state === 'played'
-      ? 'bg-raised text-text'
-      : 'bg-bg text-muted'
-
 const arrow =
   'focus-ring w-12 shrink-0 border-2 border-line bg-surface font-display text-[22px] text-text disabled:cursor-not-allowed disabled:opacity-40'
 </script>
@@ -81,25 +68,12 @@ const arrow =
       <!-- no overflow clip: the count fits, and a clip would cut focus rings -->
       <ol ref="row" class="m-0 flex min-w-0 flex-1 list-none gap-2 p-0">
         <li v-for="d in days" :key="d.n" class="focus-ring-wrap flex shrink-0">
-          <button
-            type="button"
-            :aria-label="`Game-day ${d.n}, ${words[d.state]}`"
-            :aria-current="d.n === model ? 'true' : undefined"
-            :data-day="d.n"
-            :data-state="d.state"
-            :class="['h-[58px] w-[54px] cut-sm p-0.5', frame(d)]"
+          <GameDayButton
+            :day="d.n"
+            :state="d.state"
+            :selected="d.n === model"
             @click="model = d.n"
-          >
-            <span
-              :class="[
-                'flex size-full cut-sm-in flex-col items-center justify-center gap-[3px]',
-                fill(d),
-              ]"
-            >
-              <span class="font-mono text-[10px] font-bold tracking-widest">GD</span>
-              <span class="font-display text-[19px] leading-none">{{ d.n }}</span>
-            </span>
-          </button>
+          />
         </li>
       </ol>
       <button

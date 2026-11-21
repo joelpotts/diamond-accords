@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import Frame from '@/components/ds/Frame.vue'
 import Tag from '@/components/ds/Tag.vue'
-import TeamBadge from '@/components/ds/TeamBadge.vue'
+import MatchupChip from './MatchupChip.vue'
 import { useNow } from '@/composables/useNow'
 import type { SlotInfo } from '@/types/liveSummary'
 
@@ -60,23 +60,8 @@ const time = (iso: string) => (Number.isNaN(Date.parse(iso)) ? '' : clock.format
       class="m-0 grid list-none grid-cols-2 gap-2.5 p-0 md:grid-cols-[repeat(auto-fill,minmax(160px,1fr))]"
       data-test="matchups"
     >
-      <li
-        v-for="m in next.games"
-        :key="m.g"
-        class="flex flex-col gap-2 border-2 border-line bg-raised p-3"
-      >
-        <span class="sr-only"
-          >{{ m.away.abbrev }} at {{ m.home.abbrev }},
-          {{ time(m.scheduledAt ?? next.startsAt) }}</span
-        >
-        <span class="flex flex-wrap items-center gap-2" aria-hidden="true">
-          <TeamBadge :abbrev="m.away.abbrev" :color="m.away.colors[0]" size="sm" />
-          <span class="text-sm font-bold text-muted">at</span>
-          <TeamBadge :abbrev="m.home.abbrev" :color="m.home.colors[0]" size="sm" />
-        </span>
-        <span class="text-sm font-medium text-muted tabular-nums" aria-hidden="true">{{
-          time(m.scheduledAt ?? next.startsAt)
-        }}</span>
+      <li v-for="m in next.games" :key="m.g">
+        <MatchupChip :away="m.away" :home="m.home" :time="time(m.scheduledAt ?? next.startsAt)" />
       </li>
     </ul>
   </Frame>

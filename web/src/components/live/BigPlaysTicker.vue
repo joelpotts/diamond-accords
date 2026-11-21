@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
 import Button from '@/components/ds/Button.vue'
-import Tag from '@/components/ds/Tag.vue'
-import MonoTag from '@/components/ds/MonoTag.vue'
+import HighlightCard from './HighlightCard.vue'
 import { useLiveBoardStore } from '@/stores/liveBoard'
 import type { BigPlay } from '@/stores/liveBoardReducer'
 import { announceEnabled } from '@/utils/announce'
@@ -112,35 +110,14 @@ watch(
         :data-imp="p.imp"
         class="focus-ring-wrap flex min-w-0"
       >
-        <RouterLink
+        <HighlightCard
           :to="{ name: 'game', params: { id: p.g } }"
-          :aria-label="`${p.txt.split('\n')[0]} ${describe(p)}. Open game`"
-          :class="[
-            'flex flex-1 cut-tab p-[3px] no-underline',
-            p.imp >= 3 ? 'bg-accent-2' : 'bg-line',
-          ]"
-        >
-          <span
-            :class="[
-              'flex flex-1 cut-tab-in flex-col gap-2.5 px-[15px] py-[13px]',
-              p.imp >= 3 ? 'bg-raised' : 'bg-surface',
-            ]"
-          >
-            <span class="flex flex-wrap items-center gap-2">
-              <Tag :variant="p.imp >= 3 ? 'next' : 'quiet'" size="sm" class="self-start">{{
-                scoreLine(p)
-              }}</Tag>
-              <MonoTag v-if="p.ab" variant="outline" data-test="ability-chip">{{
-                abilityLabel(p.ab)
-              }}</MonoTag>
-            </span>
-            <!-- three lines, always: a longer play is cut with an ellipsis -->
-            <span
-              class="line-clamp-3 h-[4.05em] text-[17px] leading-[1.35] font-semibold text-text"
-              >{{ p.txt.split('\n')[0] }}</span
-            >
-          </span>
-        </RouterLink>
+          :label="`${p.txt.split('\n')[0]} ${describe(p)}. Open game`"
+          :score-line="scoreLine(p)"
+          :call="p.txt.split('\n')[0] ?? ''"
+          :ability="p.ab ? abilityLabel(p.ab) : undefined"
+          :big="p.imp >= 3"
+        />
       </li>
     </ol>
     <Button

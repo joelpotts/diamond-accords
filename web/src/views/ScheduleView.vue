@@ -12,6 +12,7 @@ import Button from '@/components/ds/Button.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
 import Frame from '@/components/ds/Frame.vue'
 import TeamBadge from '@/components/ds/TeamBadge.vue'
+import TeamButton from '@/components/ds/TeamButton.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import GameDayStrip from '@/components/schedule/GameDayStrip.vue'
 import ScheduleGameCard from '@/components/schedule/ScheduleGameCard.vue'
@@ -217,18 +218,16 @@ const teamDetail = useQuery({
       <!-- By team -->
       <template v-else>
         <section aria-label="Teams" class="flex flex-wrap gap-2.5" data-test="team-picker">
-          <span v-for="t in teamList" :key="t.id" class="focus-ring-wrap flex">
-            <button
-              type="button"
-              :aria-label="fullName(t)"
-              :aria-pressed="t.id === team"
-              :data-team="t.id"
-              :class="['flex cut-md p-[3px]', t.id === team ? 'bg-accent-2' : 'bg-transparent']"
-              @click="set({ team: t.id })"
-            >
-              <TeamBadge :abbrev="t.abbrev" :color="t.colors[0]" />
-            </button>
-          </span>
+          <TeamButton
+            v-for="t in teamList"
+            :key="t.id"
+            :abbrev="t.abbrev"
+            :color="t.colors[0]"
+            :name="fullName(t)"
+            :pressed="t.id === team"
+            :data-team="t.id"
+            @click="set({ team: t.id })"
+          />
         </section>
 
         <p v-if="!team" class="m-0 text-muted" data-test="choose-team">
