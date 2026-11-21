@@ -31,6 +31,18 @@
   body {
     @apply bg-bg font-body text-text antialiased;
   }
+  /* Tailwind v4 resets buttons to the default cursor; show the hand on
+     everything clickable, and not on what is disabled. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
 }
 
 /* A big play on a Live Board tile: a soft glow, three times (E7.1c). Reduced
