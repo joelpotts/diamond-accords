@@ -238,15 +238,16 @@ describe('Team page pieces', () => {
       description: '+10 Running.',
       polarity: 'positive' as const,
     }
-    const w = mount(AbilityTag, { props: { ability } })
-    expect(w.find('[role=tooltip]').exists()).toBe(false)
+    // the description is teleported to the body, clear of a card's clip-path
+    const w = mount(AbilityTag, { props: { ability }, attachTo: document.body })
+    const tip = () => document.body.querySelector('[role=tooltip]')
+    expect(tip()).toBeNull()
     await w.get('button').trigger('focus')
-    expect(w.get('[role=tooltip]').text()).toBe('+10 Running.')
-    expect(w.get('button').attributes('aria-describedby')).toBe(
-      w.get('[role=tooltip]').attributes('id'),
-    )
+    expect(tip()!.textContent).toBe('+10 Running.')
+    expect(w.get('button').attributes('aria-describedby')).toBe(tip()!.id)
     await w.get('button').trigger('keydown', { key: 'Escape' })
-    expect(w.find('[role=tooltip]').exists()).toBe(false)
+    expect(tip()).toBeNull()
+    w.unmount()
     const neg = mount(AbilityTag, {
       props: { ability: { ...ability, polarity: 'negative' as const } },
     })
