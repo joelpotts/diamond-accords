@@ -7,7 +7,7 @@ import { qk } from '@/api/queryClient'
 import PageTitle from '@/components/ds/PageTitle.vue'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
 import EmptyState from '@/components/ds/EmptyState.vue'
-import ActionLink from '@/components/ds/ActionLink.vue'
+import Button from '@/components/ds/Button.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import StandingsTable from '@/components/league/StandingsTable.vue'
@@ -89,7 +89,7 @@ const glossary = [
     <EmptyState v-if="notFound" id="no-season" title="Season not found" data-test="not-found">
       <p class="m-0">There's no season at this address.</p>
       <template #actions>
-        <ActionLink to="/standings">Current standings</ActionLink>
+        <Button to="/standings" size="lg">Current standings</Button>
       </template>
     </EmptyState>
     <p

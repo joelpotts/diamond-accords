@@ -8,7 +8,7 @@ import type { TeamSummaryDTO } from '@/types/api'
 import PageTitle from '@/components/ds/PageTitle.vue'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
 import EmptyState from '@/components/ds/EmptyState.vue'
-import ActionLink from '@/components/ds/ActionLink.vue'
+import Button from '@/components/ds/Button.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
 import Frame from '@/components/ds/Frame.vue'
 import TeamBadge from '@/components/ds/TeamBadge.vue'
@@ -144,7 +144,7 @@ const teamDetail = useQuery({
     <EmptyState v-if="notFound" id="no-season" title="Season not found" data-test="not-found">
       <p class="m-0">There's no season at this address.</p>
       <template #actions>
-        <ActionLink to="/schedule">Current schedule</ActionLink>
+        <Button to="/schedule" size="lg">Current schedule</Button>
       </template>
     </EmptyState>
     <p
@@ -305,17 +305,16 @@ const teamDetail = useQuery({
                 :next="r === next"
               />
             </ol>
-            <span v-if="teamGames.hasNextPage.value" class="focus-ring-wrap inline-flex self-start">
-              <button
-                type="button"
-                class="min-h-11 cut-md bg-raised px-5 text-[15px] font-bold tracking-[0.06em] text-text uppercase disabled:opacity-40"
-                :disabled="teamGames.isFetchingNextPage.value"
-                data-test="load-more"
-                @click="teamGames.fetchNextPage()"
-              >
-                Load more
-              </button>
-            </span>
+            <Button
+              v-if="teamGames.hasNextPage.value"
+              variant="raised"
+              class="self-start"
+              :disabled="teamGames.isFetchingNextPage.value"
+              data-test="load-more"
+              @click="teamGames.fetchNextPage()"
+            >
+              Load more
+            </Button>
           </section>
         </template>
       </template>

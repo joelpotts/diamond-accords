@@ -6,6 +6,7 @@ import Tag from '@/components/ds/Tag.vue'
 import TeamBadge from '@/components/ds/TeamBadge.vue'
 import OutsPips from '@/components/ds/OutsPips.vue'
 import BasesDiamond from '@/components/ds/BasesDiamond.vue'
+import Button from '@/components/ds/Button.vue'
 import { useTile } from '@/stores/liveBoard'
 import { useHighlight } from '@/composables/useHighlight'
 import { useTeamNames } from '@/composables/useTeamNames'
@@ -202,11 +203,14 @@ const accessibleName = computed(() => {
       >
         {{ latest }}
       </p>
-      <span
+      <Button
         v-if="final"
-        class="mt-2.5 self-start cut-md bg-accent-2 px-4 py-2.5 text-[15px] font-bold tracking-[0.06em] text-on-accent-2 uppercase"
+        as="span"
+        variant="secondary"
+        size="sm"
+        class="mt-2.5 self-start"
         data-test="box-score"
-        >Box score / Replay →</span
+        >Box score / Replay →</Button
       >
     </div>
   </Frame>

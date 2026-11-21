@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
 import type { ScheduleGameDTO } from '@/types/api'
 import Frame from '@/components/ds/Frame.vue'
 import Tag from '@/components/ds/Tag.vue'
 import TeamBadge from '@/components/ds/TeamBadge.vue'
-import ActionLink from '@/components/ds/ActionLink.vue'
+import Button from '@/components/ds/Button.vue'
 import { clock } from './scheduleSummary'
 
 defineOptions({ name: 'ScheduleGameCard' })
@@ -70,9 +69,6 @@ const label = computed(() => {
   if (notPlayed.value) return `${at}, not played`
   return time.value ? `${at}, ${time.value}` : at
 })
-
-const outlined =
-  'focus-ring inline-flex min-h-11 items-center border-2 border-line px-4 text-[15px] font-bold tracking-[0.06em] text-text uppercase no-underline'
 </script>
 
 <template>
@@ -113,28 +109,20 @@ const outlined =
       v-if="final"
       class="mt-auto flex flex-wrap gap-2.5 border-t-2 border-dashed border-line px-6 pt-3.5 pb-[18px]"
     >
-      <RouterLink :to="{ name: 'game', params: { id: game.gameId } }" :class="outlined"
-        >Box score</RouterLink
+      <Button :to="{ name: 'game', params: { id: game.gameId } }" variant="outline"
+        >Box score</Button
       >
-      <ActionLink
-        :to="{ name: 'game-replay', params: { id: game.gameId } }"
-        variant="secondary"
-        size="sm"
-        >Replay →</ActionLink
+      <Button :to="{ name: 'game-replay', params: { id: game.gameId } }" variant="secondary"
+        >Replay →</Button
       >
     </div>
     <div
       v-else-if="live"
       class="mt-auto flex gap-2.5 border-t-2 border-dashed border-line px-6 pt-3.5 pb-[18px]"
     >
-      <span class="focus-ring-wrap inline-flex">
-        <RouterLink
-          :to="{ name: 'game', params: { id: game.gameId } }"
-          class="flex min-h-11 items-center cut-md bg-accent px-4 text-[15px] font-bold tracking-[0.06em] text-on-accent uppercase no-underline"
-          data-test="live"
-          >Watch live →</RouterLink
-        >
-      </span>
+      <Button :to="{ name: 'game', params: { id: game.gameId } }" data-test="live"
+        >Watch live →</Button
+      >
     </div>
     <div
       v-else-if="!notPlayed"
@@ -146,9 +134,7 @@ const outlined =
         >
         <span class="font-display text-xl text-link" data-test="time">{{ time || '—' }}</span>
       </div>
-      <RouterLink :to="{ name: 'game', params: { id: game.gameId } }" :class="outlined"
-        >Matchup</RouterLink
-      >
+      <Button :to="{ name: 'game', params: { id: game.gameId } }" variant="outline">Matchup</Button>
     </div>
   </Frame>
 </template>

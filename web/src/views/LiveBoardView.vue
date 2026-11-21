@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import PageTitle from '@/components/ds/PageTitle.vue'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
 import EmptyState from '@/components/ds/EmptyState.vue'
-import ActionLink from '@/components/ds/ActionLink.vue'
+import Button from '@/components/ds/Button.vue'
 import SelectField from '@/components/ds/SelectField.vue'
 import BigPlaysTicker from '@/components/live/BigPlaysTicker.vue'
 import LiveBoard from '@/components/live/LiveBoard.vue'
@@ -106,7 +106,7 @@ const subtitle = computed(() => {
         >.
       </p>
       <template #actions>
-        <ActionLink to="/schedule">View schedule</ActionLink>
+        <Button to="/schedule" size="lg">View schedule</Button>
       </template>
     </EmptyState>
   </section>

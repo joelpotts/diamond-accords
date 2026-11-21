@@ -8,7 +8,7 @@ import type { TeamSummaryDTO } from '@/types/api'
 import PageTitle from '@/components/ds/PageTitle.vue'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
 import EmptyState from '@/components/ds/EmptyState.vue'
-import ActionLink from '@/components/ds/ActionLink.vue'
+import Button from '@/components/ds/Button.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import LeaderCard from '@/components/league/LeaderCard.vue'
@@ -96,7 +96,7 @@ const glossOpen = ref(false)
     <EmptyState v-if="notFound" id="no-season" title="Season not found" data-test="not-found">
       <p class="m-0">There's no season at this address.</p>
       <template #actions>
-        <ActionLink to="/leaders">Current leaders</ActionLink>
+        <Button to="/leaders" size="lg">Current leaders</Button>
       </template>
     </EmptyState>
     <p
@@ -175,16 +175,16 @@ const glossOpen = ref(false)
         <SectionTitle id="glossary-heading" alt>
           Reading the leaderboard
           <template #aside>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              class="md:hidden"
               :aria-expanded="glossOpen"
               aria-controls="glossary-list"
-              class="focus-ring min-h-11 border-2 border-line px-3.5 text-sm font-semibold tracking-[0.04em] text-muted uppercase md:hidden"
               data-test="glossary-toggle"
               @click="glossOpen = !glossOpen"
             >
               {{ glossOpen ? 'Hide' : `Show all ${glossary.length}` }}
-            </button>
+            </Button>
           </template>
         </SectionTitle>
         <dl

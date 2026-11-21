@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import Frame from '@/components/ds/Frame.vue'
 import TeamBadge from '@/components/ds/TeamBadge.vue'
+import Button from '@/components/ds/Button.vue'
 import LastTenPips from './LastTenPips.vue'
 import type { StandingsRowDTO } from '@/types/api'
 import { sortStandings, type SortDir, type StandingsKey } from './standingsSort'
@@ -327,10 +328,11 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
             >
             <LastTenPips :row="r" size="lg" />
           </div>
-          <RouterLink
+          <Button
             :to="{ name: 'team', params: { id: r.team.id } }"
-            class="focus-ring inline-flex min-h-11 items-center self-start text-[15px] font-bold tracking-[0.04em] text-link uppercase no-underline"
-            >Team page →</RouterLink
+            variant="link"
+            class="self-start"
+            >Team page →</Button
           >
         </div>
       </li>

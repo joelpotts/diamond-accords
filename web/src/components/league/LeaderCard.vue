@@ -5,6 +5,7 @@ import { STALE, getLeaders } from '@/api/league'
 import { qk } from '@/api/queryClient'
 import Frame from '@/components/ds/Frame.vue'
 import TeamBadge from '@/components/ds/TeamBadge.vue'
+import Button from '@/components/ds/Button.vue'
 import { rankLabel, type LeaderCategory } from './leaderStats'
 
 defineOptions({ name: 'LeaderCard' })
@@ -91,18 +92,17 @@ const next = computed(() =>
     </template>
 
     <div class="mt-auto px-4 pb-3.5">
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="sm"
+        block
+        :pressed="selected"
         :aria-pressed="selected"
-        :class="[
-          'focus-ring min-h-11 w-full text-sm font-bold tracking-[0.06em] uppercase',
-          selected ? 'bg-accent-2 text-on-accent-2' : 'border-2 border-line text-text',
-        ]"
         data-test="pick"
         @click="emit('pick', category.stat)"
       >
         {{ selected ? 'Showing above' : 'Top 10 →' }}
-      </button>
+      </Button>
     </div>
   </Frame>
 </template>

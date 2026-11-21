@@ -8,6 +8,7 @@ import type { TeamSummaryDTO } from '@/types/api'
 import Frame from '@/components/ds/Frame.vue'
 import Tag from '@/components/ds/Tag.vue'
 import TeamBadge from '@/components/ds/TeamBadge.vue'
+import Button from '@/components/ds/Button.vue'
 import { barWidth, rankLabel, spotNote, type LeaderCategory } from './leaderStats'
 
 defineOptions({ name: 'LeaderFeature' })
@@ -78,12 +79,12 @@ const color = (abbrev: string) => props.teams.get(abbrev)?.colors[0]
           {{ category.def }}
         </p>
       </div>
-      <RouterLink
+      <Button
         :to="{ query: { ...route.query, full: full ? undefined : '1' } }"
         replace
-        class="focus-ring inline-flex min-h-11 items-center text-[15px] font-bold tracking-[0.04em] whitespace-nowrap text-link uppercase no-underline"
+        variant="link"
         data-test="full"
-        >{{ full ? '← Top 10 only' : 'Full leaderboard →' }}</RouterLink
+        >{{ full ? '← Top 10 only' : 'Full leaderboard →' }}</Button
       >
     </div>
 

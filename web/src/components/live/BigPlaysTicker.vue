@@ -2,6 +2,7 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
+import Button from '@/components/ds/Button.vue'
 import { useLiveBoardStore } from '@/stores/liveBoard'
 import type { BigPlay } from '@/stores/liveBoardReducer'
 import { announceEnabled } from '@/utils/announce'
@@ -149,16 +150,16 @@ watch(
         </RouterLink>
       </li>
     </ol>
-    <button
+    <Button
       v-if="hidden > 0"
-      type="button"
-      class="focus-ring min-h-11 self-start bg-transparent p-0 text-[15px] font-bold tracking-[0.04em] text-link uppercase"
+      variant="link"
+      class="self-start"
       :aria-expanded="expanded"
       data-test="more"
       @click="expanded = !expanded"
     >
       {{ expanded ? 'Fewer highlights' : `More highlights (${hidden}) →` }}
-    </button>
+    </Button>
 
     <p class="sr-only" role="log" aria-live="polite" data-test="announcer">{{ announcement }}</p>
   </section>
