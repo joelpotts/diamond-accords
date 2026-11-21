@@ -8,6 +8,7 @@ import StatBar from '../StatBar.vue'
 import Pill from '../Pill.vue'
 import NumberChip from '../NumberChip.vue'
 import Glossary from '../Glossary.vue'
+import GlossarySection from '../GlossarySection.vue'
 import GameCard from '../GameCard.vue'
 import SectionTitle from '../SectionTitle.vue'
 import StatTile from '../StatTile.vue'
@@ -167,9 +168,31 @@ describe('DsGlossary', () => {
     expect(w.classes()).toContain('grid')
   })
 
-  it('hides the list on phones only when collapsed', () => {
+  it('hides the list when collapsed', () => {
     const w = mount(Glossary, { props: { items, collapsed: true } })
-    expect(w.classes()).toEqual(expect.arrayContaining(['hidden', 'md:grid']))
+    expect(w.classes()).toContain('hidden')
+    expect(w.classes()).not.toContain('grid')
+  })
+})
+
+describe('DsGlossarySection', () => {
+  const items = [
+    { term: 'Wins', abbr: 'W', text: 'Games won.' },
+    { term: 'Losses', abbr: 'L', text: 'Games lost.' },
+  ]
+  it('is folded away until the toggle opens it, on every screen', async () => {
+    const w = mount(GlossarySection, { props: { items, title: 'Reading the standings' } })
+    expect(w.get('h2').text()).toContain('Reading the standings')
+    const toggle = w.get('[data-test=glossary-toggle]')
+    expect(toggle.classes()).not.toContain('md:hidden')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(toggle.attributes('aria-controls')).toBe('glossary-list')
+    expect(toggle.text()).toBe('Show all 2')
+    expect(w.get('[data-test=glossary]').classes()).toContain('hidden')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(toggle.text()).toBe('Hide')
+    expect(w.get('[data-test=glossary]').classes()).toContain('grid')
   })
 })
 

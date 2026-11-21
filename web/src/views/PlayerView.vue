@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query'
 import { ApiError } from '@/api/client'
@@ -11,7 +11,7 @@ import EmptyState from '@/components/ds/EmptyState.vue'
 import Button from '@/components/ds/Button.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
 import StatTile from '@/components/ds/StatTile.vue'
-import Glossary from '@/components/ds/Glossary.vue'
+import GlossarySection from '@/components/ds/GlossarySection.vue'
 import RatingDetailRow from '@/components/ds/RatingDetailRow.vue'
 import AbilityItem from '@/components/ds/AbilityItem.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
@@ -113,8 +113,6 @@ const cards = computed(() =>
 const form = computed(() => formLine(log.value, logKind.value))
 
 const glossary = computed(() => glossaryFor(pitcher.value))
-// Phones fold the glossary away; larger screens always show it.
-const glossOpen = ref(false)
 
 // Back where they came from, or to the Leaders page on a direct visit.
 const router = useRouter()
@@ -347,29 +345,7 @@ const canGoBack = computed(() => typeof window !== 'undefined' && !!window.histo
         </Button>
       </section>
 
-      <section aria-labelledby="glossary-heading" class="flex flex-col gap-4">
-        <SectionTitle id="glossary-heading" alt>
-          Reading this page
-          <template #aside>
-            <Button
-              variant="ghost"
-              class="md:hidden"
-              :aria-expanded="glossOpen"
-              aria-controls="player-glossary"
-              data-test="glossary-toggle"
-              @click="glossOpen = !glossOpen"
-            >
-              {{ glossOpen ? 'Hide' : `Show all ${glossary.length}` }}
-            </Button>
-          </template>
-        </SectionTitle>
-        <Glossary
-          id="player-glossary"
-          :items="glossary"
-          :collapsed="!glossOpen"
-          data-test="glossary"
-        />
-      </section>
+      <GlossarySection :items="glossary" />
     </template>
   </section>
 </template>

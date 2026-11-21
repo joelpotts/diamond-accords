@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { ApiError } from '@/api/client'
 import { STALE, getStandings, getTeam } from '@/api/league'
@@ -10,7 +10,7 @@ import Button from '@/components/ds/Button.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
 import SelectField from '@/components/ds/SelectField.vue'
 import StatTile from '@/components/ds/StatTile.vue'
-import Glossary from '@/components/ds/Glossary.vue'
+import GlossarySection from '@/components/ds/GlossarySection.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import TeamHero from '@/components/team/TeamHero.vue'
 import PitcherCard from '@/components/team/PitcherCard.vue'
@@ -96,9 +96,6 @@ const pitching = computed(() => {
 })
 
 const glossary = computed(() => (tab.value === 'lineup' ? GLOSSARY_LINEUP : GLOSSARY_STATS))
-// Phones fold the glossary away; larger screens always show it.
-const glossOpen = ref(false)
-watch(tab, () => (glossOpen.value = false))
 </script>
 
 <template>
@@ -224,29 +221,7 @@ watch(tab, () => (glossOpen.value = false))
         </section>
       </template>
 
-      <section aria-labelledby="glossary-heading" class="flex flex-col gap-4">
-        <SectionTitle id="glossary-heading" alt>
-          Reading this page
-          <template #aside>
-            <Button
-              variant="ghost"
-              class="md:hidden"
-              :aria-expanded="glossOpen"
-              aria-controls="team-glossary"
-              data-test="glossary-toggle"
-              @click="glossOpen = !glossOpen"
-            >
-              {{ glossOpen ? 'Hide' : `Show all ${glossary.length}` }}
-            </Button>
-          </template>
-        </SectionTitle>
-        <Glossary
-          id="team-glossary"
-          :items="glossary"
-          :collapsed="!glossOpen"
-          data-test="glossary"
-        />
-      </section>
+      <GlossarySection :key="tab" :items="glossary" />
     </template>
   </section>
 </template>

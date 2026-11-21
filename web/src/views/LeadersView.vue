@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { ApiError } from '@/api/client'
 import { STALE, getSeason, getStandings, getTeams } from '@/api/league'
@@ -7,7 +7,7 @@ import { qk } from '@/api/queryClient'
 import type { TeamSummaryDTO } from '@/types/api'
 import PageTitle from '@/components/ds/PageTitle.vue'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
-import Glossary from '@/components/ds/Glossary.vue'
+import GlossarySection from '@/components/ds/GlossarySection.vue'
 import EmptyState from '@/components/ds/EmptyState.vue'
 import Button from '@/components/ds/Button.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
@@ -84,8 +84,6 @@ const glossary = computed(() => [
   ...cats.value.map((c) => ({ term: c.label, abbr: c.abbr, text: c.def })),
   ...EXTRA_GLOSSARY[tab.value],
 ])
-// Phones fold the glossary away; larger screens always show it.
-const glossOpen = ref(false)
 </script>
 
 <template>
@@ -167,30 +165,7 @@ const glossOpen = ref(false)
         </div>
       </section>
 
-      <section aria-labelledby="glossary-heading" class="flex flex-col gap-4">
-        <SectionTitle id="glossary-heading" alt>
-          Reading the leaderboard
-          <template #aside>
-            <Button
-              variant="ghost"
-              class="md:hidden"
-              :aria-expanded="glossOpen"
-              aria-controls="glossary-list"
-              data-test="glossary-toggle"
-              @click="glossOpen = !glossOpen"
-            >
-              {{ glossOpen ? 'Hide' : `Show all ${glossary.length}` }}
-            </Button>
-          </template>
-        </SectionTitle>
-        <Glossary
-          id="glossary-list"
-          :items="glossary"
-          :current="featured.abbr"
-          :collapsed="!glossOpen"
-          data-test="glossary"
-        />
-      </section>
+      <GlossarySection title="Reading the leaderboard" :items="glossary" :current="featured.abbr" />
     </template>
   </section>
 </template>

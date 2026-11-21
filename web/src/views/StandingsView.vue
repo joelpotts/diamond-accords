@@ -5,8 +5,7 @@ import { ApiError } from '@/api/client'
 import { STALE, getStandings } from '@/api/league'
 import { qk } from '@/api/queryClient'
 import PageTitle from '@/components/ds/PageTitle.vue'
-import SectionTitle from '@/components/ds/SectionTitle.vue'
-import Glossary from '@/components/ds/Glossary.vue'
+import GlossarySection from '@/components/ds/GlossarySection.vue'
 import EmptyState from '@/components/ds/EmptyState.vue'
 import Button from '@/components/ds/Button.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
@@ -129,10 +128,7 @@ const glossary = [
         />
       </div>
 
-      <section aria-labelledby="glossary-heading" class="flex flex-col gap-4">
-        <SectionTitle id="glossary-heading" alt>Reading the standings</SectionTitle>
-        <Glossary :items="glossary" />
-      </section>
+      <GlossarySection title="Reading the standings" :items="glossary" />
     </template>
   </section>
 </template>

@@ -130,7 +130,7 @@ describe('TeamView', () => {
     w.unmount()
   })
 
-  it('has a glossary for each tab, folded away on phones', async () => {
+  it('has a glossary for each tab, folded away until asked', async () => {
     const { w } = await mountAt(TeamView, '/teams/t_1', 't_1')
     const gloss = () => w.get('[data-test="glossary"]')
     expect(gloss().text()).toContain('Repertoire')
@@ -252,7 +252,7 @@ describe('PlayerView', () => {
     expect(w.find('[data-test="load-more"]').exists()).toBe(false)
   })
 
-  it('has a glossary, folded away on phones', async () => {
+  it('has a glossary, folded away until asked', async () => {
     const { w } = await mountAt(PlayerView, '/players/p_ss', 'p_ss')
     const toggle = w.get('[data-test="glossary-toggle"]')
     expect(toggle.attributes('aria-expanded')).toBe('false')

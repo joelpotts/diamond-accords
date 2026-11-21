@@ -236,6 +236,9 @@ describe('StandingsView', () => {
   it('explains every column', async () => {
     const { w } = await mountAt(StandingsView, '/standings')
     expect(w.findAll('[aria-labelledby=glossary-heading] dt').map((d) => d.text())).toHaveLength(8)
+    // folded away until asked, like every page's glossary
+    expect(w.get('[data-test=glossary]').classes()).toContain('hidden')
+    expect(w.get('[data-test=glossary-toggle]').text()).toBe('Show all 8')
     expect(w.text()).toContain('oldest on the left')
   })
 })
@@ -327,7 +330,7 @@ describe('LeadersView', () => {
     expect(w.get('[data-feature]').attributes('data-feature')).toBe('whip')
   })
 
-  it('folds the glossary away on phones until asked', async () => {
+  it('folds the glossary away until asked', async () => {
     const { w } = await mountAt(LeadersView, '/leaders')
     const toggle = w.get('[data-test=glossary-toggle]')
     expect(toggle.attributes('aria-expanded')).toBe('false')
