@@ -101,7 +101,13 @@ const color = (abbrev: string) => props.teams.get(abbrev)?.colors[0]
     <p v-else-if="!lead" class="m-0 p-4 text-muted md:p-[26px]" data-test="empty">No one yet.</p>
     <div
       v-else
-      class="flex flex-col gap-4 p-4 md:flex-row md:items-stretch md:gap-8 md:px-[26px] md:pt-6 md:pb-[26px]"
+      :class="[
+        'flex flex-col gap-4 p-4 md:flex-row md:gap-8 md:px-[26px] md:pt-6 md:pb-[26px]',
+        // the top 10: the spotlight matches the list's height (the design);
+        // the full board is far taller, so the spotlight keeps its own height
+        // at the top, readable without scrolling
+        full ? 'md:items-start' : 'md:items-stretch',
+      ]"
     >
       <!-- the spotlight: a plain rectangle, so a plain border -->
       <div

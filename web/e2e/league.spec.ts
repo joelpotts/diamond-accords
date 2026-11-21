@@ -110,6 +110,11 @@ test('the leaders feature a category, open its full board and switch tabs', asyn
   await page.getByRole('link', { name: 'Full leaderboard →' }).click()
   await expect(page).toHaveURL(/full=1/)
   await expect(page.locator('[data-feature="whip"] ol li')).toHaveCount(11)
+  // the spotlight keeps its own height at the top, not the long list's
+  const spot = (await page.getByTestId('spotlight').boundingBox())!
+  const list = (await page.locator('[data-feature="whip"] ol').boundingBox())!
+  expect(spot.height).toBeLessThan(list.height / 2)
+  expect(Math.abs(spot.y - list.y)).toBeLessThan(10)
   await page.getByRole('link', { name: '← Top 10 only' }).click()
   await expect(page).not.toHaveURL(/full=/)
   await page
@@ -118,6 +123,20 @@ test('the leaders feature a category, open its full board and switch tabs', asyn
     .click()
   await expect(page.locator('[data-feature="hr"]')).toBeVisible()
   await expect(page.locator('[data-stat]')).toHaveCount(10)
+})
+
+test('buttons and the season picker show the hand cursor', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/leaders')
+  const cursor = (sel: string) =>
+    page
+      .locator(sel)
+      .first()
+      .evaluate((e) => getComputedStyle(e).cursor)
+  expect(await cursor('[data-test=pick]')).toBe('pointer')
+  expect(await cursor('[role=group][aria-label="Stat type"] button')).toBe('pointer')
+  expect(await cursor('[data-test=season-picker]')).toBe('pointer')
+  expect(await cursor('[data-test=full]')).toBe('pointer') // links already did
 })
 
 test('cut leaders controls show a focus ring', async ({ page }) => {
