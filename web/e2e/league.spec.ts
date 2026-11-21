@@ -44,12 +44,18 @@ test('the schedule steps through game-days and lists a team', async ({ page }) =
   await expect(page).toHaveURL('/games/S1-G0001/replay')
 })
 
-test('the standings show every division and sort a column', async ({ page }) => {
+test('the standings show one league at a time and sort a column', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/standings')
-  await expect(page.locator('table')).toHaveCount(2)
+  await expect(page.locator('table')).toHaveCount(1)
+  await page
+    .getByRole('group', { name: 'League' })
+    .getByRole('button', { name: 'League 2' })
+    .click()
+  await expect(page).toHaveURL(/league=League(\+|%20)2/)
   const div = page.locator('table[data-division="Division 2"]')
   await expect(div.locator('tbody tr').first()).toHaveAttribute('data-team', 't_4')
-  await expect(div.locator('tbody tr').first().locator('[data-col="gb"]')).toHaveText('–')
+  await expect(div.locator('tbody tr').first().locator('[data-col="gb"]')).toHaveText('—')
   await div.locator('[data-sort="gb"]').click()
   await div.locator('[data-sort="gb"]').click()
   await expect(div.locator('th[aria-sort="descending"]')).toHaveCount(1)
@@ -72,7 +78,7 @@ test('switching seasons reloads the view', async ({ page }) => {
   await page.goto('/standings')
   await page.getByTestId('season-picker').selectOption('S0')
   await expect(page).toHaveURL(/season=S0/)
-  await expect(page.locator('table')).toHaveCount(2)
+  await expect(page.locator('table')).toHaveCount(1)
 })
 
 test('an unknown season is a 404', async ({ page }) => {
@@ -87,12 +93,22 @@ test.describe('on a phone', () => {
     for (const path of ['/schedule', '/standings', '/leaders', '/schedule?view=team&team=t_1']) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      await expect(page.locator('[data-game], table, [data-stat]').first()).toBeVisible()
+      await expect(
+        page
+          .locator('[data-game], table, [data-stat], [data-team-row]')
+          .filter({ visible: true })
+          .first(),
+      ).toBeVisible()
       await noSideScroll(page)
     }
-    // The less important standings columns are hidden.
+    // Phones get the standings as rows that open, not the table.
     await page.goto('/standings')
-    await expect(page.locator('[data-col="last10"]').first()).toBeHidden()
+    await expect(page.locator('table').first()).toBeHidden()
+    const row = page.locator('[data-team-row="t_2"]')
+    await row.getByRole('button').click()
+    await expect(row.getByText('Last 10 games · 1-1')).toBeVisible()
+    await row.getByRole('link', { name: 'Team page →' }).click()
+    await expect(page).toHaveURL('/teams/t_2')
   })
 })
 

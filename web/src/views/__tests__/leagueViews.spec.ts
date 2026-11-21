@@ -118,18 +118,41 @@ describe('ScheduleView', () => {
 })
 
 describe('StandingsView', () => {
-  it('renders every division with the server values and sorts a column', async () => {
-    const { w } = await mountAt(StandingsView, '/standings')
-    const tables = w.findAll('table')
-    expect(tables).toHaveLength(2)
-    const div2 = tables[1]!
+  it('shows one league at a time, with the server values, and sorts a column', async () => {
+    const { w, router } = await mountAt(StandingsView, '/standings')
+    expect(w.get('h1').text()).toBe('Standings')
+    expect(w.get('[data-test=subtitle]').text()).toBe(
+      '2 leagues · 2 divisions · 6 teams · 3 games played',
+    )
+    // League tabs: the first league shows; the other is a click away (?league=).
+    const tabs = w.findAll('[role=group][aria-label=League] button')
+    expect(tabs.map((b) => [b.text(), b.attributes('aria-pressed')])).toEqual([
+      ['League 1', 'true'],
+      ['League 2', 'false'],
+    ])
+    expect(w.findAll('table').map((t) => t.attributes('data-division'))).toEqual(['Division 1'])
+    await tabs[1]!.trigger('click')
+    await settle()
+    expect(router.currentRoute.value.query.league).toBe('League 2')
+    expect(w.findAll('table').map((t) => t.attributes('data-division'))).toEqual(['Division 2'])
+
+    const div2 = w.get('table')
     const order = () => div2.findAll('tbody tr').map((r) => r.attributes('data-team'))
     expect(order()).toEqual(['t_4', 't_5', 't_6'])
     const first = div2.get('tbody tr')
     expect(first.get('[data-col="pct"]').text()).toBe('.667')
-    expect(first.get('[data-col="gb"]').text()).toBe('–')
+    expect(first.get('[data-col="gb"]').text()).toBe('—')
     expect(first.get('[data-col="streak"]').text()).toBe('W1')
     expect(first.get('[data-col="last10"]').text()).toBe('2-1')
+    expect(first.get('[data-col="diff"]').text()).toBe('+1')
+    expect(first.findAll('[data-win]').map((p) => p.attributes('data-win'))).toEqual([
+      'false',
+      'true',
+      'true',
+    ]) // oldest first
+    expect(w.get('[data-test=division-summary]').text()).toBe('City 4 OSL lead by .5 games')
+    // the whole row is the team link
+    expect(first.get('a').attributes('href')).toBe('/teams/t_4')
 
     const gb = div2.get('[data-sort="gb"]')
     const th = () => div2.get('[data-sort="gb"]').element.closest('th')!
@@ -140,6 +163,30 @@ describe('StandingsView', () => {
     await gb.trigger('click')
     expect(th().getAttribute('aria-sort')).toBe('descending')
     expect(order()).toEqual(['t_6', 't_5', 't_4'])
+    // rank stays the server's standing
+    expect(div2.findAll('[data-col="rank"]').map((r) => r.text())).toEqual(['3', '2', '1'])
+  })
+
+  it('opens one row at a time on phones, with the rest of the line and the team link', async () => {
+    const { w } = await mountAt(StandingsView, '/standings')
+    const row = (id: string) => w.get(`[data-team-row="${id}"]`)
+    expect(row('t_1').text()).toContain('Division leader')
+    expect(row('t_2').text()).toContain('1 game back')
+    await row('t_2').get('button').trigger('click')
+    expect(row('t_2').get('button').attributes('aria-expanded')).toBe('true')
+    const details = row('t_2').get('[data-test=row-details]')
+    expect(details.text()).toContain('Win %.500')
+    expect(details.text()).toContain('Last 10 games · 1-1')
+    expect(details.get('a').attributes('href')).toBe('/teams/t_2')
+    await row('t_1').get('button').trigger('click')
+    expect(w.findAll('[data-test=row-details]')).toHaveLength(1)
+    expect(row('t_2').find('[data-test=row-details]').exists()).toBe(false)
+  })
+
+  it('explains every column', async () => {
+    const { w } = await mountAt(StandingsView, '/standings')
+    expect(w.findAll('[aria-labelledby=glossary-heading] dt').map((d) => d.text())).toHaveLength(8)
+    expect(w.text()).toContain('oldest on the left')
   })
 })
 
