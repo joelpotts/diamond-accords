@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import Frame from '@/components/ds/Frame.vue'
+import GameCard from '@/components/ds/GameCard.vue'
 import Tag from '@/components/ds/Tag.vue'
-import TeamBadge from '@/components/ds/TeamBadge.vue'
 import OutsPips from '@/components/ds/OutsPips.vue'
 import BasesDiamond from '@/components/ds/BasesDiamond.vue'
 import Button from '@/components/ds/Button.vue'
@@ -54,7 +53,7 @@ const teams = computed(() => {
     { side: 'away', info: t.away, fallback: 'AWAY', full: awayName.value, score: a, other: h },
     { side: 'home', info: t.home, fallback: 'HOME', full: homeName.value, score: h, other: a },
   ].map((x) => ({
-    side: x.side,
+    key: x.side,
     abbrev: x.info?.abbrev ?? x.fallback,
     color: x.info?.colors[0],
     name: x.full,
@@ -84,7 +83,7 @@ const accessibleName = computed(() => {
 </script>
 
 <template>
-  <Frame
+  <GameCard
     v-if="tile"
     :as="RouterLink"
     :to="{ name: 'game', params: { id: gameId } }"
@@ -93,48 +92,15 @@ const accessibleName = computed(() => {
     :data-status="tile.status"
     :data-highlight="highlighted"
     :highlight="highlighted"
-    fill-class="flex flex-col"
+    :teams="teams"
+    :show-score="tile.status !== 'scheduled'"
   >
-    <!-- Status bar -->
-    <div
-      class="flex items-center justify-between gap-3 border-b-2 border-line bg-raised py-3.5 pr-5 pl-6"
-    >
-      <div class="flex items-center gap-3">
-        <Tag :variant="live ? 'live' : final ? 'final' : 'next'" data-test="status-tag">{{
-          live ? 'Live' : final ? 'Final' : 'Up next'
-        }}</Tag>
-        <span v-if="inning" class="font-display text-[17px]" data-test="inning">{{ inning }}</span>
-      </div>
-    </div>
-
-    <!-- Teams -->
-    <div class="flex flex-col gap-3.5 px-6 py-[22px]">
-      <div
-        v-for="t in teams"
-        :key="t.side"
-        class="flex items-center gap-3.5"
-        :data-test="t.side"
-        :data-leading="t.leading"
-      >
-        <TeamBadge :abbrev="t.abbrev" :color="t.color" />
-        <span
-          :class="[
-            'min-w-0 flex-1 text-base leading-tight md:text-lg',
-            t.leading ? 'font-bold text-text' : 'font-medium text-muted',
-          ]"
-          >{{ t.name }}</span
-        >
-        <span
-          v-if="tile.status !== 'scheduled'"
-          :class="[
-            'min-w-11 text-right font-display text-[40px] leading-none tabular-nums',
-            t.leading ? 'text-text' : 'text-muted',
-          ]"
-          data-test="score"
-          >{{ t.score }}</span
-        >
-      </div>
-    </div>
+    <template #status>
+      <Tag :variant="live ? 'live' : final ? 'final' : 'next'" data-test="status-tag">{{
+        live ? 'Live' : final ? 'Final' : 'Up next'
+      }}</Tag>
+      <span v-if="inning" class="font-display text-[17px]" data-test="inning">{{ inning }}</span>
+    </template>
 
     <template v-if="live">
       <!-- Count, outs, bases -->
@@ -187,31 +153,33 @@ const accessibleName = computed(() => {
       </div>
     </template>
 
-    <!-- Play-by-play: the latest line only, in a box that is always three
-         lines tall (a longer line is cut with an ellipsis), so new plays
-         replace the text without the card growing or shrinking -->
-    <div
-      v-if="tile.status !== 'scheduled'"
-      class="mt-auto flex flex-col gap-2 border-t-2 border-line bg-raised px-6 pt-[18px] pb-[22px]"
-      data-test="lines"
-    >
-      <span class="label-mono text-link">PLAY-BY-PLAY</span>
-      <p
-        class="m-0 line-clamp-3 h-[4.125em] text-[17px] leading-snug font-semibold text-text"
-        :title="latest"
-        data-test="latest-play"
+    <template #footer>
+      <!-- Play-by-play: the latest line only, in a box that is always three
+           lines tall (a longer line is cut with an ellipsis), so new plays
+           replace the text without the card growing or shrinking -->
+      <div
+        v-if="tile.status !== 'scheduled'"
+        class="mt-auto flex flex-col gap-2 border-t-2 border-line bg-raised px-6 pt-[18px] pb-[22px]"
+        data-test="lines"
       >
-        {{ latest }}
-      </p>
-      <Button
-        v-if="final"
-        as="span"
-        variant="secondary"
-        size="sm"
-        class="mt-2.5 self-start"
-        data-test="box-score"
-        >Box score / Replay →</Button
-      >
-    </div>
-  </Frame>
+        <span class="label-mono text-link">PLAY-BY-PLAY</span>
+        <p
+          class="m-0 line-clamp-3 h-[4.125em] text-[17px] leading-snug font-semibold text-text"
+          :title="latest"
+          data-test="latest-play"
+        >
+          {{ latest }}
+        </p>
+        <Button
+          v-if="final"
+          as="span"
+          variant="secondary"
+          size="sm"
+          class="mt-2.5 self-start"
+          data-test="box-score"
+          >Box score / Replay →</Button
+        >
+      </div>
+    </template>
+  </GameCard>
 </template>

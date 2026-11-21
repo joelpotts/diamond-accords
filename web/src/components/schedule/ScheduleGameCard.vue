@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { ScheduleGameDTO } from '@/types/api'
-import Frame from '@/components/ds/Frame.vue'
+import GameCard from '@/components/ds/GameCard.vue'
 import Tag from '@/components/ds/Tag.vue'
-import TeamBadge from '@/components/ds/TeamBadge.vue'
 import Button from '@/components/ds/Button.vue'
 import { clock } from './scheduleSummary'
 
@@ -46,7 +45,7 @@ const rows = computed(() => {
       name: props.awayName,
       color: props.awayColor,
       score: a,
-      lead: !final.value || a > h,
+      leading: !final.value || a > h,
     },
     {
       key: 'home',
@@ -54,7 +53,7 @@ const rows = computed(() => {
       name: props.homeName,
       color: props.homeColor,
       score: h,
-      lead: !final.value || h > a,
+      leading: !final.value || h > a,
     },
   ]
 })
@@ -72,67 +71,52 @@ const label = computed(() => {
 </script>
 
 <template>
-  <Frame as="article" :aria-label="label" :data-game="game.gameId" fill-class="flex flex-col">
-    <div
-      class="flex items-center justify-between gap-3 border-b-2 border-line bg-raised py-3 pr-5 pl-6"
-    >
+  <GameCard
+    :aria-label="label"
+    :data-game="game.gameId"
+    :teams="rows"
+    :show-score="scored"
+    size="md"
+  >
+    <template #status>
       <Tag v-if="final" variant="final">Final{{ extra ? ` · ${game.innings}` : '' }}</Tag>
       <Tag v-else-if="live" variant="live">Live</Tag>
       <Tag v-else-if="notPlayed" variant="quiet" data-test="not-played">Not played</Tag>
       <Tag v-else variant="quiet">Scheduled</Tag>
-    </div>
+    </template>
 
-    <div class="flex flex-col gap-3 px-6 py-[18px]">
-      <div v-for="r in rows" :key="r.key" class="flex items-center gap-3.5" :data-side="r.key">
-        <TeamBadge :abbrev="r.abbrev" :color="r.color" />
-        <span
-          :class="[
-            'min-w-0 flex-1 text-base leading-[1.2] md:text-lg',
-            r.lead ? 'font-bold text-text' : 'font-medium text-muted',
-          ]"
-          data-test="team-name"
-          >{{ r.name }}</span
+    <template #footer>
+      <div
+        v-if="final"
+        class="mt-auto flex flex-wrap gap-2.5 border-t-2 border-dashed border-line px-6 pt-3.5 pb-[18px]"
+      >
+        <Button :to="{ name: 'game', params: { id: game.gameId } }" variant="outline"
+          >Box score</Button
         >
-        <span
-          v-if="scored"
-          :class="[
-            'min-w-10 text-right font-display text-[34px] leading-none',
-            r.lead ? 'text-text' : 'text-muted',
-          ]"
-          data-test="score"
-          >{{ r.score }}</span
+        <Button :to="{ name: 'game-replay', params: { id: game.gameId } }" variant="secondary"
+          >Replay →</Button
         >
       </div>
-    </div>
-
-    <div
-      v-if="final"
-      class="mt-auto flex flex-wrap gap-2.5 border-t-2 border-dashed border-line px-6 pt-3.5 pb-[18px]"
-    >
-      <Button :to="{ name: 'game', params: { id: game.gameId } }" variant="outline"
-        >Box score</Button
+      <div
+        v-else-if="live"
+        class="mt-auto flex gap-2.5 border-t-2 border-dashed border-line px-6 pt-3.5 pb-[18px]"
       >
-      <Button :to="{ name: 'game-replay', params: { id: game.gameId } }" variant="secondary"
-        >Replay →</Button
-      >
-    </div>
-    <div
-      v-else-if="live"
-      class="mt-auto flex gap-2.5 border-t-2 border-dashed border-line px-6 pt-3.5 pb-[18px]"
-    >
-      <Button :to="{ name: 'game', params: { id: game.gameId } }" data-test="live"
-        >Watch live →</Button
-      >
-    </div>
-    <div
-      v-else-if="!notPlayed"
-      class="mt-auto flex items-center justify-between gap-2.5 border-t-2 border-dashed border-line px-6 pt-3.5 pb-[18px]"
-    >
-      <div class="flex flex-col gap-0.5">
-        <span class="label-mono text-muted">First pitch</span>
-        <span class="font-display text-xl text-link" data-test="time">{{ time || '—' }}</span>
+        <Button :to="{ name: 'game', params: { id: game.gameId } }" data-test="live"
+          >Watch live →</Button
+        >
       </div>
-      <Button :to="{ name: 'game', params: { id: game.gameId } }" variant="outline">Matchup</Button>
-    </div>
-  </Frame>
+      <div
+        v-else-if="!notPlayed"
+        class="mt-auto flex items-center justify-between gap-2.5 border-t-2 border-dashed border-line px-6 pt-3.5 pb-[18px]"
+      >
+        <div class="flex flex-col gap-0.5">
+          <span class="label-mono text-muted">First pitch</span>
+          <span class="font-display text-xl text-link" data-test="time">{{ time || '—' }}</span>
+        </div>
+        <Button :to="{ name: 'game', params: { id: game.gameId } }" variant="outline"
+          >Matchup</Button
+        >
+      </div>
+    </template>
+  </GameCard>
 </template>
