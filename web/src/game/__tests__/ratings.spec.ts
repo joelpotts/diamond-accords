@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applicableRatings, pitchLabel } from '../ratings'
+import { applicableRatings, pitchLabel, ratingVerdict } from '../ratings'
 
 const keys = (v: object | null | undefined) => applicableRatings(v).map((r) => r.key)
 
@@ -54,5 +54,21 @@ describe('pitchLabel', () => {
     expect(pitchLabel('FourSeam')).toBe('Four-seam fastball')
     expect(pitchLabel('Curve')).toBe('Curveball')
     expect(pitchLabel('Gyroball')).toBe('Gyroball')
+  })
+})
+
+describe('ratingVerdict', () => {
+  it('words a rating against the league average', () => {
+    expect([70, 69, 55, 54, 45, 44, 30, 29, 1].map(ratingVerdict)).toEqual([
+      'Great',
+      'Above average',
+      'Above average',
+      'Average',
+      'Average',
+      'Below average',
+      'Below average',
+      'Poor',
+      'Poor',
+    ])
   })
 })

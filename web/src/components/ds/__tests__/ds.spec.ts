@@ -16,6 +16,10 @@ import AbilityTag from '../AbilityTag.vue'
 import Overall from '../Overall.vue'
 import PositionTag from '../PositionTag.vue'
 import EmptyState from '../EmptyState.vue'
+import TeamBadge from '../TeamBadge.vue'
+import MonoTag from '../MonoTag.vue'
+import RatingDetailRow from '../RatingDetailRow.vue'
+import AbilityItem from '../AbilityItem.vue'
 
 const router = () => ({ global: { plugins: [createAppRouter(createMemoryHistory())] } })
 
@@ -272,5 +276,66 @@ describe('Team page pieces', () => {
         .find('h2')
         .exists(),
     ).toBe(true)
+  })
+})
+
+describe('Player page pieces', () => {
+  it('rings a team badge in two cut layers, the colour on the inner one', () => {
+    const w = mount(TeamBadge, {
+      props: { abbrev: 'HAM', color: '#E0251B', size: 'xs', ring: true },
+    })
+    expect(w.classes()).toEqual(expect.arrayContaining(['cut-sm', 'bg-line', 'p-0.5']))
+    const inner = w.get('[data-test=team-badge]')
+    expect(inner.classes()).toEqual(expect.arrayContaining(['cut-sm-in', 'w-11']))
+    expect(inner.attributes('style')).toContain('background-color')
+  })
+
+  it('lays a season tile out with the name and code left and the number right', () => {
+    const w = mount(StatTile, {
+      props: { label: 'Batting average', abbr: 'AVG', value: '.354', variant: 'season' },
+    })
+    expect(w.get('dt').text()).toBe('Batting average')
+    expect(w.text()).toContain('AVG')
+    expect(w.get('dd').text()).toBe('.354')
+    expect(w.get('dd').classes()).toContain('text-[30px]')
+  })
+
+  it('explains a rating: description, verdict in link colour from 50, the 12px bar', () => {
+    const w = mount(RatingDetailRow, {
+      props: { label: 'Running', value: 72, description: 'Speed.' },
+    })
+    expect(w.text()).toContain('Speed.')
+    expect(w.get('[data-test=verdict]').text()).toBe('Great')
+    expect(w.get('[data-test=verdict]').classes()).toContain('text-link')
+    expect(w.get('[aria-hidden]').classes()).toContain('h-3')
+    const low = mount(RatingDetailRow, { props: { label: 'Power', value: 41 } })
+    expect(low.get('[data-test=verdict]').text()).toBe('Below average')
+    expect(low.get('[data-test=verdict]').classes()).toContain('text-muted')
+  })
+
+  it('tags an ability with when it applies, and marks a drawback', () => {
+    const ability = {
+      id: 'x',
+      name: 'Speed Demon',
+      description: '+10 Running.',
+      polarity: 'positive' as const,
+      owner: 'runner' as const,
+    }
+    const w = mount(AbilityItem, { props: { ability } })
+    expect(w.get('h3').text()).toBe('Speed Demon')
+    expect(w.get('[data-test=ability-when]').text()).toBe('Baserunning')
+    expect(w.get('p').text()).toBe('+10 Running.')
+    const neg = mount(AbilityItem, {
+      props: { ability: { ...ability, polarity: 'negative' as const }, boxed: true },
+    })
+    expect(neg.get('h3').text()).toBe('Speed Demon (drawback)')
+    expect(neg.get('[data-test=ability-when]').text()).toBe('Drawback')
+    expect(neg.classes()).toContain('border-muted')
+  })
+
+  it('draws a chip as a thin-lined count', () => {
+    expect(mount(MonoTag, { props: { variant: 'chip' } }).classes()).toEqual(
+      expect.arrayContaining(['border', 'text-[10px]', 'text-text']),
+    )
   })
 })

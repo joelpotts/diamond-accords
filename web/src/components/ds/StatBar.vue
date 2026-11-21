@@ -12,7 +12,7 @@ defineOptions({ name: 'DsStatBar' })
 //     down (run differential).
 //   rating: a 1-100 rating against the league average: a 2px line round
 //     the track and the fill, accent-2 from 50 up and muted below, and a
-//     text-coloured tick at 50. `size` md is 8px tall, lg 10px; `track`
+//     text-coloured tick at 50. `size` md is 8px tall, lg 10px, xl 12px; `track`
 //     surface sits it on a raised panel.
 //   grade: a pitch grade, 6px on the ground, accent-2 from 50 up.
 const props = withDefaults(
@@ -20,7 +20,7 @@ const props = withDefaults(
     value: number
     diverging?: boolean
     kind?: 'plain' | 'rating' | 'grade'
-    size?: 'md' | 'lg'
+    size?: 'md' | 'lg' | 'xl'
     track?: 'raised' | 'surface'
   }>(),
   { diverging: false, kind: 'plain', size: 'md', track: 'raised' },
@@ -45,7 +45,7 @@ const high = computed(() => props.value >= 0.5)
         : kind === 'grade'
           ? 'h-1.5 bg-bg'
           : [
-              size === 'lg' ? 'h-2.5' : 'h-2',
+              size === 'xl' ? 'h-3' : size === 'lg' ? 'h-2.5' : 'h-2',
               track === 'surface' ? 'bg-surface' : 'bg-raised',
               'shadow-[inset_0_0_0_2px_var(--line)]',
             ],
@@ -76,8 +76,8 @@ const high = computed(() => props.value >= 0.5)
     <span
       v-if="kind === 'rating'"
       :class="[
-        'absolute -top-[3px] left-1/2 w-0.5 -translate-x-1/2 bg-text',
-        size === 'lg' ? 'h-4' : 'h-3.5',
+        'absolute left-1/2 w-0.5 -translate-x-1/2 bg-text',
+        size === 'xl' ? '-top-1 h-5' : size === 'lg' ? '-top-[3px] h-4' : '-top-[3px] h-3.5',
       ]"
       data-test="bar-tick"
     />

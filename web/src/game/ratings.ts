@@ -52,3 +52,16 @@ const PITCH_LABELS: Record<string, string> = {
 export function pitchLabel(kind: string): string {
   return PITCH_LABELS[kind] ?? kind
 }
+
+/**
+ * ratingVerdict words a 1-100 rating against the league average of 50:
+ * Great from 70, Above average from 55, Average from 45, Below average
+ * from 30, else Poor.
+ */
+export function ratingVerdict(v: number): string {
+  if (v >= 70) return 'Great'
+  if (v >= 55) return 'Above average'
+  if (v >= 45) return 'Average'
+  if (v >= 30) return 'Below average'
+  return 'Poor'
+}
