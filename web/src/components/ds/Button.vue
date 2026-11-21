@@ -10,8 +10,8 @@ defineOptions({ name: 'DsButton', inheritAttrs: false })
 // the link.
 //   primary / secondary / raised: cut, filled with accent / accent-2 /
 //     raised. Sizes are the design's Large (48px), Medium (44px) and Small
-//     (38px). The cut would clip a focus ring, so an unclipped wrapper
-//     draws it (focus-ring-wrap).
+//     (padded, not a fixed height: the in-card label). The cut would clip a
+//     focus ring, so an unclipped wrapper draws it (focus-ring-wrap).
 //   outline: a line-bordered rectangle, text in bold caps (Box score,
 //     Matchup, Top 10). `pressed` fills it with accent-2 (Showing above).
 //   ghost: the quieter outlined button, muted (Show all, Hide).
@@ -54,7 +54,7 @@ const classes = computed(() => {
         ? 'min-h-12 px-6 text-base'
         : props.size === 'md'
           ? 'min-h-11 px-4 text-[15px]'
-          : 'px-4 py-2.5 text-[15px] leading-[18px]',
+          : 'px-4 py-2.5 text-[15px]',
       props.block ? 'w-full' : '',
       v === 'primary'
         ? 'bg-accent text-on-accent'
