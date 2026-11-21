@@ -57,6 +57,17 @@
     0 var(--cut-md)
   );
 }
+/* the fill inside a 3px frame cut with cut-xs (outs pips): 4px - 1.76px */
+@utility cut-xs-in {
+  clip-path: polygon(
+    calc(var(--cut-xs) - 1.76px) 0,
+    100% 0,
+    100% calc(100% - (var(--cut-xs) - 1.76px)),
+    calc(100% - (var(--cut-xs) - 1.76px)) 100%,
+    0 100%,
+    0 calc(var(--cut-xs) - 1.76px)
+  );
+}
 /* the fill inside a 2px frame cut with cut-sm: 6px - 2px * (2 - sqrt 2) */
 @utility cut-sm-in {
   clip-path: polygon(
