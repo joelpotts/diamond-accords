@@ -28,7 +28,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'game',
     component: () => import('@/views/LiveGameView.vue'),
     props: true,
-    meta: { title: 'Game' },
+    meta: { title: 'Game', redesigned: true },
   },
   {
     path: '/games/:id/replay',

@@ -121,10 +121,12 @@ test('a live game updates, across reconnects, with no repeated or missing plays'
   page,
 }) => {
   await mockGame(page, 'in_progress')
-  await page.goto('/games/FIXTURE-1')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('AWY at HOM')
+  // All pitches: every narrated event of the halves shown
+  await page.goto('/games/FIXTURE-1?plays=all')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('City AWY at City HOM')
+  await expect(page.getByTestId('status')).toContainText('Live')
   await expect(page.getByTestId('card-batter')).toContainText('Bats')
-  await expect(page.getByTestId('card-pitcher')).toContainText('Pitches')
+  await expect(page.getByTestId('card-pitcher')).toContainText('pitches')
   const first = Math.max(...(await seqs(page)))
   // The second stream request (after retry: 3000) brings later plays.
   await expect
@@ -142,28 +144,35 @@ test('a live game updates, across reconnects, with no repeated or missing plays'
   await expect(page).toHaveTitle(/^AWY \d+ – HOM \d+ · (Top|Bot) \d+/)
 })
 
-test('the line score and box score tabs, synced to ?tab=', async ({ page }) => {
+test('the choices go in the URL: the panel, the plays shown, the phone tabs', async ({ page }) => {
   await mockGame(page, 'in_progress')
   await page.goto('/games/FIXTURE-1')
-  await expect(page.getByRole('tab', { name: 'Line score' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
   await expect(page.getByTestId('line-score')).toBeVisible()
-  await page.getByRole('tab', { name: 'Box score' }).click()
-  await expect(page).toHaveURL(/tab=box/)
-  await page.getByRole('tab', { name: 'Box score' }).press('ArrowLeft')
-  await expect(page).toHaveURL(/tab=line/)
+  await page
+    .getByRole('group', { name: 'Panel' })
+    .getByRole('button', { name: 'Spray chart' })
+    .click()
+  await expect(page).toHaveURL(/tab=spray/)
+  await expect(page.getByTestId('spray-chart')).toBeVisible()
+  await page
+    .getByRole('group', { name: 'Plays shown' })
+    .getByRole('button', { name: 'All pitches' })
+    .click()
+  await expect(page).toHaveURL(/plays=all/)
+  // On a phone: one section at a time
+  await page.setViewportSize({ width: 375, height: 900 })
+  await expect(page.getByTestId('feed')).toBeHidden()
+  await page.getByRole('group', { name: 'Section' }).getByRole('button', { name: 'Plays' }).click()
+  await expect(page).not.toHaveURL(/tab=/)
+  await expect(page.getByTestId('feed')).toBeVisible()
+  await expect(page.getByTestId('spray-chart')).toBeHidden()
 })
 
-test('a final game shows Final, the box score tab and a replay link', async ({ page }) => {
+test('a final game shows Final and a replay link', async ({ page }) => {
   await mockGame(page, 'final')
   await page.goto('/games/FIXTURE-1')
-  await expect(page.getByTestId('final')).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Box score' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
+  await expect(page.getByTestId('status')).toHaveText('Final')
+  await expect(page.getByTestId('situation')).toHaveCount(0)
   await page.getByTestId('replay-link').click()
   await expect(page).toHaveURL('/games/FIXTURE-1/replay')
 })
@@ -191,7 +200,7 @@ test('leaving the page closes the stream', async ({ page }) => {
 
 for (const [width, cols] of [
   [375, 1],
-  [1280, 3],
+  [1280, 2],
 ] as const) {
   test(`${cols} column(s) at ${width}px, no sideways scroll`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
@@ -199,7 +208,7 @@ for (const [width, cols] of [
     await page.goto('/games/FIXTURE-1')
     await expect(page.getByTestId('feed-list').locator('[data-seq]').first()).toBeVisible()
     const columns = await page
-      .getByTestId('game-detail')
+      .getByTestId('game-columns')
       .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
     expect(columns).toBe(cols)
     expect(

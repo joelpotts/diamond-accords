@@ -6,7 +6,8 @@ import { avg, ordinal } from '@/utils/format'
 import type { LineupSort } from './lineupSort'
 
 const HANDS: Record<string, string> = { L: 'left', R: 'right', S: 'switch' }
-const hand = (h: string) => HANDS[h] ?? h
+/** "right", "left", "switch" */
+export const hand = (h: string) => HANDS[h] ?? h
 
 /** "Bats left · Throws right" */
 export const handsLine = (p: { bats: string; throws: string }) =>
