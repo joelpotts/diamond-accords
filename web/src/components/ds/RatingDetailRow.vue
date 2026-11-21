@@ -21,18 +21,20 @@ const verdict = computed(() => ratingVerdict(props.value))
 <template>
   <div
     :class="[
-      'grid grid-cols-[minmax(0,1fr)_48px] items-center gap-x-3 gap-y-2.5 p-3.5 [grid-template-areas:\'name_val\'_\'bar_bar\'] md:grid-cols-[210px_minmax(0,1fr)_56px] md:gap-x-5 md:gap-y-2 md:px-5 md:[grid-template-areas:\'name_bar_val\']',
+      'grid grid-cols-[minmax(0,1fr)_48px] items-center gap-x-3 gap-y-2.5 p-3.5 md:grid-cols-[210px_minmax(0,1fr)_56px] md:gap-x-5 md:gap-y-2 md:px-5',
       highlight ? 'bg-raised' : '',
     ]"
     data-test="rating"
   >
-    <div class="flex min-w-0 flex-col gap-0.5 [grid-area:name]">
+    <div class="flex min-w-0 flex-col gap-0.5 [grid-column:1] [grid-row:1]">
       <span class="text-base font-bold">{{ label }}</span>
       <span v-if="description" class="text-[13px] leading-[1.3] font-medium text-muted">{{
         description
       }}</span>
     </div>
-    <div class="flex flex-col gap-1.5 [grid-area:bar]">
+    <div
+      class="flex flex-col gap-1.5 [grid-column:1/-1] [grid-row:2] md:[grid-column:2] md:[grid-row:1]"
+    >
       <StatBar :value="value / 100" kind="rating" size="xl" />
       <span
         :class="[
@@ -44,7 +46,7 @@ const verdict = computed(() => ratingVerdict(props.value))
       >
     </div>
     <span
-      class="text-right font-display text-[26px] leading-none [grid-area:val]"
+      class="text-right font-display text-[26px] leading-none [grid-column:2] [grid-row:1] md:[grid-column:3]"
       data-test="rating-value"
       >{{ value }}</span
     >
