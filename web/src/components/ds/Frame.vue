@@ -7,7 +7,8 @@ defineOptions({ name: 'DsFrame', inheritAttrs: false })
 // shadow, a line-coloured frame padded 3px with the theme's corner cut, and
 // the fill cut 1.76px less so the frame stays an even 3px on the diagonal.
 // `as` is the frame's element (e.g. RouterLink for a card that is one link);
-// attributes go to it.
+// attributes go to it. A focusable frame gets its focus ring from the
+// unclipped wrapper (focus-ring-wrap): the cut would clip its own.
 withDefaults(
   defineProps<{
     as?: string | Component
@@ -24,7 +25,7 @@ withDefaults(
 <template>
   <div
     :class="[
-      'h-full min-w-0',
+      'focus-ring-wrap h-full min-w-0',
       shadow === 'card' ? 'drop-card' : shadow === 'panel' ? 'drop-panel' : '',
     ]"
   >
@@ -32,7 +33,7 @@ withDefaults(
       :is="as"
       v-bind="$attrs"
       :class="[
-        'focus-ring block h-full cut p-[3px] text-text no-underline',
+        'block h-full cut p-[3px] text-text no-underline',
         highlight ? 'bg-accent-2' : 'bg-line',
       ]"
     >

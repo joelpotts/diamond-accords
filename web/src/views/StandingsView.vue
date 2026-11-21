@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import { ApiError } from '@/api/client'
 import { STALE, getStandings } from '@/api/league'
@@ -8,6 +7,7 @@ import { qk } from '@/api/queryClient'
 import PageTitle from '@/components/ds/PageTitle.vue'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
 import EmptyState from '@/components/ds/EmptyState.vue'
+import ActionLink from '@/components/ds/ActionLink.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import StandingsTable from '@/components/league/StandingsTable.vue'
@@ -89,11 +89,7 @@ const glossary = [
     <EmptyState v-if="notFound" id="no-season" title="Season not found" data-test="not-found">
       <p class="m-0">There's no season at this address.</p>
       <template #actions>
-        <RouterLink
-          to="/standings"
-          class="focus-ring flex min-h-12 items-center cut-md bg-accent px-6 text-base font-bold tracking-[0.06em] text-on-accent uppercase no-underline"
-          >Current standings</RouterLink
-        >
+        <ActionLink to="/standings">Current standings</ActionLink>
       </template>
     </EmptyState>
     <p

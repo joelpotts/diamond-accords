@@ -103,12 +103,17 @@ watch(
       class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3.5 p-0 md:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]"
       data-test="ticker-list"
     >
-      <li v-for="p in items" :key="`${p.g}:${p.seq}`" :data-imp="p.imp" class="flex min-w-0">
+      <li
+        v-for="p in items"
+        :key="`${p.g}:${p.seq}`"
+        :data-imp="p.imp"
+        class="focus-ring-wrap flex min-w-0"
+      >
         <RouterLink
           :to="{ name: 'game', params: { id: p.g } }"
           :aria-label="`${p.txt.split('\n')[0]} ${describe(p)}. Open game`"
           :class="[
-            'focus-ring flex flex-1 cut-tab p-[3px] no-underline',
+            'flex flex-1 cut-tab p-[3px] no-underline',
             p.imp >= 3 ? 'bg-accent-2' : 'bg-line',
           ]"
         >

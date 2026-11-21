@@ -62,6 +62,18 @@ test('the standings show one league at a time and sort a column', async ({ page 
   await expect(div.locator('tbody tr').first()).toHaveAttribute('data-team', 't_6')
 })
 
+test('a focused league tab shows its ring outside the cut', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/standings')
+  const tab = page.getByRole('group', { name: 'League' }).getByRole('button', { name: 'League 2' })
+  await tab.focus()
+  const ring = await tab.evaluate((el) => {
+    const s = getComputedStyle(el.parentElement!)
+    return `${s.outlineStyle} ${s.outlineWidth}`
+  })
+  expect(ring).toBe('solid 3px')
+})
+
 test('the leaders expand a stat and come back', async ({ page }) => {
   await page.goto('/leaders?tab=pitching')
   await expect(page.locator('[data-stat]')).toHaveCount(6)

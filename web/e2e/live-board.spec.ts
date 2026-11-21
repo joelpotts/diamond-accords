@@ -331,3 +331,29 @@ test('the mute toggle is for screen readers: hidden until it has keyboard focus'
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Unmute announcements' })).toBeFocused()
 })
+
+// Cut (clip-path) elements can't show their own focus outline: their
+// unclipped wrapper draws it. Check it really is drawn.
+const wrapperRing = (el: Element) => {
+  const s = getComputedStyle(el.parentElement!)
+  return `${s.outlineStyle} ${s.outlineWidth}`
+}
+
+test('keyboard focus on a cut card, a highlight or a nav item is drawn outside the cut', async ({
+  page,
+}) => {
+  await mockLiveStream(page, manyBigPlays)
+  await page.goto('/')
+  const card = page.locator('[data-game=G1]')
+  await card.focus()
+  expect(await card.evaluate(wrapperRing)).toBe('solid 3px')
+  const highlight = page.getByTestId('ticker-list').getByRole('link').first()
+  await highlight.focus()
+  expect(await highlight.evaluate(wrapperRing)).toBe('solid 3px')
+  const nav = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Live' })
+  await nav.focus()
+  expect(await nav.evaluate(wrapperRing)).toBe('solid 3px')
+  // A mouse click doesn't draw it (focus-visible only).
+  await page.mouse.click(5, 300)
+  expect(await card.evaluate(wrapperRing)).toMatch(/^none /)
+})

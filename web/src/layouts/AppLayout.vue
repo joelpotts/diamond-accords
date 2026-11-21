@@ -77,10 +77,10 @@ const redesigned = computed(() => route.meta.redesigned === true)
           class="-mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 pb-2.5 md:mx-0 md:w-auto md:flex-1 md:overflow-visible md:p-0"
         >
           <ul class="flex gap-1 whitespace-nowrap md:flex-wrap md:gap-1.5">
-            <li v-for="link in links" :key="link.to" class="shrink-0">
+            <li v-for="link in links" :key="link.to" class="focus-ring-wrap shrink-0">
               <RouterLink
                 :to="link.to"
-                class="focus-ring flex min-h-11 items-center px-3 text-[15px] font-semibold tracking-[0.06em] text-muted uppercase no-underline md:px-4 md:text-base aria-[current=page]:cut-md aria-[current=page]:bg-accent aria-[current=page]:font-bold aria-[current=page]:text-on-accent"
+                class="flex min-h-11 items-center px-3 text-[15px] font-semibold tracking-[0.06em] text-muted uppercase no-underline md:px-4 md:text-base aria-[current=page]:cut-md aria-[current=page]:bg-accent aria-[current=page]:font-bold aria-[current=page]:text-on-accent"
               >
                 {{ link.label }}
               </RouterLink>
