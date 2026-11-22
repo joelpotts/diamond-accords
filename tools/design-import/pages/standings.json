@@ -1,0 +1,59 @@
+{
+ "source": "docs/design/Baseball Sim — Standings redesign.html",
+ "page": "Standings redesign",
+ "boards": [
+  {
+   "key": "desktop-skyline",
+   "label": "Desktop — Skyline League",
+   "width": 1440,
+   "at": [
+    0,
+    0
+   ],
+   "props": {}
+  },
+  {
+   "key": "desktop-canyon",
+   "label": "Desktop — Canyon League",
+   "width": 1440,
+   "at": [
+    1540,
+    0
+   ],
+   "props": {
+    "league": "canyon",
+    "theme": "synthexa"
+   }
+  },
+  {
+   "key": "mobile-skyline",
+   "label": "Mobile — Skyline League",
+   "width": 390,
+   "at": [
+    3080,
+    0
+   ],
+   "props": {
+    "league": "skyline",
+    "device": "mobile",
+    "open": "ZPH",
+    "theme": "helios"
+   }
+  },
+  {
+   "key": "mobile-canyon",
+   "label": "Mobile — Canyon League",
+   "width": 390,
+   "at": [
+    3570,
+    0
+   ],
+   "props": {
+    "league": "canyon",
+    "device": "mobile",
+    "open": "HAM",
+    "theme": "gulp"
+   }
+  }
+ ]
+}

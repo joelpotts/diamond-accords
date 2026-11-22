@@ -1,0 +1,102 @@
+{
+ "source": "docs/design/Baseball Sim — Live Games redesign.html",
+ "page": "Live page redesign",
+ "boards": [
+  {
+   "key": "desktop-live",
+   "label": "Desktop — games in progress",
+   "width": 1440,
+   "at": [
+    0,
+    0
+   ],
+   "props": {},
+   "height": 1750
+  },
+  {
+   "key": "desktop-between",
+   "label": "Desktop — between game-days",
+   "width": 1440,
+   "at": [
+    1540,
+    0
+   ],
+   "props": {
+    "screen": "between",
+    "theme": "helios"
+   },
+   "height": 1850
+  },
+  {
+   "key": "desktop-empty",
+   "label": "Desktop — no games",
+   "width": 1440,
+   "at": [
+    3080,
+    0
+   ],
+   "props": {
+    "screen": "empty",
+    "theme": "aurelian"
+   },
+   "height": 820
+  },
+  {
+   "key": "mobile-live",
+   "label": "Mobile — games in progress",
+   "width": 390,
+   "at": [
+    0,
+    2140
+   ],
+   "props": {
+    "screen": "live",
+    "theme": "novacast",
+    "device": "mobile"
+   },
+   "height": 3800
+  },
+  {
+   "key": "mobile-between",
+   "label": "Mobile — between game-days",
+   "width": 390,
+   "at": [
+    490,
+    2140
+   ],
+   "props": {
+    "screen": "between",
+    "theme": "gulp",
+    "device": "mobile"
+   },
+   "height": 3250
+  },
+  {
+   "key": "mobile-empty",
+   "label": "Mobile — no games",
+   "width": 390,
+   "at": [
+    980,
+    2140
+   ],
+   "props": {
+    "screen": "empty",
+    "theme": "omnidyne",
+    "device": "mobile"
+   },
+   "height": 900
+  },
+  {
+   "key": "themes",
+   "label": "Faction themes",
+   "width": 1440,
+   "at": [
+    1470,
+    2140
+   ],
+   "bundle": 6,
+   "height": 1000,
+   "allThemes": true
+  }
+ ]
+}

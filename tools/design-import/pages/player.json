@@ -1,0 +1,74 @@
+{
+ "source": "docs/design/Baseball Sim — Player redesign.html",
+ "page": "Player redesign",
+ "boards": [
+  {
+   "key": "desktop-batter",
+   "label": "Desktop — batter, 2 abilities",
+   "width": 1440,
+   "at": [
+    0,
+    0
+   ],
+   "props": {}
+  },
+  {
+   "key": "desktop-batter-7",
+   "label": "Desktop — batter, 7 abilities (overflow layout)",
+   "width": 1440,
+   "at": [
+    1540,
+    0
+   ],
+   "props": {
+    "role": "batter",
+    "abilities": 7,
+    "theme": "helios"
+   }
+  },
+  {
+   "key": "desktop-pitcher",
+   "label": "Desktop — pitcher, 5 abilities",
+   "width": 1440,
+   "at": [
+    3080,
+    0
+   ],
+   "props": {
+    "role": "pitcher",
+    "abilities": 5,
+    "theme": "aurelian"
+   }
+  },
+  {
+   "key": "mobile-batter",
+   "label": "Mobile — batter",
+   "width": 390,
+   "at": [
+    4620,
+    0
+   ],
+   "props": {
+    "device": "mobile",
+    "glossary": "closed",
+    "theme": "gulp"
+   }
+  },
+  {
+   "key": "mobile-pitcher",
+   "label": "Mobile — pitcher",
+   "width": 390,
+   "at": [
+    5110,
+    0
+   ],
+   "props": {
+    "role": "pitcher",
+    "abilities": 5,
+    "device": "mobile",
+    "glossary": "closed",
+    "theme": "synthexa"
+   }
+  }
+ ]
+}

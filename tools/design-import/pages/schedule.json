@@ -1,0 +1,74 @@
+{
+ "source": "docs/design/Baseball Sim — Schedule redesign.html",
+ "page": "Schedule redesign",
+ "boards": [
+  {
+   "key": "desktop-day-played",
+   "label": "Desktop — by game-day (played)",
+   "width": 1440,
+   "at": [
+    0,
+    0
+   ],
+   "props": {}
+  },
+  {
+   "key": "desktop-day-next",
+   "label": "Desktop — by game-day (up next)",
+   "width": 1440,
+   "at": [
+    1540,
+    0
+   ],
+   "props": {
+    "view": "day",
+    "day": 6,
+    "theme": "helios"
+   }
+  },
+  {
+   "key": "desktop-team",
+   "label": "Desktop — by team",
+   "width": 1440,
+   "at": [
+    3080,
+    0
+   ],
+   "props": {
+    "view": "team",
+    "team": "SNK",
+    "theme": "gulp"
+   }
+  },
+  {
+   "key": "mobile-day",
+   "label": "Mobile — by game-day",
+   "width": 390,
+   "at": [
+    0,
+    1500
+   ],
+   "props": {
+    "view": "day",
+    "day": 5,
+    "device": "mobile",
+    "theme": "novacast"
+   }
+  },
+  {
+   "key": "mobile-team",
+   "label": "Mobile — by team",
+   "width": 390,
+   "at": [
+    490,
+    1500
+   ],
+   "props": {
+    "view": "team",
+    "team": "HAM",
+    "device": "mobile",
+    "theme": "omnidyne"
+   }
+  }
+ ]
+}

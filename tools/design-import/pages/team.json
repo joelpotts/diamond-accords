@@ -1,0 +1,61 @@
+{
+ "source": "docs/design/Baseball Sim — Team redesign.html",
+ "page": "Team redesign",
+ "boards": [
+  {
+   "key": "desktop-lineup",
+   "label": "Desktop — lineup",
+   "width": 1440,
+   "at": [
+    0,
+    0
+   ],
+   "props": {}
+  },
+  {
+   "key": "desktop-stats",
+   "label": "Desktop — stats",
+   "width": 1440,
+   "at": [
+    1540,
+    0
+   ],
+   "props": {
+    "tab": "stats",
+    "theme": "accord"
+   }
+  },
+  {
+   "key": "mobile-lineup",
+   "label": "Mobile — lineup",
+   "width": 390,
+   "at": [
+    3080,
+    0
+   ],
+   "props": {
+    "tab": "lineup",
+    "device": "mobile",
+    "open": "2",
+    "glossary": "closed",
+    "theme": "synthexa"
+   }
+  },
+  {
+   "key": "mobile-stats",
+   "label": "Mobile — stats",
+   "width": 390,
+   "at": [
+    3570,
+    0
+   ],
+   "props": {
+    "tab": "stats",
+    "device": "mobile",
+    "open": "s3",
+    "glossary": "closed",
+    "theme": "novacast"
+   }
+  }
+ ]
+}
