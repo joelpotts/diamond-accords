@@ -9,7 +9,7 @@ tok = json.load(open(os.path.join(DS, "tokens.json")))
 f = FC()
 cmd, tool = f.cmd, f.tool
 
-for fn in sorted(os.listdir(FONTS)):
+for fn in sorted(f for f in os.listdir(FONTS) if f.endswith(".ttf")):
     cmd("text.loadFont", path=os.path.join(FONTS, fn))
 
 THEMES = [t["name"] for t in tok["color"]["themes"]]

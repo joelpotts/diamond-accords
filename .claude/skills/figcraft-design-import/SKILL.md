@@ -13,7 +13,8 @@ The FigCraft file is `docs/design/Baseball Sim — Diamond Accords Design System
   - Teams collection, with `team/<code>/fill` and `team/<code>/text`;
   - Tokens collection.
 - **Styles:** text and effect styles, bound to the variables.
-- **Redesign pages:** one per page, with a frame per board. Every board is real layers, with colours bound to variables.
+- **Components page** (after Guidelines): the pieces reused across redesign pages (header, nav link, select, team badge, tags, buttons, stat tile, glossary card and so on), as component sets with variants.
+- **Redesign pages:** one per page, with a frame per board. Every board is real layers, with colours bound to variables. Reused pieces are instances of the Components page.
 
 The tooling lives in `tools/design-import/`, committed on its own branch (`chore/design-import-tools`). The user may revise it, so keep changes to it in their own commits, and don't commit anything unless the user asks.
 
@@ -33,7 +34,8 @@ export .html ──import_page.py──▶ work/<page>/ext/<board>.json + .png �
 | `extract.js` | Runs in the page and flattens the DOM into a list of boxes, texts, SVG shapes and selects. Each item has page geometry, computed style, and the `var(--token)` its colour came from. |
 | `build_page.py <figcraft> <ext> <tokens.json> <fonts> <shots> <page cfg>` | Adds the page to the file and saves the file in place. Prints per-board stats: `vars` is paints bound to variables, `literal` is the paints that aren't, and `which` lists the literals. |
 | `build_design_system.py` | Builds the five design-system pages, the variables and the styles from the unzipped design-system export. It is hand-tailored: the theme blurbs, cut sizes and Guidelines copy are written in the script. |
-| `build_all.sh <out> <work> [pages…]` | Full rebuild from scratch: the design system first, then `pages/*.json` in order. |
+| `build_components.py <in> <out> <fonts> [log.json]` | Adds the Components page and swaps every matching occurrence on the redesign pages for an instance, with its text, colour bindings and sizes as overrides. It checks each swap (text bounds within 1.5px of the original) and leaves the original in place if it fails. Families and variants are matched by structure in `families()`; per-family auto layout is in the `conf_*` functions. Refuses a file that already has a Components page. |
+| `build_all.sh <out> <work> [pages…]` | Full rebuild from scratch: the design system first, then `pages/*.json` in order, then `build_components.py`. |
 | `pages/<page>.json` | Per-page config (see below). |
 | `fonts/` | OFL TTFs for Bungee, Barlow and JetBrains Mono. These fonts aren't installed system-wide, so every FigCraft session must `text.loadFont` each one before opening a file. The scripts do this. |
 
@@ -57,6 +59,7 @@ Environment variables:
    - **`bundle: <i>`:** use this instead of `props` for a board that is its own component rather than a dc-import of the base. Live's "Faction themes" sheet is one.
    - **`height`:** optional; only needed when the natural height is wrong (see the lessons).
    - **`allThemes: true`:** labels the board "all seven" and lets each card take its own theme.
+   - **`patches`:** optional `[[find, replace, count?], …]` edits to the base component before rendering (the export file is never changed). Use them to bring a page's one-off pieces in line with existing components, so they link: Game restyles its segmented controls and tabs as the Toggle button, Watch replay as a plain Primary button, Show innings as a Ghost button, and its status tag's tracking to the Status tag's 0.14em. Each `find` must occur exactly `count` times (default 1), or the import stops. Replay uses the same patches, plus Play as a plain Primary button, Shortcuts as a Ghost button, and its range input drawn as shapes (track, fill, thumb) because the converter can't render a native range input.
    - **Layout:** put desktop boards 1540 apart and mobile boards 490 apart. Either use one row, or put mobile boards in a row below the desktop ones.
 3. **Never build straight into the real file.** Copy it, build into the copy, review, then copy it back:
    ```sh
@@ -75,6 +78,8 @@ Environment variables:
 
    Also check the printed `literal` counts. Every literal should be explainable (see below). A new unexplained literal usually means a matching rule is missing.
 5. **Install.** Re-check that `ls -l "$REAL"` still matches what you noted, then `cp $W/test.figcraft "$REAL"`. If the file changed, the user edited it: stop and ask. Confirm the install with `figcraft-cli info "$REAL"`, which lists pages, node counts and the variable count. The variable count must not grow unexpectedly.
+
+The real file already has a Components page, and `build_components.py` won't run twice on one file. So to link a newly imported page's pieces to the components, rebuild the whole file with `build_all.sh` (below). If the new page has a repeated piece that no family matches yet, add a family in `families()` plus a `conf_*` function, and add its blurb to `ABOUT` and `GROUPS`.
 
 To re-import a revised page, rebuild the whole file with `build_all.sh` into a scratch path, compare it, then install. FigCraft has no "replace page" step in this tooling, and a full rebuild takes a few minutes. Do this too after a design-system change or any change to `build_page.py` or `extract.js`. A from-scratch rebuild also discards anything the user changed by hand in FigCraft, so ask before replacing a file they have edited.
 
@@ -123,6 +128,8 @@ To re-import a revised page, rebuild the whole file with `build_all.sh` into a s
 - Trim each text range to its first and last non-whitespace character, or spaces get lost ("94pitches").
 - Inline text that starts mid-line and wraps must become one text layer per rendered line. As one block it overlaps itself.
 
+- Italic text renders upright: only the upright font files are loaded and the converter doesn't map italic (the Game and Replay note lines).
+
 **FigCraft MCP and schema quirks**
 
 - The figcraft MCP tools may not be loaded in your session; `fc.py` doesn't need them.
@@ -145,6 +152,22 @@ To re-import a revised page, rebuild the whole file with `build_all.sh` into a s
   - the themes-sheet backdrop, `#0A0716`;
   - team colours that differ between exports (Player's GWG is `#BFD8F2` against `#EAF4FF` elsewhere). Whichever export first adds a missing team sets the variable's value. Team colours will be generated per team, so they are placeholders and not worth reconciling.
 
+**Components and instances**
+
+- A layer inside an instance can take text, paint, visibility and size overrides, and a nested instance can be swapped, but it can't be moved. Anything whose position depends on content (a tag after a title, centred text, a right-aligned select) needs auto layout in the main.
+- Set `absolute: true` on the cut-corner Shape and Cut mask vectors before turning on the frame's auto layout, or the layout moves them first. Then restore their box and give them `scale` constraints.
+- A fill-width child in a wrapping auto layout stays on the current row; it doesn't drop to a new one. Use a vertical stack with a horizontal `_row` wrapper instead. `build_components.py` skips frames named `_…` when pairing an occurrence with its instance.
+- With `strokesIncluded`, padding is measured inside the stroke. The script turns it off so padding equals the imported offsets.
+- Optional layers: name a main's layer `?Something` and hide it. When an occurrence has one child fewer, the layer stays hidden; when it has the layer, it is shown. The final game card's extra-innings label ("10th inn.") works this way.
+- Game cards in a grid row stretch to the tallest card, with the play-by-play pinned to the bottom. So the card's `_body` fills the height, and `PICK` builds each variant from its shortest (naturally sized) occurrence. Use `PICK` for any family whose first occurrence isn't a good source.
+- Right-aligned text (game-card scores, venue) is checked by its right edge. Scores have a 30px minimum width, which reproduces where the designs wrap long team names.
+- Most newer families use `stack(...)`: a vertical list of `_row`s whose padding and gaps are measured from the source. Per row: `right` (last item right-aligned), `fill`, `wrap`, `optional` (trailing items that become `?` layers; as many as the original lacks are hidden), `indent`, `align` (`baseline` for mixed font sizes). Only use a custom `conf_*` when a piece isn't rows (ability item, rating row).
+- The check covers every visible leaf, not just text: bars and ticks are compared by box. Right- and centre-aligned text is compared by its right edge or centre.
+- Lists often give items after the first a 2px top rule, which moves content down 2px. Key a `Divider=Yes/No` variant on the item's stroke (ability items, rating rows).
+- `OCC_FILTER` edits an occurrence before pairing, for content the implementation dropped (the game card's earlier play-by-play line). `POST` runs after a family is linked: game cards use it to re-fit Live grid rows and push the rest of the board down.
+- Rating bars: the fill's width is an override; the average tick is centre-constrained (it marks 50 on a 1-100 scale). Run-differential bars are `Diverging up/down`: auto layout pins the fill's edge to the centre tick.
+- Inline text flow can't be expressed: a stat tile whose label wraps and whose abbreviation continues on the label's last line ("…inning WHIP") stays as plain layers (5 tiles on Team and Player).
+
 **Working with the user**
 
 - The user may have the `.figcraft` file open and edited in the FigCraft app. Always compare size and mtime before overwriting, and build into a copy.
@@ -158,4 +181,4 @@ Report the following:
 - any converter changes you made;
 - that the install check passed.
 
-Remind the user that nothing is committed. Suggest a next step, such as the next unimported redesign or turning repeated pieces (badge, tag, game card) into FigCraft components.
+Remind the user that nothing is committed. Suggest a next step, such as the next unimported redesign or adding a component family for a piece that repeats but isn't linked yet (the Standings table row, the Team stats table row).

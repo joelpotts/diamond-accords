@@ -1,0 +1,162 @@
+{
+ "source": "docs/design/Baseball Sim — Game redesign.html",
+ "page": "Game redesign",
+ "boards": [
+  {
+   "key": "desktop-key-box",
+   "label": "Desktop — key plays + box score",
+   "width": 1440,
+   "at": [
+    0,
+    0
+   ],
+   "props": {}
+  },
+  {
+   "key": "desktop-all-spray",
+   "label": "Desktop — all pitches + spray chart",
+   "width": 1440,
+   "at": [
+    1540,
+    0
+   ],
+   "props": {
+    "mode": "all",
+    "panel": "spray",
+    "theme": "helios"
+   }
+  },
+  {
+   "key": "mobile-plays",
+   "label": "Mobile — plays",
+   "width": 390,
+   "at": [
+    3080,
+    0
+   ],
+   "props": {
+    "tab": "plays",
+    "device": "mobile",
+    "glossary": "closed",
+    "theme": "novacast"
+   }
+  },
+  {
+   "key": "mobile-box",
+   "label": "Mobile — box score",
+   "width": 390,
+   "at": [
+    3570,
+    0
+   ],
+   "props": {
+    "tab": "box",
+    "device": "mobile",
+    "glossary": "closed",
+    "theme": "aurelian"
+   }
+  },
+  {
+   "key": "mobile-spray",
+   "label": "Mobile — spray chart",
+   "width": 390,
+   "at": [
+    4060,
+    0
+   ],
+   "props": {
+    "tab": "spray",
+    "device": "mobile",
+    "glossary": "closed",
+    "theme": "synthexa"
+   }
+  }
+ ],
+ "patches": [
+  [
+   "  return { minHeight: '40px', padding: '0 14px', border: '2px solid var(--line)', marginLeft: first ? 0 : '-2px', borderRadius: 0, cursor: 'pointer',\n    font: \"700 13px 'Barlow', sans-serif\", letterSpacing: '0.05em', textTransform: 'uppercase',\n    background: on ? 'var(--accent)' : 'transparent', color: on ? 'var(--on-accent)' : 'var(--muted)', position: 'relative', zIndex: on ? 1 : 0 };",
+   "  return { minHeight: '44px', padding: '0 20px', border: 0, cursor: 'pointer', font: \"700 15px 'Barlow', sans-serif\", letterSpacing: '0.06em',\n    textTransform: 'uppercase', clipPath: 'polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)',\n    background: on ? 'var(--accent)' : 'var(--raised)', color: on ? 'var(--on-accent)' : 'var(--muted)' };"
+  ],
+  [
+   "<div role=\"group\" aria-label=\"Detail\" style=\"display: flex\">",
+   "<div role=\"group\" aria-label=\"Detail\" style=\"display: flex; gap: 8px\">"
+  ],
+  [
+   "<div role=\"group\" aria-label=\"Team\" style=\"display: flex\">",
+   "<div role=\"group\" aria-label=\"Team\" style=\"display: flex; gap: 8px\">",
+   2
+  ],
+  [
+   "font: \"700 14px 'Barlow', sans-serif\", letterSpacing: '0.06em',\n    textTransform: 'uppercase', clipPath: 'polygon(8px 0",
+   "font: \"700 15px 'Barlow', sans-serif\", letterSpacing: '0.06em',\n    textTransform: 'uppercase', clipPath: 'polygon(8px 0"
+  ],
+  [
+   "<div role=\"group\" aria-label=\"Section\" style=\"display: flex; gap: 6px\">",
+   "<div role=\"group\" aria-label=\"Section\" style=\"display: flex; gap: 8px\">"
+  ],
+  [
+   "gap: 8px; min-height: 44px; padding: 0 18px;",
+   "min-height: 44px; padding: 0 18px;"
+  ],
+  [
+   "<svg width=\"14\" height=\"14\" sc-camel-view-box=\"0 0 14 14\" aria-hidden=\"true\"><path d=\"M2 1 L13 7 L2 13 Z\" fill=\"currentColor\"></path></svg>Watch replay",
+   "Watch replay"
+  ],
+  [
+   "color: var(--surface); font: 700 12px 'JetBrains Mono', monospace; letter-spacing: 0.12em;",
+   "color: var(--surface); font: 700 12px 'JetBrains Mono', monospace; letter-spacing: 0.14em;"
+  ],
+  [
+   "<button type=\"button\" role=\"switch\" aria-checked=\"{{announceAttr}}\" sc-camel-on-click=\"{{toggleAnnounce}}\" style=\"{{announceStyle}}\"><span aria-hidden=\"true\" style=\"{{announceKnob}}\"></span>Read plays aloud</button>",
+   ""
+  ],
+  [
+   "    var groups = GROUPS.map(mapGroup).concat(earlier ? EARLIER.map(mapGroup) : []);",
+   "    var groups = GROUPS.slice(0, 2).map(mapGroup);\n    var innPager = (mobile ? [7, 8, 9, 10] : [2, 3, 4, 5, 6, 7, 8, 9, 10]).map(function (n) {\n      var sel = n === 10;\n      return { n: n, outer: { flexShrink: 0, width: '54px', height: '58px', padding: '2px', border: 0, background: sel ? 'var(--accent)' : 'var(--line)', cursor: 'pointer', clipPath: 'polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px)' },\n        inner: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '3px', width: '100%', height: '100%',\n          background: sel ? 'var(--accent)' : 'var(--raised)', color: sel ? 'var(--on-accent)' : 'var(--text)', clipPath: 'polygon(4.8px 0, 100% 0, 100% calc(100% - 4.8px), calc(100% - 4.8px) 100%, 0 100%, 0 4.8px)' } };\n    });"
+  ],
+  [
+   "      groups: groups,",
+   "      groups: groups, innPager: innPager,"
+  ],
+  [
+   "<div style=\"display: flex; flex-direction: column; gap: 14px\">\n<sc-for list=\"{{groups}}\" as=\"gr\" hint-placeholder-count=\"3\">",
+   "<nav aria-label=\"Innings\" style=\"display: flex; align-items: stretch; gap: 8px\">\n<button type=\"button\" aria-label=\"Previous inning\" style=\"flex-shrink: 0; width: 48px; border: 2px solid var(--line); border-radius: 0; background: var(--surface); color: var(--text); font: 400 22px 'Bungee', sans-serif; cursor: pointer\">‹</button>\n<div style=\"display: flex; gap: 8px; flex: 1 1 auto; min-width: 0\">\n<sc-for list=\"{{innPager}}\" as=\"d\" hint-placeholder-count=\"9\">\n<button type=\"button\" aria-label=\"Inning\" style=\"{{d.outer}}\">\n<span style=\"{{d.inner}}\">\n<span style=\"font: 700 10px 'JetBrains Mono', monospace; letter-spacing: 0.1em\">INN</span>\n<span style=\"font: 400 19px/1 'Bungee', sans-serif\">{{d.n}}</span>\n</span>\n</button>\n</sc-for>\n</div>\n<button type=\"button\" aria-label=\"Next inning\" style=\"flex-shrink: 0; width: 48px; border: 2px solid var(--line); border-radius: 0; background: var(--surface); color: var(--text); font: 400 22px 'Bungee', sans-serif; cursor: pointer\">›</button>\n</nav>\n<div style=\"display: flex; flex-direction: column; gap: 14px\">\n<sc-for list=\"{{groups}}\" as=\"gr\" hint-placeholder-count=\"3\">"
+  ],
+  [
+   "<button type=\"button\" aria-expanded=\"{{earlierAttr}}\" sc-camel-on-click=\"{{toggleEarlier}}\" style=\"min-height: 48px; border: 2px dashed var(--line); border-radius: 0; background: transparent; color: var(--text); font: 700 15px 'Barlow', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer\">{{earlierLabel}}</button>",
+   ""
+  ],
+  [
+   "sub: (c === AWAY ? 'Away' : 'Home') + ' · ' + RECORDS[c],",
+   "sub: (c === AWAY ? 'Away' : 'Home'),"
+  ],
+  [
+   "GAME-DAY 2 · THE SNACK BOWL</span>",
+   "GAME-DAY 2</span>"
+  ],
+  [
+   "background: k === 'W' ? 'var(--accent2)' : k === 'L' ? 'var(--raised)' : 'transparent',",
+   "background: k === 'W' ? 'var(--accent2)' : 'transparent',"
+  ],
+  [
+   "text: 'Under the Iron Arm Clause each team has one pitcher for the whole game, so the winner gets the W and the loser the L.'",
+   "text: 'The winning team’s pitcher gets the W and the losing team’s pitcher the L.'"
+  ],
+  [
+   "FLAVOR EVENT is something happening in the stadium.'",
+   "Other tags mark something happening in the stadium or an ability at work.'"
+  ],
+  [
+   "{ term: 'Read plays aloud', abbr: 'A11Y', text: 'For screen readers: when on, new plays are announced as they happen during a live game or replay.' }",
+   "{ term: 'Announcements', abbr: 'A11Y', text: 'For screen readers: new plays are announced as they happen during a live game. A button at the top of the play-by-play, shown on keyboard focus, turns them off.' }"
+  ],
+  [
+   "minmax(' + (mobile ? '22px' : '34px') + ', 1fr)) repeat(3, minmax(' + (mobile ? '28px' : '40px')",
+   "minmax(' + (mobile ? '20px' : '34px') + ', 1fr)) repeat(3, minmax(' + (mobile ? '24px' : '40px')"
+  ],
+  [
+   "    flex: mobile ? '1 1 0' : '0 0 auto', background: on ? 'var(--accent)' : 'var(--raised)', color: on ? 'var(--on-accent)' : 'var(--muted)' };",
+   "    flex: mobile ? '1 1 0' : '0 0 auto', whiteSpace: 'nowrap', background: on ? 'var(--accent)' : 'var(--raised)', color: on ? 'var(--on-accent)' : 'var(--muted)' };"
+  ]
+ ]
+}
