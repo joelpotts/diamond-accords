@@ -40,3 +40,7 @@ deploy/.env
 # Web (web/.gitignore covers the rest)
 web/node_modules/
 web/dist/
+
+# Python bytecode (tools/design-import)
+__pycache__/
+*.pyc

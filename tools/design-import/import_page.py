@@ -4,7 +4,8 @@ Writes <work dir>/bundle/...      unpacked bundle (b0, b1, ... one dir per board
        <work dir>/ext/<key>.json  extracted layers per board (input for build_page.py)
        <work dir>/ext/<key>.png   Chrome reference render per board
        <work dir>/ext/teams.json  the page's TEAMS table, if it has one
-Paths in the config are relative to the repo root (two levels up from this file)."""
+Paths in the config are relative to the repo root (two levels up from this file).
+Optional "patches" in the config edit the base component before rendering (see below)."""
 import base64, gzip, html, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,6 +41,12 @@ print("boards in export:", re.findall(r"<h2>(.*?)</h2>", outer))
 # config says otherwise) with the data-props defaults rewritten.
 base_dir = os.path.join(BUNDLE, f"b{cfg.get('base', 0)}")
 base = open(os.path.join(base_dir, "index.html")).read()
+# "patches": [[find, replace, count?], ...] edit the base component before rendering, to bring a page's
+# one-off pieces in line with the shared components (count = how many times find must occur; default 1).
+for pt in cfg.get("patches", []):
+    find, repl, n = pt[0], pt[1], (pt[2] if len(pt) > 2 else 1)
+    if base.count(find) != n: sys.exit(f"patch expects {n}x, found {base.count(find)}x: {find[:80]!r}")
+    base = base.replace(find, repl)
 m = re.search(r'data-props="([^"]*)"', base)
 props = json.loads(html.unescape(m[1])) if m else {}
 

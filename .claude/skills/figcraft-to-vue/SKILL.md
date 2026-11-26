@@ -43,7 +43,7 @@ Load the fonts first, or text renders in a fallback font.
 ```python
 import os, sys; sys.path.insert(0, "tools/design-import"); from fc import FC
 f = FC()
-for fn in sorted(os.listdir("tools/design-import/fonts")): f.cmd("text.loadFont", path=os.path.abspath(f"tools/design-import/fonts/{fn}"))
+for fn in sorted(x for x in os.listdir("tools/design-import/fonts") if x.endswith(".ttf")): f.cmd("text.loadFont", path=os.path.abspath(f"tools/design-import/fonts/{fn}"))
 f.tool("open_file", {"path": "docs/design/Baseball Sim — Diamond Accords Design System.figcraft"})
 pages = f.cmd("page.list")                                   # find "<Page> redesign"
 f.cmd("page.select", id=PAGE_ID)
@@ -124,7 +124,7 @@ Utilities added along the way (see 3b):
 - `cut-sm-in` and `cut-xs-in`: the fills inside 2px and 3px frames.
 - `focus-ring-wrap`: the focus ring for a cut element, drawn by its unclipped parent.
 
-`ActionLink` is the cut call-to-action link (primary or secondary), with its focus ring already handled; use it for buttons like "View schedule".
+**`web/src/components/ds/README.md` maps every FigCraft component to its Vue component** (as of `refactor/web-ds-components`): read it first. `Button` covers every button and button-like link (primary, secondary, raised, outline, ghost, link; it replaced `ActionLink`), `SelectField` every themed select, and `GameCard`, `Glossary`, `MonoTag`, `Pill`, `NumberChip`, `StatBar`, `TeamButton` and `CategoryTab` the rest. Add a variant to one of these rather than writing a page-local copy. The `label-mono` utility is the Mono/label text style.
 
 Legacy pages keep `TeamChip`, `MiniDiamond` and `CountIndicator` untouched, so restyling them would change pages that aren't redesigned. Use or extend the `ds/` versions on redesigned pages. Retire an old component when the last page using it is redesigned. Check `components/` first.
 

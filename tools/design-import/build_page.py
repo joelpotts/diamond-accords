@@ -8,7 +8,7 @@ from fc import FC
 FILE, EXT, TOKENS, FONTS, SHOTS = sys.argv[1:6]
 tok = json.load(open(TOKENS))
 f = FC(); cmd, tool = f.cmd, f.tool
-for fn in sorted(os.listdir(FONTS)):
+for fn in sorted(f for f in os.listdir(FONTS) if f.endswith(".ttf")):
     cmd("text.loadFont", path=os.path.join(FONTS, fn))
 tool("open_file", {"path": FILE})
 
