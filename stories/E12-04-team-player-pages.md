@@ -11,6 +11,8 @@
 | **Area** | frontend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5: the Team and Player pages get sealed blocks and career lines (E17.3), gear (E20.3), Grievances (E21.1), and history from the offseason ledger (E23.3).
+
 ## User story
 
 As a fan, I want team pages (the 9-player lineup, the pitcher, stats) and player pages (bio, visible ratings, abilities, season stats, game log) so that I can get to know the league's teams and players.

@@ -11,6 +11,8 @@
 | **Area** | backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5 (E18.1): the end-of-game transaction also writes `team_lines`, the new counter columns and the `standings` streak columns.
+
 ## User story
 
 As the system, I want a game's final state, remaining events, stat lines and standings update written in one transaction when the game ends, so that a finished game is never half-recorded.

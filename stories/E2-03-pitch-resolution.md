@@ -11,6 +11,8 @@
 | **Area** | engine |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5/E24):** Clutch shifts the batter's Contact and Eye in pressure plate appearances (E24.1). The Composure-with-runners-in-scoring-position rule and `pitch.composureK` are replaced by the Rattled mechanic (E24.2).
+
 ## User story
 
 As a simulation designer, I want each pitch resolved from ratings (pitch selection, location, swing decision, and contact, whiff or foul, plus HBP) so that strikeouts, walks and pitch counts emerge realistically from the batter-vs-pitcher matchup rather than from fixed PA-level dice.

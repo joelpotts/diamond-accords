@@ -11,6 +11,8 @@
 | **Area** | engine |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5/E24):** Power gets the Clutch pressure shift (E24.1).
+
 ## User story
 
 As a simulation designer, I want fair contact turned into a realistic outcome (hit type, zone, quality → out or hit, the fielder involved, runner advancement, force outs, double plays, sac flies and errors) using a tunable lookup table so that M1 plays believable baseball before the physics-lite model (E2b) exists, with the same event schema.

@@ -11,6 +11,8 @@
 | **Area** | content / engine |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5/E24):** Chant War's and Lighter Vigil's Clutch +5 start to count (E24.1); update `docs/flavor.md`.
+
 ## User story
 
 As a viewer, I want a set of lore-flavored surprises (brownouts, cheese floods, chant wars, escaped specimens, wind experiments) that can happen in any game, so that each game feels like it's played in the Sprawl.

@@ -11,6 +11,8 @@
 | **Area** | backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5 (E16.2): `cmd/seed --league config/league.yaml` seeds the fixed persistent league with stable slug team IDs and deterministic `p_<hex>` player IDs; the ability-rows helper moves to `internal/league`. Random seeding stays for dev, tests and calibration.
+
 ## User story
 
 As a developer or admin, I want `cmd/seed` to generate a league and write it to the database idempotently from a seed so that every environment can be populated reproducibly, and re-running the command never creates duplicates.

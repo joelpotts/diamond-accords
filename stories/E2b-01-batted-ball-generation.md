@@ -11,6 +11,8 @@
 | **Area** | engine |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5/E24):** Power gets the Clutch pressure shift (E24.1).
+
 ## User story
 
 As a simulation engineer, I want every fair batted ball to be generated as a physical triple (exit velocity, launch angle, spray angle) derived from the batter, pitch and contact quality, so that hit type, contact quality and direction come out of one consistent model instead of being rolled independently from a lookup table.

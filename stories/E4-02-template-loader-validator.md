@@ -11,6 +11,8 @@
 | **Area** | backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5: new narration namespaces `team_ability.<id>.active` (E21.3) and `gear.<slot>[.stolen]` (E20.3), new fields `.Team` and `.Opponent`, and optional `domain.Team.Legacy` for crown and Hopper lines (E23.4).
+
 ## User story
 
 As a narration author, I want my YAML templates loaded, parsed and checked at startup (unknown keys, unknown tags, bad placeholders all fail loudly), so that a typo never reaches a live broadcast and I can iterate quickly with hot reload in dev.

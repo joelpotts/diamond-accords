@@ -11,6 +11,8 @@
 | **Area** | engine |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5/E24):** `Eff` adds the daily form offset (E24.3). Modifiers on Consistency, Leadership, Stamina and Durability are rejected. Condition state gains `Pressure` and `RunnerOnFirst/Second/Third` (E24.1, E24.4).
+
 ## User story
 
 As an ability or flavor-event author, I want to apply temporary, stackable, auto-expiring modifiers to player attributes so that effects like "+12 Contact this PA", "everyone's Hands −8 this half-inning" or "the wind carries this fly ball 30 ft farther" change the simulation without me touching the engine's probability code.

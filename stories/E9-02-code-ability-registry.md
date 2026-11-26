@@ -11,6 +11,8 @@
 | **Area** | engine |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5/E24):** The code-ability `Factory` signature gains the owner's Leadership, Stamina and Durability. `Meta` gains `ScalesWith`, and `hooks.BuildEnv` gains `Attrs` (E24.4).
+
 ## User story
 
 As an engine developer, I want to implement complex abilities in Go and register them by ID in the same registry as YAML abilities so that the runner, the replay path and the UI treat both styles identically.

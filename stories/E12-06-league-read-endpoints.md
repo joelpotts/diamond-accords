@@ -11,6 +11,8 @@
 | **Area** | backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5: response shapes change: sealed fields and optional `stats`/`rs`/`ra`/`diff` (E17.1), `career` (E17.3), `number` on seasons (E16.3), `grievance`/`teamAbilities` (E21.1, E21.3), `gear` (E20.1), `crowns`/`titles`/`allTime`/`sky` (E23.3).
+
 ## User story
 
 As a frontend developer, I want REST endpoints for teams, players, seasons, schedules, standings and leaders that expose only visible data so that the league pages can be built safely and consistently.

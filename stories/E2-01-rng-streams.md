@@ -11,6 +11,8 @@
 | **Area** | engine |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5/E24):** A new named stream, `form`, for daily form offsets (E24.3).
+
 ## User story
 
 As an engine developer, I want named, independently seeded random streams derived from one game seed so that the same seed always reproduces the same game, and adding or removing a subsystem or hook only changes that subsystem's own rolls.

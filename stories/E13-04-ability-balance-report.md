@@ -11,6 +11,8 @@
 | **Area** | engine / backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5/E24):** `abilities-report` gains `--holder-attr` for abilities that scale with an attribute; ability numbers need rerunning (E24.4).
+
 ## User story
 
 As a game designer, I want a report of how often each ability triggers and how much it changes rates and win probability so that I can spot overpowered or useless abilities and tune their YAML.

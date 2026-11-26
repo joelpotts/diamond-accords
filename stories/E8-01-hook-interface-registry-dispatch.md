@@ -11,6 +11,8 @@
 | **Area** | engine |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5: `activeTag` gains `team_active:<id>` for team abilities (E21.3).
+
 ## User story
 
 As an engine developer, I want a hook interface and a deterministic phase dispatcher so that abilities, the wind and flavor events can plug into every phase of a game without anyone editing the core engine.

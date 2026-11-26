@@ -11,6 +11,8 @@
 | **Area** | frontend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5: the nav gains Offseason and History links (E23.1, E23.2) and the footer shows the current sky colour as text (E23.3).
+
 ## User story
 
 As a frontend developer, I want a working app shell with routes, layout, a typed REST client and shared event types so that every view story can plug into one consistent foundation.

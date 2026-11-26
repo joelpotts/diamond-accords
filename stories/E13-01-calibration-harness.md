@@ -11,6 +11,8 @@
 | **Area** | engine / backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5/E24):** Calibration numbers shift with daily form and Rattled's calm bonus (E24.2, E24.3); E24.1 leaves the all-average league unchanged.
+
 ## User story
 
 As an engine developer, I want `simcli calibrate --games 20000` to simulate an average-rated league and report league-wide rates against MLB-like targets, as a table and as JSON, so that I can tell objectively whether the probability model produces realistic baseball.

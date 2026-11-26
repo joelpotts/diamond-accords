@@ -1,0 +1,119 @@
+# E23.3 — Badges, ledgers and history on existing pages
+
+| Field | Value |
+|---|---|
+| **Epic** | E23 — Persistent League UI and Lore |
+| **Milestone** | M5 |
+| **Points** | 5 |
+| **Depends on** | E18.2, E19.6, E21.1, E21.3, E22.1 (Hopper history), E23.4 (the offseason copy module) |
+| **Blocks** | — |
+| **Plan refs** | M5 plan §3.2 (the ledger is the history pages), §5 (crowns badge, team ability badge), §11.1, §11.2, §13 (Standings, Team page, Player page), §14 (the sky as text) |
+| **Area** | frontend / backend (read endpoints and fields) |
+| **Status** | To do |
+
+> **Revised 2026-11-26 (planned):** E21.1 builds the Standings Grievance column and the team-page Grievance block, and E21.3 the team-ability badge fields (`StandingsRow.teamAbilities`, `TeamDetail.teamAbilities`): reuse them, don't add second versions. Crowns are `teams.crowns` and titles are counted from `season_results` (E18.2); the sky comes from the previous season's `sky_name`.
+
+## User story
+
+As a fan, I want the Standings, Team and Player pages to show each team's crowns and current team ability, each team's and player's offseason history, and the current sky colour in the header, so that the persistent league is visible everywhere I already look.
+
+## Context
+
+**Product decisions (already made):**
+- **Standings** (M5 plan §5, §13): W, L, PCT, GB, streak, last 10, the **crowns** badge (titles toward the Hopper: 👑, 👑👑) and the **team ability badge** (Grudge / Underdog), plus a Grievance column and a head-to-head matrix.
+- **Team page** (§13): crowns and titles, the current team ability and Grievance, **offseason history (the ledger)**, the all-time record, the sealed season block.
+- **Player page** (§13): career lines by season and team, **ability and upgrade history** ("Season 3: Remedial Batting Clinic, Contact +5"), **Hopper history**, and gear.
+- **The sky:** the Reveal announces "Next season's sky: Warning-Light Red", and **the site shows it as text all next season** (§14).
+- The `offseason_changes` ledger **is** the team and player history (§3.2). A 4th ability replaces the oldest: "…forgets Night Owl" (§11.2).
+- Static UI: no animations, pointer cursor on every clickable, side panels never stretch. Reference the lore, never explain it: the crown badge has an accessible name ("2 crowns") but no tooltip saying what crowns lead to; no glossary entry defines crowns, the Hopper or a team ability's origin. Factions and origins never appear. They/them.
+
+**How it works today:**
+- **Standings:** `web/src/components/league/StandingsTable.vue`: the column list (lines 38-48), the wide table's team cell with `TeamBadge` and the row link (lines 184-195), the phone row (lines 245-265). `StandingsRowDTO` (`web/src/types/api.ts` lines 439-455): `team, w, l, pct, gb, rs, ra, diff, streak, last10`. The view is `web/src/views/StandingsView.vue`; the glossary "Reading the standings" lives there.
+- **Team page:** `web/src/views/TeamView.vue`: tabs Lineup/Stats in `?tab=` (lines 64-71, the `role="tablist"` pattern through `ToggleGroup`), sections lines 145-221, glossary line 224. The header is `web/src/components/team/TeamHero.vue` (badge, name, league/division, tiles from line 31; `StatTile` line 92). `TeamDetailDTO` (`api.ts` lines 549-573).
+- **Player page:** `web/src/views/PlayerView.vue` (ratings line 165, repertoire 190, abilities 222-262, season lines 272-312, game log 314-345). Header `web/src/components/player/PlayerHero.vue` (team link lines 78-85, only when `player.team` is set). `PlayerDetailDTO` (`api.ts` lines 591-604).
+- **App shell:** `web/src/layouts/AppLayout.vue`: header and nav (lines 35-90), footer with the theme's corpo name and slogan (lines 115-120).
+- **Seasons:** `GET /seasons` items are `{id, name, status, startsAt?, endsAt?}` (`SeasonDTO`, `api.ts` lines 302-308); `useCurrentSeason` picks the current one (`web/src/composables/useSeason.ts`).
+- **Design system:** `TeamBadge`, `Pill`, `Tag`, `MonoTag`, `StatTile`, `AbilityTag` (description on hover, focus and tap), `SectionTitle`, `ToggleGroup` (`web/src/components/ds/README.md`).
+- These pages are **already redesigned** (Diamond Accords; `docs/ui-page-inventory.md`). **Decision: the additions follow the existing styles with design-system components; no design import is needed.** The crown badge is the one new component (`ds/CrownBadge.vue`, added to `ds/README.md`).
+- **Planned by the stories this depends on:** **E18.2** stores crowns and all-time titles per team and each season's sky; **E19.1** the ledger; **E19.6** the public form of a ledger row (E23.1's `ChangeDTO`: `{kind, player?, from?, label, delta?, detail?}`); **E21.1** the Grievance pairing and running series score **in the API and the UI on the Standings and Team pages**; **E21.3** team abilities with "badges in the API"; **E22.1** `hopper` on `GET /players/{id}` (`{inPool, events: [{seasonNumber, kind: 'entered' | 'returned', team}]}`); **E17.3** (sealed blocks and career lines on the same pages, built in parallel).
+
+**Decisions:**
+- **Decision: the Grievance column and the team page's Grievance block are E21.1's** (its scope is "API and UI (standings and team pages)"). This story does not build them; it places the crowns badge and team ability badge so they sit beside E21.1's column without crowding it (at 1280 px the Standings table stays one table; at 375 px the badges sit in the phone row's name line).
+- **Decision: this story exposes crowns and titles on the existing read responses** (`StandingsRowDTO`, `TeamDetailDTO`, `TeamRef` is not changed), reading E18.2's stored values. If E18.2 already added them, keep its fields and skip that part.
+- **Decision: the team ability badge needs `teamAbility` on standings rows and the team detail**, from E21.3. If E21.3 put its badge data elsewhere, add these two fields here from E21.3's storage.
+- **Decision: history is two new read endpoints**, `GET /teams/{id}/history` and `GET /players/{id}/history`, loaded only when their section is opened (a tab on the team page, a section on the player page), so the main responses stay small.
+- **Decision: the sky shows in the footer as text**, "Sky: Warning-Light Red", next to the theme's slogan, with a small static swatch (`aria-hidden`). It comes from the current season's `sky` on `GET /seasons`.
+
+### API these pages need
+
+| Response (TypeScript, `web/src/types/api.ts`) | Provided by |
+|---|---|
+| `StandingsRowDTO.crowns: number` (current) | **This story** (E18.2's data) |
+| `StandingsRowDTO.teamAbility?: TeamAbilityDTO` `{id, name, description, kind: 'grudge' \| 'underdog'}` for the season shown | E21.3 |
+| `StandingsRowDTO.grievance?` | E21.1 (rendered by E21.1) |
+| `TeamDetailDTO.crowns: number`, `TeamDetailDTO.titles: number`, `TeamDetailDTO.allTime: {w: number, l: number, pct: string, seasons: number}` (completed seasons only) | **This story** (E18.2, `standings`, `season_results`) |
+| `TeamDetailDTO.teamAbility?: TeamAbilityDTO` | E21.3 |
+| `GET /teams/{id}/history` → `{team: TeamRef, seasons: {seasonId: string, number: number, rank?: number, w: number, l: number, champion: boolean, changes: ChangeDTO[], gear: GearChangeDTO[], teamAbility?: TeamAbilityDTO, hopper?: {departed: number, arrived: number, returns: number}}[]}`, newest first; one entry per Reveal the team was in | **This story**, reading E19.1's ledger through E19.6's public change form; `GearChangeDTO` from E20.2; `hopper` from E22.1's rows |
+| `GET /players/{id}/history` → `{changes: {seasonNumber: number, team: TeamRef, itemId: string, itemName: string, change: ChangeDTO}[], gear: {seasonNumber: number, change: GearChangeDTO}[]}`, oldest first | **This story** (E19.1 ledger, E19.6 change form, E20.2 gear rows) |
+| `PlayerDetailDTO.hopper?: {inPool: boolean, events: {seasonNumber: number, kind: 'entered' \| 'returned', team: TeamRef}[]}` | E22.1 |
+| `SeasonDTO.sky?: {name: string, color: string}` (the sky of that season, chosen by the previous season's champion) | **This story** (E18.2's stored sky) |
+
+`ChangeDTO` and `GearChangeDTO` are the types E23.1 defines; if E23.1 hasn't landed, this story adds them with the same shape.
+
+## Scope
+
+- [ ] **API (Go):**
+  - `crowns` on standings rows (`internal/api/league.go` standings handler, `dto`), `crowns`, `titles` and `allTime` on `GET /teams/{id}` (`allTime` sums `standings` over completed seasons; `seasons` counts them).
+  - `GET /teams/{id}/history` and `GET /players/{id}/history` (`max-age=300`; 404 for an unknown id). Change rows are converted with E19.6's public-form function, so the Offseason page and these pages say the same thing.
+  - `sky` on `GET /seasons` items and `GET /seasons/{id}`.
+  - Every new field: DTO, exact-key tests (delete optional keys before comparing), `docs/api.md`, `web/src/types/api.ts`. Cache headers unchanged elsewhere.
+- [ ] **`web/src/components/ds/CrownBadge.vue`:** props `crowns: number`, `size: 'sm' | 'md'`. Renders nothing for 0; otherwise that many small inline-SVG crowns (`aria-hidden`) and a visually hidden "1 crown"/"2 crowns". Theme colour token for the fill (`accent-2`), never animated. Added to `ds/README.md`. (If E23.2 created it first, reuse it.)
+- [ ] **Standings** (`StandingsTable.vue`): the `CrownBadge` after the team name in the wide table's team cell and in the phone row's name line; the team ability as an `AbilityTag` (its description on hover, focus and tap) after it. Neither is a column, so sorting is unchanged. `rowLabel` (line 92) adds "2 crowns" and the ability name for screen readers. The "Reading the standings" glossary gets **no** entry for crowns or team abilities (they are lore terms).
+- [ ] **Team page:**
+  - `TeamHero.vue`: the `CrownBadge` (size `md`) beside the name; tiles gain **Titles** (all-time) and **All-time** ("412-386"); the current team ability as an `AbilityTag` under the name.
+  - A third tab **History** (`?tab=history`) in `TeamView.vue`: newest Reveal first, one `Frame` per season: "Season 9 · 3rd · 68-46" (a "Champion" `Tag` when it won), then each change as a line ("Remedial Batting Clinic: Rex Calloway, Contact +5"; "Settlement: …"; gear lines with rarity tags; "Grudge"/Underdog ability; for a Hopper reset: "Nine new players, 2 from the Hopper" with `THIRD_CROWN` from E23.4's copy module). Lines use E23.4's `changeLine(...)`. An empty history: "No offseason changes yet."
+- [ ] **Player page** (`PlayerView.vue`):
+  - A **History** section after the abilities: one line per ledger change, oldest first, "Season 3: Remedial Batting Clinic, Contact +5", "Season 5: Capsule Gift, Moonshot", "Season 7: forgets Night Owl", gear lines ("Season 4: the Piston Bat, stolen from the Helios Blackout"), and the Hopper events from `hopper.events` ("Season 9: entered the Hopper from the Dreamdeck Snoozers", "Season 12: back from the Hopper with the OmniDyne Ironclads"), merged by season. Empty: the section is not shown.
+  - `PlayerHero.vue`: when `hopper.inPool` is true (and the player has no team), the team link is replaced by a `Tag` "In the Hopper".
+- [ ] **App shell** (`AppLayout.vue`): the footer gets "Sky: <name>" with a swatch when the current season (from `useCurrentSeason`) has a `sky`; nothing otherwise. One `GET /seasons` request (already cached by the season picker's query key `qk.seasons()`).
+- [ ] **Fixtures and tests:** extend `web/src/test/leagueFixtures.ts` and `teamFixtures.ts` (crowns, team ability, sky, allTime), add `historyFixtures` for the two history endpoints (reuse E23.2's file name if it exists, else `ledgerFixtures.ts`); update `web/e2e/team-player.spec.ts` and `league.spec.ts` for the badges, the History tab and section, and the footer sky.
+
+## Out of scope
+
+- The Grievance column and the team page's Grievance block: E21.1. The head-to-head matrix: E17.2.
+- Sealed season blocks and career lines by season and team: E17.3 (same pages; coordinate the files, don't duplicate).
+- Gear slots on the player page and the gear page: E20.3.
+- The Offseason page: E23.1. The History page: E23.2.
+- The copy wording: E23.4.
+
+## Technical notes
+
+- **Files:** Go: `internal/api/league.go`, `internal/api/teams.go`, `internal/api/dto`, `internal/store/league.go` (+ a `history.go` for the two ledger reads), `docs/api.md`. Web: `web/src/components/ds/CrownBadge.vue`, `web/src/components/league/StandingsTable.vue`, `web/src/components/team/TeamHero.vue`, `web/src/views/TeamView.vue`, `web/src/components/team/TeamHistory.vue` (new), `web/src/views/PlayerView.vue`, `web/src/components/player/PlayerHistory.vue` (new), `web/src/components/player/PlayerHero.vue`, `web/src/layouts/AppLayout.vue`, `web/src/api/league.ts` (`getTeamHistory`, `getPlayerHistory`, `STALE.history`), `web/src/api/queryClient.ts` (`qk.teamHistory`, `qk.playerHistory`), `web/src/types/api.ts`.
+- **Merge order with parallel stories:** E17.3, E20.3 and E21.1 touch the same views. Base on `main`, check `git merge-tree` against their branches if they are open, and keep the additions in their own components so conflicts stay small.
+- **Hidden data:** a ledger row's before/after JSON may hold attribute values; the API sends only E19.6's public form (label and delta), never the values. A test asserts no `attrs`, `faction` or `origin` key in the two history responses.
+- **Lore:** `THIRD_CROWN`, the Hopper lines and the sky line come from E23.4's module; nothing on these pages explains them.
+- **Static:** the History tab loads on demand (`enabled` when the tab is active) and shows grey blocks while loading; no transitions.
+
+## Acceptance criteria
+
+- [ ] Standings show a crown badge (one crown per crown, none for 0) and the team ability tag next to the team name, wide and on phones; sorting and ranks are unchanged; each row's accessible name includes the crowns.
+- [ ] The team page header shows crowns, a Titles tile, an All-time tile and the current team ability; the History tab lists the team's Reveals newest first with every change, Settlement, gear move, team ability and Hopper reset, in E23.4's wording.
+- [ ] The player page lists the player's upgrades, abilities (including "forgets …"), gear changes and Hopper events by season; a player in the pool shows "In the Hopper" instead of a team link.
+- [ ] The footer shows "Sky: <name>" for a season with a sky and nothing otherwise.
+- [ ] The new API fields and the two history endpoints have exact-key tests and are documented; no response holds attribute values, factions or origins.
+- [ ] No glossary entry, tooltip or text explains crowns, the Hopper or a team ability's origin; no animation classes; pointer cursor on the new tab and links.
+- [ ] At 375 px no page scrolls sideways; the History tab's list is in the main column.
+- [ ] No request goes to `/admin/`.
+
+## Test plan
+
+- `go test ./internal/api ./internal/store -count=1`: the new fields, both history endpoints (a fixture ledger with an item, a Settlement, a theft, a forget, a Hopper reset), the no-hidden-keys check.
+- Vitest: `CrownBadge` (0, 1, 2), `StandingsTable` with badges, `TeamView` History tab, `PlayerView` History section and in-pool hero, `AppLayout` footer sky, the no-admin spy.
+- Playwright: `team-player.spec.ts` and `league.spec.ts` updates, at 375 and 1280 px.
+- Web checks: `type-check`, `test:unit -- --run`, `check:lint`, `check:format`, `npx prettier --check e2e`, `build-only`, `test:e2e`.
+- Look at the pages (the skill's "Running the app safely", a dev-cycle database with a couple of offseasons).
+- Always: `gofmt -l cmd internal`, `go vet ./...`, `go test ./... -count=1`, `make lint`.
+
+## Definition of Done
+
+See [README — Definition of Done](README.md#definition-of-done-applies-to-every-story-194).

@@ -11,6 +11,8 @@
 | **Area** | engine / infra |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5/E24):** Every engine golden changes with E24.1–E24.3 (three `CodeVersion` bumps); the determinism and invariant harness covers the new state (pressure, rattle, form).
+
 ## User story
 
 As an engine developer, I want automated determinism, golden-file and invariant suites run in CI so that any change that breaks reproducibility or the rules of baseball fails a pull request immediately, and intended behavior changes show up as a reviewable diff.

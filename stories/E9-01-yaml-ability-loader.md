@@ -11,6 +11,8 @@
 | **Area** | engine |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5/E24):** Data abilities gain `amount_from`, `limit_from`, `limit` and `arm` (E24.4).
+
 ## User story
 
 As a game designer, I want to define player abilities in YAML with safe expression conditions so that I can add or tune most abilities without writing Go or recompiling, and so that broken definitions are caught at startup rather than mid-game.

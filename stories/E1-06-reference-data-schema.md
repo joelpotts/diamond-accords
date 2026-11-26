@@ -11,6 +11,8 @@
 | **Area** | backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5: `players.bats`, `players.positions` and `player_pitches` can change after creation (E19.4); `player_abilities` gains `acquired_season` and `source` (E19.1); `roster_entries` gains `attributes_version` and `snapshot` (E16.3); `teams` gains `crowns` (E18.2).
+
 ## User story
 
 As a backend developer, I want SQLite tables and sqlc queries for players, versioned attributes, pitches, abilities, leagues, divisions, teams (with park), 9-player rosters and one fixed lineup per team so that generated leagues can be stored, loaded into engine snapshots and served by the API.

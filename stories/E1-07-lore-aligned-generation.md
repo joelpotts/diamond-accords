@@ -11,6 +11,8 @@
 | **Area** | backend, content |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5 (E16.1): `teams.yaml` gains ten sponsors of a new `kind: minor`. Dealing and the single-team draw skip them, so random leagues are unchanged.
+
 ## User story
 
 As a fan, I want the teams, ballparks, leagues and players to sound like they belong to the world of the Sprawl (the *OmniDyne Ironclads* playing at *The Foundry*, a shortstop called Rex "Hot Sauce" Voltz) instead of real-world cities and generic names, so that the league feels like the goofy corporate-cartoon world the game is built on.

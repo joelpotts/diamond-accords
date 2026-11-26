@@ -11,6 +11,8 @@
 | **Area** | frontend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5 (E17.3): the card's second box shows "Last season" instead of the running season, which is sealed until the Audit.
+
 ## User story
 
 As a viewer, I want cards for the current batter and pitcher showing today's performance, season numbers and visible ratings so that I understand the matchup on every pitch.
