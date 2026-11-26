@@ -11,6 +11,8 @@
 | **Area** | frontend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5: the Standings and Leaders pages get sealed states (E17.3), a head-to-head matrix (E17.2), crowns and team-ability badges and a Grievance column (E21.1, E23.3).
+
 ## User story
 
 As a league follower, I want schedule, standings and leaderboard pages so that I can browse the season's games, the race in every division and the top performers.

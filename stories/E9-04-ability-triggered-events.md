@@ -11,6 +11,10 @@
 | **Area** | engine / backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5: new custom subtypes `team_ability_active` (E21.3) and `gear_moment` (E20.3).
+
+> **Revised 2026-11-26 (planned, M5/E24):** Announcements of scaled abilities carry the resolved amount (E24.4).
+
 ## User story
 
 As an analyst (and as a viewer), I want a standard event every time an ability fires, and tags on the events an ability influenced, so that I can measure ability impact from the event log and see ability moments called out live.

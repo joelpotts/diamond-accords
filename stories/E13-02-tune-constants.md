@@ -11,6 +11,8 @@
 | **Area** | engine |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5/E24):** Constants may need a retune after E24.2 and E24.3; the stories tune their own new constants so the league line barely moves.
+
 ## User story
 
 As an engine developer, I want the constants in `config/sim.yaml` tuned so that an average league hits every calibration target, with rating extremes producing sensible spreads, so that simulated games read and score like real baseball.

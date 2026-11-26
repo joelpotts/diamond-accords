@@ -11,6 +11,8 @@
 | **Area** | backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5: two new hook kinds, `team` (E21.3) and `gear` (E20.3); the setup snapshot gains `gear` and `teamAbilities` fields (omitempty).
+
 ## User story
 
 As an operator replaying or recovering a game, I want the exact hook set (IDs, versions, parameters) stored on the game record so that replays and crash recovery rebuild the same hooks and reproduce the game byte for byte.

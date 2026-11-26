@@ -49,6 +49,7 @@ Until the product owner decides otherwise:
 | **M2: Live in browser** | Admin starts exhibition games; the Live Board and single-game view update live; game log persisted | E3, E5, E6, E7 |
 | **M3: Depth & flavor** | Physics-lite BIP, base running, rich narration, hooks, abilities, wind and flavor events | E2b, E4b, E8, E9, E10 |
 | **M4: Full season** | 20-team league and a Monday-to-Friday season with standings, stats, replays | E11, E12, E13, E14 |
+| **M5: The persistent league** | The same 20 teams play season after season: stats sealed until Saturday's Audit, items, gear, Settlements and team abilities revealed on Sunday, and a Hopper reset after a third title ([persistent-league-plan.md](../persistent-league-plan.md)) | E16, E17, E18, E19, E20, E21, E22, E23, E24 |
 
 ## Epic dependency outline (§19.3)
 
@@ -65,6 +66,10 @@ flowchart LR
   E6 --> E11 --> E12
   E2 --> E13
   E7 --> E12
+  E11 --> E16 --> E17 --> E18 --> E19 --> E22
+  E16 --> E20 --> E19
+  E16 --> E21
+  E19 --> E23
 ```
 
 Sequencing notes:
@@ -77,6 +82,11 @@ Sequencing notes:
   - **E9.1** comes before **E10.4**, because flavor events reuse its trigger, condition and effect parsing;
   - **E4b.1** ships the narration style guide that every later content story (E4b, E9.3, E9.6, E10.6) follows;
   - land **E13.1** (the calibration harness) before E2b, so each physics step can be measured.
+- **M5 order (2026-11-26):** M5 is built from [persistent-league-plan.md](../persistent-league-plan.md) (the M5 plan), which wins over these stories when they disagree. E15 is skipped (it was reserved by the abandoned Vercel plan).
+  - **E16.1** (the 20 teams) is reviewed with the product owner before anything depends on the team IDs;
+  - **E16.4** (the weekly cycle) has injected steps, so E18.2 (close), E18.4 (Audit) and E19.6 (Reveal) plug in as they land;
+  - **E24** (Clutch, Composure, Consistency and ability-scaled attributes, decided 2026-11-26) changes how every game plays: land it **before** tuning items with E22.2;
+  - **E19.1** (the item registry) unblocks E19.2–E19.5, E20.2 and E21.2; **E22.2** (the multi-season report) is the balance gate for item sizes.
 
 ## Story index
 
@@ -265,3 +275,78 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 | E14.3 | Embedded SPA single binary | 2 | Done | [E14-03-embedded-spa-binary.md](E14-03-embedded-spa-binary.md) |
 | E14.4 | Backup/restore notes | 1 | Done | [E14-04-backup-restore-notes.md](E14-04-backup-restore-notes.md) |
 | E14.5 | Admin auth hardening | 2 | To do | [E14-05-admin-auth.md](E14-05-admin-auth.md) |
+| E14.6 | Keep factions and origins out of stored definitions *(added)* | 2 | To do | [E14-06-keep-factions-out-of-storage.md](E14-06-keep-factions-out-of-storage.md) |
+
+### E16 — Persistent League Foundation (M5)
+| ID | Story | Pts | Status | File |
+|---|---|---|---|---|
+| E16.1 | The 20 league teams (review together) *(added)* | 3 | To do | [E16-01-league-teams.md](E16-01-league-teams.md) |
+| E16.2 | Seed the league from the config file *(added)* | 5 | To do | [E16-02-seed-league-from-config.md](E16-02-seed-league-from-config.md) |
+| E16.3 | Season numbers and the next season from the league *(added)* | 5 | To do | [E16-03-season-numbers-next-season.md](E16-03-season-numbers-next-season.md) |
+| E16.4 | The weekly cycle *(added)* | 8 | To do | [E16-04-weekly-cycle.md](E16-04-weekly-cycle.md) |
+| E16.5 | Dev cycle and admin controls *(added)* | 3 | To do | [E16-05-dev-cycle-admin-controls.md](E16-05-dev-cycle-admin-controls.md) |
+
+### E17 — Sealed Stats (M5)
+| ID | Story | Pts | Status | File |
+|---|---|---|---|---|
+| E17.1 | Seal season stats in the API *(added)* | 3 | To do | [E17-01-seal-season-stats-api.md](E17-01-seal-season-stats-api.md) |
+| E17.2 | Head-to-head records *(added)* | 2 | To do | [E17-02-head-to-head-records.md](E17-02-head-to-head-records.md) |
+| E17.3 | Sealed stats in the UI and career lines *(added)* | 5 | To do | [E17-03-sealed-stats-ui-and-career-lines.md](E17-03-sealed-stats-ui-and-career-lines.md) |
+
+### E18 — The Audit (M5)
+| ID | Story | Pts | Status | File |
+|---|---|---|---|---|
+| E18.1 | New end-of-game counters *(added)* | 3 | To do | [E18-01-new-end-of-game-counters.md](E18-01-new-end-of-game-counters.md) |
+| E18.2 | Close the season *(added)* | 5 | To do | [E18-02-close-the-season.md](E18-02-close-the-season.md) |
+| E18.3 | The category pool *(added)* | 5 | To do | [E18-03-category-pool.md](E18-03-category-pool.md) |
+| E18.4 | The Audit: awards and candidates *(added)* | 5 | To do | [E18-04-audit-awards-candidates.md](E18-04-audit-awards-candidates.md) |
+
+### E19 — Offseason Items (M5)
+| ID | Story | Pts | Status | File |
+|---|---|---|---|---|
+| E19.1 | The item registry *(added)* | 8 | To do | [E19-01-item-registry.md](E19-01-item-registry.md) |
+| E19.2 | Upgrade and team-wide items *(added)* | 5 | To do | [E19-02-upgrade-and-team-items.md](E19-02-upgrade-and-team-items.md) |
+| E19.3 | Ability items *(added)* | 3 | To do | [E19-03-ability-items.md](E19-03-ability-items.md) |
+| E19.4 | Role, lineup and pitch items *(added)* | 5 | To do | [E19-04-role-lineup-pitch-items.md](E19-04-role-lineup-pitch-items.md) |
+| E19.5 | Cross-team items *(added)* | 3 | To do | [E19-05-cross-team-items.md](E19-05-cross-team-items.md) |
+| E19.6 | The Reveal *(added)* | 5 | To do | [E19-06-the-reveal.md](E19-06-the-reveal.md) |
+
+### E20 — Gear (M5)
+| ID | Story | Pts | Status | File |
+|---|---|---|---|---|
+| E20.1 | Gear: catalog, slots and play *(added)* | 8 | To do | [E20-01-gear-catalog-and-play.md](E20-01-gear-catalog-and-play.md) |
+| E20.2 | Gear items *(added)* | 5 | To do | [E20-02-gear-items.md](E20-02-gear-items.md) |
+| E20.3 | Gear in the UI and narration *(added)* | 3 | To do | [E20-03-gear-ui-and-narration.md](E20-03-gear-ui-and-narration.md) |
+
+### E21 — Grievances & Team Abilities (M5)
+| ID | Story | Pts | Status | File |
+|---|---|---|---|---|
+| E21.1 | Grievances *(added)* | 3 | To do | [E21-01-grievances.md](E21-01-grievances.md) |
+| E21.2 | Verdicts and Settlements *(added)* | 5 | To do | [E21-02-verdicts-and-settlements.md](E21-02-verdicts-and-settlements.md) |
+| E21.3 | Team abilities *(added)* | 5 | To do | [E21-03-team-abilities.md](E21-03-team-abilities.md) |
+| E21.4 | The Grudge *(added)* | 2 | To do | [E21-04-the-grudge.md](E21-04-the-grudge.md) |
+| E21.5 | The Underdog *(added)* | 3 | To do | [E21-05-the-underdog.md](E21-05-the-underdog.md) |
+
+### E22 — Crowns & the Hopper (M5)
+| ID | Story | Pts | Status | File |
+|---|---|---|---|---|
+| E22.1 | The Hopper reset and the Hopper Draw *(added)* | 5 | To do | [E22-01-hopper-reset-and-draw.md](E22-01-hopper-reset-and-draw.md) |
+| E22.2 | Multi-season balance report *(added)* | 5 | To do | [E22-02-multi-season-balance-report.md](E22-02-multi-season-balance-report.md) |
+
+### E23 — Persistent League UI & Lore (M5)
+| ID | Story | Pts | Status | File |
+|---|---|---|---|---|
+| E23.1 | The Offseason page *(added)* | 5 | To do | [E23-01-offseason-page.md](E23-01-offseason-page.md) |
+| E23.2 | The History page *(added)* | 3 | To do | [E23-02-history-page.md](E23-02-history-page.md) |
+| E23.3 | Badges, ledgers and history on existing pages *(added)* | 5 | To do | [E23-03-badges-ledgers-history.md](E23-03-badges-ledgers-history.md) |
+| E23.4 | Persistent league narration *(added)* | 3 | To do | [E23-04-persistent-league-narration.md](E23-04-persistent-league-narration.md) |
+| E23.5 | Lore and docs for the persistent league *(added)* | 2 | To do | [E23-05-lore-docs-persistent-league.md](E23-05-lore-docs-persistent-league.md) |
+
+### E24 — Pressure & Form (M5, engine)
+| ID | Story | Pts | Status | File |
+|---|---|---|---|---|
+| E24.1 | Clutch in pressure situations *(added)* | 5 | To do | [E24-01-clutch.md](E24-01-clutch.md) |
+| E24.2 | Composure: Rattled *(added)* | 5 | To do | [E24-02-composure-rattled.md](E24-02-composure-rattled.md) |
+| E24.3 | Consistency: daily form *(added)* | 5 | To do | [E24-03-consistency-form.md](E24-03-consistency-form.md) |
+| E24.4 | Ability-scaled attributes: Leadership, Stamina, Durability *(added)* | 5 | To do | [E24-04-ability-scaled-attributes.md](E24-04-ability-scaled-attributes.md) |
+| E24.5 | Abilities that scale with Leadership, Stamina and Durability *(added)* | 3 | To do | [E24-05-scaled-abilities-batch.md](E24-05-scaled-abilities-batch.md) |

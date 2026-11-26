@@ -11,6 +11,8 @@
 | **Area** | backend / frontend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5 (E16.4): on the persistent league `POST /admin/seasons` returns `409 cycle_managed`; the cycle creates seasons.
+
 ## User story
 
 As an admin, I want REST endpoints and a simple admin panel to create, start, pause, resume, speed up and fast-forward a season, and to force-run a single game, so that I can operate a Monday-to-Friday season without touching the database.

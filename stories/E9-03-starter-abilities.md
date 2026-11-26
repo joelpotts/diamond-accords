@@ -11,6 +11,10 @@
 | **Area** | content / engine |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5: players can gain abilities after generation through offseason items, up to 3, the oldest forgotten (E19.1, E19.3).
+
+> **Revised 2026-11-26 (planned, M5/E24):** Moonshot's Clutch +5 starts to count (E24.1). Bases-Loaded Calm's Composure now shrinks the rattle drop instead of adding a flat bonus (E24.2). The name Workhorse is reused by E24.4.
+
 ## User story
 
 As a fan watching games, I want star players to have recognisable special abilities that visibly change games and are called out in the play-by-play, so that players feel distinct and games have memorable moments.

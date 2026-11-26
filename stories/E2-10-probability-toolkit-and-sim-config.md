@@ -11,6 +11,8 @@
 | **Area** | engine |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5/E24):** `sim.yaml` gains `pressure:`, `form:` and `pitch.rattle`, and loses `pitch.composureK` (E24.1–E24.3).
+
 ## User story
 
 As an engine developer, I want a small, well-tested probability toolkit and a single versioned YAML file of tunable constants so that every model (pitch, contact, batted ball, random chaos) is written the same way, league averages can be tuned without code changes, and any change to the constants changes the recorded engine version.

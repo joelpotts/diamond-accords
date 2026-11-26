@@ -11,6 +11,8 @@
 | **Area** | backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5 (E16.4): the scheduler gains a season-completed callback and an exported `Poke` for the weekly cycle.
+
 ## User story
 
 As a league operator, I want a scheduler that starts each season game when its slot arrives, catches up after downtime, and survives restarts so that a 1,140-game season runs unattended over one working week (Monday to Friday).

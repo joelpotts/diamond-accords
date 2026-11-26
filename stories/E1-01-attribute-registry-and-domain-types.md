@@ -19,6 +19,8 @@
 > - Still present but inert in v1: `PosDH` in the `Position` enum (never valid in a lineup), `Player.Condition` (never updated; nothing reads `Fatigue`), and the `Stamina` and `Durability` attributes (no engine effect, because there is no fatigue; hooks and abilities may read them). `VsLHP`/`VsRHP` remain batter platoon attributes, applied against the opposing pitcher's hand.
 > - Rain removed 2026-11-06 (no rain in the game for now): `Climate` is only `TempMinF, TempMaxF`; `RainProb` is gone (README working assumption 11).
 
+> **Revised 2026-11-26 (planned, M5/E24):** Clutch, Consistency, Composure, Leadership, Stamina and Durability get new roles and descriptions: Clutch counts in pressure plate appearances (E24.1), Composure through the pitcher's rattle level (E24.2), Consistency as daily form (E24.3), and Leadership/Stamina/Durability are ability-only (`AttrDef.AbilityOnly`, E24.4).
+
 ## User story
 
 As an engine developer, I want every hidden attribute defined once in a registry, with typed Player and Team structs that round-trip through JSON, so that the generator, engine, modifiers, DB snapshots and API all share one vocabulary and new attributes can be added in one place.

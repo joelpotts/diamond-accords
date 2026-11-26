@@ -11,6 +11,8 @@
 | **Area** | backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5: `games.Builder.Build` adds gear bonuses and Prototype abilities to players (E20.1, never on replay paths). Replaying a failed game of a closed season returns `409 season_closed` (E16.4).
+
 ## User story
 
 As an admin, I want to start an ad-hoc game between any two teams, or run an existing game, with one authenticated API call, so that I can demo and test live games in M2 without a season or scheduler.

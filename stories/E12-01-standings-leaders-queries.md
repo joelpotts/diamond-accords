@@ -11,6 +11,8 @@
 | **Area** | backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5 (E17.2): the standings order is win percentage, then head-to-head, then a tie function; run differential is no longer a tiebreaker. `standings` gains `best_win_streak` and `worst_loss_streak` (E18.1).
+
 ## User story
 
 As a league follower, I want fast, correct standings and stat leaderboards for the season so that the standings, leaders and Live Board side panel always reflect played games.

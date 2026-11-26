@@ -21,6 +21,8 @@
 
 > **Revised 2026-11-19 (planned): lore-aligned names, [E1.7](E1-07-lore-aligned-generation.md).** E1.7 replaces the contents of `content/names/first.txt`, `last.txt` and `nicknames.txt` with names that follow [lore.md](../lore.md) §8.2, and raises `NicknameRate` from 0.10 to 0.30. Names keep their own `"names"` stream, so no rating, position or ability changes for a seed.
 
+> **Revised 2026-11-26 (planned, M5):** M5 (E19.4) lets a player's positions, handedness (`bats: S`) and pitches change between seasons through offseason items; `gen` gains `Repertoire`, `SecondaryKinds` and `VeloOff` exports with no change to generated draws.
+
 ## User story
 
 As a league creator, I want a seeded generator that produces fully random players (random attributes, positions, handedness and pitch repertoires, none tuned to a role) so that every generated league is a fresh, unpredictable mix.

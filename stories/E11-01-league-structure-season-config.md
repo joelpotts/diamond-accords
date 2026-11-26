@@ -11,6 +11,8 @@
 | **Area** | backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5: `CreateSeason` gains a transaction form `CreateSeasonTx` and a numbered-season option (E16.3), sealing options (E17.1) and Grievance filing (E21.1); `SeasonConfig` gains `teamAbilities` (E21.3). Persistent-league season IDs are `S<N>`.
+
 ## User story
 
 As an admin, I want to define a league (leagues, divisions, teams) and a validated season configuration so that the schedule generator and scheduler have one source of truth for how big the season is and how fast it runs.

@@ -11,6 +11,8 @@
 | **Area** | backend |
 | **Status** | Done |
 
+> **Revised 2026-11-26 (planned, M5):** M5 (E18.1): the box score gains new counters (pitches seen, fouls, bunts, warning-track flyouts, longest home run, ability triggers, wild pitches) and team facts.
+
 ## User story
 
 As a fan and analyst, I want box scores and per-player batting, pitching and fielding lines computed purely from a game's event log, so that stats are always correct and can be recomputed at any time from the source of truth.
