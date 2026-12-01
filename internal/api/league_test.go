@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -548,6 +549,7 @@ func TestPublicDTOsHoldNoAttributes(t *testing.T) {
 		"Ratings": reflect.TypeFor[dto.Ratings](), "SeasonDTO": reflect.TypeFor[dto.SeasonDTO](),
 		"ScheduleGame": reflect.TypeFor[dto.ScheduleGame](), "Standings": reflect.TypeFor[dto.Standings](),
 		"Leaders": reflect.TypeFor[dto.Leaders](), "Game": reflect.TypeFor[dto.Game](),
+		"HeadToHead": reflect.TypeFor[dto.HeadToHead](),
 	} {
 		walk(name, ty)
 	}
@@ -777,6 +779,110 @@ func TestSealedStandingsHideTheDifferential(t *testing.T) {
 				if a.W == b.W && a.L == b.L && a.Team.ID > b.Team.ID {
 					t.Errorf("%s before %s with the same record", a.Team.ID, b.Team.ID)
 				}
+			}
+		}
+	}
+}
+
+// ---------------------------------------------------------------- head-to-head (E17.2)
+
+func TestHeadToHead(t *testing.T) {
+	e := newLeagueEnv(t)
+	path := "/api/v1/seasons/" + storetest.Season + "/head-to-head"
+	rec := e.get(path)
+	if rec.Code != 200 || rec.Header().Get("Cache-Control") == "" {
+		t.Fatalf("%d %v %s", rec.Code, rec.Header(), rec.Body)
+	}
+	body := raw(t, e, path)
+	if got := keys(body); got != "records,season" {
+		t.Errorf("keys %s", got)
+	}
+	if got := keys(body["records"].([]any)[0].(map[string]any)); got != "l,opponent,team,w" {
+		t.Errorf("record keys %s", got)
+	}
+	// Every pair that met in the four final games, both ways; the scheduled
+	// game and the exhibition don't count.
+	want := map[[2]string]dto.PairRecord{}
+	for _, id := range e.games {
+		g, err := e.st.R.GetGame(context.Background(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		awayWon := *g.AwayScore > *g.HomeScore
+		for _, side := range [][2]string{{g.AwayTeamID, g.HomeTeamID}, {g.HomeTeamID, g.AwayTeamID}} {
+			r := want[side]
+			r.Team, r.Opponent = side[0], side[1]
+			if awayWon == (side[0] == g.AwayTeamID) {
+				r.W++
+			} else {
+				r.L++
+			}
+			want[side] = r
+		}
+	}
+	h := getJSON[dto.HeadToHead](t, e, path)
+	if h.Season != storetest.Season || len(h.Records) != len(want) || len(want) != 8 {
+		t.Fatalf("head-to-head %+v, want %v", h, want)
+	}
+	for _, r := range h.Records {
+		if r != want[[2]string{r.Team, r.Opponent}] {
+			t.Errorf("%+v, want %+v", r, want[[2]string{r.Team, r.Opponent}])
+		}
+	}
+	// Visible while sealed, unchanged.
+	before := rec.Body.String()
+	e.seal(t)
+	if after := e.body(t, path); after != before {
+		t.Errorf("sealed: %s, was %s", after, before)
+	}
+	errCode(t, e.get("/api/v1/seasons/nope/head-to-head"), 404, "not_found")
+}
+
+// Two teams with the same record and different run differentials are
+// ordered by their head-to-head game, not the differential (or their ids),
+// on the standings and the team page's division rank, sealed or not.
+func TestStandingsOrderFollowsHeadToHead(t *testing.T) {
+	ctx := context.Background()
+	st := storetest.New(t)
+	teams := storetest.League(t, st, 4)
+	sorted := sortedStrings(teams)
+	b, a, c, d := sorted[0], sorted[1], sorted[2], sorted[3] // a has the higher id of the tied pair
+	for i, g := range []struct {
+		away, home string
+		as, hs     int
+	}{
+		{a, b, 1, 0},  // a beats b
+		{b, c, 10, 0}, // b's big win: 1-1 at +9
+		{a, d, 0, 1},  // a loses: 1-1 at 0
+	} {
+		if _, err := st.WriteDB().ExecContext(ctx, `INSERT INTO games (id, season_id, kind, away_team_id, home_team_id, status, seed,
+  engine_version, schema_version, setup_snapshot, away_score, home_score) VALUES (?, ?, 'season', ?, ?, 'final', 1, 't', 1, '{}', ?, ?)`,
+			fmt.Sprintf("HH%d", i), storetest.Season, g.away, g.home, g.as, g.hs); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := st.RecomputeStandings(ctx, storetest.Season); err != nil {
+		t.Fatal(err)
+	}
+	e := &leagueEnv{st: st, teams: teams, h: New(Deps{Logger: discardLogger(), Teams: st, League: st})}
+	for _, sealed := range []bool{false, true} {
+		if sealed {
+			e.seal(t)
+		}
+		rows := getJSON[dto.Standings](t, e, "/api/v1/seasons/"+storetest.Season+"/standings").Leagues[0].Divisions[0].Teams
+		var order []string
+		for _, r := range rows {
+			order = append(order, r.Team.ID)
+		}
+		if want := []string{d, a, b, c}; !slices.Equal(order, want) {
+			t.Errorf("sealed %v: order %v, want %v", sealed, order, want)
+		}
+		if !sealed && (*rows[1].Diff != 0 || *rows[2].Diff != 9) {
+			t.Errorf("differentials %d and %d", *rows[1].Diff, *rows[2].Diff)
+		}
+		for team, rank := range map[string]int{a: 2, b: 3} {
+			if got := getJSON[dto.TeamDetail](t, e, "/api/v1/teams/"+team).DivisionRank; got != rank {
+				t.Errorf("sealed %v: %s is ranked %d, want %d", sealed, team, got, rank)
 			}
 		}
 	}

@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -173,6 +174,54 @@ ORDER BY d.league_id, t.division_id, t.id`, season)
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+// PairRecord is a team's wins and losses against one opponent (E17.2).
+type PairRecord struct {
+	TeamID, OpponentID string
+	W, L               int
+}
+
+// HeadToHead returns the season's head-to-head records: one row per ordered
+// pair that has met, both directions, from final season games only (failed,
+// aborted and unplayed games never count), by team id then opponent id.
+// There are no runs: they are sealed with the season's stats (E17.1).
+func (s *Store) HeadToHead(ctx context.Context, season string) ([]PairRecord, error) {
+	rows, err := s.reader.QueryContext(ctx, `
+SELECT away_team_id, home_team_id,
+       sum(away_score > home_score), sum(home_score > away_score)
+FROM games
+WHERE season_id = ? AND kind = 'season' AND status = 'final'
+GROUP BY away_team_id, home_team_id`, season)
+	if err != nil {
+		return nil, fmt.Errorf("store: head-to-head: %w", err)
+	}
+	defer rows.Close()
+	// Fold the away and home rows into both directions of each pair.
+	type pair struct{ team, opp string }
+	recs := map[pair]PairRecord{}
+	add := func(team, opp string, w, l int) {
+		r := recs[pair{team, opp}]
+		r.TeamID, r.OpponentID, r.W, r.L = team, opp, r.W+w, r.L+l
+		recs[pair{team, opp}] = r
+	}
+	for rows.Next() {
+		var away, home string
+		var awayW, homeW int
+		if err := rows.Scan(&away, &home, &awayW, &homeW); err != nil {
+			return nil, fmt.Errorf("store: head-to-head: %w", err)
+		}
+		add(away, home, awayW, homeW)
+		add(home, away, homeW, awayW)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("store: head-to-head: %w", err)
+	}
+	out := slices.Collect(maps.Values(recs))
+	slices.SortFunc(out, func(a, b PairRecord) int {
+		return cmp.Or(strings.Compare(a.TeamID, b.TeamID), strings.Compare(a.OpponentID, b.OpponentID))
+	})
+	return out, nil
 }
 
 // ---------------------------------------------------------------- schedule

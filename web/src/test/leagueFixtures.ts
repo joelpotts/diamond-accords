@@ -7,6 +7,7 @@ import type {
   Page,
   ScheduleGameDTO,
   SeasonDetailDTO,
+  HeadToHeadDTO,
   StandingsDTO,
   StandingsRowDTO,
 } from '../types/api'
@@ -108,6 +109,26 @@ export const STANDINGS: StandingsDTO = {
   ],
 }
 
+// Each pair once, as [team, opponent, team's wins, team's losses]; the
+// fixture lists both directions. t_5 and t_6 never met.
+const PAIRS: [number, number, number, number][] = [
+  [1, 2, 1, 0],
+  [1, 3, 1, 0],
+  [2, 3, 1, 0],
+  [4, 5, 1, 1],
+  [4, 6, 1, 0],
+  [1, 4, 2, 0], // interleague
+  [2, 5, 0, 1], // interleague
+]
+
+export const HEAD_TO_HEAD: HeadToHeadDTO = {
+  season: 'S1',
+  records: PAIRS.flatMap(([a, b, w, l]) => [
+    { team: `t_${a}`, opponent: `t_${b}`, w, l },
+    { team: `t_${b}`, opponent: `t_${a}`, w: l, l: w },
+  ]).sort((x, y) => x.team.localeCompare(y.team) || x.opponent.localeCompare(y.opponent)),
+}
+
 export function leaders(stat: string, limit: number): LeadersDTO {
   const rate = ['avg', 'obp', 'slg', 'ops', 'era', 'whip', 'k9'].includes(stat)
   return {
@@ -145,7 +166,7 @@ export function leagueFetch(calls: string[] = [], days = 20) {
     if (p === '/api/v1/seasons')
       return json(200, { seasons: [detail, { id: 'S0', name: 'Old', status: 'completed' }] })
     if (p === '/api/v1/teams') return json(200, { teams: TEAMS })
-    const m = p.match(/^\/api\/v1\/seasons\/([^/]+)(\/\w+)?$/)
+    const m = p.match(/^\/api\/v1\/seasons\/([^/]+)(\/[\w-]+)?$/)
     if (!m || (m[1] !== 'S1' && m[1] !== 'S0'))
       return json(404, { error: { code: 'not_found', message: 'season not found' } })
     switch (m[2]) {
@@ -168,6 +189,8 @@ export function leagueFetch(calls: string[] = [], days = 20) {
       }
       case '/standings':
         return json(200, STANDINGS)
+      case '/head-to-head':
+        return json(200, { ...HEAD_TO_HEAD, season: m[1] })
       case '/leaders':
         return json(200, leaders(q.get('stat') ?? '', Number(q.get('limit') ?? 10)))
     }

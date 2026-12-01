@@ -6,6 +6,7 @@ import (
 	"math"
 
 	"baseball-sim/internal/domain/ratings"
+	"baseball-sim/internal/league/standings"
 	"baseball-sim/internal/store"
 )
 
@@ -359,11 +360,46 @@ type Standings struct {
 }
 
 // StandingsOptions adjust NewStandings. Sealed (E17.1): no runs scored or
-// allowed, and the order skips the run differential, which would leak it.
-// E17.2 adds its head-to-head records here.
+// allowed. H2H (E17.2) is the season's head-to-head records, which break
+// ties in the order (HeadToHeadOf builds it from the store's).
 type StandingsOptions struct {
 	Sealed    bool
 	UnsealsAt *string
+	H2H       standings.HeadToHead
+}
+
+// HeadToHeadOf is the store's pair records as a standings.HeadToHead.
+func HeadToHeadOf(recs []store.PairRecord) standings.HeadToHead {
+	h := make(standings.HeadToHead, len(recs))
+	for _, r := range recs {
+		h[[2]string{r.TeamID, r.OpponentID}] = standings.WL{W: r.W, L: r.L}
+	}
+	return h
+}
+
+// PairRecord is one team's wins and losses against one opponent.
+type PairRecord struct {
+	Team     string `json:"team"`
+	Opponent string `json:"opponent"`
+	W        int    `json:"w"`
+	L        int    `json:"l"`
+}
+
+// HeadToHead is GET /seasons/{id}/head-to-head (E17.2): every ordered pair
+// that has met this season, by team then opponent id. Wins and losses only,
+// and visible while the season's stats are sealed.
+type HeadToHead struct {
+	Season  string       `json:"season"`
+	Records []PairRecord `json:"records"`
+}
+
+// NewHeadToHead converts the store's pair records.
+func NewHeadToHead(season string, recs []store.PairRecord) HeadToHead {
+	out := HeadToHead{Season: season, Records: make([]PairRecord, 0, len(recs))}
+	for _, r := range recs {
+		out.Records = append(out.Records, PairRecord{Team: r.TeamID, Opponent: r.OpponentID, W: r.W, L: r.L})
+	}
+	return out
 }
 
 func pct(w, l int) string {
@@ -399,9 +435,9 @@ func streak(n int) string {
 }
 
 // NewStandings groups rows (by league, division and id, as the store gives
-// them) into leagues and divisions, each division best first (win
-// percentage, then run differential, then id; sealed: win percentage, then
-// id), with games behind its leader.
+// them) into leagues and divisions, each division best first
+// (standings.Order: win percentage, then head-to-head among tied teams, then
+// id; never the run differential), with games behind its leader.
 func NewStandings(season string, rows []store.StandingRow, opts StandingsOptions) Standings {
 	out := Standings{Season: season, Leagues: []StandingsLeague{}, Sealed: opts.Sealed}
 	if opts.Sealed {
@@ -419,7 +455,7 @@ func NewStandings(season string, rows []store.StandingRow, opts StandingsOptions
 	}
 	for _, k := range order {
 		g := groups[k]
-		sortStandings(g, !opts.Sealed)
+		g = orderDivision(g, opts.H2H)
 		div := StandingsDivision{Name: g[0].DivisionName}
 		for _, r := range g {
 			row := StandingsRow{Team: NewTeamRef(r.Team.TeamRef), W: r.W, L: r.L, Pct: pct(r.W, r.L),
@@ -463,26 +499,18 @@ type Leaders struct {
 	UnsealsAt *string `json:"unsealsAt,omitempty"`
 }
 
-// sortStandings orders a division best first; byDiff uses the run
-// differential as the second key (not while sealed, E17.1).
-func sortStandings(rows []store.StandingRow, byDiff bool) {
-	// A small insertion sort: a division has a handful of teams, and it keeps
-	// the order stable without importing sort for one use.
-	better := func(a, b store.StandingRow) bool {
-		pa, pb := float64(a.W)/float64(max(a.W+a.L, 1)), float64(b.W)/float64(max(b.W+b.L, 1))
-		// E12.1: win percentage, then run differential, then team id (so
-		// the order never depends on anything but the data).
-		switch da, db := a.RS-a.RA, b.RS-b.RA; {
-		case pa != pb:
-			return pa > pb
-		case byDiff && da != db:
-			return da > db
-		}
-		return a.Team.ID < b.Team.ID
+// orderDivision returns a division's rows best first (standings.Order with
+// the id as the last resort).
+func orderDivision(rows []store.StandingRow, h2h standings.HeadToHead) []store.StandingRow {
+	teams := make([]standings.Team, len(rows))
+	byID := make(map[string]store.StandingRow, len(rows))
+	for i, r := range rows {
+		teams[i] = standings.Team{ID: r.Team.ID, W: r.W, L: r.L}
+		byID[r.Team.ID] = r
 	}
-	for i := 1; i < len(rows); i++ {
-		for j := i; j > 0 && better(rows[j], rows[j-1]); j-- {
-			rows[j], rows[j-1] = rows[j-1], rows[j]
-		}
+	out := make([]store.StandingRow, 0, len(rows))
+	for _, p := range standings.Order(teams, h2h, standings.ByID) {
+		out = append(out, byID[p.ID])
 	}
+	return out
 }

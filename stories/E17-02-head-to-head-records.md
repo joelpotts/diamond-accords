@@ -9,13 +9,26 @@
 | **Blocks** | E18.2, E21.1 |
 | **Plan refs** | M5 plan §2, §5, §9, §13 |
 | **Area** | backend + frontend |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As a fan, I want to see every pair of teams' win-loss record against each other this season, on the Standings page, so that I can follow the rivalries and the tiebreakers (and, later, the Grievances) while the season stats are sealed.
 
 ## Context
+
+**Revised 2026-12-01 (implemented):** differences from the text below.
+- **The worked example's 6-6 variant** can't be had by changing only A–B: at 6-6, A is 12-12 against {B, C} and B is 14-10, so B is 1st, A 2nd, C 3rd, all by head-to-head (tested as such). The variant the text means (A and B still 13-11 and ahead of C, but level with each other, so the id decides) is `TestOrderSplitPairFallsToTheTie`, with C's games moved; `docs/stats.md` words it that way.
+- **`Order` panics** if a `TieFunc` doesn't return a permutation of its ids (a programmer error). The ids it passes are sorted.
+- **`store.HeadToHead`** also filters `kind = 'season'`: the schema allows an exhibition to carry a season id. The test counts one of those.
+- **DTO:** `dto.HeadToHeadOf(records)` builds the `standings.HeadToHead`; `orderDivision` replaces `sortStandings`. `dto.HeadToHead` is in `TestPublicDTOsHoldNoAttributes`. The head-to-head test checks the response keys instead of `TestLeagueResponseKeys`.
+- **Purity:** forbidigo's scope (no `time.Now`, no global random functions) covers the package too, not just depguard.
+- **Web:**
+  - "Same team" and "has not played" are visually hidden text in the cell, not `aria-label`s: a label on a span without a role isn't read out.
+  - The caption is visually hidden. The same words show as a line above the scroll box, because on a phone the caption scrolled with the table and was cut off.
+  - The scroll box is `relative`. The visually hidden text is absolutely positioned, and without it the cells off to the right widened the page at 375 px; the 12-team e2e test caught this.
+  - With one league there's no "Other league" column. The glossary item is "Head-to-head" (H2H).
+- **Skill:** the feature-development skill's list of pure packages should gain `internal/league/standings`. Skill files aren't changed in story commits.
 
 **Product decisions (already made):**
 - A **head-to-head record for every pair of teams** is visible all season, sealed or not (M5 plan §5). It is wins and losses only: no runs.
@@ -37,7 +50,7 @@ As a fan, I want to see every pair of teams' win-loss record against each other 
 
 ## Scope
 
-- [ ] **Pure package `internal/league/standings`** (package doc; no I/O, clock, database or server imports):
+- [x] **Pure package `internal/league/standings`** (package doc; no I/O, clock, database or server imports):
   ```go
   // Team is a team's record.
   type Team struct {
@@ -77,14 +90,14 @@ As a fan, I want to see every pair of teams' win-loss record against each other 
   // Order returns teams best first.
   func Order(teams []Team, h2h HeadToHead, tie TieFunc) []Placed
   ```
-- [ ] **The algorithm** (`Order`):
+- [x] **The algorithm** (`Order`):
   1. Sort by win percentage, best first. Compare exactly, never with floats: `a` is ahead of `b` when `a.W * max(b.W+b.L, 1) > b.W * max(a.W+a.L, 1)` (a team with no games is .000).
   2. Split into groups of equal percentage. A group of one is placed `ByRecord`.
   3. `breakTie(group)`: compute each member's head-to-head record against the **other members of the group only** (sum of `h2h[{me, other}]`). Its head-to-head percentage is `W/(W+L)`, or **.500** when it has no games against the group (no reward or penalty for not having met). Compare exactly as in step 1.
      - If every member has the same head-to-head percentage, return `tie(group)`, each placed `ByTie`.
      - Otherwise sort by head-to-head percentage (best first) and split into equal subgroups. A subgroup of one is placed `ByHeadToHead`; a bigger subgroup goes through `breakTie` again, **restricted to its own members**. This ends because every subgroup is smaller than its group.
   4. Iterate groups in percentage order; never range over a map where order reaches the output.
-- [ ] **Worked example** (one division, illustrative ids):
+- [x] **Worked example** (one division, illustrative ids):
 
   | Team | W-L | vs A | vs B | vs C | vs D |
   |---|---|---|---|---|---|
@@ -94,7 +107,7 @@ As a fan, I want to see every pair of teams' win-loss record against each other 
   | D | 58-56 | 7-6 | 6-7 | 6-6 | — |
 
   A, B and C share .526; D is .509 and placed 4th `ByRecord`. Among {A, B, C}: A is 13-11 (.542), B is 13-11 (.542), C is 10-14 (.417). C is 3rd `ByHeadToHead`. {A, B} go round again on their own games: A is 7-5 against B, so A is 1st and B 2nd, both `ByHeadToHead`. Had A and B split 6-6, `ByID` would put the lower id first and both would be `ByTie`.
-- [ ] **Store** (`internal/store/league.go`): `type PairRecord struct { TeamID, OpponentID string; W, L int }` and
+- [x] **Store** (`internal/store/league.go`): `type PairRecord struct { TeamID, OpponentID string; W, L int }` and
   `func (s *Store) HeadToHead(ctx context.Context, season string) ([]PairRecord, error)`: one row per ordered pair that has met, both directions, from final games only, sorted by team id then opponent id:
   ```sql
   SELECT away_team_id, home_team_id,
@@ -104,16 +117,16 @@ As a fan, I want to see every pair of teams' win-loss record against each other 
   GROUP BY away_team_id, home_team_id
   ```
   folded in Go into both directions (a's wins at home and away against b). Uses the existing `games_season_scheduled` index. Add it to `api.LeagueReader`.
-- [ ] **Standings order** (`internal/api/dto/league.go`): `StandingsOptions` gains `H2H standings.HeadToHead`. `sortStandings` is replaced by `standings.Order(division teams, opts.H2H, standings.ByID)`. Sealed or not, the run differential is never used. `getStandings` and `getTeam` read `HeadToHead` once and pass it.
-- [ ] **Endpoint** `GET /api/v1/seasons/{id}/head-to-head` (`internal/api/league.go`): `200 {season, records: [{team, opponent, w, l}]}` with team ids, as the store returns them. An unknown season is a 404 (`pathSeason`). `cached(w, 15)`. Not sealed: visible all season. DTO `dto.HeadToHead{Season string; Records []dto.PairRecord}` with `PairRecord{Team, Opponent string; W, L int}` (`json:"team"`, `"opponent"`, `"w"`, `"l"`).
-- [ ] **Web**:
+- [x] **Standings order** (`internal/api/dto/league.go`): `StandingsOptions` gains `H2H standings.HeadToHead`. `sortStandings` is replaced by `standings.Order(division teams, opts.H2H, standings.ByID)`. Sealed or not, the run differential is never used. `getStandings` and `getTeam` read `HeadToHead` once and pass it.
+- [x] **Endpoint** `GET /api/v1/seasons/{id}/head-to-head` (`internal/api/league.go`): `200 {season, records: [{team, opponent, w, l}]}` with team ids, as the store returns them. An unknown season is a 404 (`pathSeason`). `cached(w, 15)`. Not sealed: visible all season. DTO `dto.HeadToHead{Season string; Records []dto.PairRecord}` with `PairRecord{Team, Opponent string; W, L int}` (`json:"team"`, `"opponent"`, `"w"`, `"l"`).
+- [x] **Web**:
   - `web/src/types/api.ts`: `PairRecordDTO {team, opponent, w, l}`, `HeadToHeadDTO {season, records}`.
   - `web/src/api/league.ts`: `getHeadToHead(seasonId)`; `qk.headToHead(seasonId)` in `queryClient.ts` (`['headToHead', seasonId]`); staleness `STALE.standings`.
   - `web/src/components/league/headToHead.ts` (pure): `matrix(rows: StandingsRowDTO[], others: StandingsRowDTO[], records: PairRecordDTO[])` returning, for each row team (in the given order), one cell per column team (`{w, l} | 'self' | null` for never met) plus an "Other league" total `{w, l}` summed over `others`.
   - `web/src/components/league/HeadToHeadMatrix.vue` (`defineOptions({ name: 'HeadToHeadMatrix' })`): a `<table>` with a `<caption>` ("Head-to-head: the row team's wins and losses against the column team"), column headers are team abbreviations (`<th scope="col">` with the full name in `title` and an `abbr`), row headers the team with `TeamBadge` linking to `/teams/:id` (pointer cursor), cells `W-L`, "—" for self, empty for never met (with an `aria-label` "has not played"). The row team's winning records in bold. Inside an `overflow-x-auto` wrapper with the first column `sticky left-0`; no transitions.
   - `StandingsView.vue`: under the shown league's divisions, a section "Head-to-head" with the matrix for that league: rows and columns are the league's teams in standings order (divisions in order), plus the "Other league" column. One request per season. Loading and error states as the page's others; a glossary item "Head-to-head: wins and losses against one team this season."
-- [ ] **Purity:** a `standings-purity` depguard rule in `.golangci.yml` (copy `schedule-purity`) and a `purity_test.go` in the package (copy `internal/league/schedule/purity_test.go`). Skill files aren't changed in story commits: say in the report that the feature-development skill's purity list should gain `internal/league/standings`.
-- [ ] **Docs:** `docs/api.md` (the new endpoint; fix the standings order sentence: "win percentage, then head-to-head among tied teams, then team id"); `docs/stats.md` and `docs/league.md` (the tiebreak rule and the worked example).
+- [x] **Purity:** a `standings-purity` depguard rule in `.golangci.yml` (copy `schedule-purity`) and a `purity_test.go` in the package (copy `internal/league/schedule/purity_test.go`). Skill files aren't changed in story commits: say in the report that the feature-development skill's purity list should gain `internal/league/standings`.
+- [x] **Docs:** `docs/api.md` (the new endpoint; fix the standings order sentence: "win percentage, then head-to-head among tied teams, then team id"); `docs/stats.md` and `docs/league.md` (the tiebreak rule and the worked example).
 
 ## Out of scope
 
@@ -132,14 +145,14 @@ As a fan, I want to see every pair of teams' win-loss record against each other 
 
 ## Acceptance criteria
 
-- [ ] `standings.Order` reproduces the worked example, including the `Tiebreak` of each team, and the 6-6 variant (`ByTie`, id order).
-- [ ] `Order` gives the same result for any permutation of its input (a property test over many random leagues of records and head-to-head tables, drawn from seeded `rng` streams); every team appears exactly once.
-- [ ] A three-way tie where one team never played the others gives it .500 in the mini-league.
-- [ ] `store.HeadToHead` matches a brute-force count over the season's final games, both directions agree, and failed, aborted, scheduled and exhibition games never count.
-- [ ] `GET /seasons/{id}/head-to-head` returns every pair that has met; an unknown season is 404.
-- [ ] In a division where two teams have the same record and different run differentials, the standings order follows their head-to-head, not the run differential.
-- [ ] The Standings page shows the matrix for the shown league; at 375 px the matrix scrolls inside its wrapper and the page doesn't scroll sideways; team links have a pointer cursor; there are no transition or animation classes.
-- [ ] `TestPackageIsPure` passes for `internal/league/standings` and `make lint` enforces the depguard rule.
+- [x] `standings.Order` reproduces the worked example, including the `Tiebreak` of each team, and the 6-6 variant (`ByTie`, id order).
+- [x] `Order` gives the same result for any permutation of its input (a property test over many random leagues of records and head-to-head tables, drawn from seeded `rng` streams); every team appears exactly once.
+- [x] A three-way tie where one team never played the others gives it .500 in the mini-league.
+- [x] `store.HeadToHead` matches a brute-force count over the season's final games, both directions agree, and failed, aborted, scheduled and exhibition games never count.
+- [x] `GET /seasons/{id}/head-to-head` returns every pair that has met; an unknown season is 404.
+- [x] In a division where two teams have the same record and different run differentials, the standings order follows their head-to-head, not the run differential.
+- [x] The Standings page shows the matrix for the shown league; at 375 px the matrix scrolls inside its wrapper and the page doesn't scroll sideways; team links have a pointer cursor; there are no transition or animation classes.
+- [x] `TestPackageIsPure` passes for `internal/league/standings` and `make lint` enforces the depguard rule.
 
 ## Test plan
 

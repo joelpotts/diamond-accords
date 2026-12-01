@@ -232,7 +232,11 @@ The season's games in scheduled order: `{gameId, gameDay, scheduledAt, status, a
 
 ### `GET /seasons/{id}/standings`
 
-`{season, leagues: [{name, divisions: [{name, teams: [{team, w, l, pct, gb, rs?, ra?, diff?, streak, last10}]}]}], sealed?, unsealsAt?}`, each division best first (win percentage, then run differential, then id), `gb` the games behind its leader (`"-"` for the leader). Every team shows, with zeros before it has played. **Sealed season** (E17.1): `sealed: true`, no `rs`, `ra` or `diff` on any row, and the order is win percentage, then id (the run differential would leak through the order).
+`{season, leagues: [{name, divisions: [{name, teams: [{team, w, l, pct, gb, rs?, ra?, diff?, streak, last10}]}]}], sealed?, unsealsAt?}`, each division best first (win percentage, then head-to-head among tied teams, then team id; see [stats.md](stats.md#standings-order-e172)), `gb` the games behind its leader (`"-"` for the leader). Every team shows, with zeros before it has played. The run differential never orders anything. **Sealed season** (E17.1): `sealed: true`, and no `rs`, `ra` or `diff` on any row.
+
+### `GET /seasons/{id}/head-to-head`
+
+E17.2. `{season, records: [{team, opponent, w, l}]}`: every ordered pair of teams that has met this season, both ways (`a` vs `b` and `b` vs `a`), by `team` then `opponent` id, with team ids. Final season games only; wins and losses only, no runs. A pair that hasn't met is absent. Not sealed: the same while the season's stats are. An unknown season is a 404. `max-age=15`.
 
 ### `GET /seasons/{id}/leaders?stat=[&limit=]`
 

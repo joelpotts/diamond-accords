@@ -130,6 +130,35 @@ linters:
               desc: "schedule-purity: the schedule knows nothing of live delivery"
             - pkg: "baseball-sim/internal/api"
               desc: "schedule-purity: the schedule knows nothing of the HTTP API"
+        # The standings order (E17.2) is pure too: the standings page and the
+        # season's close (E18.2) call it with the records they read.
+        standings-purity:
+          files:
+            - "**/internal/league/standings/**"
+            - "!$test"
+          deny:
+            - pkg: "os"
+              desc: "standings-purity: Order is pure; callers do the I/O"
+            - pkg: "net"
+              desc: "standings-purity: no network in the standings order"
+            - pkg: "time"
+              desc: "standings-purity: no clock; the order depends on records only"
+            - pkg: "database/sql"
+              desc: "standings-purity: storage belongs in internal/store"
+            - pkg: "log"
+              desc: "standings-purity: callers log"
+            - pkg: "math/rand$"
+              desc: "standings-purity: a coin flip is the caller's seeded TieFunc"
+            - pkg: "crypto/rand"
+              desc: "standings-purity: all randomness comes from seeded streams"
+            - pkg: "baseball-sim/internal/store"
+              desc: "standings-purity: callers read the records from the store"
+            - pkg: "baseball-sim/internal/runner"
+              desc: "standings-purity: the standings know nothing of the runner"
+            - pkg: "baseball-sim/internal/realtime"
+              desc: "standings-purity: the standings know nothing of live delivery"
+            - pkg: "baseball-sim/internal/api"
+              desc: "standings-purity: the standings know nothing of the HTTP API"
         # The v1 global RNG is never right outside tests.
         no-global-rand:
           files:
@@ -170,8 +199,9 @@ linters:
     presets:
       - std-error-handling
     rules:
-      # forbidigo guards the engine and the schedule generator only.
-      - path-except: 'internal/(engine|hooks|league/schedule)/'
+      # forbidigo guards the engine, the schedule generator and the standings
+      # order only.
+      - path-except: 'internal/(engine|hooks|league/schedule|league/standings)/'
         linters: [forbidigo]
       - path: 'internal/engine/events/gen/'
         linters: [forbidigo]

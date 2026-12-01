@@ -4,6 +4,7 @@
 
 import { apiGet } from './client'
 import type {
+  HeadToHeadDTO,
   LeadersDTO,
   PlayerDetailDTO,
   TeamDetailDTO,
@@ -46,6 +47,11 @@ export function getSchedule(
 /** getStandings reads a season's standings, grouped and ordered by the server. */
 export function getStandings(seasonId: string): Promise<StandingsDTO> {
   return apiGet<StandingsDTO>(`${seasonPath(seasonId)}/standings`)
+}
+
+/** getHeadToHead reads every pair of teams' record this season (E17.2). */
+export function getHeadToHead(seasonId: string): Promise<HeadToHeadDTO> {
+  return apiGet<HeadToHeadDTO>(`${seasonPath(seasonId)}/head-to-head`)
 }
 
 /** getLeaders reads the top limit players by stat. */
