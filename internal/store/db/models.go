@@ -171,10 +171,12 @@ type PlayerPitch struct {
 }
 
 type RosterEntry struct {
-	TeamID   string `json:"team_id"`
-	PlayerID string `json:"player_id"`
-	SeasonID string `json:"season_id"`
-	Slot     int64  `json:"slot"`
+	TeamID            string  `json:"team_id"`
+	PlayerID          string  `json:"player_id"`
+	SeasonID          string  `json:"season_id"`
+	Slot              int64   `json:"slot"`
+	AttributesVersion *int64  `json:"attributes_version"`
+	Snapshot          *string `json:"snapshot"`
 }
 
 type SchemaInfo struct {
@@ -183,12 +185,14 @@ type SchemaInfo struct {
 }
 
 type Season struct {
-	ID       string  `json:"id"`
-	Name     string  `json:"name"`
-	Config   string  `json:"config"`
-	Status   string  `json:"status"`
-	StartsAt *string `json:"starts_at"`
-	EndsAt   *string `json:"ends_at"`
+	ID               string  `json:"id"`
+	Name             string  `json:"name"`
+	Config           string  `json:"config"`
+	Status           string  `json:"status"`
+	StartsAt         *string `json:"starts_at"`
+	EndsAt           *string `json:"ends_at"`
+	Number           *int64  `json:"number"`
+	PreviousSeasonID *string `json:"previous_season_id"`
 }
 
 type SeasonBatting struct {

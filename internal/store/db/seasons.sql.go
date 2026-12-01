@@ -62,6 +62,35 @@ func (q *Queries) CountSeasonsInYear(ctx context.Context, id string) (int64, err
 	return count, err
 }
 
+const createNumberedSeason = `-- name: CreateNumberedSeason :exec
+INSERT INTO seasons (id, name, config, status, number, previous_season_id, starts_at, ends_at)
+VALUES (?, ?, ?, 'draft', ?, ?, ?, ?)
+`
+
+type CreateNumberedSeasonParams struct {
+	ID               string  `json:"id"`
+	Name             string  `json:"name"`
+	Config           string  `json:"config"`
+	Number           *int64  `json:"number"`
+	PreviousSeasonID *string `json:"previous_season_id"`
+	StartsAt         *string `json:"starts_at"`
+	EndsAt           *string `json:"ends_at"`
+}
+
+// A persistent-league season (E16.3): numbered and linked to the one before.
+func (q *Queries) CreateNumberedSeason(ctx context.Context, arg CreateNumberedSeasonParams) error {
+	_, err := q.db.ExecContext(ctx, createNumberedSeason,
+		arg.ID,
+		arg.Name,
+		arg.Config,
+		arg.Number,
+		arg.PreviousSeasonID,
+		arg.StartsAt,
+		arg.EndsAt,
+	)
+	return err
+}
+
 const createSeason = `-- name: CreateSeason :exec
 
 INSERT INTO seasons (id, name, config, status, starts_at, ends_at)
@@ -92,7 +121,7 @@ func (q *Queries) CreateSeason(ctx context.Context, arg CreateSeasonParams) erro
 }
 
 const getSeason = `-- name: GetSeason :one
-SELECT id, name, config, status, starts_at, ends_at FROM seasons WHERE id = ?
+SELECT id, name, config, status, starts_at, ends_at, number, previous_season_id FROM seasons WHERE id = ?
 `
 
 func (q *Queries) GetSeason(ctx context.Context, id string) (Season, error) {
@@ -105,8 +134,57 @@ func (q *Queries) GetSeason(ctx context.Context, id string) (Season, error) {
 		&i.Status,
 		&i.StartsAt,
 		&i.EndsAt,
+		&i.Number,
+		&i.PreviousSeasonID,
 	)
 	return i, err
+}
+
+const getSeasonByNumber = `-- name: GetSeasonByNumber :one
+SELECT id, name, config, status, starts_at, ends_at, number, previous_season_id FROM seasons WHERE number = ?
+`
+
+func (q *Queries) GetSeasonByNumber(ctx context.Context, number *int64) (Season, error) {
+	row := q.db.QueryRowContext(ctx, getSeasonByNumber, number)
+	var i Season
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Config,
+		&i.Status,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.Number,
+		&i.PreviousSeasonID,
+	)
+	return i, err
+}
+
+const insertRosterSnapshot = `-- name: InsertRosterSnapshot :exec
+INSERT INTO roster_entries (team_id, player_id, season_id, slot, attributes_version, snapshot)
+VALUES (?, ?, ?, ?, ?, ?)
+`
+
+type InsertRosterSnapshotParams struct {
+	TeamID            string  `json:"team_id"`
+	PlayerID          string  `json:"player_id"`
+	SeasonID          string  `json:"season_id"`
+	Slot              int64   `json:"slot"`
+	AttributesVersion *int64  `json:"attributes_version"`
+	Snapshot          *string `json:"snapshot"`
+}
+
+// A roster entry pinned to the player as they were (E16.3).
+func (q *Queries) InsertRosterSnapshot(ctx context.Context, arg InsertRosterSnapshotParams) error {
+	_, err := q.db.ExecContext(ctx, insertRosterSnapshot,
+		arg.TeamID,
+		arg.PlayerID,
+		arg.SeasonID,
+		arg.Slot,
+		arg.AttributesVersion,
+		arg.Snapshot,
+	)
+	return err
 }
 
 const listDivisionsWithTeams = `-- name: ListDivisionsWithTeams :many
@@ -153,6 +231,63 @@ func (q *Queries) ListDivisionsWithTeams(ctx context.Context) ([]ListDivisionsWi
 		return nil, err
 	}
 	return items, nil
+}
+
+const listRosterEntries = `-- name: ListRosterEntries :many
+SELECT player_id, slot, attributes_version, snapshot FROM roster_entries
+WHERE team_id = ? AND season_id = ? ORDER BY slot
+`
+
+type ListRosterEntriesParams struct {
+	TeamID   string `json:"team_id"`
+	SeasonID string `json:"season_id"`
+}
+
+type ListRosterEntriesRow struct {
+	PlayerID          string  `json:"player_id"`
+	Slot              int64   `json:"slot"`
+	AttributesVersion *int64  `json:"attributes_version"`
+	Snapshot          *string `json:"snapshot"`
+}
+
+// A team's roster for a season, in slot order, with any snapshot (E16.3).
+func (q *Queries) ListRosterEntries(ctx context.Context, arg ListRosterEntriesParams) ([]ListRosterEntriesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listRosterEntries, arg.TeamID, arg.SeasonID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRosterEntriesRow
+	for rows.Next() {
+		var i ListRosterEntriesRow
+		if err := rows.Scan(
+			&i.PlayerID,
+			&i.Slot,
+			&i.AttributesVersion,
+			&i.Snapshot,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const maxSeasonNumber = `-- name: MaxSeasonNumber :one
+SELECT CAST(COALESCE(MAX(number), 0) AS INTEGER) FROM seasons
+`
+
+func (q *Queries) MaxSeasonNumber(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, maxSeasonNumber)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const seasonIDExists = `-- name: SeasonIDExists :one

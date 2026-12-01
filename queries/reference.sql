@@ -138,3 +138,7 @@ ORDER BY t.id;
 
 -- name: ListDivisionsAll :many
 SELECT d.id, d.league_id, d.name, l.name AS league_name FROM divisions d JOIN leagues l ON l.id = d.league_id ORDER BY d.id;
+
+-- name: GetAttributesVersion :one
+-- One attributes version of a player (E16.3: a season's pinned version).
+SELECT version, attrs, visible, valid_from FROM player_attributes WHERE player_id = ? AND version = ?;
