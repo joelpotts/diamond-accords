@@ -151,6 +151,7 @@ func TestSeasonRouteErrors(t *testing.T) {
 		"speed":        fmt.Errorf("%w (got -1)", league.ErrBadPace),
 		"fast-forward": fmt.Errorf("%w: 2026-S1 is completed", league.ErrBadTransition),
 		"status":       fmt.Errorf("%w: season nope", store.ErrNotFound),
+		"create":       league.ErrCycleManaged,
 	}}
 	ts := seasonServer(t, f, &fakeGames{})
 	wantError(t, post(ts, "/api/v1/admin/seasons/2026-S1/resume", ``, true), 409, CodeInvalidState)
@@ -158,6 +159,8 @@ func TestSeasonRouteErrors(t *testing.T) {
 	wantError(t, post(ts, "/api/v1/admin/seasons/2026-S1/speed", `{"paceMultiplier":-1}`, true), 422, "invalid_value")
 	wantError(t, post(ts, "/api/v1/admin/seasons/2026-S1/fast-forward", `{}`, true), 409, CodeInvalidState)
 	wantError(t, get(ts, "/api/v1/admin/seasons/nope/status", true), 404, "not_found")
+	// On the persistent league the weekly cycle creates seasons (E16.4).
+	wantError(t, post(ts, "/api/v1/admin/seasons", `{}`, true), 409, "cycle_managed")
 }
 
 func TestFailedGamesRoute(t *testing.T) {

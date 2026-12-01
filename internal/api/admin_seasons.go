@@ -216,6 +216,8 @@ func (s *server) forceRunSeasonGame(w http.ResponseWriter, r *http.Request) (han
 func seasonError(err error) error {
 	msg := strings.TrimPrefix(clean(err), "league: ")
 	switch {
+	case errors.Is(err, league.ErrCycleManaged):
+		return httpx.Errorf(http.StatusConflict, "cycle_managed", "%s", msg)
 	case errors.Is(err, league.ErrInvalidConfig):
 		return httpx.Errorf(http.StatusUnprocessableEntity, "invalid_config", "%s", strings.TrimPrefix(msg, "league: "))
 	case errors.Is(err, league.ErrBadPace), errors.Is(err, league.ErrBadFastForward):

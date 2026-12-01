@@ -29,6 +29,9 @@ var (
 	ErrGameFinal   = errors.New("games: game already final")
 	ErrGameFailed  = errors.New("games: game failed; replay it")
 	ErrGameAborted = errors.New("games: game was aborted")
+	// ErrSeasonClosed: a failed game of a closed season can't be replayed
+	// (E16.4): its standings are final.
+	ErrSeasonClosed = store.ErrSeasonClosed
 	// ErrNotRunning is an in_progress game the manager isn't running (left
 	// by a crash) when there's no Recoverer to resume it.
 	ErrNotRunning = errors.New("games: game is in progress but not running, and recovery isn't available")
