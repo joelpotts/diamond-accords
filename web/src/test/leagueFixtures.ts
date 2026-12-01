@@ -133,6 +133,7 @@ export function leagueFetch(calls: string[] = [], days = 20) {
     id: 'S1',
     name: 'Dev',
     status: 'running',
+    statsSealed: false,
     gameDays: 20,
     currentGameDay: 3,
   }

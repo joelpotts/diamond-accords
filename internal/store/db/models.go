@@ -208,6 +208,8 @@ type Season struct {
 	Number           *int64  `json:"number"`
 	PreviousSeasonID *string `json:"previous_season_id"`
 	ClosedAt         *string `json:"closed_at"`
+	StatsSealed      int64   `json:"stats_sealed"`
+	UnsealsAt        *string `json:"unseals_at"`
 }
 
 type SeasonBatting struct {

@@ -22,7 +22,7 @@ export function sortValue(r: StandingsRowDTO, key: StandingsKey): number | strin
     case 'last10':
       return r.last10.filter((x) => x === 'W').length
     default:
-      return r[key]
+      return r[key] ?? 0 // rs, ra and diff are absent while sealed (E17.1)
   }
 }
 

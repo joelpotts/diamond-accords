@@ -76,6 +76,21 @@ func (s *server) seasonParam(r *http.Request) (string, error) {
 	return id, nil
 }
 
+// seal says whether a season's cumulative stats are sealed (E17.1) and the
+// planned Audit, from the season row (seasonParam doesn't read it for the
+// default season). Sealed seasons hide leaders, season lines, RS/RA and
+// game logs; everything per game stays open.
+func (s *server) seal(ctx context.Context, season string) (sealed bool, unsealsAt *string, err error) {
+	si, err := s.deps.League.Season(ctx, season)
+	if err != nil {
+		return false, nil, leagueErr(err)
+	}
+	if !si.StatsSealed {
+		return false, nil, nil
+	}
+	return true, si.UnsealsAt, nil
+}
+
 func cached(w http.ResponseWriter, seconds int) {
 	w.Header().Set("Cache-Control", "public, max-age="+strconv.Itoa(seconds))
 }
@@ -93,7 +108,7 @@ func (s *server) getTeam(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, leagueErr(err))
 		return
 	}
-	bt, pt, err := s.deps.League.TeamSeasonLines(r.Context(), tp.ID, season)
+	sealed, unsealsAt, err := s.seal(r.Context(), season)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
@@ -101,7 +116,15 @@ func (s *server) getTeam(w http.ResponseWriter, r *http.Request) {
 	out := dto.TeamDetail{
 		TeamSummary: dto.TeamSummary{TeamRef: dto.NewTeamRef(tp.TeamRef), League: tp.LeagueID, Division: tp.DivisionID},
 		Park:        tp.Park, Season: season, Lineup: []dto.LineupEntry{},
-		Stats: dto.TeamStats{Batting: dto.NewSeasonBatting(bt), Pitching: dto.NewSeasonPitching(pt), Games: pt.G},
+		Sealed: sealed, UnsealsAt: unsealsAt,
+	}
+	if !sealed {
+		bt, pt, err := s.deps.League.TeamSeasonLines(r.Context(), tp.ID, season)
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+		out.Stats = &dto.TeamStats{Batting: dto.NewSeasonBatting(bt), Pitching: dto.NewSeasonPitching(pt), Games: pt.G}
 	}
 	for i, sl := range tp.Lineup {
 		e := dto.LineupEntry{Slot: i + 1, Position: sl.Position.String(), Player: dto.NewPlayerSummary(sl.Player)}
@@ -115,19 +138,22 @@ func (s *server) getTeam(w http.ResponseWriter, r *http.Request) {
 			out.PitcherID = sl.Player.ID
 			e.Pitches = pitchDTOs(extras)
 		}
-		// Each player's season lines (summary tables, E12.1: a lookup each).
-		bat, pit, err := s.deps.League.PlayerSeasonLines(r.Context(), sl.Player.ID, season)
-		if err != nil {
-			httpx.WriteError(w, r, err)
-			return
-		}
-		if bat != nil {
-			b := dto.NewSeasonBatting(*bat)
-			e.Batting = &b
-		}
-		if pit != nil {
-			p := dto.NewSeasonPitching(*pit)
-			e.Pitching = &p
+		// Each player's season lines (summary tables, E12.1: a lookup each),
+		// unless they are sealed (E17.1).
+		if !sealed {
+			bat, pit, err := s.deps.League.PlayerSeasonLines(r.Context(), sl.Player.ID, season)
+			if err != nil {
+				httpx.WriteError(w, r, err)
+				return
+			}
+			if bat != nil {
+				b := dto.NewSeasonBatting(*bat)
+				e.Batting = &b
+			}
+			if pit != nil {
+				p := dto.NewSeasonPitching(*pit)
+				e.Pitching = &p
+			}
 		}
 		out.Lineup = append(out.Lineup, e)
 	}
@@ -145,11 +171,13 @@ func (s *server) getTeam(w http.ResponseWriter, r *http.Request) {
 		out.LeagueName, out.DivisionName = row.LeagueName, row.DivisionName
 		if row.HasRecord {
 			out.Record = &dto.Record{W: row.W, L: row.L}
-			out.Stats.RS, out.Stats.RA = row.RS, row.RA
+			if out.Stats != nil {
+				out.Stats.RS, out.Stats.RA = row.RS, row.RA
+			}
 		}
 	}
 	if out.Record != nil {
-		for _, l := range dto.NewStandings(season, rows).Leagues {
+		for _, l := range dto.NewStandings(season, rows, dto.StandingsOptions{Sealed: sealed}).Leagues {
 			for _, d := range l.Divisions {
 				for i, t := range d.Teams {
 					if t.Team.ID == tp.ID {
@@ -236,6 +264,23 @@ func (s *server) getPlayer(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	out := dto.PlayerDetail{
+		PlayerSummary: dto.NewPlayerSummary(p), Pitches: pitchDTOs(extras), Abilities: abilityDTOs(extras),
+		Season:  dto.PlayerSeason{ID: season},
+		GameLog: dto.Page[dto.GameLogRow]{Items: []dto.GameLogRow{}, Limit: logLimit, Offset: logOffset},
+	}
+	sealed, unsealsAt, err := s.seal(ctx, season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	if sealed {
+		// The season line and its pieces, the game log, are sealed (E17.1).
+		out.Season.Sealed, out.Season.UnsealsAt = true, unsealsAt
+		cached(w, 300)
+		httpx.WriteJSON(w, http.StatusOK, out)
+		return
+	}
 	bat, pit, err := s.deps.League.PlayerSeasonLines(ctx, id, season)
 	if err != nil {
 		httpx.WriteError(w, r, err)
@@ -246,11 +291,7 @@ func (s *server) getPlayer(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	out := dto.PlayerDetail{
-		PlayerSummary: dto.NewPlayerSummary(p), Pitches: pitchDTOs(extras), Abilities: abilityDTOs(extras),
-		Season:  dto.PlayerSeason{ID: season},
-		GameLog: dto.Page[dto.GameLogRow]{Items: []dto.GameLogRow{}, Limit: logLimit, Offset: logOffset, Total: total},
-	}
+	out.GameLog.Total = total
 	if bat != nil {
 		b := dto.NewSeasonBatting(*bat)
 		out.Season.Batting, out.Season.AVG, out.Season.HR = &b, b.AVG, &b.HR
@@ -390,13 +431,18 @@ func (s *server) getStandings(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	sealed, unsealsAt, err := s.seal(r.Context(), season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	rows, err := s.deps.League.SeasonStandings(r.Context(), season)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
 	cached(w, 15)
-	httpx.WriteJSON(w, http.StatusOK, dto.NewStandings(season, rows))
+	httpx.WriteJSON(w, http.StatusOK, dto.NewStandings(season, rows, dto.StandingsOptions{Sealed: sealed, UnsealsAt: unsealsAt}))
 }
 
 func (s *server) getLeaders(w http.ResponseWriter, r *http.Request) {
@@ -412,6 +458,22 @@ func (s *server) getLeaders(w http.ResponseWriter, r *http.Request) {
 	stat := r.URL.Query().Get("stat")
 	if stat == "" {
 		httpx.WriteError(w, r, httpx.BadRequest("stat is required (one of %v)", store.LeaderStats()))
+		return
+	}
+	sealed, unsealsAt, err := s.seal(r.Context(), season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	if sealed {
+		// An unknown stat is still a 400 (E17.1); the rows are sealed.
+		st, err := store.LookupLeaderStat(stat)
+		if err != nil {
+			httpx.WriteError(w, r, leagueErr(err))
+			return
+		}
+		cached(w, 15)
+		httpx.WriteJSON(w, http.StatusOK, dto.Leaders{Season: season, Stat: stat, Qualified: st.Rate, Rows: []dto.LeaderRow{}, Sealed: true, UnsealsAt: unsealsAt})
 		return
 	}
 	st, rows, err := s.deps.League.Leaders(r.Context(), season, stat, limit)

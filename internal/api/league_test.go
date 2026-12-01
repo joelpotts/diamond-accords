@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -329,10 +330,10 @@ func TestSeasonResponseKeys(t *testing.T) {
 	}
 	plain, numbered := byID[storetest.Season], byID["S1"]
 	delete(plain, "endsAt") // only a season with an end
-	if got := keys(plain); got != "config,id,name,startsAt,status" {
+	if got := keys(plain); got != "config,id,name,startsAt,statsSealed,status" {
 		t.Errorf("season keys %s", got)
 	}
-	if got := keys(numbered); got != "config,id,name,number,status" || numbered["number"] != 1.0 {
+	if got := keys(numbered); got != "config,id,name,number,statsSealed,status" || numbered["number"] != 1.0 {
 		t.Errorf("numbered season %v", numbered)
 	}
 	if got := raw(t, e, "/api/v1/seasons/S1"); got["number"] != 1.0 || got["previousSeasonId"] != nil {
@@ -400,7 +401,7 @@ func TestLeagueStandings(t *testing.T) {
 	wins, losses := 0, 0
 	for i, r := range rows {
 		wins, losses = wins+r.W, losses+r.L
-		if r.W+r.L != 2 || r.Diff != r.RS-r.RA || len(r.Last10) != 2 || r.Streak == "" || r.Pct == "" {
+		if r.W+r.L != 2 || r.RS == nil || *r.Diff != *r.RS-*r.RA || len(r.Last10) != 2 || r.Streak == "" || r.Pct == "" {
 			t.Errorf("row %+v", r)
 		}
 		if i > 0 && r.W > rows[i-1].W {
@@ -417,7 +418,7 @@ func TestLeagueStandings(t *testing.T) {
 	}
 	for _, sr := range stored {
 		for _, r := range rows {
-			if r.Team.ID == sr.TeamID && (int64(r.W) != sr.W || int64(r.L) != sr.L || int64(r.RS) != sr.Rs || int64(r.RA) != sr.Ra) {
+			if r.Team.ID == sr.TeamID && (int64(r.W) != sr.W || int64(r.L) != sr.L || int64(*r.RS) != sr.Rs || int64(*r.RA) != sr.Ra) {
 				t.Errorf("%s: %+v vs the stored %+v", r.Team.ID, r, sr)
 			}
 		}
@@ -430,7 +431,7 @@ func TestLeagueStandings(t *testing.T) {
 
 func dtoPct(t *testing.T) string {
 	t.Helper()
-	s := dto.NewStandings("s", []store.StandingRow{{Team: store.TeamSummary{TeamRef: store.TeamRef{ID: "a"}}, LeagueName: "L", DivisionName: "D", W: 2, L: 1, HasRecord: true}})
+	s := dto.NewStandings("s", []store.StandingRow{{Team: store.TeamSummary{TeamRef: store.TeamRef{ID: "a"}}, LeagueName: "L", DivisionName: "D", W: 2, L: 1, HasRecord: true}}, dto.StandingsOptions{})
 	return s.Leagues[0].Divisions[0].Teams[0].Pct
 }
 
@@ -636,4 +637,147 @@ func TestLeagueRoutesNeedAReader(t *testing.T) {
 func runGame(t *testing.T, st *store.Store, id, away, home string, seed uint64) []events.Envelope {
 	t.Helper()
 	return enginetest.RunGame(t, storetest.Setup(t, st, id, away, home, seed))
+}
+
+// ---------------------------------------------------------------- sealed stats (E17.1)
+
+// seal marks the env's season sealed until a planned Audit.
+func (e *leagueEnv) seal(t *testing.T) {
+	t.Helper()
+	if _, err := e.st.WriteDB().Exec("UPDATE seasons SET stats_sealed = 1, unseals_at = '2026-06-13T00:00:00Z' WHERE id = ?", storetest.Season); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (e *leagueEnv) body(t *testing.T, path string) string {
+	t.Helper()
+	rec := e.get(path)
+	if rec.Code != 200 {
+		t.Fatalf("%s: %d %s", path, rec.Code, rec.Body)
+	}
+	return rec.Body.String()
+}
+
+func TestSealedSeason(t *testing.T) {
+	e := newLeagueEnv(t)
+	team := e.teams[0]
+	player := raw(t, e, "/api/v1/teams/"+team)["lineup"].([]any)[0].(map[string]any)["player"].(map[string]any)["id"].(string)
+	paths := []string{
+		"/api/v1/seasons/" + storetest.Season,
+		"/api/v1/seasons",
+		"/api/v1/seasons/" + storetest.Season + "/leaders?stat=hr",
+		"/api/v1/seasons/" + storetest.Season + "/leaders?stat=avg",
+		"/api/v1/teams/" + team,
+		"/api/v1/players/" + player,
+		"/api/v1/seasons/" + storetest.Season + "/standings",
+	}
+	before := map[string]string{}
+	for _, p := range paths {
+		before[p] = e.body(t, p)
+	}
+	e.seal(t)
+
+	season := raw(t, e, "/api/v1/seasons/"+storetest.Season)
+	if season["statsSealed"] != true || season["unsealsAt"] != "2026-06-13T00:00:00Z" {
+		t.Errorf("season %v", season)
+	}
+	leaders := raw(t, e, "/api/v1/seasons/"+storetest.Season+"/leaders?stat=avg")
+	if leaders["sealed"] != true || len(leaders["rows"].([]any)) != 0 || leaders["qualified"] != true || leaders["unsealsAt"] != "2026-06-13T00:00:00Z" {
+		t.Errorf("leaders %v", leaders)
+	}
+	errCode(t, e.get("/api/v1/seasons/"+storetest.Season+"/leaders?stat=nope"), 400, "bad_request")
+	errCode(t, e.get("/api/v1/seasons/"+storetest.Season+"/leaders"), 400, "bad_request")
+
+	tm := raw(t, e, "/api/v1/teams/"+team)
+	delete(tm, "divisionName") // only a named division
+	if got := keys(tm); got != "abbrev,city,colors,division,divisionRank,id,league,leagueName,lineup,name,park,pitcherId,record,sealed,season,unsealsAt" {
+		t.Errorf("sealed team keys %s", got)
+	}
+	if tm["sealed"] != true || tm["stats"] != nil || tm["record"] == nil || tm["divisionRank"] == nil {
+		t.Errorf("team %v", tm)
+	}
+	for _, l := range tm["lineup"].([]any) {
+		entry := l.(map[string]any)
+		if entry["batting"] != nil || entry["pitching"] != nil {
+			t.Errorf("lineup entry with season lines while sealed: %v", entry)
+		}
+	}
+
+	pl := raw(t, e, "/api/v1/players/"+player)
+	ps := pl["season"].(map[string]any)
+	if got := keys(ps); got != "id,sealed,unsealsAt" {
+		t.Errorf("player season keys %s", got)
+	}
+	if log := pl["gameLog"].(map[string]any); log["total"] != 0.0 || len(log["items"].([]any)) != 0 {
+		t.Errorf("game log %v", log)
+	}
+
+	st := raw(t, e, "/api/v1/seasons/"+storetest.Season+"/standings")
+	if st["sealed"] != true {
+		t.Errorf("standings %v", st)
+	}
+	for _, l := range st["leagues"].([]any) {
+		for _, d := range l.(map[string]any)["divisions"].([]any) {
+			for _, r := range d.(map[string]any)["teams"].([]any) {
+				row := r.(map[string]any)
+				if _, ok := row["rs"]; ok {
+					t.Errorf("row with runs while sealed: %v", row)
+				}
+				if _, ok := row["diff"]; ok {
+					t.Errorf("row with a diff while sealed: %v", row)
+				}
+			}
+		}
+	}
+
+	// The store still has every number: the Audit's view.
+	ctx := context.Background()
+	if _, rows, err := e.st.Leaders(ctx, storetest.Season, "hr", 10); err != nil || len(rows) == 0 {
+		t.Errorf("store leaders while sealed: %d rows, %v", len(rows), err)
+	}
+	if bat, pit, err := e.st.PlayerSeasonLines(ctx, player, storetest.Season); err != nil || (bat == nil && pit == nil) {
+		t.Errorf("store lines while sealed: %v", err)
+	}
+	if _, total, err := e.st.PlayerGameLog(ctx, player, storetest.Season, 20, 0); err != nil || total == 0 {
+		t.Errorf("store game log while sealed: %d, %v", total, err)
+	}
+
+	// Unsealed, every response is what it was before the seal.
+	if err := e.st.UnsealSeasonStats(ctx, storetest.Season); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.st.UnsealSeasonStats(ctx, storetest.Season); err != nil {
+		t.Errorf("unsealing twice: %v", err)
+	}
+	for _, p := range paths {
+		after := e.body(t, p)
+		if p == "/api/v1/seasons/"+storetest.Season || p == "/api/v1/seasons" {
+			// The planned Audit stays on the row; only the seal is lifted.
+			after = strings.ReplaceAll(after, `,"unsealsAt":"2026-06-13T00:00:00Z"`, "")
+		}
+		if after != before[p] {
+			t.Errorf("%s changed after the round trip:\n%s\nwas\n%s", p, after, before[p])
+		}
+	}
+	if err := e.st.UnsealSeasonStats(ctx, "nope"); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("unknown season: %v", err)
+	}
+}
+
+// Two teams with the same record are ordered by id while sealed, whatever
+// their run differential (it would leak through the order or the rank).
+func TestSealedStandingsHideTheDifferential(t *testing.T) {
+	e := newLeagueEnv(t)
+	e.seal(t)
+	st := getJSON[dto.Standings](t, e, "/api/v1/seasons/"+storetest.Season+"/standings")
+	for _, l := range st.Leagues {
+		for _, d := range l.Divisions {
+			for i := 1; i < len(d.Teams); i++ {
+				a, b := d.Teams[i-1], d.Teams[i]
+				if a.W == b.W && a.L == b.L && a.Team.ID > b.Team.ID {
+					t.Errorf("%s before %s with the same record", a.Team.ID, b.Team.ID)
+				}
+			}
+		}
+	}
 }

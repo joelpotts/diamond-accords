@@ -63,8 +63,8 @@ func (q *Queries) CountSeasonsInYear(ctx context.Context, id string) (int64, err
 }
 
 const createNumberedSeason = `-- name: CreateNumberedSeason :exec
-INSERT INTO seasons (id, name, config, status, number, previous_season_id, starts_at, ends_at)
-VALUES (?, ?, ?, 'draft', ?, ?, ?, ?)
+INSERT INTO seasons (id, name, config, status, number, previous_season_id, starts_at, ends_at, stats_sealed, unseals_at)
+VALUES (?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?)
 `
 
 type CreateNumberedSeasonParams struct {
@@ -75,6 +75,8 @@ type CreateNumberedSeasonParams struct {
 	PreviousSeasonID *string `json:"previous_season_id"`
 	StartsAt         *string `json:"starts_at"`
 	EndsAt           *string `json:"ends_at"`
+	StatsSealed      int64   `json:"stats_sealed"`
+	UnsealsAt        *string `json:"unseals_at"`
 }
 
 // A persistent-league season (E16.3): numbered and linked to the one before.
@@ -87,22 +89,26 @@ func (q *Queries) CreateNumberedSeason(ctx context.Context, arg CreateNumberedSe
 		arg.PreviousSeasonID,
 		arg.StartsAt,
 		arg.EndsAt,
+		arg.StatsSealed,
+		arg.UnsealsAt,
 	)
 	return err
 }
 
 const createSeason = `-- name: CreateSeason :exec
 
-INSERT INTO seasons (id, name, config, status, starts_at, ends_at)
-VALUES (?, ?, ?, 'draft', ?, ?)
+INSERT INTO seasons (id, name, config, status, starts_at, ends_at, stats_sealed, unseals_at)
+VALUES (?, ?, ?, 'draft', ?, ?, ?, ?)
 `
 
 type CreateSeasonParams struct {
-	ID       string  `json:"id"`
-	Name     string  `json:"name"`
-	Config   string  `json:"config"`
-	StartsAt *string `json:"starts_at"`
-	EndsAt   *string `json:"ends_at"`
+	ID          string  `json:"id"`
+	Name        string  `json:"name"`
+	Config      string  `json:"config"`
+	StartsAt    *string `json:"starts_at"`
+	EndsAt      *string `json:"ends_at"`
+	StatsSealed int64   `json:"stats_sealed"`
+	UnsealsAt   *string `json:"unseals_at"`
 }
 
 // Seasons (E11.1). EnsureSeason (reference.sql) makes the bare draft season
@@ -116,6 +122,8 @@ func (q *Queries) CreateSeason(ctx context.Context, arg CreateSeasonParams) erro
 		arg.Config,
 		arg.StartsAt,
 		arg.EndsAt,
+		arg.StatsSealed,
+		arg.UnsealsAt,
 	)
 	return err
 }
@@ -321,6 +329,20 @@ func (q *Queries) SeasonIDExists(ctx context.Context, id string) (int64, error) 
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const unsealSeasonStats = `-- name: UnsealSeasonStats :execrows
+UPDATE seasons SET stats_sealed = 0 WHERE id = ? AND stats_sealed = 1
+`
+
+// The Audit (E18.4) lifts a season's seal (E17.1). Zero rows: already
+// unsealed, or no such season.
+func (q *Queries) UnsealSeasonStats(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, unsealSeasonStats, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const updateSeasonStatus = `-- name: UpdateSeasonStatus :execrows

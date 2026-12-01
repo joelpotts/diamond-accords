@@ -13,6 +13,8 @@
 
 > **Revised 2026-11-26 (planned):** From E21.2: the Audit transaction also calls `DecideGrievances` and publishes the verdicts (`upheld` / `dismissed`). Candidate picking must skip items of kind `settlement`, and should pass the candidate's reason tag to the item (E20.2's Equipment Grant uses it as a slot hint). From E18.2/E16.4: run the close through `CloseSeasonTx`, never `CloseSeason`, inside the cycle's transaction.
 
+> **Revised 2026-12-01 (planned):** E17.1 is done and the weekly cycle's audit step already calls `store.UnsealSeasonStats` after `Steps.Audit`, in the same transaction. This story's Audit step doesn't need to unseal; doing so as well is harmless (idempotent). Plug the step into `league.CycleSteps.Audit` in `cmd/server/main.go` (`newGameServices`).
+
 ## User story
 
 As a fan, I want Saturday's Audit to unseal the season's numbers, hand out this week's awards and tell me what each team is known for and which three changes it might get, so that I have something to argue about before Sunday's Reveal.

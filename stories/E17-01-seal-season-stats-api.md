@@ -9,7 +9,7 @@
 | **Blocks** | E17.3, E18.4 |
 | **Plan refs** | M5 plan §1 (Stats), §2, §5, §6.1 |
 | **Area** | backend (plus the minimum web type changes so no page breaks) |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-12-01 (planned):** E16.3 landed first, so this story wires the sealing into numbered seasons: add `SealStats` and `UnsealsAt` to `league.CreateOptions`, and have `league.CreateNextSeasonTx` (`internal/league/season.go`) pass `SealStats: true, UnsealsAt: spec.UnsealsAt` (the field is already on `NextSeasonSpec`, unused). Admin and `cmd/season` seasons stay unsealed.
 
@@ -18,6 +18,16 @@
 As a fan following a season, I want the running season's cumulative numbers kept sealed until the Saturday Audit, so that the weekend reveal is a real reveal, while the standings, results and every single game stay open to watch.
 
 ## Context
+
+**Revised 2026-12-01 (implemented):** differences from the text below.
+
+- **The cycle unseals.** E16.4 landed first, so its audit step calls `store.UnsealSeasonStats` in its own transaction after `Steps.Audit` (whatever that step is, nil included). E18.4 doesn't need to call it; calling it too is harmless (idempotent). `CreateNextSeasonTx` passes `SealStats: true, UnsealsAt: spec.UnsealsAt` (the new season's AuditAt), so every cycle season is sealed until its Audit. E16.4's `Cycle.SealedUntil` isn't used: the `stats_sealed` column is the truth.
+- **Queries:** both `CreateSeason` and E16.3's `CreateNumberedSeason` take `stats_sealed` and `unseals_at`.
+- **`store.LookupLeaderStat(stat)`** (new) gives a sealed season's leaders the real `qualified` flag and keeps an unknown stat a 400 without ranking anything.
+- **`unseals_at` stays on the row after the Audit** (for history); only `statsSealed` changes, so after unsealing `GET /seasons` still shows `unsealsAt`. Everything else is byte-for-byte what an unsealed season returns (`TestSealedSeason`'s round trip).
+- **Tests:** the sealed key sets (team, player season) are checked in the new `TestSealedSeason` rather than in `TestLeagueResponseKeys`; `TestSeasonResponseKeys` (E16.3) now includes `statsSealed`.
+- **Web:** besides the readers listed, `TeamBattingTable`'s `totals` prop is optional. Its totals row then shows what `batCells` gives a missing line (zeros), as it already did for a player with no line; E17.3 designs the sealed UI. A new `sealedViews.spec.ts` renders the Team (both tabs), Player, Standings and Leaders pages with sealed responses and fails on any render error.
+- **Docs:** `docs/api.md` had the standings order as "win percentage, then wins, then id"; corrected to the run differential (and the sealed order added).
 
 **Product decisions (already made):**
 - Cumulative season stats are **sealed until Saturday's Audit** (M5 plan §1, §5). The Audit unseals them all at once (§2, §6.1).
@@ -60,7 +70,7 @@ As a fan following a season, I want the running season's cumulative numbers kept
 
 ## Scope
 
-- [ ] **Migration** (`make migrate-new name=sealed_season_stats`, the next free number):
+- [x] **Migration** (`make migrate-new name=sealed_season_stats`, the next free number):
   ```sql
   -- +goose Up
   -- Sealed season stats (E17.1): a persistent-league season's cumulative
@@ -73,29 +83,29 @@ As a fan following a season, I want the running season's cumulative numbers kept
   ALTER TABLE seasons DROP COLUMN unseals_at;
   ALTER TABLE seasons DROP COLUMN stats_sealed;
   ```
-- [ ] **Queries** (`queries/seasons.sql`, then `make sqlc`): `CreateSeason` takes `stats_sealed` and `unseals_at`; new `UnsealSeasonStats :execrows` (`UPDATE seasons SET stats_sealed = 0 WHERE id = ? AND stats_sealed = 1`).
-- [ ] **Store** (`internal/store/league.go`):
+- [x] **Queries** (`queries/seasons.sql`, then `make sqlc`): `CreateSeason` takes `stats_sealed` and `unseals_at`; new `UnsealSeasonStats :execrows` (`UPDATE seasons SET stats_sealed = 0 WHERE id = ? AND stats_sealed = 1`).
+- [x] **Store** (`internal/store/league.go`):
   - `SeasonInfo` gains `StatsSealed bool` and `UnsealsAt *string`; `seasonCols` and `scanSeason` read them.
   - `func UnsealSeasonStats(ctx context.Context, q *db.Queries, seasonID string) error`: for the Audit's own transaction (E18.4); a season already unsealed is a no-op, an unknown one `ErrNotFound`. Also `(*Store).UnsealSeasonStats(ctx, seasonID)` wrapping it in `WriteTx`, for tools and tests.
-- [ ] **Creation** (`internal/league/season.go`): `CreateOptions` gains `SealStats bool` and `UnsealsAt *time.Time`; `CreateSeason` writes them (`unseals_at` as `t.UTC().Format(time.RFC3339)`). The persistent league's season creation (E16.3's first-season and next-season paths) passes `SealStats: true`. `POST /admin/seasons` (`internal/api/admin_seasons.go:74`) and `cmd/season` leave it false.
-- [ ] **DTOs** (`internal/api/dto/league.go`):
+- [x] **Creation** (`internal/league/season.go`): `CreateOptions` gains `SealStats bool` and `UnsealsAt *time.Time`; `CreateSeason` writes them (`unseals_at` as `t.UTC().Format(time.RFC3339)`). The persistent league's season creation (E16.3's first-season and next-season paths) passes `SealStats: true`. `POST /admin/seasons` (`internal/api/admin_seasons.go:74`) and `cmd/season` leave it false.
+- [x] **DTOs** (`internal/api/dto/league.go`):
   - `SeasonDTO` gains `StatsSealed bool \`json:"statsSealed"\`` and `UnsealsAt *string \`json:"unsealsAt,omitempty"\``, set by `NewSeasonDTO` (so `GET /seasons` and `GET /seasons/{id}` tell the UI).
   - `Leaders` gains `Sealed bool \`json:"sealed,omitempty"\`` and `UnsealsAt *string \`json:"unsealsAt,omitempty"\``.
   - `TeamDetail`: `Stats` becomes `*TeamStats \`json:"stats,omitempty"\``; add `Sealed` and `UnsealsAt` as on `Leaders`.
   - `PlayerSeason` gains `Sealed` and `UnsealsAt` as on `Leaders`.
   - `StandingsRow`: `RS`, `RA` and `Diff` become `*int` with `omitempty`. `Standings` gains `Sealed` and `UnsealsAt`.
   - `NewStandings(season string, rows []store.StandingRow, opts StandingsOptions)` with `type StandingsOptions struct { Sealed bool; UnsealsAt *string }`. Sealed: no `rs`/`ra`/`diff`, and `sortStandings` skips the run-differential step (win percentage, then team id). E17.2 adds its head-to-head records to `StandingsOptions`.
-- [ ] **Handlers** (`internal/api/league.go`): a helper `func (s *server) seal(ctx context.Context, season string) (sealed bool, unsealsAt *string, err error)` from `League.Season`. Then:
+- [x] **Handlers** (`internal/api/league.go`): a helper `func (s *server) seal(ctx context.Context, season string) (sealed bool, unsealsAt *string, err error)` from `League.Season`. Then:
   - `getLeaders`: after the `stat` checks (an unknown stat is still a 400: check it against `store.LeaderStats()` before sealing), a sealed season returns `200 {season, stat, qualified, rows: [], sealed: true, unsealsAt?}` without calling `Leaders`. `qualified` is the stat's real value.
   - `getTeam`: sealed skips `TeamSeasonLines` and `PlayerSeasonLines`; no `stats`, no lineup `batting`/`pitching`; `sealed: true, unsealsAt?`. `record` and `divisionRank` stay (the standings are visible).
   - `getPlayer`: sealed skips `PlayerSeasonLines` and `PlayerGameLog`; `season` is `{id, sealed: true, unsealsAt?}`; `gameLog` is `{items: [], limit, offset, total: 0}`.
   - `getStandings` and `getTeam`'s rank: `NewStandings` with the season's `StandingsOptions`.
   - Cache headers unchanged (15 s for team, standings and leaders; 300 s for players).
-- [ ] **Web, the minimum so nothing breaks** (the real sealed UI is E17.3):
+- [x] **Web, the minimum so nothing breaks** (the real sealed UI is E17.3):
   - `web/src/types/api.ts`: `SeasonDTO.statsSealed: boolean`, `unsealsAt?: string`; `LeadersDTO.sealed?: boolean`, `unsealsAt?`; `TeamDetailDTO.stats?`, `sealed?`, `unsealsAt?`; `PlayerDetailDTO.season.sealed?`, `unsealsAt?`; `StandingsRowDTO.rs?`, `ra?`, `diff?`; `StandingsDTO.sealed?`, `unsealsAt?`.
   - Guard every reader listed above: a missing number shows "—"; `maxAbsDiff` ignores missing diffs; `standingsSort` sorts a missing value as 0; `TeamView` uses `t.stats?.games ?? 0` and passes no totals.
   - Update the web fixtures in `web/src/test/leagueFixtures.ts`/`teamFixtures.ts` only where the types force it.
-- [ ] **Docs:** `docs/api.md` (League pages section: the sealed shape of each response, `statsSealed`/`unsealsAt` on seasons, the standings order while sealed); `docs/league.md` (a short "Sealed stats" section: who seals, who unseals, what stays visible); `docs/schema.md` (the two columns).
+- [x] **Docs:** `docs/api.md` (League pages section: the sealed shape of each response, `statsSealed`/`unsealsAt` on seasons, the standings order while sealed); `docs/league.md` (a short "Sealed stats" section: who seals, who unseals, what stays visible); `docs/schema.md` (the two columns).
 
 ## Out of scope
 
@@ -116,15 +126,15 @@ As a fan following a season, I want the running season's cumulative numbers kept
 
 ## Acceptance criteria
 
-- [ ] A season created with `SealStats: true` has `statsSealed: true` (and `unsealsAt` when given) on `GET /seasons` and `GET /seasons/{id}`; a season from `POST /admin/seasons` has `statsSealed: false`.
-- [ ] For a sealed season with final games, `GET /seasons/{id}/leaders?stat=hr` is `200` with `sealed: true` and `rows: []`; `?stat=nope` is still `400`; without `stat` still `400`.
-- [ ] `GET /teams/{id}` for a sealed season has `record` and `divisionRank` but no `stats` and no lineup `batting`/`pitching`, and has `sealed: true`.
-- [ ] `GET /players/{id}` for a sealed season has `season: {id, sealed: true, ...}` with no lines and an empty `gameLog` (`total: 0`).
-- [ ] `GET /seasons/{id}/standings` for a sealed season has `sealed: true` and no `rs`, `ra` or `diff` on any row; two teams with the same record are ordered by team id, whatever their run differential.
-- [ ] After `store.UnsealSeasonStats`, every one of those responses is exactly what it was before this story (same keys and values as an unsealed season).
-- [ ] The store still returns the sealed season's leaders, lines and game log (the Audit's view).
-- [ ] `TestLeagueResponseKeys` covers the sealed and unsealed key sets; `TestLeagueHidesHiddenAttributes` still passes.
-- [ ] The web builds and its tests pass; with a sealed fixture the Team, Player, Standings and Leaders pages render without errors (showing "—").
+- [x] A season created with `SealStats: true` has `statsSealed: true` (and `unsealsAt` when given) on `GET /seasons` and `GET /seasons/{id}`; a season from `POST /admin/seasons` has `statsSealed: false`.
+- [x] For a sealed season with final games, `GET /seasons/{id}/leaders?stat=hr` is `200` with `sealed: true` and `rows: []`; `?stat=nope` is still `400`; without `stat` still `400`.
+- [x] `GET /teams/{id}` for a sealed season has `record` and `divisionRank` but no `stats` and no lineup `batting`/`pitching`, and has `sealed: true`.
+- [x] `GET /players/{id}` for a sealed season has `season: {id, sealed: true, ...}` with no lines and an empty `gameLog` (`total: 0`).
+- [x] `GET /seasons/{id}/standings` for a sealed season has `sealed: true` and no `rs`, `ra` or `diff` on any row; two teams with the same record are ordered by team id, whatever their run differential.
+- [x] After `store.UnsealSeasonStats`, every one of those responses is exactly what it was before this story (same keys and values as an unsealed season).
+- [x] The store still returns the sealed season's leaders, lines and game log (the Audit's view).
+- [x] `TestLeagueResponseKeys` covers the sealed and unsealed key sets; `TestLeagueHidesHiddenAttributes` still passes.
+- [x] The web builds and its tests pass; with a sealed fixture the Team, Player, Standings and Leaders pages render without errors (showing "—").
 
 ## Test plan
 

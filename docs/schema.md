@@ -11,6 +11,8 @@ Conventions, for every table:
 
 The reference tables (leagues, divisions, teams, players and their attributes, pitches, abilities, seasons, rosters, lineups) are described in `migrations/00002_reference_data.sql`.
 
+Later columns on `seasons`: `number` and `previous_season_id` (E16.3, migration 00009: a persistent-league season and the one before), `closed_at` (E16.4, 00010: its standings are final), and `stats_sealed` (0/1) with `unseals_at` (E17.1, 00011: the season's cumulative stats are hidden by the public API until its Audit; `unseals_at` is the planned Audit, RFC3339 UTC, for display only). `roster_entries` gained `attributes_version` and `snapshot` (E16.3).
+
 ## games
 
 One row per game, season or exhibition (E6.1). It records everything needed to replay the game exactly (D10) and, once it ends, its outcome.

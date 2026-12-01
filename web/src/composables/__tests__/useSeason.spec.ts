@@ -7,6 +7,7 @@ const s = (id: string, status: SeasonDTO['status'], startsAt?: string): SeasonDT
   name: id,
   status,
   startsAt,
+  statsSealed: false,
 })
 
 describe('pickCurrentSeason', () => {

@@ -187,13 +187,13 @@ const glossary = computed(() => (tab.value === 'lineup' ? GLOSSARY_LINEUP : GLOS
             Batting
             <template #aside>
               <span class="text-sm font-medium text-muted" data-test="bat-meta"
-                >In batting order · {{ t.stats.games }} game{{
-                  t.stats.games === 1 ? '' : 's'
+                >In batting order · {{ t.stats?.games ?? 0 }} game{{
+                  (t.stats?.games ?? 0) === 1 ? '' : 's'
                 }}</span
               >
             </template>
           </SectionTitle>
-          <TeamBattingTable :lineup="t.lineup" :totals="t.stats.batting" />
+          <TeamBattingTable :lineup="t.lineup" :totals="t.stats?.batting" />
         </section>
 
         <section v-if="pitcher" aria-labelledby="pit-stats" class="flex flex-col gap-3.5">

@@ -62,6 +62,11 @@ type CreateOptions struct {
 	// number and the link stored, and rosters copied with a snapshot of
 	// each player. nil: a random-league season, as before.
 	Numbered *NumberedSeason
+	// SealStats hides the season's cumulative stats from the public API
+	// until its Audit unseals them (E17.1). UnsealsAt is the planned Audit,
+	// shown to fans; nil: not shown. Admin and tool seasons leave both unset.
+	SealStats bool
+	UnsealsAt *time.Time
 }
 
 // NumberedSeason is a persistent-league season's number and the season
@@ -112,6 +117,15 @@ func CreateSeasonTx(ctx context.Context, q *db.Queries, cfg SeasonConfig, layout
 		return "", fmt.Errorf("league: season config: %w", err)
 	}
 	starts, ends := cfg.StartsAt.Format(time.RFC3339), cfg.EndsAt().Format(time.RFC3339)
+	var sealed int64
+	if opts.SealStats {
+		sealed = 1
+	}
+	var unseals *string
+	if opts.UnsealsAt != nil {
+		u := opts.UnsealsAt.UTC().Format(time.RFC3339)
+		unseals = &u
+	}
 
 	var id SeasonID
 	if n := opts.Numbered; n != nil {
@@ -123,7 +137,7 @@ func CreateSeasonTx(ctx context.Context, q *db.Queries, cfg SeasonConfig, layout
 		}
 		if err := q.CreateNumberedSeason(ctx, db.CreateNumberedSeasonParams{
 			ID: id, Name: cfg.Name, Config: string(resolved), Number: &number, PreviousSeasonID: prev,
-			StartsAt: &starts, EndsAt: &ends,
+			StartsAt: &starts, EndsAt: &ends, StatsSealed: sealed, UnsealsAt: unseals,
 		}); err != nil {
 			return "", fmt.Errorf("league: create season %s: %w", id, err)
 		}
@@ -133,6 +147,7 @@ func CreateSeasonTx(ctx context.Context, q *db.Queries, cfg SeasonConfig, layout
 		}
 		if err := q.CreateSeason(ctx, db.CreateSeasonParams{
 			ID: id, Name: cfg.Name, Config: string(resolved), StartsAt: &starts, EndsAt: &ends,
+			StatsSealed: sealed, UnsealsAt: unseals,
 		}); err != nil {
 			return "", fmt.Errorf("league: create season %s: %w", id, err)
 		}
@@ -175,7 +190,7 @@ type NextSeasonSpec struct {
 	Base      SeasonConfig
 	Scheduler Scheduler // ScheduleWith(schedule.Games, logger)
 	// UnsealsAt is the season's Audit time (E16.4's CycleTimes.AuditAt),
-	// for E17.1's CreateOptions.UnsealsAt. Not used until E17.1 lands.
+	// shown to fans while its stats are sealed (E17.1).
 	UnsealsAt *time.Time
 }
 
@@ -239,6 +254,8 @@ func CreateNextSeasonTx(ctx context.Context, q *db.Queries, layout Structure, sp
 	out.ID, err = CreateSeasonTx(ctx, q, cfg, layout, CreateOptions{
 		RosterFrom: CurrentRosterSeason, Scheduler: spec.Scheduler,
 		Numbered: &NumberedSeason{Number: spec.Number, Previous: out.Previous},
+		// A persistent-league season's stats are sealed until its Audit (E17.1).
+		SealStats: true, UnsealsAt: spec.UnsealsAt,
 	})
 	if err != nil {
 		return CreatedSeason{}, err

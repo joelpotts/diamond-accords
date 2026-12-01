@@ -82,7 +82,7 @@ function ariaSort(key: StandingsKey): 'ascending' | 'descending' | 'none' {
 
 const leader = (r: StandingsRowDTO) => gbNumber(r.gb) === 0
 /** the run differential against the page's biggest, for the diverging bar */
-const diffShare = (r: StandingsRowDTO) => (props.maxDiff ? r.diff / props.maxDiff : 0)
+const diffShare = (r: StandingsRowDTO) => (props.maxDiff ? (r.diff ?? 0) / props.maxDiff : 0)
 const streakWin = (r: StandingsRowDTO) => r.streak.startsWith('W')
 const rowLabel = (r: StandingsRowDTO) =>
   `${rank.value.get(r.team.id)}. ${teamName(r)}, ${r.w} wins, ${r.l} losses, ${leader(r) ? 'division leader' : gbLine(r)}`
@@ -94,8 +94,8 @@ const details = (r: StandingsRowDTO) => [
   { label: 'Win %', value: r.pct },
   { label: 'Games back', value: gbText(r.gb) },
   { label: 'Streak', value: r.streak || '–' },
-  { label: 'Runs scored', value: r.rs },
-  { label: 'Runs allowed', value: r.ra },
+  { label: 'Runs scored', value: r.rs ?? '—' },
+  { label: 'Runs allowed', value: r.ra ?? '—' },
   { label: 'Run diff.', value: diffText(r.diff) },
 ]
 const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, '-'))
@@ -202,12 +202,12 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
               </span>
             </td>
             <td class="text-center text-lg font-semibold" data-col="gb">{{ gbText(r.gb) }}</td>
-            <td class="text-center text-lg font-semibold" data-col="rs">{{ r.rs }}</td>
-            <td class="text-center text-lg font-semibold" data-col="ra">{{ r.ra }}</td>
+            <td class="text-center text-lg font-semibold" data-col="rs">{{ r.rs ?? '—' }}</td>
+            <td class="text-center text-lg font-semibold" data-col="ra">{{ r.ra ?? '—' }}</td>
             <td class="text-center">
               <span class="flex flex-col items-center gap-1.5">
                 <span
-                  :class="['font-display text-lg', r.diff >= 0 ? 'text-text' : 'text-muted']"
+                  :class="['font-display text-lg', (r.diff ?? 0) >= 0 ? 'text-text' : 'text-muted']"
                   data-col="diff"
                   >{{ diffText(r.diff) }}</span
                 >

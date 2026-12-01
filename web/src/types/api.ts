@@ -307,6 +307,10 @@ export interface SeasonDTO {
   endsAt?: string
   /** a persistent-league season's number (E16.3); absent for other seasons */
   number?: number
+  /** its cumulative stats are sealed until its Audit (E17.1) */
+  statsSealed: boolean
+  /** the planned Audit, RFC 3339 UTC, when known */
+  unsealsAt?: string
 }
 
 /** GET /seasons */
@@ -446,9 +450,10 @@ export interface StandingsRowDTO {
   pct: string
   /** games behind the division leader: "-" for the leader, "1.5" */
   gb: string
-  rs: number
-  ra: number
-  diff: number
+  /** absent while the season's stats are sealed (E17.1) */
+  rs?: number
+  ra?: number
+  diff?: number
   /** "W3", "L2" or "" */
   streak: string
   /** "W"/"L", newest first */
@@ -459,6 +464,9 @@ export interface StandingsRowDTO {
 export interface StandingsDTO {
   season: string
   leagues: { name: string; divisions: { name: string; teams: StandingsRowDTO[] }[] }[]
+  /** sealed (E17.1): no runs, and ties are ordered by team id */
+  sealed?: boolean
+  unsealsAt?: string
 }
 
 /** GET /seasons/{id}/leaders item */
@@ -477,6 +485,9 @@ export interface LeadersDTO {
   /** only qualified players rank (rate stats) */
   qualified: boolean
   rows: LeaderRowDTO[]
+  /** sealed (E17.1): rows is empty until the Audit */
+  sealed?: boolean
+  unsealsAt?: string
 }
 
 // ---------------------------------------------------------------- team and player pages (E12.4)
@@ -561,13 +572,16 @@ export interface TeamDetailDTO extends TeamRef {
   season: string
   lineup: LineupEntryDTO[]
   pitcherId?: string
-  stats: {
+  /** absent while the season's stats are sealed (E17.1), as are the lineup's lines */
+  stats?: {
     games: number
     rs: number
     ra: number
     batting: SeasonBattingDTO
     pitching: SeasonPitchingDTO
   }
+  sealed?: boolean
+  unsealsAt?: string
 }
 
 /** A pitch of a repertoire: its kind and visible grade. */
@@ -600,6 +614,9 @@ export interface PlayerDetailDTO extends PlayerSummaryDTO {
     era?: number
     batting?: SeasonBattingDTO
     pitching?: SeasonPitchingDTO
+    /** sealed (E17.1): no lines, and the game log is empty */
+    sealed?: boolean
+    unsealsAt?: string
   }
   gameLog: Page<GameLogRowDTO>
 }
