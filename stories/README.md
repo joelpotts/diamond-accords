@@ -281,7 +281,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 | ID | Story | Pts | Status | File |
 |---|---|---|---|---|
 | E16.1 | The 20 league teams (review together) *(added)* | 3 | Done | [E16-01-league-teams.md](E16-01-league-teams.md) |
-| E16.2 | Seed the league from the config file *(added)* | 5 | To do | [E16-02-seed-league-from-config.md](E16-02-seed-league-from-config.md) |
+| E16.2 | Seed the league from the config file *(added)* | 5 | Done | [E16-02-seed-league-from-config.md](E16-02-seed-league-from-config.md) |
 | E16.3 | Season numbers and the next season from the league *(added)* | 5 | To do | [E16-03-season-numbers-next-season.md](E16-03-season-numbers-next-season.md) |
 | E16.4 | The weekly cycle *(added)* | 8 | To do | [E16-04-weekly-cycle.md](E16-04-weekly-cycle.md) |
 | E16.5 | Dev cycle and admin controls *(added)* | 3 | To do | [E16-05-dev-cycle-admin-controls.md](E16-05-dev-cycle-admin-controls.md) |

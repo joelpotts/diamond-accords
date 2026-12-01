@@ -15,6 +15,7 @@ npm --prefix web install
 make dev     # Go server on :8080, Vite on :5173 (proxies /api to :8080)
 make demo    # the same, with 3 live games always streaming (own database, seeded on first run)
 make season  # a random league playing a whole season (own database, new each run)
+make league-season  # the same with the persistent league's 20 teams (config/league.yaml, data/league.db)
 make test    # Go + Vitest
 make sim     # play one narrated game in the terminal, with a box score
 make generate  # after changing internal/engine/events: regenerates docs/events.md and web/src/types/events.ts
@@ -39,6 +40,8 @@ make loadtest  # 500 Live + 100 game stream viewers against 15 live games for 10
 | `PORT` | 8080 | the API's port (the UI proxies to it): change it if something else uses 8080 |
 
 For example `make season TEAMS=10 GAMES=36 SLOT=10m PACE=0.5`, or a 20-team week like the real one: `make season TEAMS=20 LEAGUES=2 DIVISIONS=2 GAMES=114 SLOT=1h PACE=1 REST_DAYS=saturday,sunday`. `make season-server` runs the API alone. Under the hood it is `cmd/seed`, then `cmd/season` (creates and starts the season; `go run ./cmd/season -h`), then the server, whose scheduler plays it.
+
+`make league-season` is the same with the persistent league instead of a random one: the 20 teams of `config/league.yaml` (`cmd/seed --league`) in their own database, `data/league.db`. It takes the same options except the league size; `LEAGUE_FILE=config/league.dev.yaml LEAGUE_SHAPE="--teams 6 --leagues 2 --divisions 1"` uses the 6-team dev league. It is a one-off season over the league: season numbers and the weekly cycle come later (E16.3, E16.4).
 
 The event envelope (`internal/engine/events`) is the back end/front end contract: see [docs/events.md](docs/events.md).
 
@@ -89,6 +92,8 @@ make sqlc-check       # fail if the generated code is stale
 make db-shell         # sqlite3 shell (needs the sqlite3 CLI)
 make seed             # generate a 6-team league into the database (re-running is a no-op)
 make seed-full        # 20 teams; replacing an existing league needs `go run ./cmd/seed ... --reset`
+make seed-league      # the persistent league from config/league.yaml (the server also does this on an empty database)
+go run ./cmd/seed --league config/league.yaml --dry-run   # print the persistent league: teams, parks, wind
 go run ./cmd/seed --dry-run --teams 6 --leagues 2 --divisions 1   # print the attribute report only
 ```
 
@@ -109,6 +114,7 @@ Process settings come from environment variables (`internal/config`). Every vari
 | `SIM_CONFIG_PATH` | `config/sim.yaml` | simulation constants |
 | `RATINGS_CONFIG_PATH` | `config/ratings.yaml` | visible rating weights |
 | `CONTENT_DIR` | `content` | names, narration and ability YAML |
+| `LEAGUE_CONFIG_PATH` | `config/league.yaml` | the persistent league: seeded into an empty database at start, checked against a seeded one ([docs/league.md](docs/league.md#the-persistent-league-e162)) |
 | `MAX_CONCURRENT_GAMES` | `50` | maximum live games at once |
 | `SHUTDOWN_TIMEOUT` | `25s` | how long the shutdown after SIGTERM may take in total ([docs/ops/shutdown.md](docs/ops/shutdown.md)); keep it under the orchestrator's grace period |
 | `SPA_DIR` | none | serve the web app from this directory (a built `web/dist`) instead of the one embedded in the binary ([docs/ops/deploy.md](docs/ops/deploy.md)) |

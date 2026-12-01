@@ -31,6 +31,18 @@ Durations are strings (`"1h"`, `"5m30s"`). `Validate()` reports every problem, n
 - `SlotTime(n)` is when game-day `n` (1-based) starts: `SlotStarts()[n-1]`. It is the same for every game of the game-day (E11.3 uses it).
 - `EndsAt()` = startsAt + seasonDuration.
 
+## The persistent league (E16.2)
+
+The persistent league (M5) is the same 20 teams, season after season, written down in `config/league.yaml` (`LEAGUE_CONFIG_PATH`; [generation.md](generation.md#the-persistent-league-file) has the format and rules). The server loads and validates the file at start, then, right after opening the database, runs `league.Boot`:
+
+- **An empty database** (no `league_meta` row and no teams): the league is seeded from the file in one transaction, `league_meta.source = 'file'`, and `config_hash` is the SHA-256 of the file's bytes. The file itself isn't stored: it names sponsors, which stay out of the database. Log: `league ready mode=seeded`.
+- **A database seeded from a file:** the file is compared with the stored league. **Cosmetic edits** are applied and logged one per line (`league file change applied change="team glamwave-sequins: name \"Sequins\" → \"Supermodels\""`): league and division names, a team's prefix, mascot, abbreviation, colours and park name. **Structural edits** stop the server with every difference listed: the seed, adding or removing a team, moving a team to another division or league, a different number of leagues or divisions, or a park name whose `fits` don't include the stored park's wind profile (physics never change after seeding). When the file's hash matches `config_hash`, nothing is written, but the structure is still checked. Log: `league ready mode=file changes=N`.
+- **A random league** (`cmd/seed --teams`: `make demo`, `make season`, an older `data/baseball.db`): left alone. Log: `league ready mode=random persistent=false`; the weekly cycle (E16.4) won't run.
+
+`make seed-league` (`cmd/seed --league config/league.yaml`) does the same by hand, and refuses a random league unless `--reset` replaces it. `cmd/seed --teams` refuses a file league unless `--reset`.
+
+Because the server now seeds an empty database itself, start a fresh demo or season database with `cmd/seed --teams` **before** the server (the Make targets already do), or use `--reset`.
+
 ## Structure
 
 `league.LoadStructure` reads the stored leagues, divisions and teams (the teams table is what the standings pages show), and `Structure.Check(cfg)` says whether it has the shape the config asks for. `league.Assign(teamIDs, cfg)` lays out teams the config's way, deterministically: sorted by ID, the first `teams / divisions` in the first division, and so on. It fails with a clear error when there are too few teams.
@@ -63,7 +75,7 @@ A failure anywhere leaves nothing behind. Statuses are `draft`, `scheduled`, `ru
 
 **Known limits.** An even number of teams with an odd number of games per team (15, 21, …: an odd number of 3-game series) can't always split into home and away for every team; 14 of the 1,259 leagues in that test fail, with an error suggesting an even number of games. An odd number of teams needs `gamesPerTeam` to be a multiple of `teams − 1`, and very short seasons may have no valid series lengths (5 teams × 4 games is 5 game-days: one each).
 
-**Running one locally:** `make season` (see the README) seeds a random league, creates and starts a season with `cmd/season`, and runs the server and the UI.
+**Running one locally:** `make season` (see the README) seeds a random league, creates and starts a season with `cmd/season`, and runs the server and the UI. `make league-season` does the same over the persistent league (`config/league.yaml`, in `data/league.db`).
 
 Try it with `simcli schedule` (see [cmd/simcli/README.md](../cmd/simcli/README.md)).
 

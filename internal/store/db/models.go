@@ -102,10 +102,12 @@ type League struct {
 }
 
 type LeagueMetum struct {
-	ID        int64  `json:"id"`
-	Seed      int64  `json:"seed"`
-	Options   string `json:"options"`
-	CreatedAt string `json:"created_at"`
+	ID         int64   `json:"id"`
+	Seed       int64   `json:"seed"`
+	Options    string  `json:"options"`
+	CreatedAt  string  `json:"created_at"`
+	Source     string  `json:"source"`
+	ConfigHash *string `json:"config_hash"`
 }
 
 type Lineup struct {

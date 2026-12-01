@@ -3,6 +3,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -18,6 +20,7 @@ import (
 	"baseball-sim/internal/api"
 	"baseball-sim/internal/config"
 	"baseball-sim/internal/config/simcfg"
+	"baseball-sim/internal/domain/gen"
 	"baseball-sim/internal/domain/ratings"
 	"baseball-sim/internal/engine"
 	"baseball-sim/internal/flavor"
@@ -42,6 +45,15 @@ type app struct {
 	narration     *narration.Reloader
 	abilities     *abilities.Registry // data (content/abilities) and code abilities, validated at start (E9.1, E9.2)
 	flavor        *flavor.Catalog     // content/flavor, validated at start (E10.4)
+
+	// The persistent league (E16.2): the league file, validated at start,
+	// its hash, and what seeding it needs.
+	leagueFile  gen.LeagueFile
+	leagueHash  string
+	genCfg      gen.Config
+	weights     ratings.Weights
+	abilityRows []store.Ability
+	league      league.BootResult // set by bootLeague
 }
 
 // newHandler builds the HTTP API. st may be nil (tests), which leaves out
@@ -130,7 +142,8 @@ func setup(logOut io.Writer) (app, error) {
 	logger := logging.New(logOut, cfg.Level(), cfg.LogFormat)
 
 	// Fail fast: a broken config file must stop the process before it serves anything.
-	if _, err := ratings.LoadWeights(cfg.RatingsConfigPath); err != nil {
+	weights, err := ratings.LoadWeights(cfg.RatingsConfigPath)
+	if err != nil {
 		return app{}, fmt.Errorf("startup: %w", err)
 	}
 	constants, err := simcfg.Load(cfg.SimConfigPath)
@@ -160,13 +173,55 @@ func setup(logOut io.Writer) (app, error) {
 		return app{}, fmt.Errorf("startup: %w (see the narration diagnostics above)", err)
 	}
 	a := app{cfg: cfg, logger: logger, constants: constants, engineVersion: engine.Version(constants),
-		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog}
+		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog, weights: weights}
+
+	// The persistent league (E16.2): names and the league file, validated
+	// here so a broken file stops the server before it touches the database.
+	names, err := gen.LoadNames(filepath.Join(cfg.ContentDir, "names"))
+	if err != nil {
+		return app{}, fmt.Errorf("startup: %w", err)
+	}
+	a.genCfg = gen.DefaultConfig(names)
+	a.genCfg.Abilities.Pool = gen.AbilityPool{
+		Position: abilityRegistry.Drawable(abilities.DrawPosition), Pitcher: abilityRegistry.Drawable(abilities.DrawPitcher),
+	}
+	leagueData, err := os.ReadFile(cfg.LeagueConfigPath)
+	if err != nil {
+		return app{}, fmt.Errorf("startup: %w", err)
+	}
+	if a.leagueFile, err = gen.ParseLeagueFile(filepath.Base(cfg.LeagueConfigPath), leagueData); err != nil {
+		return app{}, fmt.Errorf("startup: %w", err)
+	}
+	if err := a.leagueFile.Validate(names.Teams); err != nil {
+		return app{}, fmt.Errorf("startup: %w", err)
+	}
+	sum := sha256.Sum256(leagueData)
+	a.leagueHash = hex.EncodeToString(sum[:])
+	if a.abilityRows, err = league.AbilityRows(abilityCatalog, abilityRegistry); err != nil {
+		return app{}, fmt.Errorf("startup: %w", err)
+	}
 
 	// Config implements slog.LogValuer, so the admin token is masked here.
 	_, spaSource := spaFS(cfg.SPADir)
 	logger.Info("server starting", "config", cfg, "version", version, "web_app", spaSource, "engine_version", a.engineVersion, "narration_version", lib.Version(),
 		"abilities", len(abilityRegistry.IDs()), "flavor_events", flavorCatalog.Len())
 	return a, nil
+}
+
+// bootLeague seeds an empty database from the league file, or checks the
+// stored league against it (E16.2), and logs the outcome. A random league
+// (cmd/seed --teams) is left alone: the persistent league is off.
+func bootLeague(ctx context.Context, a app, st *store.Store) (league.BootResult, error) {
+	res, err := league.Boot(ctx, league.BootDeps{
+		Store: st, File: a.leagueFile, FileHash: a.leagueHash, Gen: a.genCfg, Weights: a.weights,
+		Abilities: a.abilityRows, Logger: a.logger,
+	})
+	if err != nil {
+		return res, err
+	}
+	a.logger.Info("league ready", "mode", string(res.Mode), "teams", res.Teams, "seed", res.LeagueSeed,
+		"changes", len(res.Changes), "persistent", res.Mode.Persistent())
+	return res, nil
 }
 
 // openStore opens the database and applies any pending migrations. The
@@ -196,6 +251,11 @@ func main() {
 	st, err := openStore(context.Background(), cfg.DatabasePath)
 	if err != nil {
 		logger.Error("database", "err", err)
+		os.Exit(1)
+	}
+	if a.league, err = bootLeague(context.Background(), a, st); err != nil {
+		fmt.Fprintf(os.Stderr, "server: %v\n", err)
+		st.Close()
 		os.Exit(1)
 	}
 

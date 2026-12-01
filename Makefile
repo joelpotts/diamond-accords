@@ -1,4 +1,4 @@
-.PHONY: dev demo demo-server demo-seed season season-server season-setup loadtest export abilities-check flavor-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full calibrate calibrate-smoke abilities-report
+.PHONY: dev demo demo-server demo-seed season season-server season-setup league-season league-season-setup loadtest export abilities-check flavor-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full seed-league calibrate calibrate-smoke abilities-report
 
 # sqlc is a build tool, run at a pinned version with `go run pkg@version`
 # so it never adds dependencies (or a newer go directive) to go.mod.
@@ -99,6 +99,38 @@ ifeq ($(NEW),1)
 		--games $(GAMES) --slot $(SLOT) --pace $(PACE) --rest-days '$(REST_DAYS)' $(if $(CATCH_UP),--catch-up,--start $(START))
 endif
 
+# The persistent league (config/league.yaml, E16.2) playing a season, with
+# the UI: `make league-season`, then http://localhost:5173. Like `make
+# season`, but the teams are the league file's 20 instead of a random
+# league. A one-off season over them: season numbers and the weekly cycle
+# come with E16.3 and E16.4. Takes GAMES, SLOT, PACE, REST_DAYS, START,
+# CATCH_UP, SEED (the season's), PORT and NEW from `make season`.
+#
+#   make league-season PORT=8081 PACE=0.5
+#
+# LEAGUE_DB    its own database (default data/league.db)
+# LEAGUE_FILE  the league file; LEAGUE_SHAPE must match it, e.g.
+#              LEAGUE_FILE=config/league.dev.yaml
+#              LEAGUE_SHAPE="--teams 6 --leagues 2 --divisions 1"
+LEAGUE_DB ?= data/league.db
+LEAGUE_FILE ?= config/league.yaml
+LEAGUE_SHAPE ?= --teams 20 --leagues 2 --divisions 2
+LEAGUE_ENV = DATABASE_PATH=$(LEAGUE_DB) LEAGUE_CONFIG_PATH=$(LEAGUE_FILE) ADMIN_TOKEN=dev HTTP_ADDR=:$(PORT)
+
+league-season: league-season-setup
+	@trap 'kill 0' INT TERM EXIT; \
+	$(LEAGUE_ENV) go run ./cmd/server & \
+	VITE_API_TARGET=http://localhost:$(PORT) npm --prefix web run dev & \
+	wait
+
+league-season-setup:
+ifeq ($(NEW),1)
+	@rm -f $(LEAGUE_DB) $(LEAGUE_DB)-wal $(LEAGUE_DB)-shm
+	@DATABASE_PATH=$(LEAGUE_DB) go run ./cmd/seed --league $(LEAGUE_FILE) >/dev/null
+	@DATABASE_PATH=$(LEAGUE_DB) go run ./cmd/season --seed $(SEED) $(LEAGUE_SHAPE) \
+		--games $(GAMES) --slot $(SLOT) --pace $(PACE) --rest-days '$(REST_DAYS)' $(if $(CATCH_UP),--catch-up,--start $(START))
+endif
+
 # Validate content/abilities (E9.1); the server, simcli and seed refuse to
 # start on an invalid definition too.
 abilities-check:
@@ -118,8 +150,10 @@ export:
 
 # Docker Compose stack (E0.2, optional): server on :8080, Vite on :5173,
 # the database in the dbdata volume. deploy/.env (from deploy/.env.example)
-# overrides settings. compose-seed adds the 30-team league (a no-op once
-# seeded); compose-down keeps the data (docker compose ... down -v wipes it).
+# overrides settings. The server seeds the persistent league
+# (config/league.yaml) into an empty database on its first start (E16.2);
+# compose-seed runs the same seed-and-check by hand. compose-down keeps the
+# data (docker compose ... down -v wipes it).
 COMPOSE := docker compose -f deploy/docker-compose.yml
 compose-up:
 	$(COMPOSE) up --build
@@ -128,7 +162,7 @@ compose-down:
 	$(COMPOSE) down
 
 compose-seed:
-	$(COMPOSE) run --rm --no-deps server /app/seed --seed 1 --teams 20 --leagues 2 --divisions 2
+	$(COMPOSE) run --rm --no-deps server /app/seed --league config/league.yaml
 
 # SSE load test (E5.6): 500 Live + 100 game viewers (+10 slow) against a
 # server with 15 live games, for 10 minutes. LOADTEST_DURATION=1m etc. to
@@ -195,6 +229,12 @@ seed:
 # Full league: 20 teams, 2 leagues x 2 divisions (the default season, E11.1).
 seed-full:
 	go run ./cmd/seed --seed 1 --teams 20 --leagues 2 --divisions 2
+
+# The persistent league (E16.2): the 20 teams of config/league.yaml. On an
+# empty database it seeds them; on the same league it applies cosmetic edits
+# and refuses structural ones. The server does the same on every start.
+seed-league:
+	go run ./cmd/seed --league config/league.yaml
 
 # One narrated game with a box score (no database needed).
 sim:

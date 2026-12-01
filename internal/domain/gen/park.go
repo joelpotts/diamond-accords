@@ -3,6 +3,7 @@ package gen
 import (
 	"math"
 	"math/rand/v2"
+	"slices"
 
 	"baseball-sim/internal/domain"
 )
@@ -70,9 +71,48 @@ func NeutralPark(name string) domain.Park {
 // park generates a ballpark's physics, and says which wind profile it
 // drew ("dome" ... "exposed"). The team generator names it (parkName).
 func park(r *rand.Rand) (domain.Park, string) {
-	var p domain.Park
 	_ = r.IntN(oldNameChoices) // E1.7: the old name draw, kept so physics don't move
+	return parkPhysics(r, windProfiles)
+}
 
+// ParkFor generates a persistent-league park's physics (E16.2): the same
+// fence, wall and factor draws as a random park, without the legacy name
+// draw, then a wind profile drawn only among fits (a park name's profiles
+// in teams.yaml), each weighted by its share renormalised. The Foundry
+// (open, gusty, exposed: 0.40 + 0.20 + 0.05) is open 61.5% of the time,
+// gusty 30.8%, exposed 7.7%. It returns the park (unnamed) and its profile.
+// Unknown names in fits are ignored; with none left, all five profiles.
+func ParkFor(r *rand.Rand, fits []string) (domain.Park, string) {
+	var profs []windProfile
+	for _, wp := range windProfiles {
+		if slices.Contains(fits, wp.name) {
+			profs = append(profs, wp)
+		}
+	}
+	if len(profs) == 0 {
+		profs = windProfiles
+	}
+	return parkPhysics(r, profs)
+}
+
+// ProfileOf is the wind profile a stored park was drawn with: "dome" for a
+// dome, else the profile with the park's mean wind (unique per profile).
+// "" for a park matching none (the neutral calibration park).
+func ProfileOf(p domain.Park) string {
+	if p.Dome {
+		return "dome"
+	}
+	for _, wp := range windProfiles {
+		if wp.name != "dome" && wp.meanMph == p.Wind.MeanMph {
+			return wp.name
+		}
+	}
+	return ""
+}
+
+// parkPhysics draws fences, walls, factors and a wind profile among profs.
+func parkPhysics(r *rand.Rand, profs []windProfile) (domain.Park, string) {
+	var p domain.Park
 	tall := -1
 	if r.Float64() < tallWallRate {
 		tall = r.IntN(len(fenceSpray))
@@ -94,17 +134,28 @@ func park(r *rand.Rand) (domain.Park, string) {
 	p.HitFactor = parkFactor(r)
 
 	var profile string
-	p.Wind, p.Dome, profile = parkWind(r)
+	p.Wind, p.Dome, profile = parkWindAmong(r, profs)
 	return p, profile
 }
 
-// parkWind draws the park's wind profile: always three draws (profile,
-// prevailing chance, prevailing direction), so the stream is stable. It
-// returns the wind, whether it's a dome, and the profile's name.
-func parkWind(r *rand.Rand) (domain.WindExposure, bool, string) {
+// parkWindAmong draws the park's wind profile among profs, by share
+// (renormalised to profs' total): always three draws (profile, prevailing
+// chance, prevailing direction), so the stream is stable. With all five
+// profiles nothing is scaled, so random parks draw exactly as before E16.2.
+// It returns the wind, whether it's a dome, and the profile's name.
+func parkWindAmong(r *rand.Rand, profs []windProfile) (domain.WindExposure, bool, string) {
 	x, prevailing, dir := r.Float64(), r.Float64(), r.IntN(len(domain.WindDirs))
-	prof := windProfiles[len(windProfiles)-1]
-	for _, wp := range windProfiles {
+	if len(profs) < len(windProfiles) {
+		// Only a subset is scaled: summing all five shares in floating point
+		// needn't give exactly 1, and random parks must not move.
+		var total float64
+		for _, wp := range profs {
+			total += wp.share
+		}
+		x *= total
+	}
+	prof := profs[len(profs)-1]
+	for _, wp := range profs {
 		if x < wp.share {
 			prof = wp
 			break

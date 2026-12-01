@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
-
-	"baseball-sim/internal/domain"
 )
 
 // E1.7: generated names follow lore.md.
@@ -124,20 +122,6 @@ func TestLoadNamesRejectsUnknownKeys(t *testing.T) {
 	}
 }
 
-// profileOf is the wind profile a generated park was drawn with: domes,
-// then the profile's mean wind (park.go's windProfiles are unique there).
-func profileOf(p domain.Park) string {
-	if p.Dome {
-		return "dome"
-	}
-	for _, wp := range windProfiles {
-		if wp.name != "dome" && wp.meanMph == p.Wind.MeanMph {
-			return wp.name
-		}
-	}
-	return "?"
-}
-
 var upper3 = regexp.MustCompile(`^[A-Z]{3}$`)
 
 func TestLeaguesFollowTheLore(t *testing.T) {
@@ -186,7 +170,7 @@ func TestLeaguesFollowTheLore(t *testing.T) {
 				if tm.Colors[0] == tm.Colors[1] || !slices.Contains(s.Colors, tm.Colors[0]) || !slices.Contains(s.Colors, tm.Colors[1]) {
 					t.Fatalf("%s: colours %v are not two of %s's", where, tm.Colors, s.Key)
 				}
-				profile := profileOf(tm.Park)
+				profile := ProfileOf(tm.Park)
 				if i := slices.IndexFunc(s.Parks, func(p ParkEntry) bool { return p.Name == tm.Park.Name }); i >= 0 {
 					if !slices.Contains(s.Parks[i].Fits, profile) {
 						t.Fatalf("%s: %s is a %s park", where, tm.Park.Name, profile)
@@ -239,8 +223,8 @@ func TestParkNamesFitTheirWind(t *testing.T) {
 		for _, tm := range gl.Teams {
 			switch tm.Park.Name {
 			case "Cloudtop Park":
-				if profileOf(tm.Park) != "exposed" {
-					t.Fatalf("seed %d: Cloudtop Park is %s", seed, profileOf(tm.Park))
+				if ProfileOf(tm.Park) != "exposed" {
+					t.Fatalf("seed %d: Cloudtop Park is %s", seed, ProfileOf(tm.Park))
 				}
 			case "The Greenhouse", "Spectacle Stadium", "The Cathedral":
 				if !tm.Park.Dome {

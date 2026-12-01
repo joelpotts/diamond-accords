@@ -26,15 +26,18 @@ const DefaultDatabasePath = "data/baseball.db"
 // Simulation constants and rating weights live in YAML files; Config only
 // points at them.
 type Config struct {
-	Env                string `env:"APP_ENV" envDefault:"dev"`
-	HTTPAddr           string `env:"HTTP_ADDR" envDefault:":8080"`
-	DatabasePath       string `env:"DATABASE_PATH"`
-	LogLevel           string `env:"LOG_LEVEL" envDefault:"info"`
-	LogFormat          string `env:"LOG_FORMAT"`
-	AdminToken         string `env:"ADMIN_TOKEN"`
-	SimConfigPath      string `env:"SIM_CONFIG_PATH" envDefault:"config/sim.yaml"`
-	RatingsConfigPath  string `env:"RATINGS_CONFIG_PATH" envDefault:"config/ratings.yaml"`
-	ContentDir         string `env:"CONTENT_DIR" envDefault:"content"`
+	Env               string `env:"APP_ENV" envDefault:"dev"`
+	HTTPAddr          string `env:"HTTP_ADDR" envDefault:":8080"`
+	DatabasePath      string `env:"DATABASE_PATH"`
+	LogLevel          string `env:"LOG_LEVEL" envDefault:"info"`
+	LogFormat         string `env:"LOG_FORMAT"`
+	AdminToken        string `env:"ADMIN_TOKEN"`
+	SimConfigPath     string `env:"SIM_CONFIG_PATH" envDefault:"config/sim.yaml"`
+	RatingsConfigPath string `env:"RATINGS_CONFIG_PATH" envDefault:"config/ratings.yaml"`
+	ContentDir        string `env:"CONTENT_DIR" envDefault:"content"`
+	// LeagueConfigPath is the persistent league's file (E16.2): the server
+	// seeds an empty database from it and checks a seeded one against it.
+	LeagueConfigPath   string `env:"LEAGUE_CONFIG_PATH" envDefault:"config/league.yaml"`
 	MaxConcurrentGames int    `env:"MAX_CONCURRENT_GAMES" envDefault:"50"`
 	// NarrationHotReload reloads content/narration on change (dev only).
 	NarrationHotReload bool `env:"NARRATION_HOT_RELOAD" envDefault:"false"`

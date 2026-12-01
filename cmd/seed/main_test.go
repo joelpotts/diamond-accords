@@ -308,3 +308,69 @@ func init() {
 	}, abilities.Meta{Name: "Seed Code", Description: "A test code ability.", Faction: "unaffiliated", Origin: "A test.",
 		Version: "3", Owner: abilities.OwnerBatter})
 }
+
+// E16.2: seed --league.
+
+const leagueFlag = "--league ../../config/league.yaml"
+
+func TestLeagueDryRun(t *testing.T) {
+	path := env(t)
+	out, err := seed(t, "--dry-run "+leagueFlag)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"teams: 20", "ODI OmniDyne Ironclads", "The Foundry", "omnidyne", "parks:", "players: 180 (pitchers 20)"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("dry run lacks %q:\n%s", want, out)
+		}
+	}
+	if !strings.Contains(out, "Cloudtop Park                  exposed") || !strings.Contains(out, "The Pillow                     dome") {
+		t.Errorf("parks section:\n%s", out)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Error("dry run created a database file")
+	}
+}
+
+func TestLeagueFlagExcludesSizeFlags(t *testing.T) {
+	env(t)
+	for _, extra := range []string{"--teams 6", "--seed 1", "--leagues 2", "--divisions 1", "--mode average"} {
+		_, err := seed(t, leagueFlag+" --dry-run "+extra)
+		if err == nil || !strings.Contains(err.Error(), "--league takes the seed and size from the file: leave out "+strings.Fields(extra)[0]) {
+			t.Errorf("%s: err %v", extra, err)
+		}
+	}
+}
+
+func TestLeagueSeedsThenChecks(t *testing.T) {
+	path := env(t)
+	mustSeed(t, leagueFlag)
+	first := dump(t, path)
+	if len(first["teams"]) != 20 || len(first["players"]) != 180 {
+		t.Fatalf("%d teams, %d players", len(first["teams"]), len(first["players"]))
+	}
+	if !strings.Contains(first["league_meta"][0], "file") {
+		t.Errorf("league_meta %v", first["league_meta"])
+	}
+	mustSeed(t, leagueFlag) // the boot check: nothing changes
+	if again := dump(t, path); !reflect.DeepEqual(again, first) {
+		t.Error("seeding the same file again changed the database")
+	}
+	// A random seed must not overwrite a file league.
+	if _, err := seed(t, dev); err == nil || !strings.Contains(err.Error(), "a league from a league file") {
+		t.Errorf("random over file: %v", err)
+	}
+}
+
+func TestLeagueOverRandomNeedsReset(t *testing.T) {
+	path := env(t)
+	mustSeed(t, dev)
+	if _, err := seed(t, leagueFlag); err == nil || !strings.Contains(err.Error(), "a random league, 6 teams") || !strings.Contains(err.Error(), "--reset") {
+		t.Fatalf("err %v", err)
+	}
+	mustSeed(t, leagueFlag+" --reset")
+	d := dump(t, path)
+	if len(d["teams"]) != 20 || !strings.Contains(strings.Join(d["teams"], "\n"), "omnidyne-ironclads") {
+		t.Errorf("teams after reset: %v", len(d["teams"]))
+	}
+}

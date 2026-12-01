@@ -13,6 +13,8 @@
 
 > **Revised 2026-11-26 (planned):** The product owner decided how the unread attributes will count (2026-11-26): **Clutch** is a batter attribute that counts in pressure plate appearances (E24.1); **Composure** is a pitcher attribute (E24.2); **Consistency** is everyone's per-game form spread (E24.3); **Leadership, Stamina and Durability** are never read by the engine, only by abilities that scale with them (E24.4). Revise the inert-attribute rule: `gear.InertAttrs` becomes **Leadership, Stamina, Durability** only. Clutch and Consistency may be a piece's primary bonus (the **Bottomless Cola Rally Cap** goes back to the plan's **Clutch +4, Contact +2**, plus Sugar Rush; **Grandfather's Wooden Bat**'s Consistency +2 is no longer flavour). **Composure** may be a primary bonus only on pieces whose holder is a pitcher (`for: pitcher`). Leadership, Stamina and Durability may appear only on a Prototype whose ability scales with that attribute (E24.4), e.g. **Robo-Pup Bat Boy** keeps Leadership +3 only if it carries a Leadership-scaled ability. Otherwise replace it with BaseRunning.
 
+> **Revised 2026-12-01 (planned):** E16.2 left two hook points for starting gear: `league.BootDeps.StartingGear` (the server's first boot) and `store.FileSeedRequest.After`. `cmd/seed --league --reset` calls `SeedFileLeague` directly, not `Boot`, so pass `After` there as well.
+
 ## User story
 
 As a fan, I want some players to carry named pieces of gear (a Piston Bat, a Living Glove that bites, Hover-Cleats) that make them a little better in games, so that the league has physical treasures that can later be stolen, crafted and lost.

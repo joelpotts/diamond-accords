@@ -22,21 +22,58 @@ func (q *Queries) CountTeams(ctx context.Context) (int64, error) {
 
 const getLeagueMeta = `-- name: GetLeagueMeta :one
 
-SELECT seed, options, created_at FROM league_meta WHERE id = 1
+SELECT seed, options, created_at, source, config_hash FROM league_meta WHERE id = 1
 `
 
 type GetLeagueMetaRow struct {
-	Seed      int64  `json:"seed"`
-	Options   string `json:"options"`
-	CreatedAt string `json:"created_at"`
+	Seed       int64   `json:"seed"`
+	Options    string  `json:"options"`
+	CreatedAt  string  `json:"created_at"`
+	Source     string  `json:"source"`
+	ConfigHash *string `json:"config_hash"`
 }
 
 // League generation metadata (E1.5).
 func (q *Queries) GetLeagueMeta(ctx context.Context) (GetLeagueMetaRow, error) {
 	row := q.db.QueryRowContext(ctx, getLeagueMeta)
 	var i GetLeagueMetaRow
-	err := row.Scan(&i.Seed, &i.Options, &i.CreatedAt)
+	err := row.Scan(
+		&i.Seed,
+		&i.Options,
+		&i.CreatedAt,
+		&i.Source,
+		&i.ConfigHash,
+	)
 	return i, err
+}
+
+const setLeagueConfigHash = `-- name: SetLeagueConfigHash :execrows
+UPDATE league_meta SET config_hash = ? WHERE id = 1 AND source = 'file'
+`
+
+func (q *Queries) SetLeagueConfigHash(ctx context.Context, configHash *string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setLeagueConfigHash, configHash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const upsertFileLeagueMeta = `-- name: UpsertFileLeagueMeta :exec
+INSERT INTO league_meta (id, seed, options, source, config_hash) VALUES (1, ?, ?, 'file', ?)
+ON CONFLICT (id) DO UPDATE SET seed = excluded.seed, options = excluded.options,
+    source = 'file', config_hash = excluded.config_hash
+`
+
+type UpsertFileLeagueMetaParams struct {
+	Seed       int64   `json:"seed"`
+	Options    string  `json:"options"`
+	ConfigHash *string `json:"config_hash"`
+}
+
+func (q *Queries) UpsertFileLeagueMeta(ctx context.Context, arg UpsertFileLeagueMetaParams) error {
+	_, err := q.db.ExecContext(ctx, upsertFileLeagueMeta, arg.Seed, arg.Options, arg.ConfigHash)
+	return err
 }
 
 const upsertLeagueMeta = `-- name: UpsertLeagueMeta :exec
