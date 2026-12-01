@@ -1,9 +1,11 @@
 package store_test
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"math/rand/v2"
+	"strings"
 	"testing"
 
 	"baseball-sim/internal/store"
@@ -89,7 +91,7 @@ func TestHeadToHeadMatchesABruteForceCount(t *testing.T) {
 		if w := want[[2]string{rec.TeamID, rec.OpponentID}]; rec != w {
 			t.Errorf("%s vs %s: %+v, want %+v", rec.TeamID, rec.OpponentID, rec, w)
 		}
-		if i > 0 && !(got[i-1].TeamID < rec.TeamID || got[i-1].TeamID == rec.TeamID && got[i-1].OpponentID < rec.OpponentID) {
+		if prev := got[max(i-1, 0)]; i > 0 && cmp.Or(strings.Compare(prev.TeamID, rec.TeamID), strings.Compare(prev.OpponentID, rec.OpponentID)) >= 0 {
 			t.Errorf("%+v after %+v: not sorted", rec, got[i-1])
 		}
 		byPair[[2]string{rec.TeamID, rec.OpponentID}] = rec
