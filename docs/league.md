@@ -75,7 +75,7 @@ A failure anywhere leaves nothing behind. Statuses are `draft`, `scheduled`, `ru
 
 **Known limits.** An even number of teams with an odd number of games per team (15, 21, …: an odd number of 3-game series) can't always split into home and away for every team; 14 of the 1,259 leagues in that test fail, with an error suggesting an even number of games. An odd number of teams needs `gamesPerTeam` to be a multiple of `teams − 1`, and very short seasons may have no valid series lengths (5 teams × 4 games is 5 game-days: one each).
 
-**Running one locally:** `make season` (see the README) seeds a random league, creates and starts a season with `cmd/season`, and runs the server and the UI.
+**Running one locally:** `make season` (see the README) seeds a random league, creates and starts a season with `cmd/season`, and runs the server and the UI. `make league-season` does the same over the persistent league (`config/league.yaml`, in `data/league.db`).
 
 Try it with `simcli schedule` (see [cmd/simcli/README.md](../cmd/simcli/README.md)).
 

@@ -1,4 +1,4 @@
-.PHONY: dev demo demo-server demo-seed season season-server season-setup loadtest export abilities-check flavor-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full seed-league calibrate calibrate-smoke abilities-report
+.PHONY: dev demo demo-server demo-seed season season-server season-setup league-season league-season-setup loadtest export abilities-check flavor-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full seed-league calibrate calibrate-smoke abilities-report
 
 # sqlc is a build tool, run at a pinned version with `go run pkg@version`
 # so it never adds dependencies (or a newer go directive) to go.mod.
@@ -96,6 +96,38 @@ ifeq ($(NEW),1)
 	@rm -f $(SEASON_DB) $(SEASON_DB)-wal $(SEASON_DB)-shm
 	@DATABASE_PATH=$(SEASON_DB) go run ./cmd/seed --seed $(SEED) --teams $(TEAMS) --leagues $(LEAGUES) --divisions $(DIVISIONS) >/dev/null
 	@DATABASE_PATH=$(SEASON_DB) go run ./cmd/season --seed $(SEED) --teams $(TEAMS) --leagues $(LEAGUES) --divisions $(DIVISIONS) \
+		--games $(GAMES) --slot $(SLOT) --pace $(PACE) --rest-days '$(REST_DAYS)' $(if $(CATCH_UP),--catch-up,--start $(START))
+endif
+
+# The persistent league (config/league.yaml, E16.2) playing a season, with
+# the UI: `make league-season`, then http://localhost:5173. Like `make
+# season`, but the teams are the league file's 20 instead of a random
+# league. A one-off season over them: season numbers and the weekly cycle
+# come with E16.3 and E16.4. Takes GAMES, SLOT, PACE, REST_DAYS, START,
+# CATCH_UP, SEED (the season's), PORT and NEW from `make season`.
+#
+#   make league-season PORT=8081 PACE=0.5
+#
+# LEAGUE_DB    its own database (default data/league.db)
+# LEAGUE_FILE  the league file; LEAGUE_SHAPE must match it, e.g.
+#              LEAGUE_FILE=config/league.dev.yaml
+#              LEAGUE_SHAPE="--teams 6 --leagues 2 --divisions 1"
+LEAGUE_DB ?= data/league.db
+LEAGUE_FILE ?= config/league.yaml
+LEAGUE_SHAPE ?= --teams 20 --leagues 2 --divisions 2
+LEAGUE_ENV = DATABASE_PATH=$(LEAGUE_DB) LEAGUE_CONFIG_PATH=$(LEAGUE_FILE) ADMIN_TOKEN=dev HTTP_ADDR=:$(PORT)
+
+league-season: league-season-setup
+	@trap 'kill 0' INT TERM EXIT; \
+	$(LEAGUE_ENV) go run ./cmd/server & \
+	VITE_API_TARGET=http://localhost:$(PORT) npm --prefix web run dev & \
+	wait
+
+league-season-setup:
+ifeq ($(NEW),1)
+	@rm -f $(LEAGUE_DB) $(LEAGUE_DB)-wal $(LEAGUE_DB)-shm
+	@DATABASE_PATH=$(LEAGUE_DB) go run ./cmd/seed --league $(LEAGUE_FILE) >/dev/null
+	@DATABASE_PATH=$(LEAGUE_DB) go run ./cmd/season --seed $(SEED) $(LEAGUE_SHAPE) \
 		--games $(GAMES) --slot $(SLOT) --pace $(PACE) --rest-days '$(REST_DAYS)' $(if $(CATCH_UP),--catch-up,--start $(START))
 endif
 
