@@ -34,12 +34,12 @@ type TeamNames struct {
 	Sponsors      []Sponsor         `yaml:"sponsors"`
 }
 
-// Sponsor is a megacorp or licensed independent faction that sponsors
-// teams. Behind-the-scenes data: the generator uses it to name a team, its
+// Sponsor is a megacorp, a licensed independent faction or a minor
+// signatory that sponsors teams. Behind-the-scenes data: the generator uses it to name a team, its
 // colours and its park, and it is never stored or sent anywhere.
 type Sponsor struct {
 	Key  string `yaml:"key"`
-	Kind string `yaml:"kind"` // corp | independent
+	Kind string `yaml:"kind"` // corp | independent | minor
 	// Prefixes are the first part of a team's name (Team.City): the brand,
 	// its subsidiaries and its districts.
 	Prefixes []string    `yaml:"prefixes"`
@@ -54,10 +54,14 @@ type ParkEntry struct {
 	Fits []string `yaml:"fits"`
 }
 
-// Sponsor kinds.
+// Sponsor kinds. A minor signatory (E16.1, lore §4.8) sponsors one team
+// of the persistent league (config/league.yaml) and is never dealt to a
+// random league, so random leagues keep the teams they had before minors
+// existed.
 const (
 	KindCorp        = "corp"
 	KindIndependent = "independent"
+	KindMinor       = "minor"
 )
 
 // Name limits (E1.7): a full team name fits a header, and a nickname is a
@@ -227,9 +231,9 @@ func (t TeamNames) Validate() error {
 		case KindCorp:
 			corps++
 			minMascots = 8
-		case KindIndependent:
+		case KindIndependent, KindMinor:
 		default:
-			add("%s: kind %q, want corp or independent", at, s.Kind)
+			add("%s: kind %q, want corp, independent or minor", at, s.Kind)
 		}
 		if len(s.Prefixes) < 2 {
 			add("%s: %d prefixes, want at least 2", at, len(s.Prefixes))
@@ -293,12 +297,14 @@ func (t TeamNames) Validate() error {
 	return errors.Join(errs...)
 }
 
-// mascotCount is how many teams the content can name: mascots are unique
-// in a league.
+// mascotCount is how many teams the content can name in a random league:
+// mascots are unique in a league, and minor sponsors are never dealt.
 func (t TeamNames) mascotCount() int {
 	n := 0
 	for _, s := range t.Sponsors {
-		n += len(s.Mascots)
+		if s.Kind != KindMinor {
+			n += len(s.Mascots)
+		}
 	}
 	return n
 }

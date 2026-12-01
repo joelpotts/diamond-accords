@@ -143,6 +143,110 @@ sponsors:
     parks:
       - {name: The Junkyard, fits: [open, gusty, exposed]}
 
+  # Minor signatories (kind: minor, lore §4.8): licensed corps that sponsor
+  # one team each in the persistent league (config/league.yaml). Never dealt
+  # to a random league. Kept last so no earlier sponsor's index moves.
+
+  # §4.8 "Be Seen. Always." Hot pink, sequin silver, velvet night.
+  - key: glamwave
+    kind: minor
+    prefixes: [Glamwave, Catwalk]
+    mascots: [Sequins, Supermodels, Trendsetters, Shoulder Pads]
+    colors: ["#FF4FA3", "#C9C9D6", "#2B1B3D"]
+    parks:
+      - {name: The Runway, fits: [open, gusty]}
+      - {name: The Dressing Room, fits: [dome]}
+
+  # §4.8 "Always Connected. Mostly." Signal green, dial-tone blue, hold-music grey.
+  - key: pingpoint
+    kind: minor
+    prefixes: [PingPoint, Signal Hill]
+    mascots: [Lag Spikes, Dropped Calls, Roamers, Dial Tones]
+    colors: ["#39D353", "#1F6FEB", "#6E7681"]
+    parks:
+      - {name: The Uplink, fits: [gusty, exposed]}
+      - {name: Dead Zone Park, fits: [dome, sheltered]}
+
+  # §4.8 "You're Covered. Terms Apply." Policy blue, deductible beige, fine-print grey.
+  - key: safetmutual
+    kind: minor
+    prefixes: [Safe-T Mutual, Fine Print]
+    mascots: [Actuaries, Adjusters, Underwriters, Deductibles]
+    colors: ["#1D3F8F", "#E8DCC2", "#8C8C8C"]
+    parks:
+      - {name: Premium Park, fits: [sheltered, open]}
+      - {name: The Policy Vault, fits: [dome]}
+
+  # §4.8 "Insert Coin." Cabinet purple, joystick red, pixel yellow.
+  - key: arcadia
+    kind: minor
+    prefixes: [Arcadia, Token Town]
+    mascots: [High Scores, Joysticks, Extra Lives, Claw Machines]
+    colors: ["#7B2CBF", "#E63946", "#FFD60A"]
+    parks:
+      - {name: The Arcade, fits: [dome, sheltered]}
+      - {name: Bonus Round Park, fits: [open, gusty]}
+
+  # §4.8 "Rest Is a Subscription." Lavender, midnight blue, nightlight amber.
+  - key: dreamdeck
+    kind: minor
+    prefixes: [Dreamdeck, Pod City]
+    mascots: [Snoozers, Sleepwalkers, Pillow Fighters, Dozers]
+    colors: ["#B497D6", "#1B1F3B", "#F2B880"]
+    parks:
+      - {name: The Pillow, fits: [dome]}
+      - {name: The Snooze Yard, fits: [sheltered]}
+
+  # §4.8 "Sue Responsibly." Legal-pad yellow, mahogany, ink navy.
+  - key: litigrate
+    kind: minor
+    prefixes: [Litigrate, Docket Row]
+    mascots: [Gavels, Objections, Paralegals, Bailiffs]
+    colors: ["#F7E87A", "#5C2A1D", "#1C2541"]
+    parks:
+      - {name: The Courthouse, fits: [sheltered, open]}
+      - {name: Appellate Field, fits: [open, gusty]}
+
+  # §4.8 "Mind the Gap." Line orange, platform grey, tunnel black.
+  - key: maglev
+    kind: minor
+    prefixes: [Maglev, Line 9]
+    mascots: [Commuters, Conductors, Rush Hour, Transfers]
+    colors: ["#F37021", "#9DA3A6", "#121417"]
+    parks:
+      - {name: Terminal Park, fits: [sheltered, open]}
+      - {name: The Platform, fits: [gusty, exposed]}
+
+  # §4.8 "Dig Deeper." Ore brown, headlamp yellow, slate.
+  - key: deepcore
+    kind: minor
+    prefixes: [Deepcore, Bedrock]
+    mascots: [Drillers, Canaries, Prospectors, Tunnel Rats]
+    colors: ["#6B4F2A", "#F5C518", "#3A3F44"]
+    parks:
+      - {name: The Quarry, fits: [sheltered, open]}
+      - {name: The Mineshaft, fits: [dome]}
+
+  # §4.8 "We'll Take It From Here." Hazard green, bin grey, warning orange.
+  - key: sanitron
+    kind: minor
+    prefixes: [Sanitron, Curbside]
+    mascots: [Scrubbers, Recyclers, Dumpster Divers, Mop Bots]
+    colors: ["#7AC943", "#5F6B73", "#FF8C1A"]
+    parks:
+      - {name: The Compactor, fits: [sheltered, open]}
+      - {name: Landfill Field, fits: [gusty, exposed]}
+
+  # §4.8 "Love, Uploaded." Bubblegum pink, chrome, LED blue.
+  - key: petronix
+    kind: minor
+    prefixes: [Petronix, Pet Plaza]
+    mascots: [Robo-Hounds, Cyber-Kittens, Fetch Units, Lapdogs]
+    colors: ["#FF8FB1", "#BFC9D1", "#2EC4F1"]
+    parks:
+      - {name: The Kennel, fits: [sheltered, open]}
+      - {name: The Dog Run, fits: [open, gusty]}
+
 # Not sponsors, on purpose: the Runoffs (the Underleague is unlicensed),
 # the Null Pointers (no plan, no licence), the Phreak Show (they rig games)
 # and the Bleacher Battalions (fans, not owners).

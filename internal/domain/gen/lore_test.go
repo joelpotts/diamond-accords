@@ -303,3 +303,64 @@ func fstestNames(t *testing.T, teamsYAML string) fstest.MapFS {
 		"teams.yaml":    {Data: []byte(teamsYAML)},
 	}
 }
+
+// E16.1: a minor sponsor needs an independent's minimums (4 mascots).
+func TestMinorSponsorMinimums(t *testing.T) {
+	n := validNames(t)
+	i := slices.IndexFunc(n.Teams.Sponsors, func(s Sponsor) bool { return s.Kind == KindMinor })
+	if i < 0 {
+		t.Fatal("no minor sponsor in teams.yaml")
+	}
+	s := &n.Teams.Sponsors[i]
+	s.Mascots = s.Mascots[:3]
+	want := fmt.Sprintf("sponsor %d (%s): 3 mascots, want at least 4", i+1, s.Key)
+	if err := n.Validate(); err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("err %v, want it to mention %q", err, want)
+	}
+}
+
+// E16.1: minor sponsors are never dealt to, or drawn for, a random league;
+// only an explicit sponsor key names a team after one.
+func TestRandomLeaguesHaveNoMinorSponsors(t *testing.T) {
+	cfg := testConfig(t)
+	minor := map[string]bool{}
+	for _, s := range cfg.Names.Teams.Sponsors {
+		if s.Kind == KindMinor {
+			minor[s.Key] = true
+		}
+	}
+	if len(minor) != 10 {
+		t.Fatalf("%d minor sponsors, want 10", len(minor))
+	}
+	seeds := 200
+	if testing.Short() {
+		seeds = 20
+	}
+	for _, size := range []struct{ teams, leagues, divisions int }{{6, 2, 1}, {20, 2, 2}, {30, 2, 3}, {48, 2, 4}} {
+		for seed := 1; seed <= seeds; seed++ {
+			gl, err := GenerateLeague(LeagueOptions{Seed: uint64(seed), Teams: size.teams, Leagues: size.leagues, DivisionsPerLeague: size.divisions}, cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for i, key := range gl.Sponsors {
+				if minor[key] {
+					t.Fatalf("%d teams, seed %d: %s %s is sponsored by %s", size.teams, seed, gl.Teams[i].City, gl.Teams[i].Name, key)
+				}
+			}
+		}
+	}
+	// Single teams drawn at random never get one either.
+	g := newTeamGen(t, 3)
+	for range 64 {
+		if _, _, key := g.team(TeamOptions{}); minor[key] {
+			t.Fatalf("a randomly drawn team got %s", key)
+		}
+	}
+	// The random-league limit counts only dealable mascots.
+	if got := cfg.Names.Teams.mascotCount(); got != 64 {
+		t.Errorf("mascotCount %d, want 64", got)
+	}
+	if _, _, key := newTeamGen(t, 1).team(TeamOptions{Sponsor: "glamwave"}); key != "glamwave" {
+		t.Errorf("explicit minor sponsor: got %s", key)
+	}
+}
