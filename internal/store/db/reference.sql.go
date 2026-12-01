@@ -306,6 +306,45 @@ func (q *Queries) ListAttributeVersions(ctx context.Context, playerID string) ([
 	return items, nil
 }
 
+const listDivisionsAll = `-- name: ListDivisionsAll :many
+SELECT d.id, d.league_id, d.name, l.name AS league_name FROM divisions d JOIN leagues l ON l.id = d.league_id ORDER BY d.id
+`
+
+type ListDivisionsAllRow struct {
+	ID         string `json:"id"`
+	LeagueID   string `json:"league_id"`
+	Name       string `json:"name"`
+	LeagueName string `json:"league_name"`
+}
+
+func (q *Queries) ListDivisionsAll(ctx context.Context) ([]ListDivisionsAllRow, error) {
+	rows, err := q.db.QueryContext(ctx, listDivisionsAll)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDivisionsAllRow
+	for rows.Next() {
+		var i ListDivisionsAllRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.LeagueID,
+			&i.Name,
+			&i.LeagueName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPlayerAbilities = `-- name: ListPlayerAbilities :many
 SELECT ability_id, params FROM player_abilities
 WHERE player_id = ? ORDER BY slot
@@ -467,6 +506,62 @@ func (q *Queries) ListRoster(ctx context.Context, arg ListRosterParams) ([]strin
 	return items, nil
 }
 
+const listTeamIdentities = `-- name: ListTeamIdentities :many
+SELECT t.id, t.city, t.name, t.abbrev, t.colors, t.park, t.division_id, d.league_id, d.name AS division_name, l.name AS league_name
+FROM teams t
+JOIN divisions d ON d.id = t.division_id
+JOIN leagues l ON l.id = d.league_id
+ORDER BY t.id
+`
+
+type ListTeamIdentitiesRow struct {
+	ID           string `json:"id"`
+	City         string `json:"city"`
+	Name         string `json:"name"`
+	Abbrev       string `json:"abbrev"`
+	Colors       string `json:"colors"`
+	Park         string `json:"park"`
+	DivisionID   string `json:"division_id"`
+	LeagueID     string `json:"league_id"`
+	DivisionName string `json:"division_name"`
+	LeagueName   string `json:"league_name"`
+}
+
+// E16.2: what the boot check compares with the league file.
+func (q *Queries) ListTeamIdentities(ctx context.Context) ([]ListTeamIdentitiesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTeamIdentities)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTeamIdentitiesRow
+	for rows.Next() {
+		var i ListTeamIdentitiesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.City,
+			&i.Name,
+			&i.Abbrev,
+			&i.Colors,
+			&i.Park,
+			&i.DivisionID,
+			&i.LeagueID,
+			&i.DivisionName,
+			&i.LeagueName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTeams = `-- name: ListTeams :many
 SELECT t.id, t.city, t.name, t.abbrev, t.colors, t.division_id, d.league_id, t.park
 FROM teams t JOIN divisions d ON d.id = t.division_id
@@ -514,6 +609,89 @@ func (q *Queries) ListTeams(ctx context.Context) ([]ListTeamsRow, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const setTeamAbbrev = `-- name: SetTeamAbbrev :execrows
+UPDATE teams SET abbrev = ? WHERE id = ?
+`
+
+type SetTeamAbbrevParams struct {
+	Abbrev string `json:"abbrev"`
+	ID     string `json:"id"`
+}
+
+func (q *Queries) SetTeamAbbrev(ctx context.Context, arg SetTeamAbbrevParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setTeamAbbrev, arg.Abbrev, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const updateDivisionName = `-- name: UpdateDivisionName :execrows
+UPDATE divisions SET name = ? WHERE id = ?
+`
+
+type UpdateDivisionNameParams struct {
+	Name string `json:"name"`
+	ID   string `json:"id"`
+}
+
+func (q *Queries) UpdateDivisionName(ctx context.Context, arg UpdateDivisionNameParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, updateDivisionName, arg.Name, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const updateLeagueName = `-- name: UpdateLeagueName :execrows
+UPDATE leagues SET name = ? WHERE id = ?
+`
+
+type UpdateLeagueNameParams struct {
+	Name string `json:"name"`
+	ID   string `json:"id"`
+}
+
+func (q *Queries) UpdateLeagueName(ctx context.Context, arg UpdateLeagueNameParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, updateLeagueName, arg.Name, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const updateTeamCosmetics = `-- name: UpdateTeamCosmetics :execrows
+UPDATE teams SET city = ?1, name = ?2, abbrev = ?3,
+    colors = ?4, park = json_set(park, '$.name', CAST(?5 AS TEXT))
+WHERE id = ?6
+`
+
+type UpdateTeamCosmeticsParams struct {
+	City     string `json:"city"`
+	Name     string `json:"name"`
+	Abbrev   string `json:"abbrev"`
+	Colors   string `json:"colors"`
+	ParkName string `json:"park_name"`
+	ID       string `json:"id"`
+}
+
+// E16.2: the cosmetic edits of a league file. The park's physics stay;
+// only its name changes.
+func (q *Queries) UpdateTeamCosmetics(ctx context.Context, arg UpdateTeamCosmeticsParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, updateTeamCosmetics,
+		arg.City,
+		arg.Name,
+		arg.Abbrev,
+		arg.Colors,
+		arg.ParkName,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const upsertAbility = `-- name: UpsertAbility :exec

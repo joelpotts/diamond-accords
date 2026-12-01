@@ -82,6 +82,9 @@ func checkSameLeague(ctx context.Context, q *db.Queries, want gen.LeagueOptions)
 	if err != nil {
 		return err
 	}
+	if meta.Source == SourceFile {
+		return fmt.Errorf("%w (a league from a league file; cmd/seed --league manages it)", ErrLeagueExists)
+	}
 	var have gen.LeagueOptions
 	if err := json.Unmarshal([]byte(meta.Options), &have); err != nil {
 		return fmt.Errorf("league_meta options: %w", err)

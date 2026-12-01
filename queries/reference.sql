@@ -111,3 +111,30 @@ ON CONFLICT (id) DO UPDATE SET
 
 -- name: CountAbilities :one
 SELECT count(*) FROM abilities;
+
+-- name: UpdateTeamCosmetics :execrows
+-- E16.2: the cosmetic edits of a league file. The park's physics stay;
+-- only its name changes.
+UPDATE teams SET city = sqlc.arg(city), name = sqlc.arg(name), abbrev = sqlc.arg(abbrev),
+    colors = sqlc.arg(colors), park = json_set(park, '$.name', CAST(sqlc.arg(park_name) AS TEXT))
+WHERE id = sqlc.arg(id);
+
+-- name: SetTeamAbbrev :execrows
+UPDATE teams SET abbrev = ? WHERE id = ?;
+
+-- name: UpdateLeagueName :execrows
+UPDATE leagues SET name = ? WHERE id = ?;
+
+-- name: UpdateDivisionName :execrows
+UPDATE divisions SET name = ? WHERE id = ?;
+
+-- name: ListTeamIdentities :many
+-- E16.2: what the boot check compares with the league file.
+SELECT t.id, t.city, t.name, t.abbrev, t.colors, t.park, t.division_id, d.league_id, d.name AS division_name, l.name AS league_name
+FROM teams t
+JOIN divisions d ON d.id = t.division_id
+JOIN leagues l ON l.id = d.league_id
+ORDER BY t.id;
+
+-- name: ListDivisionsAll :many
+SELECT d.id, d.league_id, d.name, l.name AS league_name FROM divisions d JOIN leagues l ON l.id = d.league_id ORDER BY d.id;
