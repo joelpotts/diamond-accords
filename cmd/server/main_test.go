@@ -27,6 +27,7 @@ func prodEnv(t *testing.T, vars map[string]string) {
 	t.Setenv("SIM_CONFIG_PATH", "../../config/sim.yaml")
 	t.Setenv("CONTENT_DIR", "../../content")
 	t.Setenv("LEAGUE_CONFIG_PATH", "../../config/league.yaml")
+	t.Setenv("CYCLE_CONFIG_PATH", "../../config/cycle.default.yaml")
 	for k, v := range vars {
 		t.Setenv(k, v)
 	}

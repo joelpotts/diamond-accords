@@ -189,6 +189,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, now func(
 	if err := st.Migrate(ctx); err != nil {
 		return err
 	}
+	if meta, err := st.LeagueMeta(ctx); err != nil {
+		return err
+	} else if meta.Source == store.SourceFile {
+		return errors.New("this league runs on the weekly cycle (config/league.yaml); seasons are created by the server")
+	}
 	id, err := league.CreateSeason(ctx, st, cfg, league.CreateOptions{Scheduler: league.ScheduleWith(schedule.Games, logger)})
 	if errors.Is(err, league.ErrInvalidConfig) {
 		// The config validated above, so the stored league has another shape.

@@ -99,23 +99,24 @@ ifeq ($(NEW),1)
 		--games $(GAMES) --slot $(SLOT) --pace $(PACE) --rest-days '$(REST_DAYS)' $(if $(CATCH_UP),--catch-up,--start $(START))
 endif
 
-# The persistent league (config/league.yaml, E16.2) playing a season, with
-# the UI: `make league-season`, then http://localhost:5173. Like `make
-# season`, but the teams are the league file's 20 instead of a random
-# league. A one-off season over them: season numbers and the weekly cycle
-# come with E16.3 and E16.4. Takes GAMES, SLOT, PACE, REST_DAYS, START,
-# CATCH_UP, SEED (the season's), PORT and NEW from `make season`.
+# The persistent league (config/league.yaml, E16.2) on the weekly cycle
+# (E16.4), with the UI: `make league-season`, then http://localhost:5173.
+# The server seeds the league into its own database and the cycle creates
+# season 1 itself: with the default cycle, this week's season (Monday to
+# Friday, hourly, live pace), its past game-days caught up in fast mode;
+# on a Saturday or Sunday, next Monday's. Season 2 follows the Monday after.
+# NEW=0 carries on with the database there.
 #
-#   make league-season PORT=8081 PACE=0.5
+#   make league-season PORT=8081
 #
-# LEAGUE_DB    its own database (default data/league.db)
-# LEAGUE_FILE  the league file; LEAGUE_SHAPE must match it, e.g.
-#              LEAGUE_FILE=config/league.dev.yaml
-#              LEAGUE_SHAPE="--teams 6 --leagues 2 --divisions 1"
+# LEAGUE_DB     its own database (default data/league.db)
+# LEAGUE_FILE   the league file, e.g. LEAGUE_FILE=config/league.dev.yaml
+# LEAGUE_CYCLE  the cycle config (default config/cycle.default.yaml); a
+#               fast dev cycle comes with E16.5
 LEAGUE_DB ?= data/league.db
 LEAGUE_FILE ?= config/league.yaml
-LEAGUE_SHAPE ?= --teams 20 --leagues 2 --divisions 2
-LEAGUE_ENV = DATABASE_PATH=$(LEAGUE_DB) LEAGUE_CONFIG_PATH=$(LEAGUE_FILE) ADMIN_TOKEN=dev HTTP_ADDR=:$(PORT)
+LEAGUE_CYCLE ?= config/cycle.default.yaml
+LEAGUE_ENV = DATABASE_PATH=$(LEAGUE_DB) LEAGUE_CONFIG_PATH=$(LEAGUE_FILE) CYCLE_CONFIG_PATH=$(LEAGUE_CYCLE) ADMIN_TOKEN=dev HTTP_ADDR=:$(PORT)
 
 league-season: league-season-setup
 	@trap 'kill 0' INT TERM EXIT; \
@@ -127,8 +128,6 @@ league-season-setup:
 ifeq ($(NEW),1)
 	@rm -f $(LEAGUE_DB) $(LEAGUE_DB)-wal $(LEAGUE_DB)-shm
 	@DATABASE_PATH=$(LEAGUE_DB) go run ./cmd/seed --league $(LEAGUE_FILE) >/dev/null
-	@DATABASE_PATH=$(LEAGUE_DB) go run ./cmd/season --seed $(SEED) $(LEAGUE_SHAPE) \
-		--games $(GAMES) --slot $(SLOT) --pace $(PACE) --rest-days '$(REST_DAYS)' $(if $(CATCH_UP),--catch-up,--start $(START))
 endif
 
 # Validate content/abilities (E9.1); the server, simcli and seed refuse to
