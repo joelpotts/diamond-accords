@@ -1,0 +1,9 @@
+# The weekly cycle (E16.4, M5 plan §2). Times are offsets from each season's
+# start, a Monday 00:00 UTC: games Monday to Friday, the Audit on Saturday
+# 00:00, the Reveal on Sunday 12:00, and the next season the following
+# Monday 00:00. All UTC.
+anchor: "2026-01-05T00:00:00Z"   # a Monday 00:00: seasons start at anchor + k × period
+period: 168h                     # one season a week: season N+1 starts at season N's start + period
+auditAfter: 120h                 # Saturday 00:00
+revealAfter: 156h                # Sunday 12:00
+season: {}                       # overrides on config/season.default.yaml for every season (YAML, only what changes)
