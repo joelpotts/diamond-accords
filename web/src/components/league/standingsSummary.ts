@@ -71,12 +71,14 @@ export function lastTen(r: StandingsRowDTO): LastTen {
 }
 
 /** diffText: "+41", "0", "-9" */
-export const diffText = (n: number) => (n > 0 ? `+${n}` : String(n))
+export const diffText = (n: number | undefined) =>
+  n === undefined ? '—' : n > 0 ? `+${n}` : String(n)
 
 /** maxAbsDiff is the biggest run differential, so every bar shares one scale. */
 export function maxAbsDiff(s: StandingsDTO): number {
   const all = s.leagues.flatMap((l) =>
-    l.divisions.flatMap((d) => d.teams.map((r) => Math.abs(r.diff))),
+    // a sealed season has no diffs (E17.1): they are skipped
+    l.divisions.flatMap((d) => d.teams.map((r) => Math.abs(r.diff ?? 0))),
   )
   return Math.max(1, ...all)
 }

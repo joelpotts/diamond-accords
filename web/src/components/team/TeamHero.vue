@@ -42,7 +42,12 @@ const tiles = computed(() => {
       value: t.divisionRank ? ordinal(t.divisionRank) : '–',
     },
     { key: 'streak', label: 'Current streak', value: props.streak || '–' },
-    { key: 'diff', label: 'Run differential', value: signed(t.stats.rs - t.stats.ra) },
+    {
+      key: 'diff',
+      label: 'Run differential',
+      // sealed until the Audit (E17.1): no stats
+      value: t.stats ? signed(t.stats.rs - t.stats.ra) : '—',
+    },
   ]
 })
 </script>

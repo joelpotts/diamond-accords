@@ -11,7 +11,8 @@ defineOptions({ name: 'TeamBattingTable' })
 // batting order with the team's totals last. Large screens get the table
 // (it scrolls inside its box if it must); phones get a row per player with
 // AVG and OPS that opens to the rest. One row open at a time.
-const props = defineProps<{ lineup: readonly LineupEntryDTO[]; totals: SeasonBattingDTO }>()
+// totals is absent while the season is sealed (E17.1): the row shows "—".
+const props = defineProps<{ lineup: readonly LineupEntryDTO[]; totals?: SeasonBattingDTO }>()
 
 const rows = computed(() => [
   ...[...props.lineup]
