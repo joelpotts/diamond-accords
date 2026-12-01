@@ -82,6 +82,14 @@ A nil step does nothing and the cycle moves on, so until E18.2, E18.4, E19.6, E2
 
 `/readyz` has a `cycle` check (the loop ticked within three polls) on the persistent league. `Cycle.Status` and `Cycle.SealedUntil` are for E16.5's admin panel and E17.1's sealed stats.
 
+## Sealed stats (E17.1)
+
+A persistent-league season's **cumulative** numbers are sealed until its Audit: the cycle creates every season with `seasons.stats_sealed = 1` and `unseals_at` = its Audit time, and the Audit step lifts the seal (`store.UnsealSeasonStats`, in the Audit's transaction). Only the clockless Audit unseals, so a late Audit never reveals early. Admin, tool and random-league seasons are never sealed.
+
+- **Sealed** in the public API: leaders (`rows: []`), team and player season lines, a team's `stats`, RS/RA and the run differential in the standings (the division order drops it too), and a player's game log for the season.
+- **Visible** all season: standings W, L, PCT, GB, streak and last 10, results and the schedule, and every game's box score, line score, play-by-play and replay.
+- **Nothing is computed differently:** end-of-game lines and the summary tables are written as usual, and the store returns them (the Audit reads them). Only four handlers branch on the seal. Past seasons are public for good once their Audit has run.
+
 ## Structure
 
 `league.LoadStructure` reads the stored leagues, divisions and teams (the teams table is what the standings pages show), and `Structure.Check(cfg)` says whether it has the shape the config asks for. `league.Assign(teamIDs, cfg)` lays out teams the config's way, deterministically: sorted by ID, the first `teams / divisions` in the first division, and so on. It fails with a clear error when there are too few teams.

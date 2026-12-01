@@ -212,7 +212,7 @@ Every team: `{"teams": [{id, abbrev, city, name, colors, league, division, recor
 
 ### `GET /teams/{id}[?season=]`
 
-`{...team, leagueName, divisionName, divisionRank, park, season, lineup: [{slot, position, player: PlayerSummary, abilities, pitches?, batting?, pitching?}], pitcherId, stats}`. The lineup is the season's fixed batting order, pitcher included (there is no bench or bullpen); each entry carries the player's `abilities` (as on `GET /players/{id}`, `[]` for none), their season `batting` line (the pitcher bats) and, for the pitcher, the repertoire (`pitches`) and the `pitching` line (the lines are absent before the player's first game). `divisionRank` is the team's place in its division as the standings order it (absent before any game). `stats` has the season's `games`, `rs`, `ra`, and summed `batting` and `pitching` lines. `max-age=15`.
+`{...team, leagueName, divisionName, divisionRank, park, season, lineup: [{slot, position, player: PlayerSummary, abilities, pitches?, batting?, pitching?}], pitcherId, stats}`. The lineup is the season's fixed batting order, pitcher included (there is no bench or bullpen); each entry carries the player's `abilities` (as on `GET /players/{id}`, `[]` for none), their season `batting` line (the pitcher bats) and, for the pitcher, the repertoire (`pitches`) and the `pitching` line (the lines are absent before the player's first game). `divisionRank` is the team's place in its division as the standings order it (absent before any game). `stats` has the season's `games`, `rs`, `ra`, and summed `batting` and `pitching` lines. **Sealed season** (E17.1): no `stats` and no lineup `batting`/`pitching`, plus `sealed: true` and `unsealsAt?`; `record` and `divisionRank` stay. `max-age=15`.
 
 ### `GET /players[?team=&position=&sort=&season=&limit=&offset=]`
 
@@ -220,11 +220,11 @@ Players on a roster of the season. `team` is a team id, `position` one of P, C, 
 
 ### `GET /players/{id}[?season=&gameLogLimit=&gameLogOffset=]`
 
-A `PlayerSummary` plus `pitches: [{kind, grade}]`, `abilities: [{id, name, description, polarity, owner}]` (never the faction or origin), `season: {id, avg?, hr?, era?, batting?, pitching?}` (the Live Game cards read `avg`, `hr` and `era`), and `gameLog`, a page of the player's final games in the season, latest first (default 20): `{gameId, gameDay, endedAt, opponent, home, score, batting?, pitching?}`.
+A `PlayerSummary` plus `pitches: [{kind, grade}]`, `abilities: [{id, name, description, polarity, owner}]` (never the faction or origin), `season: {id, avg?, hr?, era?, batting?, pitching?}` (the Live Game cards read `avg`, `hr` and `era`), and `gameLog`, a page of the player's final games in the season, latest first (default 20): `{gameId, gameDay, endedAt, opponent, home, score, batting?, pitching?}`. **Sealed season** (E17.1): `season` is `{id, sealed: true, unsealsAt?}` with no lines, and `gameLog` is empty (`total: 0`): a game log is the season line in pieces.
 
 ### `GET /seasons`, `GET /seasons/{id}`
 
-`{id, name, status, startsAt?, endsAt?, config, number?}`. `number` is a persistent-league season's number (E16.3: `S3` is season 3); other seasons have no `number` key. `config` has only the public keys of the season config (`teams`, `gamesPerTeam`, `slotLength`, `ruleset`): never seeds. `max-age=15`. `GET /seasons/{id}` also has `gameDays` (how many the season has) and `currentGameDay`: the latest game-day scheduled at or before now, else the first (E12.3: the schedule page opens on it); both 0 for a season without games.
+`{id, name, status, startsAt?, endsAt?, config, number?, statsSealed, unsealsAt?}`. `statsSealed` says the season's cumulative stats are sealed until its Audit (E17.1); `unsealsAt` is the planned Audit when known (it stays on the row after the Audit, for history). `number` is a persistent-league season's number (E16.3: `S3` is season 3); other seasons have no `number` key. `config` has only the public keys of the season config (`teams`, `gamesPerTeam`, `slotLength`, `ruleset`): never seeds. `max-age=15`. `GET /seasons/{id}` also has `gameDays` (how many the season has) and `currentGameDay`: the latest game-day scheduled at or before now, else the first (E12.3: the schedule page opens on it); both 0 for a season without games.
 
 ### `GET /seasons/{id}/schedule[?date=&team=&gameDay=&limit=&offset=]`
 
@@ -232,11 +232,11 @@ The season's games in scheduled order: `{gameId, gameDay, scheduledAt, status, a
 
 ### `GET /seasons/{id}/standings`
 
-`{season, leagues: [{name, divisions: [{name, teams: [{team, w, l, pct, gb, rs, ra, diff, streak, last10}]}]}]}`, each division best first (win percentage, then wins, then id), `gb` the games behind its leader (`"-"` for the leader). Every team shows, with zeros before it has played.
+`{season, leagues: [{name, divisions: [{name, teams: [{team, w, l, pct, gb, rs?, ra?, diff?, streak, last10}]}]}], sealed?, unsealsAt?}`, each division best first (win percentage, then run differential, then id), `gb` the games behind its leader (`"-"` for the leader). Every team shows, with zeros before it has played. **Sealed season** (E17.1): `sealed: true`, no `rs`, `ra` or `diff` on any row, and the order is win percentage, then id (the run differential would leak through the order).
 
 ### `GET /seasons/{id}/leaders?stat=[&limit=]`
 
-`{season, stat, qualified, rows: [{rank, playerId, name, teamAbbrev, value}]}` over final games, `limit` default 10, at most 100; ties share a rank. Batting: `hr`, `rbi`, `h`, `r`, `sb`, `bb`, `so`, `d2b`, `d3b`, and the rates `avg`, `obp`, `slg`, `ops`. Pitching: `k` (strikeouts; `so` is the batters'), `w`, `l`, `pitches`, and the rates `era` and `whip` (lowest first) and `k9`. Rate stats rank qualified players only (`qualified: true`): `qualifyPAPerGame` (3.1) plate appearances, or `qualifyOutsPerGame` (3) outs, per game the player's team has played, from the season config (E12.1). Read from the season summary tables, so current as soon as a game is final. A missing or unknown `stat` is a 400.
+`{season, stat, qualified, rows: [{rank, playerId, name, teamAbbrev, value}]}` over final games, `limit` default 10, at most 100; ties share a rank. Batting: `hr`, `rbi`, `h`, `r`, `sb`, `bb`, `so`, `d2b`, `d3b`, and the rates `avg`, `obp`, `slg`, `ops`. Pitching: `k` (strikeouts; `so` is the batters'), `w`, `l`, `pitches`, and the rates `era` and `whip` (lowest first) and `k9`. Rate stats rank qualified players only (`qualified: true`): `qualifyPAPerGame` (3.1) plate appearances, or `qualifyOutsPerGame` (3) outs, per game the player's team has played, from the season config (E12.1). Read from the season summary tables, so current as soon as a game is final. A missing or unknown `stat` is a 400. **Sealed season** (E17.1): `200 {season, stat, qualified, rows: [], sealed: true, unsealsAt?}` (an unknown `stat` is still a 400).
 
 ### `GET /admin/players/{id}/attributes`
 
