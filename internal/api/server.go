@@ -69,6 +69,9 @@ type Deps struct {
 	// Seasons, when set, serves the admin season controls (E11.7) and
 	// force-runs season games through the scheduler.
 	Seasons SeasonAdmin
+	// Cycle, when set, is the persistent league's weekly cycle (E16.5's
+	// admin controls); nil on a random league.
+	Cycle CycleAdmin
 	// SPA, when set, is the built Vue app (the contents of web/dist): it is
 	// served at / after every other route, with the history-mode fallback
 	// (E14.3). Without it / says where to get one.
@@ -113,6 +116,7 @@ func New(d Deps) http.Handler {
 	s.admin("GET /api/v1/admin/ping", s.adminPing)
 	s.gameRoutes()
 	s.seasonRoutes()
+	s.cycleRoutes()
 	s.streamRoutes()
 	s.gameReadRoutes()
 	s.teamRoutes()
