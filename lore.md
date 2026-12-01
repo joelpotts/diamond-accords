@@ -701,6 +701,62 @@ Legend: **A** ally, **E** enemy, **T** trade partner, **R** rival-partner, **F**
 
 ---
 
+### 4.8 The Minor Signatories
+
+Not every corp is a megacorp. The **minor signatories** are smaller licensed corps that signed the
+Accords late, pay their dues on time and sponsor exactly one team each. The megacorps treat them like
+younger cousins at a wedding: tolerated, seated near the kitchen, expected to bring a gift.
+
+- **GLAMWAVE** — *"Be Seen. Always."* Hot pink, sequin silver, velvet night. The fashion house that
+  dresses the Skyline. Every outfit has a tracking sequin, "so you're never lost in a crowd." Licenses
+  its runway shows to NovaCast and sneers at Synthexa's living fabrics. **The Runway** is a long,
+  narrow, open-air park whose outfield is a catwalk; rumor says no foul ball has ever been allowed to
+  touch the carpet. Team: the **Glamwave Sequins**.
+- **PINGPOINT** — *"Always Connected. Mostly."* Signal green, dial-tone blue, hold-music grey. Runs
+  the Sprawl's phone towers and its customer service, which is routed to the Gulp Lunar Call Center.
+  The word "Mostly" is trademarked. **The Uplink** sits on top of a transmission tower, open to every
+  wind; the scoreboard is said to show the score from three seconds ago. Team: the **PingPoint Lag
+  Spikes**.
+- **SAFE-T MUTUAL** — *"You're Covered. Terms Apply."* Policy blue, deductible beige, fine-print
+  grey. Insures mechs, blimps and Static outages. The policy is nine hundred pages long, and page
+  nine hundred is blank "for your protection." The only company in the Sprawl that profits when
+  OmniDyne loses. **Premium Park** has a padded outfield wall and a claims desk behind home plate;
+  the foul poles are insured for more than the players. Team: the **Safe-T Mutual Actuaries**.
+- **ARCADIA** — *"Insert Coin."* Cabinet purple, joystick red, pixel yellow. Arcades and toys: every
+  Sprawl kid's first loyalty card. Batteries sold separately; batteries also by subscription.
+  **The Arcade** is half indoors, with a giant claw machine over center field. The claw has never won
+  anything. Team: the **Arcadia High Scores**.
+- **DREAMDECK** — *"Rest Is a Subscription."* Lavender, midnight blue, nightlight amber. Rents sleep
+  pods by the minute in the Neon Canyons. Dreams come with ads, licensed from NovaCast; Helios
+  powers the pods and bills for the snoring. **The Pillow** is a dome with a soft ceiling and a
+  lullaby organ; nobody has ever finished the seventh-inning stretch awake. Team: the **Dreamdeck
+  Snoozers**.
+- **LITIGRATE** — *"Sue Responsibly."* Legal-pad yellow, mahogany, ink navy. The firm that files most
+  of the Sprawl's grievances, billed by the second. The COMMISSIONER is the only client it has never
+  invoiced, and it is a little afraid to ask. **The Courthouse** is a ballpark in a courthouse
+  rotunda, the jury box is the bleachers, and every called third strike may be appealed. None has
+  ever succeeded. Team: the **Litigrate Gavels**.
+- **MAGLEV TRANSIT** — *"Mind the Gap."* Line orange, platform grey, tunnel black. Runs the trains
+  between the Sprawl's layers and is never late, by its own clocks. Aurelian owns the top stops and
+  charges a view tax. **Terminal Park** is a ballpark inside a station concourse; a train passes
+  behind the outfield every four minutes, and a home run once rode the 9 line down to the Undercity
+  and came back with a ticket. Team: the **Maglev Commuters**.
+- **DEEPCORE** — *"Dig Deeper."* Ore brown, headlamp yellow, slate. Mines the Undercity for Old World
+  copper and sells it to OmniDyne by the ton. Has an ongoing tunnel dispute with the Runoffs that both
+  sides enjoy. **The Quarry** is a ballpark at the bottom of an open pit, sheltered from the wind by
+  its own walls; the warning track is still being mined. Team: the **Deepcore Drillers**.
+- **SANITRON** — *"We'll Take It From Here."* Hazard green, bin grey, warning orange. Waste robots
+  that collect everything the Skyline drops. The robots never forget what they collect, and nobody
+  asks what happens to it. **The Compactor** is a sheltered park ringed by humming machines; the
+  lost-and-found desk is the size of a hangar. Team: the **Sanitron Scrubbers**.
+- **PETRONIX** — *"Love, Uploaded."* Bubblegum pink, chrome, LED blue. Robot pets on monthly affection
+  plans. When a plan lapses, the pet keeps waiting by the door. Synthexa calls them "toys"; Petronix
+  calls Synthexa's pets "beta." **The Kennel** is an open park where a robot dog fetches every foul
+  ball. They're not allowed to fetch home runs, and they're upset about it. Team: the **Petronix
+  Robo-Hounds**.
+
+---
+
 ## 5. The Independent Factions
 
 Not everyone in the Sprawl has a Brand. These are the hackers, gangs, monks and misfits.

@@ -9,13 +9,22 @@
 | **Blocks** | E16.2 |
 | **Plan refs** | M5 plan §1, §3.1, §4, §14 |
 | **Area** | content / backend |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As the product owner, I want the persistent league's 20 teams written down in one validated file, with their sponsors, parks, colours and divisions, and reviewed with me before they're locked, so that the same league comes back after every restart or rebuild and its names fit the world.
 
 ## Context
+
+**Revised 2026-12-01 (implemented):** the product owner approved the 20 teams, the ten sponsors, the dev league's six and the lore paragraphs on 2026-12-01 with no changes; team IDs are frozen from that date. Differences from the text below:
+
+- `Validate` prefixes each problem with the name of the file it was loaded from (`league.dev.yaml: ...` for the dev file), not always `league.yaml: `; the whole error is wrapped as `gen: league file: ...`. A `LeagueFile` built in code (no file name) uses `league.yaml`.
+- Rule 4 also gives "repeated id" its own message (`id also used by team N`), and rule 2/3's "same number" checks compare against the first league or division.
+- `sponsor()`'s weighted draw stops at the last sponsor with a weight above 0 (not `len-1`), and the "mascots used up" fallback skips minors unless the key was given explicitly. Both keep random draws identical to before.
+- Extra test `TestLeagueIDsAreSlugs` checks every ID is the slug of `<prefix> <mascot>`, and `TestRandomLeaguesHaveNoMinorSponsors` also checks single random teams, `mascotCount() == 64`, and that an explicit minor key still works.
+- Proof that nothing random moved: `cmd/seed --dry-run` for seeds 1-3 at 6, 20, 48 and 64 teams is byte-identical to `main`, and every golden passes without `-update`.
+- `config/league*.yaml` are not embedded (`config/embed.go`); E16.2 decides how the server reads them.
 
 M5 replaces the randomly generated league with a fixed one: the same 20 teams play season after season (M5 plan §1, §3). This story writes that league down and checks it. It does not seed anything: E16.2 seeds the database from the file, E16.3 and E16.4 run seasons on it.
 
@@ -51,10 +60,10 @@ M5 replaces the randomly generated league with a fixed one: the same 20 teams pl
 
 ### 1. The minor sponsor kind
 
-- [ ] Add `KindMinor = "minor"` next to `KindCorp` and `KindIndependent` (`internal/domain/gen/names.go:58-61`) and accept it in `TeamNames.Validate` with the independent minimums (2 prefixes, 4 mascots, 2 colours, 1 park). Update the error to `kind %q, want corp, independent or minor`.
-- [ ] `Deal` collects corps and **independents only** (skip `KindMinor`); `kindWeight(KindMinor)` is 0, so the single-team draw never picks one; the "mascots used up" fallback in `sponsor()` skips minor sponsors. `mascotCount` counts corp and independent mascots only (the random-league limit stays 64).
-- [ ] Add the ten sponsors below at the **end** of `teams.yaml`'s `sponsors` list (before the closing "Not sponsors" comment), so no existing index moves.
-- [ ] `TestNamesNeverMoveAnything`, `TestLeaguesFollowTheLore`, `TestTeamGolden` and every engine and narration golden pass **without `-update`**: random leagues are byte-identical. Add a test that 200 random leagues of 6, 20, 30 and 48 teams never contain a minor sponsor.
+- [x] Add `KindMinor = "minor"` next to `KindCorp` and `KindIndependent` (`internal/domain/gen/names.go:58-61`) and accept it in `TeamNames.Validate` with the independent minimums (2 prefixes, 4 mascots, 2 colours, 1 park). Update the error to `kind %q, want corp, independent or minor`.
+- [x] `Deal` collects corps and **independents only** (skip `KindMinor`); `kindWeight(KindMinor)` is 0, so the single-team draw never picks one; the "mascots used up" fallback in `sponsor()` skips minor sponsors. `mascotCount` counts corp and independent mascots only (the random-league limit stays 64).
+- [x] Add the ten sponsors below at the **end** of `teams.yaml`'s `sponsors` list (before the closing "Not sponsors" comment), so no existing index moves.
+- [x] `TestNamesNeverMoveAnything`, `TestLeaguesFollowTheLore`, `TestTeamGolden` and every engine and narration golden pass **without `-update`**: random leagues are byte-identical. Add a test that 200 random leagues of 6, 20, 30 and 48 teams never contain a minor sponsor.
 
 ### 2. The ten new sponsors (`content/names/teams.yaml`)
 
@@ -177,7 +186,7 @@ Checked by hand against `docs/generation.md` (the loader re-checks all of it):
 
 ### 3. `config/league.yaml` (the 20 teams)
 
-- [ ] Ship exactly this file (subject to the review in section 5):
+- [x] Ship exactly this file (subject to the review in section 5):
 
 ```yaml
 # The persistent league (M5, E16.1): the same 20 teams, season after
@@ -286,7 +295,7 @@ Full names are 15 to 24 characters (*Free Blocks Byte Knights* is the longest), 
 
 ### 4. `config/league.dev.yaml` (6 teams, for local work)
 
-- [ ] Ship a 6-team league with the shape of `config/season.dev.yaml` (2 leagues of 1 division, 3 teams each), reusing six of the twenty teams with the same IDs, so a dev database looks like a small copy of the real one:
+- [x] Ship a 6-team league with the shape of `config/season.dev.yaml` (2 leagues of 1 division, 3 teams each), reusing six of the twenty teams with the same IDs, so a dev database looks like a small copy of the real one:
 
 ```yaml
 # A 6-team persistent league for local work (E16.5's dev cycle): the shape
@@ -315,7 +324,7 @@ leagues:
 
 The plan calls it `LoadLeague`; it lives in `gen` because it validates against `TeamNames` and E16.2 generates the league from it there (`internal/league` imports `store`, which imports `gen`, so `gen` can't import `league`).
 
-- [ ] Types:
+- [x] Types:
 
 ```go
 // LeagueFile is config/league.yaml: the persistent league's starting state and identity (M5 plan §3.1).
@@ -361,7 +370,7 @@ func (f LeagueFile) Teams() []TeamEntry
 func (f LeagueFile) Shape() (teams, leagues, divisionsPerLeague int)
 ```
 
-- [ ] `Validate` reports **every** problem with `errors.Join`, each prefixed `league.yaml: ` and naming the entry (`league.yaml: team 4 (pingpoint-lag-spikes): mascot "Lag Spike" is not one of pingpoint's mascots`). The rules:
+- [x] `Validate` reports **every** problem with `errors.Join`, each prefixed `league.yaml: ` and naming the entry (`league.yaml: team 4 (pingpoint-lag-spikes): mascot "Lag Spike" is not one of pingpoint's mascots`). The rules:
   1. `seed` is not 0 (0 means it's missing).
   2. At least one league; every league has a non-empty name (at most 20 characters) and the same number of divisions (at least 1); league names are unique.
   3. Every division has a non-empty name (at most 20 characters) and at least 2 teams; division names are unique within their league; every division in the file has the same number of teams.
@@ -371,13 +380,13 @@ func (f LeagueFile) Shape() (teams, leagues, divisionsPerLeague int)
   7. `abbrev` matches `^[A-Z]{3}$` and is unique.
   8. `park` is one of the sponsor's park names (so park names are unique too, since `teams.yaml` makes them unique across sponsors).
   9. `colors` has exactly 2 entries, both in the sponsor's `colors` (compared case-insensitively), and different.
-- [ ] A test loads `config/league.yaml` and `config/league.dev.yaml` with the real `content/names` and expects no error; checks the first has 20 teams, 2 leagues, 2 divisions per league (`Shape()` = 20, 2, 2) and the second `Shape()` = 6, 2, 1 (matching `config/season.default.yaml` and `config/season.dev.yaml`); and checks every dev team appears in the full file with the same fields.
-- [ ] A test pins the abbreviation table above: for each team of `config/league.yaml`, a fresh `TeamGenerator`'s `abbrev(prefix, mascot)` called in file order returns the `abbrev` in the file. (This keeps the shipped values honest; editing an abbreviation later means editing this test's expectation, which is fine.)
-- [ ] A table-driven test with one case per rule above (and unknown keys at each level, via `ParseLeagueFile`), starting from a small valid file and changing one thing.
+- [x] A test loads `config/league.yaml` and `config/league.dev.yaml` with the real `content/names` and expects no error; checks the first has 20 teams, 2 leagues, 2 divisions per league (`Shape()` = 20, 2, 2) and the second `Shape()` = 6, 2, 1 (matching `config/season.default.yaml` and `config/season.dev.yaml`); and checks every dev team appears in the full file with the same fields.
+- [x] A test pins the abbreviation table above: for each team of `config/league.yaml`, a fresh `TeamGenerator`'s `abbrev(prefix, mascot)` called in file order returns the `abbrev` in the file. (This keeps the shipped values honest; editing an abbreviation later means editing this test's expectation, which is fine.)
+- [x] A table-driven test with one case per rule above (and unknown keys at each level, via `ParseLeagueFile`), starting from a small valid file and changing one thing.
 
 ### 6. Lore paragraphs (`lore.md`, new §4.8)
 
-- [ ] Add `### 4.8 The Minor Signatories` after §4.7 (behind the scenes, like the rest of the bible). Ship this text; it names no characters, so no lore name joins the banned list:
+- [x] Add `### 4.8 The Minor Signatories` after §4.7 (behind the scenes, like the rest of the bible). Ship this text; it names no characters, so no lore name joins the banned list:
 
 ```markdown
 ### 4.8 The Minor Signatories
@@ -437,13 +446,13 @@ younger cousins at a wedding: tolerated, seated near the kitchen, expected to br
 
 ### 7. Review checkpoint with the product owner (before the content is locked)
 
-- [ ] When sections 1-6 pass `go test ./internal/domain/gen`, **stop and ask the product owner to review** the team table in section 3, the ten sponsor entries and the lore paragraphs. Show the table, not the YAML. Ask about, in one message: names and mascots, parks and their winds, colours, which teams share a division, the dev league's six, and the lore paragraphs.
-- [ ] Apply the changes, re-run the tests (the abbreviation test catches a renamed team whose abbreviation must change), and record every change and the date of the approval in this story's `Revised <date> (implemented)` note.
-- [ ] Only then finish the story. **Team IDs are frozen from the approval on**: they key URLs, history and the database (E16.2 refuses an ID change on a seeded league).
+- [x] When sections 1-6 pass `go test ./internal/domain/gen`, **stop and ask the product owner to review** the team table in section 3, the ten sponsor entries and the lore paragraphs. Show the table, not the YAML. Ask about, in one message: names and mascots, parks and their winds, colours, which teams share a division, the dev league's six, and the lore paragraphs.
+- [x] Apply the changes, re-run the tests (the abbreviation test catches a renamed team whose abbreviation must change), and record every change and the date of the approval in this story's `Revised <date> (implemented)` note.
+- [x] Only then finish the story. **Team IDs are frozen from the approval on**: they key URLs, history and the database (E16.2 refuses an ID change on a seeded league).
 
 ### 8. Docs
 
-- [ ] `docs/generation.md`: the `minor` kind (never dealt to a random league, the independent minimums), and a new "The persistent league file" section: the format, the nine rules, IDs and abbreviations in the file, sponsors behind the scenes, and that E16.2 seeds from it.
+- [x] `docs/generation.md`: the `minor` kind (never dealt to a random league, the independent minimums), and a new "The persistent league file" section: the format, the nine rules, IDs and abbreviations in the file, sponsors behind the scenes, and that E16.2 seeds from it.
 
 ## Out of scope
 
@@ -462,13 +471,13 @@ younger cousins at a wedding: tolerated, seated near the kitchen, expected to br
 
 ## Acceptance criteria
 
-- [ ] `content/names/teams.yaml` has the ten `kind: minor` sponsors above and `gen.LoadNames("content/names")` accepts it; a `kind: minor` entry with 3 mascots is rejected with a message naming it.
-- [ ] No random league contains a minor sponsor (test over 200 seeds × 4 sizes), and `TestNamesNeverMoveAnything`, `TestTeamGolden`, the engine goldens and the narration golden pass without `-update`.
-- [ ] `config/league.yaml` and `config/league.dev.yaml` load and validate with the real names; shapes are (20, 2, 2) and (6, 2, 1).
-- [ ] Every rule in section 5 has a failing case in the table test, and an invalid file reports all its problems at once (a test with three problems sees three).
-- [ ] The abbreviation test confirms every `abbrev` in `config/league.yaml` equals the documented algorithm's output in file order.
-- [ ] `lore.md` has §4.8 with the ten paragraphs; no lore character name is introduced.
-- [ ] The product owner approved the teams; the date and any changes are in the Revised note.
+- [x] `content/names/teams.yaml` has the ten `kind: minor` sponsors above and `gen.LoadNames("content/names")` accepts it; a `kind: minor` entry with 3 mascots is rejected with a message naming it.
+- [x] No random league contains a minor sponsor (test over 200 seeds × 4 sizes), and `TestNamesNeverMoveAnything`, `TestTeamGolden`, the engine goldens and the narration golden pass without `-update`.
+- [x] `config/league.yaml` and `config/league.dev.yaml` load and validate with the real names; shapes are (20, 2, 2) and (6, 2, 1).
+- [x] Every rule in section 5 has a failing case in the table test, and an invalid file reports all its problems at once (a test with three problems sees three).
+- [x] The abbreviation test confirms every `abbrev` in `config/league.yaml` equals the documented algorithm's output in file order.
+- [x] `lore.md` has §4.8 with the ten paragraphs; no lore character name is introduced.
+- [x] The product owner approved the teams; the date and any changes are in the Revised note.
 
 ## Test plan
 
