@@ -86,9 +86,11 @@ type CycleDeps struct {
 	Generate  GenerateFunc     // schedule.Games
 	Config    CycleConfig
 	Steps     CycleSteps
-	Clock     runner.Clock  // nil: the wall clock
-	Poll      time.Duration // longest sleep (default DefaultPollInterval)
-	Logger    *slog.Logger
+	Clock     runner.Clock // nil: the wall clock
+	// Dev allows Advance (APP_ENV=dev, E16.5).
+	Dev    bool
+	Poll   time.Duration // longest sleep (default DefaultPollInterval)
+	Logger *slog.Logger
 }
 
 // maxStepsPerTick is how many steps one tick runs before it yields to the
@@ -191,23 +193,41 @@ func (c *Cycle) Tick(ctx context.Context) error {
 
 // plan is the next step: which, from where, and when it is due.
 type plan struct {
-	step       StepName
-	from       *string // cycle_state now (nil: before the first season)
-	to         CycleState
-	season     *string       // cycle_season_id now
-	current    CreatedSeason // the season the step is about (zero before S1)
-	times      CycleTimes    // of current (or of S1 for first_season)
-	at         time.Time     // when it is due: its CycleTimes entry
-	seasonDone bool          // the season is completed (close waits for it)
-	key        SeasonID      // cycle_steps.season_id
-	layout     Structure
-	base       SeasonConfig // the next season's base config (creating steps)
-	retryAt    time.Time    // after a failure: when to try again
+	step         StepName
+	from         *string // cycle_state now (nil: before the first season)
+	to           CycleState
+	season       *string       // cycle_season_id now
+	current      CreatedSeason // the season the step is about (zero before S1)
+	times        CycleTimes    // of current (or of S1 for first_season)
+	at           time.Time     // when it is due: its CycleTimes entry
+	seasonDone   bool          // the season is completed (close waits for it)
+	key          SeasonID      // cycle_steps.season_id
+	layout       Structure
+	base         SeasonConfig // the next season's base config (creating steps)
+	retryAt      time.Time    // after a failure: when to try again
+	seasonStatus string       // the current season's status ("" before S1)
+	startsAt     time.Time    // set by Advance: a new season starts now, not at its planned time
 }
 
 // waitsForTime says whether the step is due at p.at rather than when the
 // season's games are over.
 func (p *plan) waitsForTime() bool { return p.step != StepClose }
+
+// waitingFor says what the step waits for, its backoff aside: "games",
+// "paused", "time" or "nothing".
+func (p *plan) waitingFor(now time.Time) string {
+	q := *p
+	q.retryAt = time.Time{}
+	switch {
+	case q.due(now):
+		return "nothing"
+	case p.step == StepClose && p.seasonStatus == StatusPaused:
+		return "paused"
+	case p.step == StepClose:
+		return "games"
+	}
+	return "time"
+}
 
 // due says whether the step can run at now.
 func (p *plan) due(now time.Time) bool {
@@ -268,6 +288,7 @@ func (c *Cycle) plan(ctx context.Context) (*plan, error) {
 		}
 		p.times = c.d.Config.Times(cfg, cfg.StartsAt)
 		p.seasonDone = row.Status == StatusCompleted
+		p.seasonStatus = row.Status
 		p.key = row.ID
 		switch CycleState(*meta.CycleState) {
 		case CycleRunning:
@@ -339,18 +360,37 @@ func (c *Cycle) next(ctx context.Context) (ran bool, err error) {
 	if !p.due(now) {
 		return false, nil
 	}
-	start := time.Now()
-	created, err := c.run(ctx, p, now)
+	_, err = c.execute(ctx, p, now)
 	switch {
 	case errors.Is(err, errClaimLost):
 		return true, nil
-	case errors.Is(err, ErrSeasonNotOver):
-		return false, nil
+	case errors.Is(err, ErrSeasonNotOver), errors.Is(err, ErrStepFailed):
+		return false, nil // not yet, or recorded and backing off
+	case err != nil:
+		return false, err
+	}
+	return true, nil
+}
+
+// ErrStepFailed wraps the error of a step that failed (recorded and backing
+// off); Retry returns it.
+var ErrStepFailed = errors.New("league: cycle step failed")
+
+// execute runs one planned step: on success it pokes the scheduler after a
+// new season and logs; on failure it records the attempt and returns the
+// error wrapped in ErrStepFailed. errClaimLost, ErrSeasonNotOver and a
+// cancelled context come back as they are, with nothing recorded.
+func (c *Cycle) execute(ctx context.Context, p *plan, now time.Time) (CreatedSeason, error) {
+	start := time.Now()
+	created, err := c.run(ctx, p, now)
+	switch {
+	case errors.Is(err, errClaimLost), errors.Is(err, ErrSeasonNotOver):
+		return created, err
 	case err != nil && ctx.Err() != nil:
-		return false, err // shutting down: not the step's fault, rerun next time
+		return created, err // shutting down: not the step's fault, rerun next time
 	case err != nil:
 		c.fail(ctx, p, now, err)
-		return false, nil
+		return created, fmt.Errorf("%w: %s: %w", ErrStepFailed, p.step, err)
 	}
 	season := p.key
 	if created.ID != "" {
@@ -361,7 +401,7 @@ func (c *Cycle) next(ctx context.Context) (ran bool, err error) {
 	}
 	c.log.Info("cycle step done", "season_id", season, "step", string(p.step), "state", string(p.to),
 		"due_at", formatTime(p.at), "took", time.Since(start))
-	return true, nil
+	return created, nil
 }
 
 // run is one step in one write transaction: the claim, the work and hooks,
@@ -394,6 +434,9 @@ func (c *Cycle) run(ctx context.Context, p *plan, now time.Time) (created Create
 			number, starts := 1, p.times.StartsAt
 			if p.step == StepNextSeason {
 				number, starts = p.current.Number+1, p.times.NextSeasonAt
+			}
+			if !p.startsAt.IsZero() { // advanced early (E16.5)
+				starts = p.startsAt
 			}
 			audit := c.d.Config.Times(p.base, starts).AuditAt
 			created, err = CreateNextSeasonTx(ctx, q, p.layout, NextSeasonSpec{
@@ -482,16 +525,19 @@ type StepRecord struct {
 
 // CycleStatus is the cycle for the admin panel (E16.5 serves it).
 type CycleStatus struct {
-	Persistent bool // a file league: the cycle runs
-	SeasonID   SeasonID
-	Number     int
-	State      CycleState // "" before the first season
-	Times      CycleTimes // the current season's (zero before the first)
-	Next       StepName
-	NextDueAt  time.Time
-	// WaitingFor is what the next step waits for: "season" (its games) or
-	// "time"; "" when it is due now.
+	Persistent   bool // a file league: the cycle runs
+	SeasonID     SeasonID
+	Number       int
+	SeasonStatus string     // the season's status (running, paused, completed...)
+	State        CycleState // "" before the first season
+	Times        CycleTimes // the current season's (zero before the first)
+	Next         StepName
+	NextDueAt    time.Time
+	// WaitingFor is what the next step waits for, a failure's backoff
+	// aside: "games" (the close, while games remain), "paused" (the season
+	// is paused), "time" (before its time) or "nothing" (due now).
 	WaitingFor string
+	CanAdvance bool        // Advance is allowed (APP_ENV=dev, E16.5)
 	Failing    *StepRecord // the next step, if its last attempt failed
 	RetryAt    time.Time   // when a failing step is tried again
 	Recent     []StepRecord
@@ -503,16 +549,12 @@ func (c *Cycle) Status(ctx context.Context) (CycleStatus, error) {
 	if err != nil || p == nil {
 		return CycleStatus{}, err
 	}
-	s := CycleStatus{Persistent: true, Next: p.step, NextDueAt: p.at, RetryAt: p.retryAt}
+	s := CycleStatus{Persistent: true, Next: p.step, NextDueAt: p.at, RetryAt: p.retryAt, CanAdvance: c.d.Dev}
 	if p.from != nil {
 		s.State, s.SeasonID, s.Number, s.Times = CycleState(*p.from), p.current.ID, p.current.Number, p.times
+		s.SeasonStatus = p.seasonStatus
 	}
-	if !p.due(c.clock.Now()) {
-		s.WaitingFor = "time"
-		if p.step == StepClose && !p.seasonDone {
-			s.WaitingFor = "season"
-		}
-	}
+	s.WaitingFor = p.waitingFor(c.clock.Now())
 	if !p.retryAt.IsZero() {
 		row, err := c.d.Store.R.GetStep(ctx, db.GetStepParams{SeasonID: p.key, Step: string(p.step)})
 		if err == nil {

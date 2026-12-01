@@ -516,7 +516,7 @@ func TestCycleStatusAndSealing(t *testing.T) {
 	e.tick(t, c)
 	s, _ = c.Status(context.Background())
 	ts := e.times(t, "S1")
-	if s.SeasonID != "S1" || s.Number != 1 || s.State != league.CycleRunning || s.Next != league.StepClose || s.WaitingFor != "season" || s.Times != ts {
+	if s.SeasonID != "S1" || s.Number != 1 || s.State != league.CycleRunning || s.Next != league.StepClose || s.WaitingFor != "games" || s.Times != ts {
 		t.Errorf("running: %+v", s)
 	}
 	if until, sealed, err := c.SealedUntil(context.Background(), "S1"); err != nil || !sealed || !until.Equal(ts.AuditAt) {
@@ -579,5 +579,137 @@ func TestCycleGuards(t *testing.T) {
 	e.tick(t, c)
 	if err := e.st.ResetFailedGame(ctx, "S1-G0002", "v"); !errors.Is(err, store.ErrSeasonClosed) {
 		t.Errorf("replay after the close: %v", err)
+	}
+}
+
+// ---------------------------------------------------------------- E16.5
+
+// The dev cycle validates for the dev league and runs two weeks by Tick
+// alone, each season starting half an hour after the one before.
+func TestDevCycleRunsTwoWeeks(t *testing.T) {
+	e := newCycleEnv(t)
+	cfg, err := league.LoadCycleConfig(filepath.Join(storetest.Root(t), "config", "cycle.dev.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.Validate(6, 2, 1); err != nil {
+		t.Fatal(err)
+	}
+	e.cfg = cfg
+	c := e.cycle(league.CycleSteps{})
+	e.tick(t, c)
+	s1 := e.times(t, "S1")
+	if want := mustTime(t, "2026-04-01T19:04:00Z"); !s1.StartsAt.Equal(want) || s1.CloseAt.Sub(s1.StartsAt) != 20*time.Minute {
+		t.Fatalf("S1 %+v", s1)
+	}
+	for n := 1; n <= 2; n++ {
+		id := fmt.Sprintf("S%d", n)
+		ts := e.times(t, id)
+		if got := count(t, e.st, "SELECT count(*) FROM games WHERE season_id = ?", id); got != 30 {
+			t.Errorf("%s has %d games", id, got)
+		}
+		e.finish(t, id)
+		for _, at := range []time.Time{ts.CloseAt, ts.AuditAt, ts.RevealAt, ts.NextSeasonAt} {
+			e.at(t, at)
+			e.tick(t, c)
+		}
+		if got, want := e.state(t), fmt.Sprintf("running S%d", n+1); got != want {
+			t.Fatalf("after week %d: %s", n, got)
+		}
+		if got := e.times(t, fmt.Sprintf("S%d", n+1)).StartsAt; !got.Equal(ts.StartsAt.Add(30 * time.Minute)) {
+			t.Errorf("S%d starts %s", n+1, got)
+		}
+	}
+}
+
+func cycleWithScheduler(e *cycleEnv, t *testing.T, dev bool, steps league.CycleSteps) *league.Cycle {
+	sched := league.NewSeasonScheduler(league.SchedulerDeps{
+		Store: e.st, Games: newFakeGames(t, e.st, &clock{now: e.clock.Now()}, 10), Setups: league.BuilderSetups{Builder: builder(t, e.st)},
+	})
+	return league.NewCycle(league.CycleDeps{Store: e.st, Scheduler: sched, Generate: schedule.Games, Config: e.cfg, Steps: steps, Clock: e.clock, Dev: dev})
+}
+
+func TestCycleAdvance(t *testing.T) {
+	e := newCycleEnv(t)
+	ctx := context.Background()
+	if _, err := cycleWithScheduler(e, t, false, league.CycleSteps{}).Advance(ctx); !errors.Is(err, league.ErrDevOnly) {
+		t.Errorf("prod advance: %v", err)
+	}
+	c := cycleWithScheduler(e, t, true, league.CycleSteps{})
+
+	// Before S1, advance creates it.
+	if r, err := c.Advance(ctx); err != nil || r.Step != league.StepFirstSeason || r.State != league.CycleRunning {
+		t.Fatalf("first advance %+v, %v", r, err)
+	}
+	// While S1 has games, advance fast-forwards them; a paused season refuses.
+	if r, err := c.Advance(ctx); err != nil || r.Action != "fast_forward" || r.Games != 12 {
+		t.Fatalf("fast-forward %+v, %v", r, err)
+	}
+	if err := league.SetStatus(ctx, e.st, "S1", league.StatusPaused); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Advance(ctx); !errors.Is(err, league.ErrNothingToDo) || !strings.Contains(err.Error(), "paused") {
+		t.Errorf("paused: %v", err)
+	}
+	if s, _ := c.Status(ctx); s.WaitingFor != "paused" || !s.CanAdvance {
+		t.Errorf("paused status %+v", s)
+	}
+	e.finish(t, "S1")
+
+	// Then each advance runs the next step, ignoring its time.
+	for _, want := range []league.StepName{league.StepClose, league.StepAudit, league.StepReveal, league.StepNextSeason} {
+		r, err := c.Advance(ctx)
+		if err != nil || r.Action != "step" || r.Step != want {
+			t.Fatalf("advance to %s: %+v, %v", want, r, err)
+		}
+	}
+	// S2 started at the current slot, not S1's start + period.
+	s2 := e.times(t, "S2")
+	if want := mustTime(t, "2026-04-01T19:05:00Z"); !s2.StartsAt.Equal(want) || e.state(t) != "running S2" {
+		t.Errorf("S2 starts %s (%s)", s2.StartsAt, e.state(t))
+	}
+	if r := e.step(t, "S1", league.StepAudit); r.DueAt != e.times(t, "S1").AuditAt.Format(time.RFC3339) {
+		t.Errorf("an advanced step records its planned time: %+v", r)
+	}
+}
+
+func TestCycleRetry(t *testing.T) {
+	e := newCycleEnv(t)
+	ctx := context.Background()
+	broken := true
+	c := cycleWithScheduler(e, t, true, league.CycleSteps{Audit: func(context.Context, league.StepContext) error {
+		if broken {
+			return errors.New("content/audit.yaml: line 3: bad category")
+		}
+		return nil
+	}})
+	if _, _, err := c.Retry(ctx); !errors.Is(err, league.ErrNothingToDo) {
+		t.Errorf("retry with nothing failing: %v", err)
+	}
+	e.tick(t, c)
+	e.finish(t, "S1")
+	e.tick(t, c)
+	ts := e.times(t, "S1")
+	e.at(t, ts.AuditAt)
+	e.tick(t, c) // fails
+
+	s, err := c.Status(ctx)
+	if err != nil || s.Failing == nil || s.Failing.Step != league.StepAudit || !strings.Contains(s.Failing.LastError, "bad category") ||
+		!s.RetryAt.Equal(ts.AuditAt.Add(time.Minute)) || s.WaitingFor != "nothing" {
+		t.Fatalf("failing status %+v, %v", s, err)
+	}
+	if _, err := c.Advance(ctx); !errors.Is(err, league.ErrNothingToDo) || !strings.Contains(err.Error(), "retry it first") {
+		t.Errorf("advance while failing: %v", err)
+	}
+	if _, _, err := c.Retry(ctx); !errors.Is(err, league.ErrStepFailed) || !strings.Contains(err.Error(), "bad category") {
+		t.Errorf("retry, still broken: %v", err)
+	}
+	if r := e.step(t, "S1", league.StepAudit); r.Attempts != 2 {
+		t.Errorf("attempts %d", r.Attempts)
+	}
+	broken = false
+	step, state, err := c.Retry(ctx) // no waiting for the backoff
+	if err != nil || step != league.StepAudit || state != league.CycleAudited {
+		t.Errorf("retry, fixed: %s %s %v", step, state, err)
 	}
 }

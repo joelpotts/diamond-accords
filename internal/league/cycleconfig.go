@@ -191,16 +191,7 @@ func (c CycleConfig) Times(base SeasonConfig, startsAt time.Time) CycleTimes {
 func (c CycleConfig) FirstSeasonStart(base SeasonConfig, now time.Time) time.Time {
 	now = now.UTC()
 	if c.Anchor.Now {
-		slot := base.SlotLength.D()
-		if slot <= 0 {
-			return now
-		}
-		day := now.Truncate(24 * time.Hour)
-		t := day.Add(now.Sub(day) / slot * slot)
-		for i := 0; base.IsRestDay(t) && i < 10000; i++ {
-			t = t.Add(slot)
-		}
-		return t
+		return slotStart(base, now)
 	}
 	period := c.Period.D()
 	k := now.Sub(c.Anchor.At) / period

@@ -1,0 +1,15 @@
+# The dev cycle (E16.5): a week in half an hour, for watching locally with
+# config/league.dev.yaml (6 teams). 10 game-days of 2 minutes, the Audit 4
+# minutes after the last one ends, the Reveal 3 minutes later, the next
+# season 3 minutes after that.
+anchor: now          # season 1 starts at the current slot
+period: 30m
+auditAfter: 24m
+revealAfter: 27m
+season:
+  gamesPerTeam: 10
+  slotLength: 2m
+  seasonDuration: 30m
+  restDays: []
+  paceMultiplier: 0.1
+  maxConcurrentGames: 3
