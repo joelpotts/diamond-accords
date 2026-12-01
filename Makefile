@@ -1,4 +1,4 @@
-.PHONY: dev demo demo-server demo-seed season season-server season-setup league-season league-season-setup loadtest export abilities-check flavor-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full seed-league calibrate calibrate-smoke abilities-report
+.PHONY: dev demo demo-server demo-seed season season-server season-setup league-season league-season-setup cycle loadtest export abilities-check flavor-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full seed-league calibrate calibrate-smoke abilities-report
 
 # sqlc is a build tool, run at a pinned version with `go run pkg@version`
 # so it never adds dependencies (or a newer go directive) to go.mod.
@@ -111,8 +111,8 @@ endif
 #
 # LEAGUE_DB     its own database (default data/league.db)
 # LEAGUE_FILE   the league file, e.g. LEAGUE_FILE=config/league.dev.yaml
-# LEAGUE_CYCLE  the cycle config (default config/cycle.default.yaml); a
-#               fast dev cycle comes with E16.5
+# LEAGUE_CYCLE  the cycle config (default config/cycle.default.yaml);
+#               `make cycle` is the 30-minute dev cycle (E16.5)
 LEAGUE_DB ?= data/league.db
 LEAGUE_FILE ?= config/league.yaml
 LEAGUE_CYCLE ?= config/cycle.default.yaml
@@ -129,6 +129,26 @@ ifeq ($(NEW),1)
 	@rm -f $(LEAGUE_DB) $(LEAGUE_DB)-wal $(LEAGUE_DB)-shm
 	@DATABASE_PATH=$(LEAGUE_DB) go run ./cmd/seed --league $(LEAGUE_FILE) >/dev/null
 endif
+
+# The persistent league's weekly cycle in half an hour (E16.5): the 6-team dev
+# league, a new database each run (NEW=0 keeps it), the server and the UI.
+# 10 game-days of 2 minutes, the Audit at 24 minutes, the Reveal at 27, the
+# next season at 30 (config/cycle.dev.yaml). /admin (token "dev") shows the
+# cycle and can advance it.
+#
+#   make cycle PORT=8081
+CYCLE_DB ?= data/cycle.db
+CYCLE_ENV = DATABASE_PATH=$(CYCLE_DB) ADMIN_TOKEN=dev HTTP_ADDR=:$(PORT) APP_ENV=dev \
+	LEAGUE_CONFIG_PATH=config/league.dev.yaml CYCLE_CONFIG_PATH=config/cycle.dev.yaml
+
+cycle:
+ifeq ($(NEW),1)
+	@rm -f $(CYCLE_DB) $(CYCLE_DB)-wal $(CYCLE_DB)-shm
+endif
+	@trap 'kill 0' INT TERM EXIT; \
+	$(CYCLE_ENV) go run ./cmd/server & \
+	VITE_API_TARGET=http://localhost:$(PORT) npm --prefix web run dev & \
+	wait
 
 # Validate content/abilities (E9.1); the server, simcli and seed refuse to
 # start on an invalid definition too.

@@ -9,7 +9,7 @@
 | **Blocks** | — |
 | **Plan refs** | M5 plan §2 (the dev cycle config), §13 (Admin: cycle status, "run next step now", failed steps) |
 | **Area** | backend / frontend |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-12-01 (planned):** E16.4 shipped `Cycle.Status` (`CycleStatus` with `Persistent`, `RetryAt` and `Recent []StepRecord`), `Cycle.Tick` (safe to call from handlers) and `league.Backoff`. `make league-season` already runs the persistent league on the cycle with `LEAGUE_CYCLE` for the config path; the dev cycle config can plug into it.
 
@@ -18,6 +18,16 @@
 As a developer and admin, I want a whole week of the persistent league squeezed into half an hour on my machine, and an admin panel that shows where the cycle is, what failed and lets me push it on, so that I can watch Monday-to-Monday locally and fix a stuck weekend without touching the database.
 
 ## Context
+
+**Revised 2026-12-01 (implemented):** differences from the text below.
+
+- **E16.4's `CycleStatus` changed:** `WaitingFor` now uses this story's words (`games`, `paused`, `time`, `nothing`; E16.4 had `season`, `time` and `""`), and it gained `SeasonStatus` and `CanAdvance`. `CycleDeps.Dev` gates `Advance`.
+- **One step runner:** `Tick`, `Advance` and `Retry` share `Cycle.execute` (claim, step, done row; failure recorded) under the tick lock. A failure comes back wrapped in the new `league.ErrStepFailed`, which the API maps to 500 `step_failed`; ticks swallow it as before (recorded and backing off).
+- **Advance:** before season 1 it creates it; with games left it fast-forwards them through the scheduler; a paused season or a failing step is `ErrNothingToDo` (409). An early next season starts at the current slot, which in the dev cycle can be the same slot the season before started in; its `next_season` row still records the planned time.
+- **Retry** runs the step only when it is due apart from its backoff (checked with the backoff cleared); otherwise 409 with what it waits for.
+- **Without a cycle** (or a status that isn't persistent), `GET /admin/cycle` is exactly `{"enabled": false}`. Error messages drop the `league: ` and `nothing to do: ` prefixes (`"no step is failing"`).
+- **The panel:** each time shows UTC with the local time on a line under it (two side-by-side columns were cut off at 375 px); the first step is called "First season" in the history; Advance is hidden, not disabled, outside dev, with a "Dev only" note next to it in dev. Admin actions are logged by the cycle (`admin action`, `actor=admin`, `season_id`, `step` or `fast_forward_games`).
+- **Manual runs** (ports 18123/18124 and Vite 5181, scratch databases): one dev-cycle server left alone; another advanced through the API: fast-forward (30 games), the close by itself once they finished, Audit, Reveal, S2, then fast-forward again. The server left alone ran the dev week by itself: S1 at 13:42 UTC, its games done and closed at 14:01, the Audit at 14:06, the Reveal at 14:09 and S2 at 14:12:00 UTC, 30 minutes after S1. Screenshots of the panel at 375 and 1280 px: no horizontal scroll on the page or in the times table, no animation classes.
 
 E16.4 runs the weekly cycle in the server. A real week takes a week, which is no use for development. This story ships a dev cycle (6 teams, short slots, a weekend of minutes), a `make` target to run it, and the admin endpoints and panel section: the cycle's status, a dev-only "advance" and a retry for a failed step.
 
@@ -48,7 +58,7 @@ E16.4 runs the weekly cycle in the server. A real week takes a week, which is no
 
 ### 1. The dev cycle
 
-- [ ] `config/cycle.dev.yaml`:
+- [x] `config/cycle.dev.yaml`:
 
 ```yaml
 # The dev cycle (E16.5): a week in half an hour, for watching locally with
@@ -69,7 +79,7 @@ season:
 ```
 
   It must pass `CycleConfig.Validate(6, 2, 1)` (a test), and season 1 must schedule for the dev league's seed.
-- [ ] `make cycle`: a fresh dev database each run unless `NEW=0`, the server and the web dev server, like `make season`:
+- [x] `make cycle`: a fresh dev database each run unless `NEW=0`, the server and the web dev server, like `make season`:
 
 ```make
 # The persistent league's weekly cycle in half an hour (E16.5): the 6-team dev
@@ -93,7 +103,7 @@ endif
 
 ### 2. Admin endpoints (`internal/api/admin_cycle.go`, `internal/api/dto/admin_cycle.go`)
 
-- [ ] A `CycleAdmin` interface in `internal/api` (`Status`, `Advance`, `Retry`), implemented by `*league.Cycle`; `Deps.Cycle` is set by `cmd/server` only when the cycle runs. Routes, all behind `adminOnly`:
+- [x] A `CycleAdmin` interface in `internal/api` (`Status`, `Advance`, `Retry`), implemented by `*league.Cycle`; `Deps.Cycle` is set by `cmd/server` only when the cycle runs. Routes, all behind `adminOnly`:
 
 | Method | Path | Result |
 |---|---|---|
@@ -101,7 +111,7 @@ endif
 | POST | `/api/v1/admin/cycle/advance` | dev only. 202 `{"action": "fast_forward", "games": 24}` while the season runs; 200 `{"action": "step", "step": "audit", "state": "audited"}` after running a step. 403 `dev_only` outside `APP_ENV=dev`. 409 `invalid_state` if a step is failing (retry it first) or nothing can advance (the season is paused). 404 `not_found` without a cycle |
 | POST | `/api/v1/admin/cycle/retry` | 200 `{"step": "audit", "state": "audited"}` when the failing step now succeeds; 409 `invalid_state` when nothing is failing or the step isn't due; 500 `step_failed` with the new error when it fails again (the failure is recorded as usual) |
 
-- [ ] The status body (`dto.CycleStatus`):
+- [x] The status body (`dto.CycleStatus`):
 
 ```json
 {
@@ -120,7 +130,7 @@ endif
 ```
 
   `next.waitingFor` is `games` (close, while games remain), `paused` (the season is paused), `time` (Audit, Reveal, next season before their times) or `nothing` (due now). `failed` is `{"step", "attempts", "error", "lastAttemptAt", "retryAt"}` or null. `history` is the last 20 `cycle_steps` rows, newest first. `canAdvance` is true only in dev. Times are RFC3339 UTC. No lore data, no seeds.
-- [ ] `league.Cycle` gains:
+- [x] `league.Cycle` gains:
 
 ```go
 // AdvanceResult says what Advance did.
@@ -144,24 +154,24 @@ func (c *Cycle) Retry(ctx context.Context) (StepName, CycleState, error)
 ```
 
   `CycleDeps.Dev bool` is set from `cfg.Env == config.EnvDev`. Both go through the same locked step runner as `Tick` (claim, step, done row), so a tick and an advance can't run a step twice. Log each call as an admin action (`action`, `actor: "admin"`, `season_id`, `step`), like `league.Admin.action`.
-- [ ] `docs/api.md`: the three routes, the body, the codes (`dev_only`, `invalid_state`, `step_failed`).
+- [x] `docs/api.md`: the three routes, the body, the codes (`dev_only`, `invalid_state`, `step_failed`).
 
 ### 3. The admin panel (`web/src/components/admin/CycleControls.vue`)
 
-- [ ] A "League cycle" section in `AdminView.vue` above "Season", shown once a token is saved (like `SeasonControls`), hidden entirely when `enabled` is false. It polls `GET /admin/cycle` every 10 s (TanStack Query `refetchInterval`, like `SeasonControls`).
-- [ ] It shows, as plain text and a small table:
+- [x] A "League cycle" section in `AdminView.vue` above "Season", shown once a token is saved (like `SeasonControls`), hidden entirely when `enabled` is false. It polls `GET /admin/cycle` every 10 s (TanStack Query `refetchInterval`, like `SeasonControls`).
+- [x] It shows, as plain text and a small table:
   - the season (`Season 3`) and the state in words: *Playing*, *Closed*, *Audited*, *Revealed*;
   - the week's times (start, close, Audit, Reveal, next season) in UTC and local time;
   - the next step and what it waits for (*Waiting for the games to finish*, *Paused: resume the season to finish it*, *Due Sat 19 Dec 00:00 UTC*, *Due now*);
   - a failing step, when there is one, in a red-bordered box: step, attempts, the error text, the next automatic retry, and a **Retry now** button (confirmation with `window.confirm`);
   - the history, the last 20 steps in a table inside a box with a fixed maximum height and its own scroll (`max-h-64 overflow-y-auto`), so the panel never stretches;
   - **Advance** (only when `canAdvance`): the label says what it will do (*Fast-forward the remaining games*, *Run the Audit now*, …), with a confirmation.
-- [ ] Rules in `web/src/components/admin/cycleActions.ts` (pure, unit-tested): the state label, the "waiting for" sentence, the Advance label and whether Advance and Retry are enabled. Calls in `web/src/api/admin.ts`: `getCycleStatus`, `advanceCycle`, `retryCycleStep`. Types in `web/src/types/api.ts`: `CycleStatusDTO`, `CycleAdvanceDTO`.
-- [ ] Static and accessible: no transitions or spinners (a "Loading…" text), `cursor-pointer` on every button, `scope="col"` on table headers, the error box has `role="alert"`. A 403/409/500 from an action is shown as the server's message, as `SeasonControls` does.
+- [x] Rules in `web/src/components/admin/cycleActions.ts` (pure, unit-tested): the state label, the "waiting for" sentence, the Advance label and whether Advance and Retry are enabled. Calls in `web/src/api/admin.ts`: `getCycleStatus`, `advanceCycle`, `retryCycleStep`. Types in `web/src/types/api.ts`: `CycleStatusDTO`, `CycleAdvanceDTO`.
+- [x] Static and accessible: no transitions or spinners (a "Loading…" text), `cursor-pointer` on every button, `scope="col"` on table headers, the error box has `role="alert"`. A 403/409/500 from an action is shown as the server's message, as `SeasonControls` does.
 
 ### 4. Docs
 
-- [ ] `docs/league.md`: the dev cycle (timings, `make cycle`, advance and retry). `README.md`: `make cycle` next to `make season`.
+- [x] `docs/league.md`: the dev cycle (timings, `make cycle`, advance and retry). `README.md`: `make cycle` next to `make season`.
 
 ## Out of scope
 
@@ -178,13 +188,13 @@ func (c *Cycle) Retry(ctx context.Context) (StepName, CycleState, error)
 
 ## Acceptance criteria
 
-- [ ] `config/cycle.dev.yaml` validates for the dev league, and a fake-clock test runs two full dev weeks (S1 → S3) through `Tick` alone.
-- [ ] `make cycle` starts a server that seeds `data/cycle.db` with 6 teams and starts Season 1 at the current slot; within 30 minutes Season 2 starts by itself (manual check, on a free port, never 8080).
-- [ ] `GET /admin/cycle` returns the body above on a file league and `{"enabled": false}` on a random league; 401 without the token.
-- [ ] In dev, `advance` on a running season fast-forwards its games (202 with a count) and, once they finish, each further `advance` runs close, audit, reveal and next season in order; with `APP_ENV=prod` it returns 403 `dev_only`.
-- [ ] With a step made to fail (an injected `StepFunc` error), the status shows `failed` with the error and the retry time; `retry` returns 500 `step_failed` while it still fails and 200 once fixed; `retry` with nothing failing returns 409.
-- [ ] The panel: labels and button state by status are unit-tested (`cycleActions.spec.ts`); `CycleControls.spec.ts` covers the failing box and Retry, Advance hidden outside dev, the confirmations, the history box's height cap, and that the section is absent when `enabled` is false. Requests go to `/api/v1/admin/cycle*` with the token.
-- [ ] Screenshots at 375 and 1280 px show no horizontal scroll and no animation classes.
+- [x] `config/cycle.dev.yaml` validates for the dev league, and a fake-clock test runs two full dev weeks (S1 → S3) through `Tick` alone.
+- [x] `make cycle` starts a server that seeds `data/cycle.db` with 6 teams and starts Season 1 at the current slot; within 30 minutes Season 2 starts by itself (manual check, on a free port, never 8080).
+- [x] `GET /admin/cycle` returns the body above on a file league and `{"enabled": false}` on a random league; 401 without the token.
+- [x] In dev, `advance` on a running season fast-forwards its games (202 with a count) and, once they finish, each further `advance` runs close, audit, reveal and next season in order; with `APP_ENV=prod` it returns 403 `dev_only`.
+- [x] With a step made to fail (an injected `StepFunc` error), the status shows `failed` with the error and the retry time; `retry` returns 500 `step_failed` while it still fails and 200 once fixed; `retry` with nothing failing returns 409.
+- [x] The panel: labels and button state by status are unit-tested (`cycleActions.spec.ts`); `CycleControls.spec.ts` covers the failing box and Retry, Advance hidden outside dev, the confirmations, the history box's height cap, and that the section is absent when `enabled` is false. Requests go to `/api/v1/admin/cycle*` with the token.
+- [x] Screenshots at 375 and 1280 px show no horizontal scroll and no animation classes.
 
 ## Test plan
 

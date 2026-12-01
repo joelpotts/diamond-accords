@@ -84,6 +84,39 @@ The create body is the season config (see [league.md](league.md#the-config)) wit
 
 Repeating the current state (start on a running season, pause on a paused one) is a `200` no-op. Errors: 401 `unauthorized`; 404 `not_found`; 409 `cycle_managed` (`POST /admin/seasons` on the persistent league: the weekly cycle creates its seasons, E16.4); 409 `invalid_state` (an illegal transition, e.g. resume on a scheduled season, or anything on a completed one); 422 `invalid_config` (the config fails validation, doesn't fit the stored league's shape, or can't be scheduled), with the validation messages; 422 `invalid_value` (a negative pace or game-day); 400 `bad_request` (malformed body, unknown key).
 
+### The weekly cycle (E16.5)
+
+The persistent league's weekly cycle (E16.4), behind the admin token like every admin route.
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/admin/cycle` | `200` the status below. Without a cycle (a random league): `200 {"enabled": false}` |
+| POST | `/admin/cycle/advance` | **`APP_ENV=dev` only.** Does the next thing now: while the season has games left, `202 {"action": "fast_forward", "games": 24}` (the close follows when they finish); otherwise runs the next step at once, ignoring its time but never the order: `200 {"action": "step", "step": "audit", "state": "audited"}`. A next season advanced early starts at the current slot. 403 `dev_only` in any other environment; 409 `invalid_state` while a step is failing (retry it first) or the season is paused; 404 `not_found` without a cycle |
+| POST | `/admin/cycle/retry` | In any environment: runs the failing step now if it is due apart from its backoff. `200 {"step": "audit", "state": "audited"}`; 409 `invalid_state` when nothing is failing or the step isn't due; 500 `step_failed` with the new error when it fails again (recorded as usual); 404 `not_found` without a cycle |
+
+The status:
+
+```json
+{
+  "enabled": true,
+  "season": {"id": "S3", "number": 3, "status": "running"},
+  "state": "running",
+  "times": {"startsAt": "2026-12-14T00:00:00Z", "closeAt": "2026-12-18T18:00:00Z",
+            "auditAt": "2026-12-19T00:00:00Z", "revealAt": "2026-12-20T12:00:00Z",
+            "nextSeasonAt": "2026-12-21T00:00:00Z"},
+  "next": {"step": "close", "dueAt": null, "waitingFor": "games"},
+  "failed": null,
+  "history": [{"seasonId": "S2", "step": "next_season", "status": "done", "attempts": 1,
+               "dueAt": "2026-12-14T00:00:00Z", "doneAt": "2026-12-14T00:00:00Z", "error": null}],
+  "canAdvance": true
+}
+```
+
+- `season`, `state` and `times` are absent before season 1 (`next.step` is `first_season`). `state` is `running`, `closed`, `audited` or `revealed`.
+- `next.dueAt` is null for the close, which waits for the games. `next.waitingFor`, a failure's backoff aside: `games` (games remain), `paused` (the season is paused), `time` (before its time) or `nothing` (due now).
+- `failed` is `{step, attempts, error, lastAttemptAt, retryAt}` or null; `history` is the last 20 steps, newest first; `canAdvance` is true only with `APP_ENV=dev`.
+- Times are RFC 3339 UTC. No seeds, no lore. A step's error text may hold internal details: it is admin-only.
+
 ### `GET /admin/ping`
 
 `{"ok": true}`: checks the token.

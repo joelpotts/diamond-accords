@@ -74,6 +74,9 @@ func newHandler(a app, st *store.Store, gs gameServices) http.Handler {
 	if gs.seasons != nil {
 		d.Seasons = gs.seasons
 	}
+	if gs.cycle != nil {
+		d.Cycle = gs.cycle
+	}
 	if gs.scheduler != nil {
 		// Ready only while the season scheduler's loop keeps ticking (E11.4).
 		d.Checks = append(d.Checks, api.Check("scheduler", gs.scheduler.Healthy))
@@ -140,6 +143,7 @@ func newGameServices(a app, st *store.Store) gameServices {
 		gs.cycle = league.NewCycle(league.CycleDeps{
 			Store: st, Scheduler: scheduler, Generate: schedule.Games, Config: a.cycle,
 			Steps: league.CycleSteps{}, Poll: cfg.SchedulerPollInterval, Logger: a.logger,
+			Dev: cfg.Env == config.EnvDev, // advance is dev only (E16.5)
 		})
 	}
 	return gs

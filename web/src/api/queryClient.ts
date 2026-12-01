@@ -44,4 +44,5 @@ export const qk = {
   season: (id: string) => ['seasons', id] as const,
   seasonStatus: (id: string) => ['admin', 'seasons', id, 'status'] as const,
   failedGames: (seasonId: string) => ['admin', 'games', 'failed', seasonId] as const,
+  cycle: () => ['admin', 'cycle'] as const,
 }
