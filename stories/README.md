@@ -290,7 +290,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 | ID | Story | Pts | Status | File |
 |---|---|---|---|---|
 | E17.1 | Seal season stats in the API *(added)* | 3 | Done | [E17-01-seal-season-stats-api.md](E17-01-seal-season-stats-api.md) |
-| E17.2 | Head-to-head records *(added)* | 2 | To do | [E17-02-head-to-head-records.md](E17-02-head-to-head-records.md) |
+| E17.2 | Head-to-head records *(added)* | 2 | Done | [E17-02-head-to-head-records.md](E17-02-head-to-head-records.md) |
 | E17.3 | Sealed stats in the UI and career lines *(added)* | 5 | To do | [E17-03-sealed-stats-ui-and-career-lines.md](E17-03-sealed-stats-ui-and-career-lines.md) |
 
 ### E18 — The Audit (M5)
