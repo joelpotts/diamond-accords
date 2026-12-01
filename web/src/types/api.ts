@@ -603,3 +603,65 @@ export interface PlayerDetailDTO extends PlayerSummaryDTO {
   }
   gameLog: Page<GameLogRowDTO>
 }
+
+// ---------------------------------------------------------------- the weekly cycle (E16.5, admin)
+
+/** A step of the persistent league's weekly cycle (E16.4). */
+export type CycleStep = 'first_season' | 'close' | 'audit' | 'reveal' | 'next_season'
+
+/** Where the cycle is in its week. */
+export type CycleState = 'running' | 'closed' | 'audited' | 'revealed'
+
+/** What the next step waits for, a failure's backoff aside. */
+export type CycleWaitingFor = 'games' | 'paused' | 'time' | 'nothing'
+
+/** GET /admin/cycle. Only `enabled` without a cycle (a random league). */
+export interface CycleStatusDTO {
+  enabled: boolean
+  /** absent before season 1 */
+  season?: { id: string; number: number; status: SeasonStatus }
+  state?: CycleState
+  /** RFC 3339 UTC */
+  times?: {
+    startsAt: string
+    closeAt: string
+    auditAt: string
+    revealAt: string
+    nextSeasonAt: string
+  }
+  /** dueAt is null for the close, which waits for the games */
+  next?: { step: CycleStep; dueAt: string | null; waitingFor: CycleWaitingFor }
+  failed?: {
+    step: CycleStep
+    attempts: number
+    error: string
+    lastAttemptAt: string
+    retryAt: string
+  } | null
+  /** the last 20 steps, newest first */
+  history?: {
+    seasonId: string
+    step: CycleStep
+    status: 'done' | 'failed'
+    attempts: number
+    dueAt: string
+    doneAt: string | null
+    error: string | null
+  }[]
+  /** advance is allowed (APP_ENV=dev) */
+  canAdvance?: boolean
+}
+
+/** POST /admin/cycle/advance. */
+export interface CycleAdvanceDTO {
+  action: 'fast_forward' | 'step'
+  games?: number
+  step?: CycleStep
+  state?: CycleState
+}
+
+/** POST /admin/cycle/retry. */
+export interface CycleRetriedDTO {
+  step: CycleStep
+  state: CycleState
+}

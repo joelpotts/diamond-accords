@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import AdminTokenGate from '@/components/admin/AdminTokenGate.vue'
+import CycleControls from '@/components/admin/CycleControls.vue'
 import ExhibitionForm from '@/components/admin/ExhibitionForm.vue'
 import LiveRunnersList from '@/components/admin/LiveRunnersList.vue'
 import SeasonControls from '@/components/admin/SeasonControls.vue'
 import { useAdminToken } from '@/composables/useAdminToken'
 
 // Route /admin (E7.7): start exhibitions and see what's running; create and
-// operate seasons (E11.7). One token prompt serves both.
+// operate seasons (E11.7); the persistent league's weekly cycle (E16.5).
+// One token prompt serves them all.
 const { hasToken } = useAdminToken()
 </script>
 
@@ -25,6 +27,9 @@ const { hasToken } = useAdminToken()
       <h2 id="runners-heading" class="text-lg font-semibold">Live games</h2>
       <LiveRunnersList />
     </section>
+
+    <!-- The League cycle section hides itself on a random league. -->
+    <CycleControls v-if="hasToken" />
 
     <section aria-labelledby="season-heading" class="space-y-2">
       <h2 id="season-heading" class="text-lg font-semibold">Season</h2>

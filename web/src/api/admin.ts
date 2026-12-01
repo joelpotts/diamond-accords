@@ -3,6 +3,9 @@
 
 import { ApiError, apiGet, apiPost } from './client'
 import type {
+  CycleAdvanceDTO,
+  CycleRetriedDTO,
+  CycleStatusDTO,
   ExhibitionRequest,
   ExhibitionResponse,
   FailedGamesResponse,
@@ -88,4 +91,21 @@ export function replayGame(id: string): Promise<StartedResponse> {
   return apiPost<StartedResponse>(`/admin/games/${encodeURIComponent(id)}/replay`, undefined, {
     admin: true,
   })
+}
+
+// ---------------------------------------------------------------- the weekly cycle (E16.5)
+
+/** getCycleStatus reads the persistent league's weekly cycle. */
+export function getCycleStatus(): Promise<CycleStatusDTO> {
+  return apiGet<CycleStatusDTO>('/admin/cycle', undefined, { admin: true })
+}
+
+/** advanceCycle does the next thing now (APP_ENV=dev only). */
+export function advanceCycle(): Promise<CycleAdvanceDTO> {
+  return apiPost<CycleAdvanceDTO>('/admin/cycle/advance', undefined, { admin: true })
+}
+
+/** retryCycleStep runs the failing step now, if it is due. */
+export function retryCycleStep(): Promise<CycleRetriedDTO> {
+  return apiPost<CycleRetriedDTO>('/admin/cycle/retry', undefined, { admin: true })
 }
