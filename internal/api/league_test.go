@@ -312,6 +312,34 @@ func TestLeagueSeasons(t *testing.T) {
 	errCode(t, e.get("/api/v1/seasons/nope"), 404, "not_found")
 }
 
+// The exact keys of a season: "number" only on a numbered (persistent
+// league) season, E16.3. The link to the previous season stays internal.
+func TestSeasonResponseKeys(t *testing.T) {
+	e := newLeagueEnv(t)
+	ctx := context.Background()
+	n := int64(1)
+	if err := e.st.W.CreateNumberedSeason(ctx, db.CreateNumberedSeasonParams{ID: "S1", Name: "Season 1", Config: "{}", Number: &n}); err != nil {
+		t.Fatal(err)
+	}
+	seasons := raw(t, e, "/api/v1/seasons")["seasons"].([]any)
+	byID := map[string]map[string]any{}
+	for _, s := range seasons {
+		m := s.(map[string]any)
+		byID[m["id"].(string)] = m
+	}
+	plain, numbered := byID[storetest.Season], byID["S1"]
+	delete(plain, "endsAt") // only a season with an end
+	if got := keys(plain); got != "config,id,name,startsAt,status" {
+		t.Errorf("season keys %s", got)
+	}
+	if got := keys(numbered); got != "config,id,name,number,status" || numbered["number"] != 1.0 {
+		t.Errorf("numbered season %v", numbered)
+	}
+	if got := raw(t, e, "/api/v1/seasons/S1"); got["number"] != 1.0 || got["previousSeasonId"] != nil {
+		t.Errorf("season detail %v", got)
+	}
+}
+
 func TestLeagueSchedule(t *testing.T) {
 	e := newLeagueEnv(t)
 	base := "/api/v1/seasons/" + storetest.Season + "/schedule"

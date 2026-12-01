@@ -305,6 +305,8 @@ export interface SeasonDTO {
   status: SeasonStatus
   startsAt?: string
   endsAt?: string
+  /** a persistent-league season's number (E16.3); absent for other seasons */
+  number?: number
 }
 
 /** GET /seasons */

@@ -191,7 +191,7 @@ A `PlayerSummary` plus `pitches: [{kind, grade}]`, `abilities: [{id, name, descr
 
 ### `GET /seasons`, `GET /seasons/{id}`
 
-`{id, name, status, startsAt?, endsAt?, config}`. `config` has only the public keys of the season config (`teams`, `gamesPerTeam`, `slotLength`, `ruleset`): never seeds. `max-age=15`. `GET /seasons/{id}` also has `gameDays` (how many the season has) and `currentGameDay`: the latest game-day scheduled at or before now, else the first (E12.3: the schedule page opens on it); both 0 for a season without games.
+`{id, name, status, startsAt?, endsAt?, config, number?}`. `number` is a persistent-league season's number (E16.3: `S3` is season 3); other seasons have no `number` key. `config` has only the public keys of the season config (`teams`, `gamesPerTeam`, `slotLength`, `ruleset`): never seeds. `max-age=15`. `GET /seasons/{id}` also has `gameDays` (how many the season has) and `currentGameDay`: the latest game-day scheduled at or before now, else the first (E12.3: the schedule page opens on it); both 0 for a season without games.
 
 ### `GET /seasons/{id}/schedule[?date=&team=&gameDay=&limit=&offset=]`
 
