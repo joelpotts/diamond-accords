@@ -464,9 +464,23 @@ export interface StandingsRowDTO {
 export interface StandingsDTO {
   season: string
   leagues: { name: string; divisions: { name: string; teams: StandingsRowDTO[] }[] }[]
-  /** sealed (E17.1): no runs, and ties are ordered by team id */
+  /** sealed (E17.1): no runs on any row */
   sealed?: boolean
   unsealsAt?: string
+}
+
+/** One team's wins and losses against one opponent this season (E17.2). */
+export interface PairRecordDTO {
+  team: string
+  opponent: string
+  w: number
+  l: number
+}
+
+/** GET /seasons/{id}/head-to-head: every pair that has met, both ways. */
+export interface HeadToHeadDTO {
+  season: string
+  records: PairRecordDTO[]
 }
 
 /** GET /seasons/{id}/leaders item */

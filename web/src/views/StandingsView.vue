@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { ApiError } from '@/api/client'
-import { STALE, getStandings } from '@/api/league'
+import { STALE, getHeadToHead, getStandings } from '@/api/league'
 import { qk } from '@/api/queryClient'
 import PageTitle from '@/components/ds/PageTitle.vue'
 import GlossarySection from '@/components/ds/GlossarySection.vue'
@@ -11,12 +11,16 @@ import Button from '@/components/ds/Button.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import StandingsTable from '@/components/league/StandingsTable.vue'
+import HeadToHeadMatrix from '@/components/league/HeadToHeadMatrix.vue'
+import Frame from '@/components/ds/Frame.vue'
+import SectionTitle from '@/components/ds/SectionTitle.vue'
 import { maxAbsDiff, pageSummary } from '@/components/league/standingsSummary'
 import { useQueryParams, useSeasonParam } from '@/composables/useSeason'
 
 // Route /standings (E12.3, redesigned): one league at a time (tabs, kept in
-// ?league=), each division as a panel, then the glossary. The rows and
-// their order are the server's, never derived here.
+// ?league=), each division as a panel, the league's head-to-head matrix
+// (E17.2), then the glossary. The rows and their order are the server's,
+// never derived here.
 const { seasons, selected: season } = useSeasonParam()
 const standings = useQuery({
   queryKey: computed(() => qk.standings(season.value)),
@@ -38,6 +42,21 @@ const league = computed({
   set: (name: string) => set({ league: name === leagues.value[0]?.name ? undefined : name }),
 })
 const shown = computed(() => leagues.value.find((l) => l.name === league.value))
+
+// One head-to-head request per season; the matrix is the shown league's
+// teams in standings order, with the other leagues totalled.
+const headToHead = useQuery({
+  queryKey: computed(() => qk.headToHead(season.value)),
+  queryFn: () => getHeadToHead(season.value),
+  enabled: computed(() => season.value !== ''),
+  staleTime: STALE.standings,
+})
+const h2hRows = computed(() => shown.value?.divisions.flatMap((d) => d.teams) ?? [])
+const h2hOthers = computed(() =>
+  leagues.value
+    .filter((l) => l.name !== league.value)
+    .flatMap((l) => l.divisions.flatMap((d) => d.teams)),
+)
 const tabs = computed(() => leagues.value.map((l) => ({ value: l.name, label: l.name })))
 
 const subtitle = computed(() => (standings.data.value ? pageSummary(standings.data.value) : ''))
@@ -65,6 +84,11 @@ const glossary = [
     term: 'Run differential',
     abbr: 'DIFF',
     text: 'Runs scored minus runs allowed. A quick read on how strong a team really is, beyond its record.',
+  },
+  {
+    term: 'Head-to-head',
+    abbr: 'H2H',
+    text: 'Wins and losses against one team this season.',
   },
   {
     term: 'Streak',
@@ -127,6 +151,34 @@ const glossary = [
           :max-diff="maxDiff"
         />
       </div>
+
+      <Frame
+        v-if="shown"
+        as="section"
+        shadow="panel"
+        aria-labelledby="h2h-heading"
+        fill-class="flex flex-col gap-4 px-3.5 py-4 lg:px-6"
+        data-test="h2h-panel"
+      >
+        <SectionTitle id="h2h-heading" :eyebrow="shown.name" size="lg">Head-to-head</SectionTitle>
+        <p v-if="headToHead.isLoading.value" class="m-0 text-muted" data-test="h2h-loading">
+          Loading the head-to-head records…
+        </p>
+        <p
+          v-else-if="headToHead.isError.value"
+          role="alert"
+          class="m-0 font-semibold text-text"
+          data-test="h2h-error"
+        >
+          Couldn't load the head-to-head records: {{ headToHead.error.value?.message }}
+        </p>
+        <HeadToHeadMatrix
+          v-else-if="headToHead.data.value"
+          :rows="h2hRows"
+          :others="h2hOthers"
+          :records="headToHead.data.value.records"
+        />
+      </Frame>
 
       <GlossarySection title="Reading the standings" :items="glossary" />
     </template>

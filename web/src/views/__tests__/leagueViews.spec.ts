@@ -180,13 +180,17 @@ describe('StandingsView', () => {
       ['League 1', 'true'],
       ['League 2', 'false'],
     ])
-    expect(w.findAll('table').map((t) => t.attributes('data-division'))).toEqual(['Division 1'])
+    expect(w.findAll('table[data-division]').map((t) => t.attributes('data-division'))).toEqual([
+      'Division 1',
+    ])
     await tabs[1]!.trigger('click')
     await settle()
     expect(router.currentRoute.value.query.league).toBe('League 2')
-    expect(w.findAll('table').map((t) => t.attributes('data-division'))).toEqual(['Division 2'])
+    expect(w.findAll('table[data-division]').map((t) => t.attributes('data-division'))).toEqual([
+      'Division 2',
+    ])
 
-    const div2 = w.get('table')
+    const div2 = w.get('table[data-division]')
     const order = () => div2.findAll('tbody tr').map((r) => r.attributes('data-team'))
     expect(order()).toEqual(['t_4', 't_5', 't_6'])
     const first = div2.get('tbody tr')
@@ -233,12 +237,51 @@ describe('StandingsView', () => {
     expect(row('t_2').find('[data-test=row-details]').exists()).toBe(false)
   })
 
+  it("shows the shown league's head-to-head, one request per season", async () => {
+    const { w } = await mountAt(StandingsView, '/standings')
+    const panel = () => w.get('[data-test=h2h-panel]')
+    expect(panel().get('h2').text()).toBe('Head-to-head')
+    const rows = () =>
+      panel()
+        .findAll('tbody tr')
+        .map((r) => r.attributes('data-row'))
+    expect(rows()).toEqual(['t_1', 't_2', 't_3']) // standings order
+    expect(panel().get('[data-cell="t_1:t_2"]').text()).toBe('1-0')
+    expect(panel().get('[data-cell="t_1:other"]').text()).toBe('2-0')
+    // The other league: its teams, the same request.
+    await w.findAll('[role=group][aria-label=League] button')[1]!.trigger('click')
+    await settle()
+    expect(rows()).toEqual(['t_4', 't_5', 't_6'])
+    expect(panel().get('[data-cell="t_5:t_6"]').text()).toBe('has not played')
+    expect(panel().get('[data-cell="t_4:other"]').text()).toBe('0-2')
+    expect(calls.filter((c) => c.includes('/head-to-head'))).toEqual([
+      '/api/v1/seasons/S1/head-to-head',
+    ])
+    expect(calls.some((c) => c.includes('/admin/'))).toBe(false)
+  })
+
+  it('says when the head-to-head records fail to load', async () => {
+    const ok = leagueFetch(calls)
+    vi.stubGlobal('fetch', async (u: string) =>
+      u.includes('/head-to-head')
+        ? new Response(JSON.stringify({ error: { code: 'internal', message: 'boom' } }), {
+            status: 500,
+          })
+        : ok(u),
+    )
+    const { w } = await mountAt(StandingsView, '/standings')
+    expect(w.get('[data-test=h2h-error]').text()).toContain("Couldn't load the head-to-head")
+    // the standings still show
+    expect(w.findAll('table[data-division]')).toHaveLength(1)
+  })
+
   it('explains every column', async () => {
     const { w } = await mountAt(StandingsView, '/standings')
-    expect(w.findAll('[aria-labelledby=glossary-heading] dt').map((d) => d.text())).toHaveLength(8)
+    expect(w.findAll('[aria-labelledby=glossary-heading] dt').map((d) => d.text())).toHaveLength(9)
     // folded away until asked, like every page's glossary
     expect(w.get('[data-test=glossary]').classes()).toContain('hidden')
-    expect(w.get('[data-test=glossary-toggle]').text()).toBe('Show all 8')
+    expect(w.get('[data-test=glossary-toggle]').text()).toBe('Show all 9')
+    expect(w.text()).toContain('Wins and losses against one team this season.')
     expect(w.text()).toContain('oldest on the left')
   })
 })

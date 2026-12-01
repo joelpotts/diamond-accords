@@ -72,7 +72,7 @@ test('cut schedule controls show a focus ring', async ({ page }) => {
 test('the standings show one league at a time and sort a column', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/standings')
-  await expect(page.locator('table')).toHaveCount(1)
+  await expect(page.locator('table[data-division]')).toHaveCount(1)
   await page
     .getByRole('group', { name: 'League' })
     .getByRole('button', { name: 'League 2' })
@@ -155,7 +155,7 @@ test('switching seasons reloads the view', async ({ page }) => {
   await page.goto('/standings')
   await page.getByTestId('season-picker').selectOption('S0')
   await expect(page).toHaveURL(/season=S0/)
-  await expect(page.locator('table')).toHaveCount(1)
+  await expect(page.locator('table[data-division]')).toHaveCount(1)
 })
 
 test('an unknown season says so', async ({ page }) => {
@@ -187,10 +187,82 @@ test.describe('on a phone', () => {
     await row.getByRole('link', { name: 'Team page →' }).click()
     await expect(page).toHaveURL('/teams/t_2')
   })
+
+  test('a 12-team head-to-head matrix scrolls inside its wrapper', async ({ page }) => {
+    // One league of 12 teams, everyone 1-1 against everyone.
+    const ids = Array.from({ length: 12 }, (_, i) => `t_${i + 1}`)
+    const teams = ids.map((id, i) => ({
+      team: {
+        id,
+        abbrev: `T${i + 1}`,
+        city: `City ${i + 1}`,
+        name: `T${i + 1}`,
+        colors: ['#000000', '#ffffff'],
+      },
+      w: 11,
+      l: 11,
+      pct: '.500',
+      gb: '-',
+      streak: 'W1',
+      last10: [],
+    }))
+    const records = ids.flatMap((a) =>
+      ids.filter((b) => b !== a).map((b) => ({ team: a, opponent: b, w: 1, l: 1 })),
+    )
+    await page.route('**/api/v1/seasons/S1/standings', (route) =>
+      route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          season: 'S1',
+          leagues: [{ name: 'League 1', divisions: [{ name: 'Division 1', teams }] }],
+        }),
+      }),
+    )
+    await page.route('**/api/v1/seasons/S1/head-to-head', (route) =>
+      route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ season: 'S1', records }),
+      }),
+    )
+    await page.goto('/standings')
+    const matrix = page.getByTestId('head-to-head')
+    await expect(matrix.locator('tbody tr')).toHaveCount(12)
+    const { client, scroll } = await matrix.evaluate((el) => ({
+      client: el.clientWidth,
+      scroll: el.scrollWidth,
+    }))
+    expect(scroll).toBeGreaterThan(client)
+    await noSideScroll(page)
+    // The team column stays put while the cells scroll.
+    const rowHead = matrix.locator('tbody th').first()
+    const before = (await rowHead.boundingBox())!.x
+    await matrix.evaluate((el) => el.scrollBy(200, 0))
+    expect((await rowHead.boundingBox())!.x).toBe(before)
+    await expect(
+      page.locator(
+        '[data-test=h2h-panel] [class*="transition"], [data-test=h2h-panel] [class*="animate-"]',
+      ),
+    ).toHaveCount(0)
+  })
 })
 
 test.describe('on a desktop', () => {
   test.use({ viewport: { width: 1280, height: 900 } })
+
+  test("the standings show the league's head-to-head matrix", async ({ page }) => {
+    await page.goto('/standings')
+    const matrix = page.getByTestId('head-to-head')
+    await expect(matrix.locator('caption')).toHaveText(
+      "Head-to-head: the row team's wins and losses against the column team",
+    )
+    await expect(matrix.locator('[data-cell="t_1:t_2"]')).toHaveText('1-0')
+    await expect(matrix.locator('[data-cell="t_1:other"]')).toHaveText('2-0')
+    const link = matrix.getByRole('link', { name: 'City 2 POR' })
+    expect(await link.evaluate((el) => getComputedStyle(el).cursor)).toBe('pointer')
+    await noSideScroll(page)
+    await link.click()
+    await expect(page).toHaveURL('/teams/t_2')
+  })
 
   test('the leader cards sit three or more to a row', async ({ page }) => {
     await page.goto('/leaders')
