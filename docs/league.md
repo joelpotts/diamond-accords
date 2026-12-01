@@ -86,8 +86,10 @@ A nil step does nothing and the cycle moves on, so until E18.2, E18.4, E19.6, E2
 
 A persistent-league season's **cumulative** numbers are sealed until its Audit: the cycle creates every season with `seasons.stats_sealed = 1` and `unseals_at` = its Audit time, and the Audit step lifts the seal (`store.UnsealSeasonStats`, in the Audit's transaction). Only the clockless Audit unseals, so a late Audit never reveals early. Admin, tool and random-league seasons are never sealed.
 
-- **Sealed** in the public API: leaders (`rows: []`), team and player season lines, a team's `stats`, RS/RA and the run differential in the standings (the division order drops it too), and a player's game log for the season.
-- **Visible** all season: standings W, L, PCT, GB, streak and last 10, results and the schedule, and every game's box score, line score, play-by-play and replay.
+- **Sealed** in the public API: leaders (`rows: []`), team and player season lines, a team's `stats`, RS/RA and the run differential in the standings, and a player's game log for the season.
+- **Visible** all season: standings W, L, PCT, GB, streak and last 10, head-to-head records (E17.2), results and the schedule, and every game's box score, line score, play-by-play and replay.
+
+**Tiebreaks** (E17.2): the standings order is win percentage, then head-to-head among the tied teams, then team id (a seeded coin flip at the close, E18.2); the run differential never decides anything, so the order can't leak it. The rule and a worked example are in [stats.md](stats.md#standings-order-e172).
 - **Nothing is computed differently:** end-of-game lines and the summary tables are written as usual, and the store returns them (the Audit reads them). Only four handlers branch on the seal. Past seasons are public for good once their Audit has run.
 
 ## Structure

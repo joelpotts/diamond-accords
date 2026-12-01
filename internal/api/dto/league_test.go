@@ -12,23 +12,41 @@ func team(id, div string, w, l, rs, ra int) store.StandingRow {
 	return r
 }
 
-// A division is ordered by win percentage, then run differential, then
-// team id (E12.1), with games behind its leader.
+// A division is ordered by win percentage, then head-to-head among the tied
+// teams, then team id (E17.2), with games behind its leader. The run
+// differential never orders anything.
 func TestStandingsOrder(t *testing.T) {
 	rows := []store.StandingRow{
 		team("a", "D", 5, 5, 40, 40), // .500, +0
 		team("b", "D", 5, 5, 50, 40), // .500, +10
 		team("c", "D", 6, 4, 30, 40), // .600
-		team("d", "D", 5, 5, 40, 40), // .500, +0: after a by id
+		team("d", "D", 5, 5, 40, 40), // .500, +0
 		team("e", "D", 4, 6, 60, 20), // .400 despite +40
 	}
-	got := NewStandings("S", rows, StandingsOptions{}).Leagues[0].Divisions[0].Teams
-	var order, gb []string
-	for _, r := range got {
-		order, gb = append(order, r.Team.ID), append(gb, r.GB)
+	order := func(h2h []store.PairRecord) []string {
+		var out []string
+		for _, r := range NewStandings("S", rows, StandingsOptions{H2H: HeadToHeadOf(h2h)}).Leagues[0].Divisions[0].Teams {
+			out = append(out, r.Team.ID)
+		}
+		return out
 	}
-	if want := []string{"c", "b", "a", "d", "e"}; !equal(order, want) {
-		t.Errorf("order %v, want %v", order, want)
+	// No head-to-head games: a, b and d by id, whatever their differential.
+	if got, want := order(nil), []string{"c", "a", "b", "d", "e"}; !equal(got, want) {
+		t.Errorf("order %v, want %v", got, want)
+	}
+	// d beat b twice, b beat a once: d 2-0, b 1-2, a 0-1 (.000) among them.
+	h2h := []store.PairRecord{
+		{TeamID: "d", OpponentID: "b", W: 2}, {TeamID: "b", OpponentID: "d", L: 2},
+		{TeamID: "b", OpponentID: "a", W: 1}, {TeamID: "a", OpponentID: "b", L: 1},
+		{TeamID: "e", OpponentID: "c", W: 3}, {TeamID: "c", OpponentID: "e", L: 3}, // no tie: ignored
+	}
+	if got, want := order(h2h), []string{"c", "d", "b", "a", "e"}; !equal(got, want) {
+		t.Errorf("order with head-to-head %v, want %v", got, want)
+	}
+	got := NewStandings("S", rows, StandingsOptions{}).Leagues[0].Divisions[0].Teams
+	var gb []string
+	for _, r := range got {
+		gb = append(gb, r.GB)
 	}
 	if want := []string{"-", "1", "1", "1", "2"}; !equal(gb, want) {
 		t.Errorf("games behind %v, want %v", gb, want)
@@ -50,12 +68,12 @@ func equal(a, b []string) bool {
 	return true
 }
 
-// While sealed (E17.1) the order skips the run differential, which would
-// leak it, and no row carries runs.
+// While sealed (E17.1) no row carries runs, and the order is the same as
+// unsealed (the run differential is never a tiebreaker, E17.2).
 func TestSealedStandingsOrder(t *testing.T) {
 	rows := []store.StandingRow{
 		team("a", "D", 5, 5, 40, 40), // .500, +0
-		team("b", "D", 5, 5, 50, 40), // .500, +10: by id now, after a
+		team("b", "D", 5, 5, 50, 40), // .500, +10: by id, after a
 		team("c", "D", 6, 4, 30, 40), // .600
 		team("d", "D", 5, 5, 40, 40), // .500
 		team("e", "D", 4, 6, 60, 20), // .400

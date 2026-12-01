@@ -70,7 +70,27 @@ Per-game lines add up to season totals in two summary tables, `season_batting` a
 - **Rebuilding.** `store.RecomputeSeasonTotals(season)` deletes a season's rows and rebuilds them from its final games' lines; the result equals the incrementally maintained rows (tested over 50 games). `cmd/recompute-stats` runs it after rewriting lines, with the standings. The migration that added the tables filled them for existing seasons.
 - **Leaders** (`store.Leaders`, `GET /seasons/{id}/leaders`) read the views. Rate stats rank only qualified players: plate appearances at least `qualifyPAPerGame` (3.1) per game the player's team has played (`standings.w + l`), or outs at least `qualifyOutsPerGame` (3) per team game, both from the season config. An unknown stat is `store.ErrUnknownStat`.
 - **Season lines** (`PlayerSeasonLines`, `TeamSeasonLines`) total the summary rows. A game log (`PlayerGameLog`) still reads the per-game lines.
-- **Standings** come from `standings`, kept by the same transaction. A division is ordered by win percentage, then run differential, then team id; games behind = ((leader W − W) + (L − leader L)) / 2.
+- **Standings** come from `standings`, kept by the same transaction. A division is ordered by win percentage, then head-to-head among the tied teams, then team id ([below](#standings-order-e172)); games behind = ((leader W − W) + (L − leader L)) / 2.
 
 On a generated full season (20 teams × 114 games, M1): leaders take 0.1-0.4 ms, standings 0.1 ms, a full rebuild of the totals 40 ms (95 ms for 30 × 162). `go test ./internal/store -run XXX -bench SeasonReads -benchtime 20x`.
 
+## Standings order (E17.2)
+
+`internal/league/standings.Order` (pure; the standings page and the season's close, E18.2, both use it) orders teams by:
+
+1. **Win percentage**, compared exactly (`a.W × b.G > b.W × a.G`, never floats). A team with no games is .000.
+2. **Head-to-head among the tied teams**: each tied team's wins and losses against the *other tied teams only* (`store.HeadToHead`, from final season games). A team that hasn't played the others counts as .500, neither rewarded nor penalised. A team alone on its head-to-head percentage takes that place; two or more still level go round again on their own games only.
+3. **The tie function** when head-to-head separates nobody: the team id on the standings page, a seeded coin flip at the season's close (E18.2).
+
+The run differential is never a tiebreaker, sealed or not: it is sealed until the Audit (E17.1).
+
+**Worked example** (one division):
+
+| Team | W-L | vs A | vs B | vs C | vs D |
+|---|---|---|---|---|---|
+| A | 60-54 | — | 7-5 | 6-6 | 6-7 |
+| B | 60-54 | 5-7 | — | 8-4 | 7-6 |
+| C | 60-54 | 6-6 | 4-8 | — | 6-6 |
+| D | 58-56 | 7-6 | 6-7 | 6-6 | — |
+
+A, B and C share .526; D (.509) is 4th by record. Among {A, B, C}: A is 13-11, B 13-11, C 10-14, so C is 3rd by head-to-head. A and B go round again on their own games: A is 7-5 against B, so A is 1st and B 2nd. Had A and B split their games 6-6 (and stayed 13-11 against the three), the id would put the lower one first.

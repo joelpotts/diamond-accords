@@ -21,6 +21,7 @@ type LeagueReader interface {
 	Season(ctx context.Context, id string) (store.SeasonInfo, error)
 	SeasonGameDays(ctx context.Context, season, now string) (current, total int, err error)
 	SeasonStandings(ctx context.Context, season string) ([]store.StandingRow, error)
+	HeadToHead(ctx context.Context, season string) ([]store.PairRecord, error)
 	SeasonSchedule(ctx context.Context, season string, f store.ScheduleFilter, limit, offset int) ([]store.ScheduleGame, int, error)
 	Leaders(ctx context.Context, season, stat string, limit int) (store.LeaderStat, []store.LeaderRow, error)
 	TeamPage(ctx context.Context, id, season string) (store.TeamPage, error)
@@ -46,6 +47,7 @@ func (s *server) leagueRoutes() {
 	s.handle("GET /api/v1/seasons/{id}", s.getSeason)
 	s.handle("GET /api/v1/seasons/{id}/schedule", s.getSchedule)
 	s.handle("GET /api/v1/seasons/{id}/standings", s.getStandings)
+	s.handle("GET /api/v1/seasons/{id}/head-to-head", s.getHeadToHead)
 	s.handle("GET /api/v1/seasons/{id}/leaders", s.getLeaders)
 	s.admin("GET /api/v1/admin/players/{id}/attributes", s.adminPlayerAttributes)
 }
@@ -177,7 +179,13 @@ func (s *server) getTeam(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if out.Record != nil {
-		for _, l := range dto.NewStandings(season, rows, dto.StandingsOptions{Sealed: sealed}).Leagues {
+		recs, err := s.deps.League.HeadToHead(r.Context(), season)
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+		opts := dto.StandingsOptions{Sealed: sealed, H2H: dto.HeadToHeadOf(recs)}
+		for _, l := range dto.NewStandings(season, rows, opts).Leagues {
 			for _, d := range l.Divisions {
 				for i, t := range d.Teams {
 					if t.Team.ID == tp.ID {
@@ -441,8 +449,30 @@ func (s *server) getStandings(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	recs, err := s.deps.League.HeadToHead(r.Context(), season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	cached(w, 15)
-	httpx.WriteJSON(w, http.StatusOK, dto.NewStandings(season, rows, dto.StandingsOptions{Sealed: sealed, UnsealsAt: unsealsAt}))
+	httpx.WriteJSON(w, http.StatusOK, dto.NewStandings(season, rows,
+		dto.StandingsOptions{Sealed: sealed, UnsealsAt: unsealsAt, H2H: dto.HeadToHeadOf(recs)}))
+}
+
+// getHeadToHead is every pair's record this season (E17.2): wins and losses
+// only, so it stays visible while the season's stats are sealed.
+func (s *server) getHeadToHead(w http.ResponseWriter, r *http.Request) {
+	season, ok := s.pathSeason(w, r)
+	if !ok {
+		return
+	}
+	recs, err := s.deps.League.HeadToHead(r.Context(), season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	cached(w, 15)
+	httpx.WriteJSON(w, http.StatusOK, dto.NewHeadToHead(season, recs))
 }
 
 func (s *server) getLeaders(w http.ResponseWriter, r *http.Request) {
