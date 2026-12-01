@@ -106,14 +106,15 @@ func (g *TeamGenerator) team(opts TeamOptions) (domain.Team, []domain.Player, st
 // rest come from a shuffled deck holding ceil(n/corps) cards per corp (one
 // already dealt) and one per independent. With fewer teams, n distinct
 // corps. So no corp sponsors more than ceil(n/corps) teams and no
-// independent more than one.
+// independent more than one. Minor sponsors are never dealt.
 func (g *TeamGenerator) Deal(n int) []string {
 	r := g.players.stream(0, "sponsors") // player streams start at 1
 	var corps, indeps []string
 	for _, s := range g.cfg.Names.Teams.Sponsors {
-		if s.Kind == KindCorp {
+		switch s.Kind {
+		case KindCorp:
 			corps = append(corps, s.Key)
-		} else {
+		case KindIndependent:
 			indeps = append(indeps, s.Key)
 		}
 	}
@@ -137,17 +138,23 @@ func (g *TeamGenerator) Deal(n int) []string {
 
 // sponsor is the sponsor with key, or one drawn by weight when key is
 // empty; if its mascots are all taken, the next sponsor (in file order)
-// with one left.
+// with one left. A draw or a fallback never lands on a minor sponsor
+// (weight 0, skipped), so a random league never gets one; only an explicit
+// key does.
 func (g *TeamGenerator) sponsor(r *rand.Rand, key string) Sponsor {
 	ss := g.cfg.Names.Teams.Sponsors
 	i := slices.IndexFunc(ss, func(s Sponsor) bool { return s.Key == key })
 	if i < 0 {
 		var total float64
-		for _, s := range ss {
+		last := 0 // the last sponsor a draw can land on
+		for j, s := range ss {
 			total += kindWeight(s.Kind)
+			if kindWeight(s.Kind) > 0 {
+				last = j
+			}
 		}
 		x := r.Float64() * total
-		for i = 0; i < len(ss)-1; i++ {
+		for i = 0; i < last; i++ {
 			if x -= kindWeight(ss[i].Kind); x < 0 {
 				break
 			}
@@ -155,6 +162,9 @@ func (g *TeamGenerator) sponsor(r *rand.Rand, key string) Sponsor {
 	}
 	for k := range ss {
 		s := ss[(i+k)%len(ss)]
+		if k > 0 && s.Kind == KindMinor {
+			continue
+		}
 		if slices.ContainsFunc(s.Mascots, func(m string) bool { return !g.used["mascot:"+strings.ToLower(m)] }) {
 			return s
 		}
@@ -163,8 +173,11 @@ func (g *TeamGenerator) sponsor(r *rand.Rand, key string) Sponsor {
 }
 
 func kindWeight(kind string) float64 {
-	if kind == KindCorp {
+	switch kind {
+	case KindCorp:
 		return 1
+	case KindMinor:
+		return 0
 	}
 	return independentWeight
 }

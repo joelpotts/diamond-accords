@@ -1,0 +1,51 @@
+# The persistent league (M5, E16.1): the same 20 teams, season after
+# season. E16.2 seeds a fresh database from this file and checks it on
+# every boot. Rules (checked when loading): see docs/generation.md, "The
+# persistent league file".
+#
+# - id: stable forever (URLs, history and the database key on it). Never
+#   change or reuse one after launch.
+# - prefix, mascot, park, colors: one of the sponsor's in
+#   content/names/teams.yaml. Cosmetic: editing them renames the team on
+#   the next boot. The park's physics never change after seeding.
+# - abbrev: three letters A-Z, unique. Cosmetic.
+# - sponsor: behind the scenes (names, colours and park pool only); never
+#   stored, sent or shown.
+# - Moving a team to another division or league, or adding or removing
+#   one, is refused once the league is seeded.
+# Players aren't listed: they're generated from the seed and the team ID.
+seed: 20261130
+
+leagues:
+  - name: Skyline League
+    divisions:
+      - name: Uptown
+        teams:
+          - {id: aurelian-zephyrs, prefix: Aurelian, mascot: Zephyrs, abbrev: AZE, sponsor: aurelian, park: Cloudtop Park, colors: ["#9CC9F0", "#D4AF37"]}
+          - {id: novacast-primetimers, prefix: NovaCast, mascot: Primetimers, abbrev: NCP, sponsor: novacast, park: Spectacle Stadium, colors: ["#E0218A", "#00B7EB"]}
+          - {id: glamwave-sequins, prefix: Glamwave, mascot: Sequins, abbrev: GSE, sponsor: glamwave, park: The Runway, colors: ["#FF4FA3", "#C9C9D6"]}
+          - {id: pingpoint-lag-spikes, prefix: PingPoint, mascot: Lag Spikes, abbrev: PPL, sponsor: pingpoint, park: The Uplink, colors: ["#1F6FEB", "#39D353"]}
+          - {id: safe-t-mutual-actuaries, prefix: Safe-T Mutual, mascot: Actuaries, abbrev: STM, sponsor: safetmutual, park: Premium Park, colors: ["#1D3F8F", "#E8DCC2"]}
+      - name: Downtown
+        teams:
+          - {id: synthexa-chimeras, prefix: Synthexa, mascot: Chimeras, abbrev: SCH, sponsor: synthexa, park: The Greenhouse, colors: ["#8BD52A", "#6B2FA0"]}
+          - {id: arcadia-high-scores, prefix: Arcadia, mascot: High Scores, abbrev: AHS, sponsor: arcadia, park: The Arcade, colors: ["#7B2CBF", "#FFD60A"]}
+          - {id: dreamdeck-snoozers, prefix: Dreamdeck, mascot: Snoozers, abbrev: DSN, sponsor: dreamdeck, park: The Pillow, colors: ["#B497D6", "#1B1F3B"]}
+          - {id: litigrate-gavels, prefix: Litigrate, mascot: Gavels, abbrev: LGA, sponsor: litigrate, park: The Courthouse, colors: ["#5C2A1D", "#F7E87A"]}
+          - {id: maglev-commuters, prefix: Maglev, mascot: Commuters, abbrev: MCO, sponsor: maglev, park: Terminal Park, colors: ["#F37021", "#121417"]}
+  - name: Canyon League
+    divisions:
+      - name: Uptown
+        teams:
+          - {id: omnidyne-ironclads, prefix: OmniDyne, mascot: Ironclads, abbrev: ODI, sponsor: omnidyne, park: The Foundry, colors: ["#4A4F55", "#D7262E"]}
+          - {id: helios-blackout, prefix: Helios, mascot: Blackout, abbrev: HBL, sponsor: helios, park: The Reactor, colors: ["#14213D", "#F28C28"]}
+          - {id: gulp-city-snackhawks, prefix: Gulp City, mascot: Snackhawks, abbrev: GCS, sponsor: gulp, park: The Snack Bowl, colors: ["#C8102E", "#FFC72C"]}
+          - {id: free-blocks-byte-knights, prefix: Free Blocks, mascot: Byte Knights, abbrev: FBB, sponsor: byteknights, park: The Server Farm, colors: ["#2F6DB5", "#C0C7CE"]}
+          - {id: junkyard-mongrels, prefix: Junkyard, mascot: Mongrels, abbrev: JMO, sponsor: mongrels, park: The Junkyard, colors: ["#A8A9AD", "#E25822"]}
+      - name: Downtown
+        teams:
+          - {id: cathedral-friars, prefix: Cathedral, mascot: Friars, abbrev: CFR, sponsor: horsehide, park: The Cathedral, colors: ["#8A8D8F", "#1F2A44"]}
+          - {id: infinite-inning-vigils, prefix: Infinite Inning, mascot: Vigils, abbrev: IIV, sponsor: church, park: Memorial Diamond, colors: ["#F5F5F0", "#C1652F"]}
+          - {id: deepcore-drillers, prefix: Deepcore, mascot: Drillers, abbrev: DDR, sponsor: deepcore, park: The Quarry, colors: ["#6B4F2A", "#F5C518"]}
+          - {id: sanitron-scrubbers, prefix: Sanitron, mascot: Scrubbers, abbrev: SSC, sponsor: sanitron, park: The Compactor, colors: ["#7AC943", "#5F6B73"]}
+          - {id: petronix-robo-hounds, prefix: Petronix, mascot: Robo-Hounds, abbrev: PRH, sponsor: petronix, park: The Kennel, colors: ["#2EC4F1", "#FF8FB1"]}

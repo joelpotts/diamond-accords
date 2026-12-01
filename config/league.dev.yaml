@@ -1,0 +1,20 @@
+# A 6-team persistent league for local work (E16.5's dev cycle): the shape
+# of config/season.dev.yaml (2 leagues of 1 division). Same rules as
+# config/league.yaml; the teams are six of its twenty, with the same IDs.
+seed: 20261201
+
+leagues:
+  - name: Skyline League
+    divisions:
+      - name: Uptown
+        teams:
+          - {id: aurelian-zephyrs, prefix: Aurelian, mascot: Zephyrs, abbrev: AZE, sponsor: aurelian, park: Cloudtop Park, colors: ["#9CC9F0", "#D4AF37"]}
+          - {id: glamwave-sequins, prefix: Glamwave, mascot: Sequins, abbrev: GSE, sponsor: glamwave, park: The Runway, colors: ["#FF4FA3", "#C9C9D6"]}
+          - {id: dreamdeck-snoozers, prefix: Dreamdeck, mascot: Snoozers, abbrev: DSN, sponsor: dreamdeck, park: The Pillow, colors: ["#B497D6", "#1B1F3B"]}
+  - name: Canyon League
+    divisions:
+      - name: Uptown
+        teams:
+          - {id: omnidyne-ironclads, prefix: OmniDyne, mascot: Ironclads, abbrev: ODI, sponsor: omnidyne, park: The Foundry, colors: ["#4A4F55", "#D7262E"]}
+          - {id: gulp-city-snackhawks, prefix: Gulp City, mascot: Snackhawks, abbrev: GCS, sponsor: gulp, park: The Snack Bowl, colors: ["#C8102E", "#FFC72C"]}
+          - {id: sanitron-scrubbers, prefix: Sanitron, mascot: Scrubbers, abbrev: SSC, sponsor: sanitron, park: The Compactor, colors: ["#7AC943", "#5F6B73"]}

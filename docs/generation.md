@@ -25,6 +25,8 @@ A team is **`<prefix> <mascot>`** of one **sponsor**: *OmniDyne Ironclads*, *For
 
 Sponsors in `teams.yaml`: the six megacorps (`kind: corp`: OmniDyne, Synthexa, NovaCast, Aurelian, Gulp, Helios) and four licensed independents (`kind: independent`: the Byte Knights, the Order of the Horsehide, the Church of the Infinite Inning, the Chrome Mongrels). The Runoffs, Null Pointers, Phreak Show and Bleacher Battalions sponsor no team on purpose (the file says why).
 
+Ten **minor signatories** (`kind: minor`, lore §4.8: Glamwave, PingPoint, Safe-T Mutual, Arcadia, Dreamdeck, Litigrate, Maglev, Deepcore, Sanitron, Petronix) sponsor one team each in the persistent league (`config/league.yaml`, below) and are **never dealt to a random league**: `Deal` skips them, their draw weight is 0, the "mascots used up" fallback skips them, and the 64-mascot limit doesn't count them. They come last in `teams.yaml`, so every random league (`seed --teams`, simcli, calibration, the goldens) has exactly the teams it had before they existed.
+
 **Dealing sponsors** (`TeamGenerator.Deal`). A league of *n* teams with at least 6 corps' worth of teams gets every corp once first, in a shuffled order; the rest come from a shuffled deck of `ceil(n / corps)` cards per corp (minus the one dealt) plus one per independent. So every corp has a team, no corp has more than `ceil(n / corps)`, and no independent more than one. A 20-team league has 2–4 teams per corp and usually 2–3 independents; 6 teams give one per corp. A team generated on its own (simcli `game`, engine tests) draws a sponsor by weight: 1 per corp, 0.25 per independent.
 
 **Mascots** are unique in a league; the prefix is drawn uniformly from the sponsor's. A league can have at most as many teams as there are mascots (64 now).
@@ -49,9 +51,40 @@ First name, surname, and for about 30% of players (`gen.Config.NicknameRate`, lo
 
 ## Rules checked when loading
 
-- `teams.yaml`: unknown keys are errors. At least 6 corps. Every sponsor has a unique key, `kind` corp or independent, at least 2 prefixes, at least 8 mascots for a corp (4 for an independent), at least 2 `#rrggbb` colours (no repeats), and at least 1 park. Mascots and park names are unique across sponsors. A sponsor's prefix and mascot never share a whole word ("Rivet City Riveters" is fine: *rivet* isn't *riveters*). Prefixes and mascots are at most 20 characters (so a team name is at most 41), park names at most 30, none with quotes; prefixes have an ASCII letter. `fits` and templates use the five profiles, and every profile has a template containing `{prefix}`.
+- `teams.yaml`: unknown keys are errors. At least 6 corps. Every sponsor has a unique key, `kind` corp, independent or minor, at least 2 prefixes, at least 8 mascots for a corp (4 for an independent or a minor), at least 2 `#rrggbb` colours (no repeats), and at least 1 park. Mascots and park names are unique across sponsors. A sponsor's prefix and mascot never share a whole word ("Rivet City Riveters" is fine: *rivet* isn't *riveters*). Prefixes and mascots are at most 20 characters (so a team name is at most 41), park names at most 30, none with quotes; prefixes have an ASCII letter. `fits` and templates use the five profiles, and every profile has a template containing `{prefix}`.
 - Text files: no duplicates, no double quotes; nicknames at most 18 characters.
 - **No lore character names** (narration names no lore characters). Never, in any name: Kragg, Hydraulix, Splice, Gnash, Vexa, Spectrum, Aurel, Cirrus, Vane, Stratos, Gulpman, Gulpy, Overseer, Ampère, Kernel, Fungo, Segfault, Whiskers, Tusk, Throttle, Malarkey, Rivetti. Never as a first or last name (fine for places, mascots and nicknames): Rivet, Volume, Marge, Pixel, Brisket, Sevens, Firewall, Brownout, Knuckle, Bunt. Whole words, any case.
+
+## The persistent league file
+
+`config/league.yaml` (E16.1) is the persistent league (M5): the same 20 teams, season after season. `config/league.dev.yaml` is a 6-team copy for local work (2 leagues of 1 division, six of the twenty with the same IDs). E16.2 seeds a fresh database from the file; nothing reads it before that. `gen.LoadLeagueFile` decodes it (unknown keys are errors at every level) and `LeagueFile.Validate(names.Teams)` checks it, reporting every problem at once, each naming the file and the team, league or division.
+
+```yaml
+seed: 20261130
+leagues:
+  - name: Skyline League
+    divisions:
+      - name: Uptown
+        teams:
+          - {id: aurelian-zephyrs, prefix: Aurelian, mascot: Zephyrs, abbrev: AZE, sponsor: aurelian, park: Cloudtop Park, colors: ["#9CC9F0", "#D4AF37"]}
+```
+
+- **`id`** is stable forever: URLs, history and the database key on it. By convention the slug of `<prefix> <mascot>` (lower case, runs of other characters become one `-`), but it never changes even if the team is renamed.
+- **`abbrev`** is written in the file, not derived at seed time, so renaming one team can't change another's. The shipped values are what the abbreviation rule above gives in file order (a test checks it).
+- **`sponsor`** is behind the scenes, like every sponsor: it picks the name lists, colours and park pool, and is never stored, sent or shown.
+- League and division IDs stay positional (`L1`, `L1-D1`…), as in a random league.
+
+The rules:
+
+1. `seed` is set (not 0).
+2. At least one league; league names are non-empty, at most 20 characters and unique; every league has the same number of divisions (at least 1).
+3. Division names are non-empty, at most 20 characters and unique within their league; every division has at least 2 teams, and all have the same number.
+4. `id` is lower-case words of `a-z0-9` joined by single hyphens, at most 40 characters, unique.
+5. `sponsor` is a key in `teams.yaml`, and no two teams share one.
+6. `prefix` is one of the sponsor's prefixes and `mascot` one of its mascots (so every `teams.yaml` name rule applies).
+7. `abbrev` is three letters A-Z, unique.
+8. `park` is one of the sponsor's parks (so park names are unique, and E16.2 knows its `fits`).
+9. `colors` is two different entries of the sponsor's colours (case-insensitive).
 
 ## Adding things
 
