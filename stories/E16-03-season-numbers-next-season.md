@@ -9,7 +9,7 @@
 | **Blocks** | E16.4, E17.1, E17.2, E19.1, E21.1, E21.3 |
 | **Plan refs** | M5 plan §2 (Monday 00:00), §3.2, §3.3, §12 (seasons gain a number and a link) |
 | **Area** | backend |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-11-26 (planned):** Three later stories plug into the next-season step: E21.3's `AwardTeamAbilities` (copy the season's `team_ability_grants` into the new season config, so the Grudge, Underdog and Injunction apply); E21.1's loaded Grievance stakes passed to `CreateSeason` (`CreateOptions.Stakes`), which files the Grievances in the same transaction; and E17.1's `CreateOptions.SealStats: true` / `UnsealsAt`. Season N+1 is always copied from the current-state roster (`CurrentRosterSeason`), which the Reveal (E19.6) and the Hopper (E22.1) write to.
 
@@ -18,6 +18,17 @@
 As the league, I want every season to have a number, a seed derived from the league seed, a link to the season before it, and rosters snapshotted from the league as it is now, so that season after season can be created automatically and every season replays the same from the same league.
 
 ## Context
+
+**Revised 2026-12-01 (implemented):** differences from the text below.
+
+- **The worked example matched:** `SeasonSeed(20261130, n)` is 9753653949138151012, 1675839773551203092 and 18108314484926185135 for n = 1, 2, 3 (pinned by `TestSeasonSeedWorkedExample`). `simcli schedule --seed 9753653949138151012` schedules the default league (hash `8794c1c05c46d492`, 1,140 games over 114 game-days). Season 1 from Monday 2026-12-07 runs from `2026-12-07T00:00:00Z` to `2026-12-11T17:00:00Z` (stored without milliseconds).
+- **Sealed stats aren't wired:** E17.1 hasn't landed, so `CreateOptions` has no `SealStats`/`UnsealsAt` yet. `NextSeasonSpec.UnsealsAt` exists but is unused; E17.1 passes it on in `CreateNextSeasonTx` (planned note added there).
+- **The snapshot is built in the store:** `store.SnapshotRoster(ctx, q, team, from, to)` loads each player as `loadPlayer` does and writes `InsertRosterSnapshot`; `CreateSeasonTx` calls it for numbered seasons. The snapshot's JSON forms are the domain types' (`domain.Hand`, `PositionRating`, `Traits`, `PitchType`, `AbilityRef`), the same ones game setup snapshots use. Slots come from the new `ListRosterEntries` query.
+- **`LoadTeam`** reads `ListRosterEntries` alongside the players and overlays a snapshot entry's fields and pinned attributes version (`GetAttributesVersion`); it now errors if the entries and players disagree in number.
+- **`CreateSeasonTx` doesn't re-validate** the config: `CreateSeason` and `CreateNextSeasonTx` validate and check the layout before calling it.
+- **`MaxSeasonNumber`** casts to `INTEGER` so sqlc types it as `int64`.
+- **API test:** no exact-key test covered the seasons responses, so `TestSeasonResponseKeys` was added (`endsAt` and `number` optional).
+- The snapshot test was checked by disabling the overlay: it fails ("a live change moved a season game's setup").
 
 E16.2 seeds the persistent league. This story makes the function that creates **season N** of it: numbered, seeded from the league seed, linked to season N−1, configured from `config/season.default.yaml`, with each team's nine players and fixed lineup copied from the league's current state and snapshotted. E16.4's weekly cycle calls it every Monday (and once for season 1). Offseason items (E19.x) change the current state on Sunday; the next season's snapshot picks the changes up.
 
@@ -52,7 +63,7 @@ E16.2 seeds the persistent league. This story makes the function that creates **
 
 ### 1. Schema
 
-- [ ] A new migration (`make migrate-new name=season_numbers`):
+- [x] A new migration (`make migrate-new name=season_numbers`):
 
 ```sql
 -- +goose Up
@@ -76,11 +87,11 @@ ALTER TABLE seasons DROP COLUMN previous_season_id;
 ALTER TABLE seasons DROP COLUMN number;
 ```
 
-- [ ] Queries (`queries/seasons.sql`): `CreateNumberedSeason` (id, name, config, number, previous_season_id, starts_at, ends_at; status `draft`), `GetSeasonByNumber`, `MaxSeasonNumber` (`COALESCE(MAX(number), 0)`), `InsertRosterSnapshot` (team, player, season, slot, attributes_version, snapshot). `GetSeason` and the store's `seasonCols` return `number` and `previous_season_id`. `make sqlc`.
+- [x] Queries (`queries/seasons.sql`): `CreateNumberedSeason` (id, name, config, number, previous_season_id, starts_at, ends_at; status `draft`), `GetSeasonByNumber`, `MaxSeasonNumber` (`COALESCE(MAX(number), 0)`), `InsertRosterSnapshot` (team, player, season, slot, attributes_version, snapshot). `GetSeason` and the store's `seasonCols` return `number` and `previous_season_id`. `make sqlc`.
 
 ### 2. Season seeds and IDs (`internal/league/seed.go`)
 
-- [ ] ```go
+- [x] ```go
   // SeasonSeed is season n's seed (M5 plan §3.3): rng.Hash64(leagueSeed, "season", strconv.Itoa(n)).
   // Frozen: changing it changes every season. Each part of a season draws from
   // its own named stream of it: rng.New(SeasonSeed(...)).Stream("<name>").
@@ -89,7 +100,7 @@ ALTER TABLE seasons DROP COLUMN number;
   // NumberedSeasonID is season n's ID, "S<n>".
   func NumberedSeasonID(n int) SeasonID
   ```
-- [ ] **Worked example** (computed with a re-implementation of `rng.Hash64`; if the Go test disagrees, Go is right and the Revised note fixes this table). League seed `20261130` (E16.1):
+- [x] **Worked example** (computed with a re-implementation of `rng.Hash64`; if the Go test disagrees, Go is right and the Revised note fixes this table). League seed `20261130` (E16.1):
 
   | N | ID | Name | Seed |
   |---|---|---|---|
@@ -98,11 +109,11 @@ ALTER TABLE seasons DROP COLUMN number;
   | 3 | S3 | Season 3 | 18108314484926185135 |
 
   Season 3's first game is `S3-G0001` with seed `GameSeed(18108314484926185135, "S3-G0001")`. Note that seed 3 is above 2^63: stored as a negative `INTEGER` in `games.seed`, and as the string `"18108314484926185135"` in the season config JSON (`league.Seed`).
-- [ ] **Stream names** are documented in `docs/league.md` as a table so stories don't collide. The schedule keeps using the season config's `seed` as today (`schedule.Generate`, E11.2), which is now `SeasonSeed(leagueSeed, N)`. Reserved for later stories: `tiebreak` and `sky` (E18.2), `categories` (E18.3), `candidates` (E18.4), `reveal` and `items` (E19.x), `gear` (E20.x), `grievances` (E21.1), `underdog` (E21.5), `hopper` (E22.1). A story adding randomness adds its row.
+- [x] **Stream names** are documented in `docs/league.md` as a table so stories don't collide. The schedule keeps using the season config's `seed` as today (`schedule.Generate`, E11.2), which is now `SeasonSeed(leagueSeed, N)`. Reserved for later stories: `tiebreak` and `sky` (E18.2), `categories` (E18.3), `candidates` (E18.4), `reveal` and `items` (E19.x), `gear` (E20.x), `grievances` (E21.1), `underdog` (E21.5), `hopper` (E22.1). A story adding randomness adds its row.
 
 ### 3. Creating season N (`internal/league/season.go`)
 
-- [ ] Split `CreateSeason` so the work can run inside a caller's transaction (E16.4 runs it inside the step that moves the cycle on):
+- [x] Split `CreateSeason` so the work can run inside a caller's transaction (E16.4 runs it inside the step that moves the cycle on):
 
 ```go
 // CreateSeasonTx does CreateSeason's work in an existing write transaction.
@@ -111,9 +122,9 @@ func CreateSeasonTx(ctx context.Context, q *db.Queries, cfg SeasonConfig, layout
 ```
 
   `CreateSeason` keeps its signature and behaviour (validate, load and check the structure, then `st.WriteTx` around `CreateSeasonTx`), so `Admin.CreateSeason`, `cmd/season` and their tests don't change.
-- [ ] `CreateOptions` gains `Numbered *NumberedSeason` (`{Number int; Previous SeasonID}`). Set: the ID is `NumberedSeasonID(Number)`, the row has the number and the link, and rosters are copied **with a snapshot** (section 4). Unset: today's behaviour exactly.
-- [ ] Add `const CurrentRosterSeason = DefaultRosterSeason` with a comment: the league's current rosters and lineups, which offseason items edit and each new season copies.
-- [ ] The function the cycle calls:
+- [x] `CreateOptions` gains `Numbered *NumberedSeason` (`{Number int; Previous SeasonID}`). Set: the ID is `NumberedSeasonID(Number)`, the row has the number and the link, and rosters are copied **with a snapshot** (section 4). Unset: today's behaviour exactly.
+- [x] Add `const CurrentRosterSeason = DefaultRosterSeason` with a comment: the league's current rosters and lineups, which offseason items edit and each new season copies.
+- [x] The function the cycle calls:
 
 ```go
 // NextSeasonSpec decides season N of the persistent league.
@@ -155,11 +166,11 @@ func CreateNextSeason(ctx context.Context, st *store.Store, spec NextSeasonSpec)
   3. The config is `spec.Base` with `Name = "Season N"`, `Seed = SeasonSeed(LeagueSeed, N)`, `StartsAt`, and `Teams`, `Leagues`, `DivisionsPerLeague` from `layout`; it must `Validate()`.
   4. It calls `CreateSeasonTx` with `Numbered`, `RosterFrom: CurrentRosterSeason`, `SealStats: true` and `UnsealsAt: spec.UnsealsAt` (E17.1's fields).
   5. The league must be a file league (`league_meta.source = 'file'`, E16.2): numbered seasons don't belong in a random league (`league: numbered seasons need the persistent league (config/league.yaml)`).
-- [ ] **Worked example.** Season 2 (`S2`, status `completed`) started `2026-12-07T00:00:00Z`. The cycle calls `CreateNextSeasonTx` with `Number: 3`, `StartsAt: 2026-12-14T00:00:00Z`, `Base: Default()`. Result: season `S3`, name `Season 3`, number 3, `previous_season_id = 'S2'`, seed `18108314484926185135`, 20 teams in 2 leagues of 2, 1,140 games `S3-G0001` … `S3-G1140`, game-day 1 at Monday 00:00, game-day 114 at Friday 17:00; 180 roster entries with an `attributes_version` and a `snapshot`; status `scheduled`. Calling it again with `Number: 3` fails (`the next is 4`) and writes nothing.
+- [x] **Worked example.** Season 2 (`S2`, status `completed`) started `2026-12-07T00:00:00Z`. The cycle calls `CreateNextSeasonTx` with `Number: 3`, `StartsAt: 2026-12-14T00:00:00Z`, `Base: Default()`. Result: season `S3`, name `Season 3`, number 3, `previous_season_id = 'S2'`, seed `18108314484926185135`, 20 teams in 2 leagues of 2, 1,140 games `S3-G0001` … `S3-G1140`, game-day 1 at Monday 00:00, game-day 114 at Friday 17:00; 180 roster entries with an `attributes_version` and a `snapshot`; status `scheduled`. Calling it again with `Number: 3` fails (`the next is 4`) and writes nothing.
 
 ### 4. The roster snapshot
 
-- [ ] When `Numbered` is set, `CreateSeasonTx` copies each team's roster with `InsertRosterSnapshot` instead of `CopyRoster`, always from `CurrentRosterSeason` (never from the previous numbered season): for every player of the team in `CurrentRosterSeason` (by slot), `attributes_version` is their newest version and `snapshot` is built in Go from rows read in the same transaction, encoded deterministically:
+- [x] When `Numbered` is set, `CreateSeasonTx` copies each team's roster with `InsertRosterSnapshot` instead of `CopyRoster`, always from `CurrentRosterSeason` (never from the previous numbered season): for every player of the team in `CurrentRosterSeason` (by slot), `attributes_version` is their newest version and `snapshot` is built in Go from rows read in the same transaction, encoded deterministically:
 
 ```json
 {"bats":"S","throws":"R",
@@ -170,16 +181,16 @@ func CreateNextSeason(ctx context.Context, st *store.Store, spec NextSeasonSpec)
 ```
 
   (Positions, traits, pitches and ability params use the same JSON forms `savePlayer` writes today, `internal/store/reference.go:112-191`; pitches in slot order, abilities in slot order.) The lineup is copied as today (`CopyLineup`).
-- [ ] `store.LoadTeam` (`reference.go:221-287`): for a roster entry with a snapshot, the player gets the pinned attributes version (a new `GetAttributesVersion` query) and the snapshot's bats, throws, positions, traits, pitches and abilities instead of the live rows. Entries without one behave exactly as today. `LoadPlayer` (current state) is unchanged.
-- [ ] So a season game's setup comes from the snapshot. A test proves it: create season 2, then change a player's live attributes (a new version), pitches and abilities; `BuilderSetups.PrepareSetup` for an `S2` game gives the same `setup_snapshot` bytes as before the change.
+- [x] `store.LoadTeam` (`reference.go:221-287`): for a roster entry with a snapshot, the player gets the pinned attributes version (a new `GetAttributesVersion` query) and the snapshot's bats, throws, positions, traits, pitches and abilities instead of the live rows. Entries without one behave exactly as today. `LoadPlayer` (current state) is unchanged.
+- [x] So a season game's setup comes from the snapshot. A test proves it: create season 2, then change a player's live attributes (a new version), pitches and abilities; `BuilderSetups.PrepareSetup` for an `S2` game gives the same `setup_snapshot` bytes as before the change.
 
 ### 5. API
 
-- [ ] `store.SeasonInfo` gains `Number *int` and `PreviousID *string`; `dto.SeasonDTO` gains `number` (`json:"number,omitempty"`). `GET /seasons` and `GET /seasons/{id}` return it for numbered seasons. Update the exact-key tests for the seasons responses in `internal/api` (delete the optional key before comparing), `docs/api.md`, and `web/src/types/api.ts` (`number?: number`). The previous-season link stays internal.
+- [x] `store.SeasonInfo` gains `Number *int` and `PreviousID *string`; `dto.SeasonDTO` gains `number` (`json:"number,omitempty"`). `GET /seasons` and `GET /seasons/{id}` return it for numbered seasons. Update the exact-key tests for the seasons responses in `internal/api` (delete the optional key before comparing), `docs/api.md`, and `web/src/types/api.ts` (`number?: number`). The previous-season link stays internal.
 
 ### 6. Docs
 
-- [ ] `docs/league.md`: season numbers, IDs and names, `SeasonSeed` with the worked example, the stream-name table, `CreateNextSeasonTx`, the current rosters (`CurrentRosterSeason`) and the roster snapshot.
+- [x] `docs/league.md`: season numbers, IDs and names, `SeasonSeed` with the worked example, the stream-name table, `CreateNextSeasonTx`, the current rosters (`CurrentRosterSeason`) and the roster snapshot.
 
 ## Out of scope
 
@@ -199,15 +210,15 @@ func CreateNextSeason(ctx context.Context, st *store.Store, spec NextSeasonSpec)
 
 ## Acceptance criteria
 
-- [ ] `SeasonSeed(20261130, n)` for n = 1, 2, 3 matches the worked example (or the corrected values, recorded).
-- [ ] On a seeded file league, `CreateNextSeason` with `Number: 1` creates `S1` (`Season 1`, number 1, no previous) with 1,140 scheduled games and 180 snapshotted roster entries; with `Number: 2` before `S1` is completed it fails; after `S1` is completed, `Number: 2` creates `S2` linked to `S1`.
-- [ ] A wrong number, an invalid config or an unschedulable one leaves no season, roster, lineup or game behind.
-- [ ] Two databases seeded from the same file, each creating seasons 1 and 2 with the same `StartsAt`, have byte-identical `seasons.config`, `games` (id, seed, scheduled_at, teams) and `roster_entries` (including snapshots).
-- [ ] A lineup edited in `CurrentRosterSeason` after season N is created (swap two batting slots) shows up in season N+1's `lineups` row and not in season N's; season N's rows are never written after creation.
-- [ ] Numbered seasons are created with stats sealed and `unseals_at` set when `UnsealsAt` is given (once E17.1 has landed).
-- [ ] Changing a player's live attributes, pitches or abilities after season N is created doesn't change the `setup_snapshot` of season N's games (the test in section 4).
-- [ ] `CreateSeason` without `Numbered` behaves exactly as before: every existing test in `internal/league`, `internal/api` and `cmd/season` passes unchanged.
-- [ ] `GET /seasons` has `number` on numbered seasons and no `number` key on others.
+- [x] `SeasonSeed(20261130, n)` for n = 1, 2, 3 matches the worked example (or the corrected values, recorded).
+- [x] On a seeded file league, `CreateNextSeason` with `Number: 1` creates `S1` (`Season 1`, number 1, no previous) with 1,140 scheduled games and 180 snapshotted roster entries; with `Number: 2` before `S1` is completed it fails; after `S1` is completed, `Number: 2` creates `S2` linked to `S1`.
+- [x] A wrong number, an invalid config or an unschedulable one leaves no season, roster, lineup or game behind.
+- [x] Two databases seeded from the same file, each creating seasons 1 and 2 with the same `StartsAt`, have byte-identical `seasons.config`, `games` (id, seed, scheduled_at, teams) and `roster_entries` (including snapshots).
+- [x] A lineup edited in `CurrentRosterSeason` after season N is created (swap two batting slots) shows up in season N+1's `lineups` row and not in season N's; season N's rows are never written after creation.
+- [ ] Numbered seasons are created with stats sealed and `unseals_at` set when `UnsealsAt` is given (once E17.1 has landed). *(Left for E17.1: see the Revised note.)*
+- [x] Changing a player's live attributes, pitches or abilities after season N is created doesn't change the `setup_snapshot` of season N's games (the test in section 4).
+- [x] `CreateSeason` without `Numbered` behaves exactly as before: every existing test in `internal/league`, `internal/api` and `cmd/season` passes unchanged.
+- [x] `GET /seasons` has `number` on numbered seasons and no `number` key on others.
 
 ## Test plan
 

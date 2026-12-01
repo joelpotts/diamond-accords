@@ -57,6 +57,40 @@ Because the server now seeds an empty database itself, start a fresh demo or sea
 
 A failure anywhere leaves nothing behind. Statuses are `draft`, `scheduled`, `running`, `paused`, `completed` (`league.SetStatus`; the lifecycle is E11.7's). The public part of a season's config (`teams`, `gamesPerTeam`, `slotLength`, `ruleset`) is what `GET /seasons/{id}` shows ([api.md](api.md#league-pages-e126)).
 
+## Numbered seasons (E16.3)
+
+The persistent league's seasons are numbered: season *N* has ID `S<N>` (`S1`, `S12`), name `Season N`, `seasons.number = N` and `previous_season_id` pointing at season *N−1*. Game IDs follow as before (`S3-G0001`). Random-league seasons (`cmd/seed --teams`, `cmd/season`, `POST /admin/seasons`) keep `<year>-S<n>` and have no number. `GET /seasons` shows `number` on numbered seasons only; the link stays internal.
+
+**Seeds.** Season *N*'s seed is `league.SeasonSeed(leagueSeed, N)` = `rng.Hash64(leagueSeed, "season", N)`. It is the season config's `seed`, so the schedule and every game's seed (`GameSeed(seasonSeed, gameID)`) come from it. For the league seed 20261130 (`config/league.yaml`):
+
+| N | ID | Seed |
+|---|---|---|
+| 1 | S1 | 9753653949138151012 |
+| 2 | S2 | 1675839773551203092 |
+| 3 | S3 | 18108314484926185135 |
+
+Season 3's seed is above 2^63: it is a negative `INTEGER` in `games.seed` and the string `"18108314484926185135"` in the config JSON.
+
+**Streams.** Every other part of a season draws from its own named stream of the season seed, `rng.New(seasonSeed).Stream(name)`, so adding one never moves another. A story adding randomness adds its row here:
+
+| Stream | Used by |
+|---|---|
+| (the config's `seed`) | the schedule (E11.2) and game seeds (E11.3) |
+| `tiebreak`, `sky` | closing the season (E18.2) |
+| `categories` | the Audit's category draw (E18.3) |
+| `candidates` | the Audit's candidates (E18.4) |
+| `reveal`, `items` | the Reveal and offseason items (E19.x) |
+| `gear` | gear (E20.x) |
+| `grievances` | Grievance pairings (E21.1) |
+| `underdog` | the Underdog (E21.5) |
+| `hopper` | the Hopper (E22.1) |
+
+**Creating season N.** `league.CreateNextSeasonTx(ctx, q, layout, spec)` runs in the caller's write transaction (E16.4's cycle; `CreateNextSeason` wraps it in its own). It refuses anything but the persistent league (`league_meta.source = 'file'`), a number other than the newest plus one, and, for *N* > 1, a season *N−1* that isn't `completed` (`ErrSeasonNumber`). The config is `spec.Base` (normally `config/season.default.yaml`) with the name, `SeasonSeed`, `StartsAt` and the league's shape filled in. The season is inserted, rosters and lineups are copied, and the schedule is generated; it is left `scheduled`. A failure anywhere leaves nothing behind. `CreateSeasonTx` is `CreateSeason`'s work for a caller's transaction; `CreateSeason` itself is unchanged.
+
+**Current rosters.** The league's current rosters and lineups are the `exhibition` season's rows (`league.CurrentRosterSeason`). Offseason changes to who plays where are written there and only there; each new numbered season copies them. A numbered season's own `roster_entries` and `lineups` are never edited after it is created.
+
+**The roster snapshot.** A numbered season's roster entries pin each player's `attributes_version` (the newest when the season was created) and a JSON `snapshot` of what isn't versioned: bats, throws, positions, traits, pitches and abilities (the domain types' JSON forms). `store.LoadTeam` for that season uses them instead of the live rows, so a season's games always play the players as they were when it began, whatever changes later. Entries without a snapshot (the exhibition season, random-league seasons) use the live rows, as before.
+
 ## The schedule (E11.2)
 
 `schedule.Generate(cfg, structure)` (`internal/league/schedule`) builds every game of a season: 1,140 games over 114 game-days for the default league (the generator knows only game-days 1 to N; E11.3 puts them in slots). It is a pure function of the season config, the stored structure and the season's seed: no database, clock or global randomness, so the same input gives the same schedule (`Schedule.Hash()` compares two). E11.3 turns game-days into times and gives each game its seed; E11.4 plays them.

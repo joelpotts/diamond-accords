@@ -252,6 +252,9 @@ type SeasonDTO struct {
 	StartsAt *string         `json:"startsAt,omitempty"`
 	EndsAt   *string         `json:"endsAt,omitempty"`
 	Config   json.RawMessage `json:"config"`
+	// Number is a persistent-league season's number (E16.3); absent for
+	// other seasons.
+	Number *int `json:"number,omitempty"`
 }
 
 // SeasonDetail is GET /seasons/{id}: the season, how many game-days it has
@@ -278,7 +281,7 @@ func NewSeasonDTO(s store.SeasonInfo) SeasonDTO {
 		}
 	}
 	cfg, _ := json.Marshal(pub)
-	return SeasonDTO{ID: s.ID, Name: s.Name, Status: s.Status, StartsAt: s.StartsAt, EndsAt: s.EndsAt, Config: cfg}
+	return SeasonDTO{ID: s.ID, Name: s.Name, Status: s.Status, StartsAt: s.StartsAt, EndsAt: s.EndsAt, Config: cfg, Number: s.Number}
 }
 
 // ScheduleGame is a game of a season's schedule.

@@ -34,19 +34,28 @@ type SeasonInfo struct {
 	ID, Name, Status string
 	StartsAt, EndsAt *string
 	Config           json.RawMessage // the whole config: callers pick the public part
+	// Number and PreviousID are a persistent-league season's number and the
+	// season before it (E16.3); nil for other seasons.
+	Number     *int
+	PreviousID *string
 }
 
 func scanSeason(row interface{ Scan(...any) error }) (SeasonInfo, error) {
 	var s SeasonInfo
 	var cfg string
-	if err := row.Scan(&s.ID, &s.Name, &s.Status, &cfg, &s.StartsAt, &s.EndsAt); err != nil {
+	var number *int64
+	if err := row.Scan(&s.ID, &s.Name, &s.Status, &cfg, &s.StartsAt, &s.EndsAt, &number, &s.PreviousID); err != nil {
 		return SeasonInfo{}, err
+	}
+	if number != nil {
+		n := int(*number)
+		s.Number = &n
 	}
 	s.Config = json.RawMessage(cfg)
 	return s, nil
 }
 
-const seasonCols = `id, name, status, config, starts_at, ends_at`
+const seasonCols = `id, name, status, config, starts_at, ends_at, number, previous_season_id`
 
 // Seasons lists every season, newest first.
 func (s *Store) Seasons(ctx context.Context) ([]SeasonInfo, error) {

@@ -215,7 +215,8 @@ func saveRoster(ctx context.Context, q *db.Queries, t domain.Team, seasonID stri
 }
 
 // LoadTeam rebuilds a team and its nine players (in roster order) for a
-// season, with each player's current attributes. All reads happen in one
+// season, with each player's current attributes, or, in a numbered season
+// (E16.3), the attributes version and details its roster entry pinned. All reads happen in one
 // read transaction, so a concurrent save can't produce a half-old,
 // half-new team.
 func (s *Store) LoadTeam(ctx context.Context, teamID domain.TeamID, seasonID string) (domain.Team, []domain.Player, error) {
@@ -246,10 +247,21 @@ func (s *Store) LoadTeam(ctx context.Context, teamID domain.TeamID, seasonID str
 		if err != nil {
 			return err
 		}
-		for _, r := range rows {
+		// A numbered season's entries pin each player as they were (E16.3).
+		entries, err := q.ListRosterEntries(ctx, db.ListRosterEntriesParams{TeamID: string(teamID), SeasonID: seasonID})
+		if err != nil {
+			return err
+		}
+		if len(entries) != len(rows) {
+			return fmt.Errorf("team %s season %s: %d roster entries, %d players", teamID, seasonID, len(entries), len(rows))
+		}
+		for i, r := range rows {
 			// Both row types have identical fields, so Go allows the conversion.
 			p, err := loadPlayer(ctx, q, db.GetPlayerRow(r))
 			if err != nil {
+				return err
+			}
+			if err := applySnapshot(ctx, q, &p, entries[i]); err != nil { // same slot order
 				return err
 			}
 			players = append(players, p)

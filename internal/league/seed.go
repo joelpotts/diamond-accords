@@ -3,6 +3,10 @@ package league
 import (
 	"crypto/sha256"
 	"encoding/binary"
+	"fmt"
+	"strconv"
+
+	"baseball-sim/internal/engine/rng"
 )
 
 // GameSeed is the seed a season game is played with (E11.3, plan §13.2 step
@@ -23,3 +27,16 @@ func GameSeed(seasonSeed uint64, gameID string) uint64 {
 	h.Write([]byte(gameID))
 	return binary.BigEndian.Uint64(h.Sum(nil)[:8])
 }
+
+// SeasonSeed is season n's seed in the persistent league (E16.3, M5 plan
+// §3.3): rng.Hash64(leagueSeed, "season", strconv.Itoa(n)). The schedule
+// uses it as the season config's seed; every other part of a season draws
+// from its own named stream of it (rng.New(SeasonSeed(...)).Stream(name),
+// the names in docs/league.md). Frozen: changing it changes every season.
+func SeasonSeed(leagueSeed uint64, n int) uint64 {
+	return rng.Hash64(leagueSeed, "season", strconv.Itoa(n))
+}
+
+// NumberedSeasonID is persistent-league season n's ID, "S<n>" (E16.3).
+// Game IDs build on it: "S3-G0001".
+func NumberedSeasonID(n int) SeasonID { return fmt.Sprintf("S%d", n) }

@@ -70,6 +70,35 @@ func (q *Queries) EnsureSeason(ctx context.Context, arg EnsureSeasonParams) erro
 	return err
 }
 
+const getAttributesVersion = `-- name: GetAttributesVersion :one
+SELECT version, attrs, visible, valid_from FROM player_attributes WHERE player_id = ? AND version = ?
+`
+
+type GetAttributesVersionParams struct {
+	PlayerID string `json:"player_id"`
+	Version  int64  `json:"version"`
+}
+
+type GetAttributesVersionRow struct {
+	Version   int64  `json:"version"`
+	Attrs     string `json:"attrs"`
+	Visible   string `json:"visible"`
+	ValidFrom string `json:"valid_from"`
+}
+
+// One attributes version of a player (E16.3: a season's pinned version).
+func (q *Queries) GetAttributesVersion(ctx context.Context, arg GetAttributesVersionParams) (GetAttributesVersionRow, error) {
+	row := q.db.QueryRowContext(ctx, getAttributesVersion, arg.PlayerID, arg.Version)
+	var i GetAttributesVersionRow
+	err := row.Scan(
+		&i.Version,
+		&i.Attrs,
+		&i.Visible,
+		&i.ValidFrom,
+	)
+	return i, err
+}
+
 const getCurrentAttributes = `-- name: GetCurrentAttributes :one
 SELECT version, attrs, visible, valid_from
 FROM player_attributes WHERE player_id = ?
