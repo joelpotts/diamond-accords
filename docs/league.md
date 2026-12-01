@@ -43,6 +43,41 @@ The persistent league (M5) is the same 20 teams, season after season, written do
 
 Because the server now seeds an empty database itself, start a fresh demo or season database with `cmd/seed --teams` **before** the server (the Make targets already do), or use `--reset`.
 
+## The weekly cycle (E16.4)
+
+On the persistent league the server runs the week by itself (`league.Cycle`, next to the E11.4 scheduler). Default times, UTC (`config/cycle.default.yaml`, `CYCLE_CONFIG_PATH`):
+
+```
+Mon 00:00 ─────────────── Fri ~18:00 │ Fri → Sat 00:00 │ Sat 00:00 │ Sun 12:00  │ Mon 00:00
+Season N: 114 game-days, hourly      │ quiet           │ the Audit │ the Reveal │ Season N+1
+```
+
+**States and steps.** `league_meta.cycle_state` and `cycle_season_id` say where the league is; each step moves it on in **one write transaction**: the claim (a compare-and-set on the state and season, so a step that lost a race is a no-op), the step's work and hooks, and a `done` row in `cycle_steps`.
+
+| From | Step | To | Due | What runs |
+|---|---|---|---|---|
+| (none) | `first_season` | `running` (S1) | at once, on a file league with no season | `CreateNextSeasonTx` (N = 1), status `running`, `Steps.NewSeason` |
+| `running` | `close` | `closed` | the season is `completed` | `Steps.Close` (E18.2; `ErrSeasonNotOver` = not yet), `seasons.closed_at` = its CloseAt |
+| `closed` | `audit` | `audited` | AuditAt | `Steps.Audit` (E18.4) |
+| `audited` | `reveal` | `revealed` | RevealAt | `Steps.Reveal` (E19.6) |
+| `revealed` | `next_season` | `running` (N+1) | NextSeasonAt | `CreateNextSeasonTx` (N+1, starting at season N's start + period), status `running`, `Steps.NewSeason` (E21.1, E21.3) |
+
+A nil step does nothing and the cycle moves on, so until E18.2, E18.4, E19.6, E21.1 and E21.3 land a league already runs week after week with new seasons. Steps get a `StepContext`: the transaction, the season, the league seed and `At` (the due time, never the wall clock), and must be deterministic (named streams of the season seed only).
+
+**The config.** `anchor` (a Monday 00:00, or `now`: the current slot at first boot), `period` (168h), `auditAfter` (120h: Saturday 00:00), `revealAfter` (156h: Sunday 12:00), and `season` (overrides on `config/season.default.yaml` for every season). The server validates it at start against the league's shape: `0 < auditAfter < revealAfter < period`, the season valid at the anchor (a playing slot boundary), its last game-day over by the Audit, and `seasonDuration ≤ period`; every problem is named. For a season starting Monday 2026-12-14: close at Friday 18:00, Audit Saturday 2026-12-19 00:00, Reveal Sunday 12:00, next season Monday 2026-12-21.
+
+**Season 1** starts at the latest `anchor + k × period` whose Audit is still ahead: booting on a Wednesday starts this week's season (its past game-days catch up in fast mode), on a Saturday next Monday's.
+
+**Close waits for the games, not the clock:** it runs once the scheduler has completed the season (failed games don't block it). The Audit, Reveal and next season wait for their times. A paused season delays the whole weekend.
+
+**Crashes and outages.** Nothing that matters is in memory: a crash mid-step rolls its transaction back and the next tick runs it again. Each season starts at the previous start + period, never "the next Monday after now", so an outage never skips a season: the scheduler catches up the games and the cycle catches up step by step (at most 5 steps per tick).
+
+**Failures.** A step that returns an error (or panics) is rolled back; a `failed` row records the attempt and the error, the failure is logged, and the step is retried after 1, 2, 4, 8, 16, 32 minutes, then hourly. Nothing else moves while a step is failing. E16.5 shows this in the admin panel.
+
+**On the persistent league the cycle owns seasons:** `POST /admin/seasons` is 409 `cycle_managed` and `cmd/season` refuses. Pause, resume, pace, fast-forward and force-run still work on cycle seasons. Once a season is closed its standings are final: replaying one of its failed games is 409 `season_closed`. On a random league there is no cycle and everything works as before.
+
+`/readyz` has a `cycle` check (the loop ticked within three polls) on the persistent league. `Cycle.Status` and `Cycle.SealedUntil` are for E16.5's admin panel and E17.1's sealed stats.
+
 ## Structure
 
 `league.LoadStructure` reads the stored leagues, divisions and teams (the teams table is what the standings pages show), and `Structure.Check(cfg)` says whether it has the shape the config asks for. `league.Assign(teamIDs, cfg)` lays out teams the config's way, deterministically: sorted by ID, the first `teams / divisions` in the first division, and so on. It fails with a clear error when there are too few teams.
@@ -109,7 +144,7 @@ Season 3's seed is above 2^63: it is a negative `INTEGER` in `games.seed` and th
 
 **Known limits.** An even number of teams with an odd number of games per team (15, 21, …: an odd number of 3-game series) can't always split into home and away for every team; 14 of the 1,259 leagues in that test fail, with an error suggesting an even number of games. An odd number of teams needs `gamesPerTeam` to be a multiple of `teams − 1`, and very short seasons may have no valid series lengths (5 teams × 4 games is 5 game-days: one each).
 
-**Running one locally:** `make season` (see the README) seeds a random league, creates and starts a season with `cmd/season`, and runs the server and the UI. `make league-season` does the same over the persistent league (`config/league.yaml`, in `data/league.db`).
+**Running one locally:** `make season` (see the README) seeds a random league, creates and starts a season with `cmd/season`, and runs the server and the UI. `make league-season` runs the persistent league (`config/league.yaml`, in `data/league.db`) on the weekly cycle instead: the server creates its seasons.
 
 Try it with `simcli schedule` (see [cmd/simcli/README.md](../cmd/simcli/README.md)).
 

@@ -11,6 +11,8 @@
 | **Area** | backend / frontend |
 | **Status** | To do |
 
+> **Revised 2026-12-01 (planned):** E16.4 shipped `Cycle.Status` (`CycleStatus` with `Persistent`, `RetryAt` and `Recent []StepRecord`), `Cycle.Tick` (safe to call from handlers) and `league.Backoff`. `make league-season` already runs the persistent league on the cycle with `LEAGUE_CYCLE` for the config path; the dev cycle config can plug into it.
+
 ## User story
 
 As a developer and admin, I want a whole week of the persistent league squeezed into half an hour on my machine, and an admin panel that shows where the cycle is, what failed and lets me push it on, so that I can watch Monday-to-Monday locally and fix a stuck weekend without touching the database.

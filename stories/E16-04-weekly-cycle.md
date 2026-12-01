@@ -9,7 +9,7 @@
 | **Blocks** | E16.5, E17.1, E18.2, E18.4, E19.6, E21.1, E21.3 |
 | **Plan refs** | M5 plan §1 (Weekend), §2, §3.2, §3.3, §12 (`league_meta`), §13 (Admin) |
 | **Area** | backend |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-12-01 (planned):** E16.2 shipped `league.Boot`; the server keeps its `league.BootResult` on `app.league`. Run the cycle only when `app.league.Mode.Persistent()` (modes `seeded` or `file`); a random-league database boots with `mode=random`.
 
@@ -18,6 +18,18 @@
 As the league, I want the server to run the week by itself (play Monday to Friday, close the season, hold the Audit on Saturday, the Reveal on Sunday and start the next season on Monday), safely across crashes and restarts, so that the same teams play season after season without anyone pressing a button.
 
 ## Context
+
+**Revised 2026-12-01 (implemented):** differences from the text below.
+
+- **`cycle_steps.season_id` has no foreign key.** A failed `first_season` records its failure against `S1`, which its rolled-back transaction would have created, so the row can't reference `seasons`.
+- **The claim keeps the season; creating steps set it afterwards.** `MoveCycle` moves the state with `cycle_season_id` unchanged; `first_season` and `next_season` then create the season and set it with `SetCycleSeason` (`league_meta.cycle_season_id` references `seasons`, so it can't name the new season before it exists). All in the same transaction.
+- **`cycle_steps` keys:** `first_season` is keyed by `S1` with `due_at` = S1's start; `next_season` is keyed by the season it leaves (N), with `due_at` = N's NextSeasonAt.
+- **`ErrSeasonNotOver` is defined here** (`internal/league/cycle.go`); E18.2's `CloseSeasonTx` returns it (planned note added there).
+- **Sealing isn't wired:** E17.1 hasn't landed, so `NextSeasonSpec.UnsealsAt` is passed (the new season's AuditAt) but unused, and the audit step with no `Steps.Audit` does nothing. `Cycle.SealedUntil` is ready for E17.1.
+- **A step cancelled mid-transaction** (the context ends: shutdown) is rolled back and **not** recorded as a failure, so the next tick runs it at once; a panic is recovered, rolled back and recorded as a failure.
+- **Extras:** `league.Backoff(attempts)`, `BootMode.Persistent()`, `CycleStatus.Persistent`, `RetryAt`, `StepRecord`. The cycle polls at `SCHEDULER_POLL_INTERVAL`. `store.ErrSeasonClosed` is checked inside `ResetFailedGame`'s transaction; `games.ErrSeasonClosed` is the same error.
+- **`make league-season` (E16.2) changed:** `cmd/season` now refuses the persistent league, so the target seeds the league and starts the server; the cycle creates the seasons. `LEAGUE_SHAPE`, `GAMES`, `SLOT` and `PACE` no longer apply; `LEAGUE_CYCLE` picks the cycle config (E16.5 ships a fast one).
+- **Manual run** (6-team dev league, a 2-minute cycle with `anchor: now`, games in fast mode): `first_season → close → audit → reveal → next_season` ran on time; the close ran as soon as the games ended and recorded the planned CloseAt. The server was killed during S2 and restarted: it continued with S2's close, Audit and Reveal, no step ran twice, and `/readyz` showed the `cycle` check.
 
 E16.2 seeds the persistent league and E16.3 can create season N of it. This story adds the **cycle**: a crash-safe state machine in the server that moves the league through each week and calls the steps that later stories write (closing the standings, the Audit, the Reveal, Monday's Grievances and team abilities). Until those stories land, their steps are no-ops and the cycle just moves on, so a league can already run week after week with new seasons.
 
@@ -69,7 +81,7 @@ Season N: 114 game-days, hourly      │ quiet           │ THE AUDIT     │ T
 
 ### 1. The cycle config (`config/cycle.default.yaml`, `internal/league/cycleconfig.go`)
 
-- [ ] Ship:
+- [x] Ship:
 
 ```yaml
 # The weekly cycle (E16.4, M5 plan §2). Times are offsets from each season's
@@ -83,7 +95,7 @@ revealAfter: 156h                # Sunday 12:00
 season: {}                       # overrides on config/season.default.yaml for every season (YAML, only what changes)
 ```
 
-- [ ] Types:
+- [x] Types:
 
 ```go
 // CycleConfig is when each week's steps happen (config/cycle.*.yaml).
@@ -122,9 +134,9 @@ func (c CycleConfig) Times(base SeasonConfig, startsAt time.Time) CycleTimes
 func (c CycleConfig) FirstSeasonStart(base SeasonConfig, now time.Time) time.Time
 ```
 
-- [ ] `Validate`: `period > 0`; `0 < auditAfter < revealAfter < period`; the season base merged with the shape and a start at the anchor validates (`SeasonConfig.Validate`); its last game-day ends by the Audit (`SlotTime(GameDays()) + slotLength ≤ startsAt + auditAfter`); `seasonDuration ≤ period`; a fixed anchor is a playing slot boundary. Every problem is reported, naming the key.
-- [ ] **Worked example** (defaults, season starting Monday `2026-12-14T00:00:00Z`): game-day 1 Monday 00:00, game-day 114 Friday 17:00, `CloseAt` Friday `2026-12-18T18:00:00Z`, `AuditAt` Saturday `2026-12-19T00:00:00Z`, `RevealAt` Sunday `2026-12-20T12:00:00Z`, `NextSeasonAt` Monday `2026-12-21T00:00:00Z`. `FirstSeasonStart` at Wednesday `2026-12-16T09:30Z` is `2026-12-14T00:00Z` (this week, under way); at Saturday `2026-12-19T08:00Z` it is `2026-12-21T00:00Z` (next week).
-- [ ] `internal/config`: `CycleConfigPath string \`env:"CYCLE_CONFIG_PATH" envDefault:"config/cycle.default.yaml"\`` (add it to `config_test.go:14`'s list). The server loads and validates it in `setup` (fail fast) when it loads the league file.
+- [x] `Validate`: `period > 0`; `0 < auditAfter < revealAfter < period`; the season base merged with the shape and a start at the anchor validates (`SeasonConfig.Validate`); its last game-day ends by the Audit (`SlotTime(GameDays()) + slotLength ≤ startsAt + auditAfter`); `seasonDuration ≤ period`; a fixed anchor is a playing slot boundary. Every problem is reported, naming the key.
+- [x] **Worked example** (defaults, season starting Monday `2026-12-14T00:00:00Z`): game-day 1 Monday 00:00, game-day 114 Friday 17:00, `CloseAt` Friday `2026-12-18T18:00:00Z`, `AuditAt` Saturday `2026-12-19T00:00:00Z`, `RevealAt` Sunday `2026-12-20T12:00:00Z`, `NextSeasonAt` Monday `2026-12-21T00:00:00Z`. `FirstSeasonStart` at Wednesday `2026-12-16T09:30Z` is `2026-12-14T00:00Z` (this week, under way); at Saturday `2026-12-19T08:00Z` it is `2026-12-21T00:00Z` (next week).
+- [x] `internal/config`: `CycleConfigPath string \`env:"CYCLE_CONFIG_PATH" envDefault:"config/cycle.default.yaml"\`` (add it to `config_test.go:14`'s list). The server loads and validates it in `setup` (fail fast) when it loads the league file.
 
 ### 2. State (a new migration, `make migrate-new name=league_cycle`)
 
@@ -172,10 +184,10 @@ ALTER TABLE league_meta DROP COLUMN cycle_state;
 | `audited` | `reveal` | `revealed` | `now ≥ RevealAt` | `Steps.Reveal` (E19.6) |
 | `revealed` | `next_season` | `running` (N+1) | `now ≥ NextSeasonAt` | `CreateNextSeasonTx` (N+1, start `StartsAt + period`, `UnsealsAt` = the new season's `AuditAt`; rosters and lineups from `CurrentRosterSeason`, where the Reveal wrote its changes), status `running`, then `Steps.NewSeason` (E21.1, E21.3) |
 
-- [ ] **One step, one transaction.** Each step runs inside one write transaction, in this order: (1) **claim**: `MoveCycle` updates `league_meta` to the new state (and season) `WHERE cycle_state IS :from AND cycle_season_id IS :season`; zero rows means someone else already moved it (another tick, an admin advance): roll back and stop, it's not an error; (2) the step's work and hooks; (3) `UpsertStepDone`. Any error rolls back all three. Because the database's single writer serialises transactions, two concurrent attempts can't both pass the claim.
-- [ ] **Failure.** After a rollback, a separate small transaction writes `UpsertStepFailed` (attempts + 1, the error text, `last_attempt_at` = wall clock), and the failure is logged at error level with `season_id`, `step`, `attempts`. The step is retried on a later tick after a backoff of `min(1m × 2^(attempts−1), 1h)` (1, 2, 4, 8, 16, 32 minutes, then hourly). Nothing else moves while a step is failing: the cycle is strictly in order. E16.5 shows failures and adds a manual retry.
-- [ ] **Restart.** Nothing is in memory that matters: the state, the season and failures are in the database. A crash mid-step leaves the transaction uncommitted (SQLite rolls it back), so the step simply runs again on the next tick. A crash after the commit but before the scheduler is poked is harmless: the scheduler polls on its own.
-- [ ] **Catch-up.** A tick keeps running due steps until none is due (at most 5 per tick, then it yields to the loop). After an outage that spans a weekend, the next tick may run close (if the scheduler has finished the season's games), audit, reveal and next season in a row; the new season's past game-days then catch up in fast mode through E11.4. An outage of several weeks repeats this week by week (each season's games must complete before its close).
+- [x] **One step, one transaction.** Each step runs inside one write transaction, in this order: (1) **claim**: `MoveCycle` updates `league_meta` to the new state (and season) `WHERE cycle_state IS :from AND cycle_season_id IS :season`; zero rows means someone else already moved it (another tick, an admin advance): roll back and stop, it's not an error; (2) the step's work and hooks; (3) `UpsertStepDone`. Any error rolls back all three. Because the database's single writer serialises transactions, two concurrent attempts can't both pass the claim.
+- [x] **Failure.** After a rollback, a separate small transaction writes `UpsertStepFailed` (attempts + 1, the error text, `last_attempt_at` = wall clock), and the failure is logged at error level with `season_id`, `step`, `attempts`. The step is retried on a later tick after a backoff of `min(1m × 2^(attempts−1), 1h)` (1, 2, 4, 8, 16, 32 minutes, then hourly). Nothing else moves while a step is failing: the cycle is strictly in order. E16.5 shows failures and adds a manual retry.
+- [x] **Restart.** Nothing is in memory that matters: the state, the season and failures are in the database. A crash mid-step leaves the transaction uncommitted (SQLite rolls it back), so the step simply runs again on the next tick. A crash after the commit but before the scheduler is poked is harmless: the scheduler polls on its own.
+- [x] **Catch-up.** A tick keeps running due steps until none is due (at most 5 per tick, then it yields to the loop). After an outage that spans a weekend, the next tick may run close (if the scheduler has finished the season's games), audit, reveal and next season in a row; the new season's past game-days then catch up in fast mode through E11.4. An outage of several weeks repeats this week by week (each season's games must complete before its close).
 
 ### 4. The step interface (what E18.2, E18.4, E19.6, E21.1 and E21.3 plug into)
 
@@ -239,7 +251,7 @@ type CycleSteps struct {
 
   Later stories compose their pieces inside their step (E19.6's Reveal calls E21.2's Settlements and E22.1's Hopper itself) and add themselves to `cmd/server`'s `CycleSteps`; nothing in `league` names them. `league.Cycle` itself never imports the stories' packages.
 
-- [ ] Add `func (s *Store) WriteTxSQL(ctx context.Context, fn func(tx *sql.Tx, q *db.Queries) error) error` (exported `writeTx`) so the cycle can hand steps both.
+- [x] Add `func (s *Store) WriteTxSQL(ctx context.Context, fn func(tx *sql.Tx, q *db.Queries) error) error` (exported `writeTx`) so the cycle can hand steps both.
 
 ### 5. The `Cycle` service (`internal/league/cycle.go`)
 
@@ -277,16 +289,16 @@ func (c *Cycle) Healthy(ctx context.Context) error
 
   `CycleStatus` holds the season (ID, number), state, the season's `CycleTimes`, the next step and when it is due (or what it waits for: `season` while games remain, `time` otherwise), the failing step if any (step, attempts, last error, last attempt, next retry), and the last 20 `cycle_steps` rows. E16.5 turns it into JSON.
 
-- [ ] **Coexisting with the E11.4 scheduler.** The scheduler still owns games: starting, catching up, recovering, completing a season. The cycle owns seasons on a file league: creating, starting (status `running` in the step's transaction), closing. The two meet in two places only:
+- [x] **Coexisting with the E11.4 scheduler.** The scheduler still owns games: starting, catching up, recovering, completing a season. The cycle owns seasons on a file league: creating, starting (status `running` in the step's transaction), closing. The two meet in two places only:
   - `SeasonScheduler.OnSeasonCompleted(fn func(SeasonID))` (new, like `GameStarter.OnFinished`): `complete` calls it after a season moves to `completed`; the server passes `cycle.Wake`.
   - `SeasonScheduler.Poke()` (exported `poke`): the cycle calls it after `first_season` and `next_season` commit, so game-day 1 starts without waiting for a poll.
-- [ ] **The server** (`cmd/server/main.go`): when `BootResult.Mode` is `seeded` or `file`, build the cycle after `newGameServices` with `Steps` from the stories that exist (none yet: all nil), run it in its own goroutine after `gs.scheduler.RecoverInProgress`, add `api.Check("cycle", cycle.Healthy)` to `/readyz`, and stop it **before** the scheduler in `shutdownPlan` (`stopCycle`, `cycleDone`). With `BootRandom`, no cycle: everything behaves as today. Log one line per step: `cycle step done` (season_id, step, state, due_at, took).
-- [ ] **Admin and tools on a file league** (`internal/league/admin.go`, `cmd/season/main.go`): `Admin.CreateSeason` returns the new `ErrCycleManaged` when `league_meta.source = 'file'`; the API maps it to 409 `cycle_managed` (`internal/api/admin_seasons.go`, `docs/api.md`). `cmd/season` refuses with the message in the Context. 
-- [ ] **Replays after the close:** `games.Service.Replay` returns the new `games.ErrSeasonClosed` for a game whose season has `closed_at`; `POST /admin/games/{id}/replay` maps it to 409 `season_closed` (`docs/api.md`; the admin panel shows the message as it shows other 409s).
+- [x] **The server** (`cmd/server/main.go`): when `BootResult.Mode` is `seeded` or `file`, build the cycle after `newGameServices` with `Steps` from the stories that exist (none yet: all nil), run it in its own goroutine after `gs.scheduler.RecoverInProgress`, add `api.Check("cycle", cycle.Healthy)` to `/readyz`, and stop it **before** the scheduler in `shutdownPlan` (`stopCycle`, `cycleDone`). With `BootRandom`, no cycle: everything behaves as today. Log one line per step: `cycle step done` (season_id, step, state, due_at, took).
+- [x] **Admin and tools on a file league** (`internal/league/admin.go`, `cmd/season/main.go`): `Admin.CreateSeason` returns the new `ErrCycleManaged` when `league_meta.source = 'file'`; the API maps it to 409 `cycle_managed` (`internal/api/admin_seasons.go`, `docs/api.md`). `cmd/season` refuses with the message in the Context. 
+- [x] **Replays after the close:** `games.Service.Replay` returns the new `games.ErrSeasonClosed` for a game whose season has `closed_at`; `POST /admin/games/{id}/replay` maps it to 409 `season_closed` (`docs/api.md`; the admin panel shows the message as it shows other 409s).
 
 ### 6. Docs
 
-- [ ] `docs/league.md`, "The weekly cycle": the timeline with the default times, the states and steps table, the config keys, season 1's start, catch-up after downtime, failures and backoff, what each later story plugs in, and `CYCLE_CONFIG_PATH`. `docs/api.md`: `cycle_managed`, `season_closed`. `README.md`: the environment variable.
+- [x] `docs/league.md`, "The weekly cycle": the timeline with the default times, the states and steps table, the config keys, season 1's start, catch-up after downtime, failures and backoff, what each later story plugs in, and `CYCLE_CONFIG_PATH`. `docs/api.md`: `cycle_managed`, `season_closed`. `README.md`: the environment variable.
 
 ## Out of scope
 
@@ -306,17 +318,17 @@ func (c *Cycle) Healthy(ctx context.Context) error
 
 ## Acceptance criteria
 
-- [ ] With a fake clock, a file league (6 teams from `config/league.dev.yaml` and a small season) runs `first_season → close → audit → reveal → next_season` twice, creating `S1`, `S2`, `S3` linked in order, each moving to `running` at its start; `cycle_steps` has a `done` row per step with `due_at` equal to the step's time.
-- [ ] A `Close` step returning `ErrSeasonNotOver` leaves no `failed` row and no backoff; the close runs on a later tick once the games are over.
-- [ ] Audit and Reveal never run before their times, even if the season completed early; close never runs before the season is `completed`.
-- [ ] A step whose `StepFunc` returns an error leaves the state, the season and every table unchanged except a `failed` row (attempts 1, the error); it is retried after 1 minute, then 2, …; when the step succeeds the row becomes `done` and the cycle moves on.
-- [ ] A step that panics or whose process dies mid-transaction (simulated by cancelling the context inside a `StepFunc`) leaves no partial writes, and the next tick runs it again.
-- [ ] Two `Tick`s at once (two goroutines) run each step once.
-- [ ] Booting on a Wednesday of the anchor's week creates `S1` starting that Monday; booting on a Saturday creates it for the next Monday (unit tests of `FirstSeasonStart` plus one integration test).
-- [ ] A server restart between any two steps (stop the loop, build a new `Cycle` on the same database) continues from the stored state with no step run twice.
-- [ ] With the default config, `CycleTimes` for a season starting `2026-12-14T00:00:00Z` match the worked example; an invalid cycle config (audit after reveal, last game-day after the Audit) is refused at startup with every problem named.
-- [ ] On a file league, `POST /admin/seasons` returns 409 `cycle_managed` and `cmd/season` exits with an error; on a random league both behave as before. Replaying a failed game of a closed season returns 409 `season_closed`.
-- [ ] On a random-league database the server starts no cycle and `/readyz` has no `cycle` check.
+- [x] With a fake clock, a file league (6 teams from `config/league.dev.yaml` and a small season) runs `first_season → close → audit → reveal → next_season` twice, creating `S1`, `S2`, `S3` linked in order, each moving to `running` at its start; `cycle_steps` has a `done` row per step with `due_at` equal to the step's time.
+- [x] A `Close` step returning `ErrSeasonNotOver` leaves no `failed` row and no backoff; the close runs on a later tick once the games are over.
+- [x] Audit and Reveal never run before their times, even if the season completed early; close never runs before the season is `completed`.
+- [x] A step whose `StepFunc` returns an error leaves the state, the season and every table unchanged except a `failed` row (attempts 1, the error); it is retried after 1 minute, then 2, …; when the step succeeds the row becomes `done` and the cycle moves on.
+- [x] A step that panics or whose process dies mid-transaction (simulated by cancelling the context inside a `StepFunc`) leaves no partial writes, and the next tick runs it again.
+- [x] Two `Tick`s at once (two goroutines) run each step once.
+- [x] Booting on a Wednesday of the anchor's week creates `S1` starting that Monday; booting on a Saturday creates it for the next Monday (unit tests of `FirstSeasonStart` plus one integration test).
+- [x] A server restart between any two steps (stop the loop, build a new `Cycle` on the same database) continues from the stored state with no step run twice.
+- [x] With the default config, `CycleTimes` for a season starting `2026-12-14T00:00:00Z` match the worked example; an invalid cycle config (audit after reveal, last game-day after the Audit) is refused at startup with every problem named.
+- [x] On a file league, `POST /admin/seasons` returns 409 `cycle_managed` and `cmd/season` exits with an error; on a random league both behave as before. Replaying a failed game of a closed season returns 409 `season_closed`.
+- [x] On a random-league database the server starts no cycle and `/readyz` has no `cycle` check.
 
 ## Test plan
 
