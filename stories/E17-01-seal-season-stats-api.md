@@ -11,6 +11,8 @@
 | **Area** | backend (plus the minimum web type changes so no page breaks) |
 | **Status** | To do |
 
+> **Revised 2026-12-01 (planned):** E16.3 landed first, so this story wires the sealing into numbered seasons: add `SealStats` and `UnsealsAt` to `league.CreateOptions`, and have `league.CreateNextSeasonTx` (`internal/league/season.go`) pass `SealStats: true, UnsealsAt: spec.UnsealsAt` (the field is already on `NextSeasonSpec`, unused). Admin and `cmd/season` seasons stay unsealed.
+
 ## User story
 
 As a fan following a season, I want the running season's cumulative numbers kept sealed until the Saturday Audit, so that the weekend reveal is a real reveal, while the standings, results and every single game stay open to watch.
