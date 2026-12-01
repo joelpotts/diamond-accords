@@ -85,7 +85,7 @@ const teamLabel = (t: TeamsResponse['teams'][number]) => `${t.abbrev} · ${t.cit
           v-model="picked[side]"
           :data-test="`${side}-input`"
           :class="field"
-          placeholder="t_1"
+          placeholder="e.g. omnidyne-ironclads"
           :aria-invalid="touched && !!validation"
           :aria-describedby="touched && validation ? 'exhibition-problem' : undefined"
         />
