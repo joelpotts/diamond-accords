@@ -89,7 +89,11 @@ type TeamDetail struct {
 	Season       string        `json:"season"`
 	Lineup       []LineupEntry `json:"lineup"`
 	PitcherID    string        `json:"pitcherId,omitempty"`
-	Stats        TeamStats     `json:"stats"`
+	// Stats are absent while the season's stats are sealed (E17.1), and so
+	// are the lineup's season lines; Sealed and UnsealsAt say so.
+	Stats     *TeamStats `json:"stats,omitempty"`
+	Sealed    bool       `json:"sealed,omitempty"`
+	UnsealsAt *string    `json:"unsealsAt,omitempty"`
 }
 
 // TeamStats are a team's season totals.
@@ -198,6 +202,10 @@ type PlayerSeason struct {
 	ERA      *float64        `json:"era,omitempty"`
 	Batting  *SeasonBatting  `json:"batting,omitempty"`
 	Pitching *SeasonPitching `json:"pitching,omitempty"`
+	// Sealed: the season's stats are sealed until its Audit (E17.1): no
+	// lines, and the game log is empty.
+	Sealed    bool    `json:"sealed,omitempty"`
+	UnsealsAt *string `json:"unsealsAt,omitempty"`
 }
 
 // GameLogRow is one game of a player's log.
@@ -255,6 +263,10 @@ type SeasonDTO struct {
 	// Number is a persistent-league season's number (E16.3); absent for
 	// other seasons.
 	Number *int `json:"number,omitempty"`
+	// StatsSealed: its cumulative stats are hidden until its Audit (E17.1);
+	// UnsealsAt is the planned Audit, when known.
+	StatsSealed bool    `json:"statsSealed"`
+	UnsealsAt   *string `json:"unsealsAt,omitempty"`
 }
 
 // SeasonDetail is GET /seasons/{id}: the season, how many game-days it has
@@ -281,7 +293,8 @@ func NewSeasonDTO(s store.SeasonInfo) SeasonDTO {
 		}
 	}
 	cfg, _ := json.Marshal(pub)
-	return SeasonDTO{ID: s.ID, Name: s.Name, Status: s.Status, StartsAt: s.StartsAt, EndsAt: s.EndsAt, Config: cfg, Number: s.Number}
+	return SeasonDTO{ID: s.ID, Name: s.Name, Status: s.Status, StartsAt: s.StartsAt, EndsAt: s.EndsAt, Config: cfg, Number: s.Number,
+		StatsSealed: s.StatsSealed, UnsealsAt: s.UnsealsAt}
 }
 
 // ScheduleGame is a game of a season's schedule.
@@ -312,14 +325,15 @@ func NewScheduleGame(g store.ScheduleGame) ScheduleGame {
 
 // StandingsRow is a team's record in a division.
 type StandingsRow struct {
-	Team   TeamRef  `json:"team"`
-	W      int      `json:"w"`
-	L      int      `json:"l"`
-	Pct    string   `json:"pct"` // ".625"
-	GB     string   `json:"gb"`  // games behind the division leader: "-", "1.5"
-	RS     int      `json:"rs"`
-	RA     int      `json:"ra"`
-	Diff   int      `json:"diff"`
+	Team TeamRef `json:"team"`
+	W    int     `json:"w"`
+	L    int     `json:"l"`
+	Pct  string  `json:"pct"` // ".625"
+	GB   string  `json:"gb"`  // games behind the division leader: "-", "1.5"
+	// RS, RA and Diff are absent while the season's stats are sealed (E17.1).
+	RS     *int     `json:"rs,omitempty"`
+	RA     *int     `json:"ra,omitempty"`
+	Diff   *int     `json:"diff,omitempty"`
 	Streak string   `json:"streak"` // "W3", "L2", or ""
 	Last10 []string `json:"last10"`
 }
@@ -338,8 +352,18 @@ type StandingsLeague struct {
 
 // Standings is GET /seasons/{id}/standings.
 type Standings struct {
-	Season  string            `json:"season"`
-	Leagues []StandingsLeague `json:"leagues"`
+	Season    string            `json:"season"`
+	Leagues   []StandingsLeague `json:"leagues"`
+	Sealed    bool              `json:"sealed,omitempty"`
+	UnsealsAt *string           `json:"unsealsAt,omitempty"`
+}
+
+// StandingsOptions adjust NewStandings. Sealed (E17.1): no runs scored or
+// allowed, and the order skips the run differential, which would leak it.
+// E17.2 adds its head-to-head records here.
+type StandingsOptions struct {
+	Sealed    bool
+	UnsealsAt *string
 }
 
 func pct(w, l int) string {
@@ -376,9 +400,13 @@ func streak(n int) string {
 
 // NewStandings groups rows (by league, division and id, as the store gives
 // them) into leagues and divisions, each division best first (win
-// percentage, then run differential, then id), with games behind its leader.
-func NewStandings(season string, rows []store.StandingRow) Standings {
-	out := Standings{Season: season, Leagues: []StandingsLeague{}}
+// percentage, then run differential, then id; sealed: win percentage, then
+// id), with games behind its leader.
+func NewStandings(season string, rows []store.StandingRow, opts StandingsOptions) Standings {
+	out := Standings{Season: season, Leagues: []StandingsLeague{}, Sealed: opts.Sealed}
+	if opts.Sealed {
+		out.UnsealsAt = opts.UnsealsAt
+	}
 	type key struct{ league, division string }
 	groups := map[key][]store.StandingRow{}
 	var order []key
@@ -391,11 +419,15 @@ func NewStandings(season string, rows []store.StandingRow) Standings {
 	}
 	for _, k := range order {
 		g := groups[k]
-		sortStandings(g)
+		sortStandings(g, !opts.Sealed)
 		div := StandingsDivision{Name: g[0].DivisionName}
 		for _, r := range g {
 			row := StandingsRow{Team: NewTeamRef(r.Team.TeamRef), W: r.W, L: r.L, Pct: pct(r.W, r.L),
-				GB: gamesBehind(g[0].W, g[0].L, r.W, r.L), RS: r.RS, RA: r.RA, Diff: r.RS - r.RA, Streak: streak(r.Streak), Last10: r.Last10}
+				GB: gamesBehind(g[0].W, g[0].L, r.W, r.L), Streak: streak(r.Streak), Last10: r.Last10}
+			if !opts.Sealed {
+				rs, ra, diff := r.RS, r.RA, r.RS-r.RA
+				row.RS, row.RA, row.Diff = &rs, &ra, &diff
+			}
 			if row.Last10 == nil {
 				row.Last10 = []string{}
 			}
@@ -425,9 +457,15 @@ type Leaders struct {
 	Stat      string      `json:"stat"`
 	Qualified bool        `json:"qualified"` // only qualified players rank (rate stats)
 	Rows      []LeaderRow `json:"rows"`
+	// Sealed: the season's stats are sealed until its Audit (E17.1); Rows
+	// is empty.
+	Sealed    bool    `json:"sealed,omitempty"`
+	UnsealsAt *string `json:"unsealsAt,omitempty"`
 }
 
-func sortStandings(rows []store.StandingRow) {
+// sortStandings orders a division best first; byDiff uses the run
+// differential as the second key (not while sealed, E17.1).
+func sortStandings(rows []store.StandingRow, byDiff bool) {
 	// A small insertion sort: a division has a handful of teams, and it keeps
 	// the order stable without importing sort for one use.
 	better := func(a, b store.StandingRow) bool {
@@ -437,7 +475,7 @@ func sortStandings(rows []store.StandingRow) {
 		switch da, db := a.RS-a.RA, b.RS-b.RA; {
 		case pa != pb:
 			return pa > pb
-		case da != db:
+		case byDiff && da != db:
 			return da > db
 		}
 		return a.Team.ID < b.Team.ID

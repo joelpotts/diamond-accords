@@ -114,7 +114,7 @@ func TestStandingsOfAMiniSeason(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := dto.NewStandings(season, rows)
+	got := dto.NewStandings(season, rows, dto.StandingsOptions{})
 	if len(got.Leagues) != 1 || len(got.Leagues[0].Divisions) != 2 {
 		t.Fatalf("standings %+v", got)
 	}
@@ -142,10 +142,10 @@ func TestStandingsOfAMiniSeason(t *testing.T) {
 		for i, r := range div.Teams {
 			e := exp[i]
 			if r.Team.ID != e.team || r.Pct != e.pct || r.GB != e.gb || r.Streak != e.streak || r.W != e.w || r.L != e.l ||
-				r.RS != e.rs || r.RA != e.ra || !reflect.DeepEqual(r.Last10, e.last10) {
+				r.RS == nil || *r.RS != e.rs || *r.RA != e.ra || !reflect.DeepEqual(r.Last10, e.last10) {
 				t.Errorf("%s #%d: got %+v, want %+v", div.Name, i+1, r, e)
 			}
-			w, l, rs, ra = w+r.W, l+r.L, rs+r.RS, ra+r.RA
+			w, l, rs, ra = w+r.W, l+r.L, rs+*r.RS, ra+*r.RA
 		}
 	}
 	if w != 6 || l != 6 || rs != ra {
