@@ -38,13 +38,19 @@ type SeasonInfo struct {
 	// season before it (E16.3); nil for other seasons.
 	Number     *int
 	PreviousID *string
+	// StatsSealed: the season's cumulative stats are hidden by the public
+	// API until its Audit unseals them (E17.1). UnsealsAt is the planned
+	// Audit, for display only (RFC3339 UTC, nil when unknown).
+	StatsSealed bool
+	UnsealsAt   *string
 }
 
 func scanSeason(row interface{ Scan(...any) error }) (SeasonInfo, error) {
 	var s SeasonInfo
 	var cfg string
 	var number *int64
-	if err := row.Scan(&s.ID, &s.Name, &s.Status, &cfg, &s.StartsAt, &s.EndsAt, &number, &s.PreviousID); err != nil {
+	var sealed int64
+	if err := row.Scan(&s.ID, &s.Name, &s.Status, &cfg, &s.StartsAt, &s.EndsAt, &number, &s.PreviousID, &sealed, &s.UnsealsAt); err != nil {
 		return SeasonInfo{}, err
 	}
 	if number != nil {
@@ -52,10 +58,11 @@ func scanSeason(row interface{ Scan(...any) error }) (SeasonInfo, error) {
 		s.Number = &n
 	}
 	s.Config = json.RawMessage(cfg)
+	s.StatsSealed = sealed == 1
 	return s, nil
 }
 
-const seasonCols = `id, name, status, config, starts_at, ends_at, number, previous_season_id`
+const seasonCols = `id, name, status, config, starts_at, ends_at, number, previous_season_id, stats_sealed, unseals_at`
 
 // Seasons lists every season, newest first.
 func (s *Store) Seasons(ctx context.Context) ([]SeasonInfo, error) {
@@ -696,6 +703,17 @@ var leaderStats = func() map[string]LeaderStat {
 
 // LeaderStats lists the stats Leaders accepts, sorted.
 func LeaderStats() []string { return slices.Sorted(maps.Keys(leaderStats)) }
+
+// LookupLeaderStat is the stat Leaders would rank by, without ranking: a
+// sealed season's leaders (E17.1) still say whether the stat is a rate
+// stat, and an unknown stat is still ErrUnknownStat.
+func LookupLeaderStat(stat string) (LeaderStat, error) {
+	st, ok := leaderStats[stat]
+	if !ok {
+		return LeaderStat{}, fmt.Errorf("%w %q (want one of %v)", ErrUnknownStat, stat, LeaderStats())
+	}
+	return st, nil
+}
 
 // LeaderRow is one ranked player.
 type LeaderRow struct {

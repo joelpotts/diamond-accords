@@ -4,8 +4,8 @@
 -- name: CreateSeason :exec
 -- A new season starts as a draft; config is the fully resolved season
 -- config (JSON), so it never depends on a file that changes later.
-INSERT INTO seasons (id, name, config, status, starts_at, ends_at)
-VALUES (?, ?, ?, 'draft', ?, ?);
+INSERT INTO seasons (id, name, config, status, starts_at, ends_at, stats_sealed, unseals_at)
+VALUES (?, ?, ?, 'draft', ?, ?, ?, ?);
 
 -- name: GetSeason :one
 SELECT id, name, config, status, starts_at, ends_at, number, previous_season_id FROM seasons WHERE id = ?;
@@ -41,8 +41,8 @@ FROM lineups l WHERE l.season_id = sqlc.arg(from_season) AND l.team_id = sqlc.ar
 
 -- name: CreateNumberedSeason :exec
 -- A persistent-league season (E16.3): numbered and linked to the one before.
-INSERT INTO seasons (id, name, config, status, number, previous_season_id, starts_at, ends_at)
-VALUES (?, ?, ?, 'draft', ?, ?, ?, ?);
+INSERT INTO seasons (id, name, config, status, number, previous_season_id, starts_at, ends_at, stats_sealed, unseals_at)
+VALUES (?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?);
 
 -- name: GetSeasonByNumber :one
 SELECT id, name, config, status, starts_at, ends_at, number, previous_season_id FROM seasons WHERE number = ?;
@@ -59,3 +59,8 @@ VALUES (?, ?, ?, ?, ?, ?);
 -- A team's roster for a season, in slot order, with any snapshot (E16.3).
 SELECT player_id, slot, attributes_version, snapshot FROM roster_entries
 WHERE team_id = ? AND season_id = ? ORDER BY slot;
+
+-- name: UnsealSeasonStats :execrows
+-- The Audit (E18.4) lifts a season's seal (E17.1). Zero rows: already
+-- unsealed, or no such season.
+UPDATE seasons SET stats_sealed = 0 WHERE id = ? AND stats_sealed = 1;
