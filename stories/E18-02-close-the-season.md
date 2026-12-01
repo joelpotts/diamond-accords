@@ -16,6 +16,8 @@
 > - **The transaction:** the close runs inside the weekly cycle's transaction. Expose `CloseSeasonTx(ctx, q, d CloseDeps, season)` doing all the work on the caller's queries, and keep `CloseSeason` as a thin wrapper that opens its own `store.WriteTx`. Calling `CloseSeason` inside the cycle's transaction would wait on SQLite's single writer forever. E16.4's `Steps.Close` uses `CloseSeasonTx`.
 > - **The replay lock:** E16.4 already makes replaying a failed game of a closed season return `409 season_closed` (`games.ErrSeasonClosed` from `games.Service.Replay`). Reuse it rather than adding a second `store.ErrSeasonClosed` in `ResetFailedGame`.
 
+> **Revised 2026-12-01 (planned):** E16.4 landed first. `league.ErrSeasonNotOver` already exists (`internal/league/cycle.go`): return it from `CloseSeasonTx`, don't redeclare it. `seasons.closed_at` exists (migration 00010) and the cycle's close step sets it to the season's CloseAt after `Steps.Close` returns; plug `CloseSeasonTx` into `league.CycleSteps.Close` in `cmd/server/main.go` (`newGameServices`).
+
 ## User story
 
 As the league, I want the season closed on Friday evening: the final standings locked, the champion, runner-up and last place decided with clear tiebreakers, the champion's crown counted and next season's sky chosen, so that the Audit, the Reveal, the Grudge, the Underdog and the Hopper all build on one fixed, reproducible result.

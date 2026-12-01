@@ -20,6 +20,9 @@ var (
 	ErrNotInProgress = errors.New("store: game not in progress")
 	ErrNotScheduled  = errors.New("store: game not scheduled")
 	ErrNotFailed     = errors.New("store: game not failed")
+	// ErrSeasonClosed: the game's season is closed (E16.4), so its
+	// standings are final and a failed game can't be replayed.
+	ErrSeasonClosed = errors.New("store: season closed")
 )
 
 // Game statuses.
@@ -375,6 +378,15 @@ func (s *Store) ResetFailedGame(ctx context.Context, gameID, engineVersion strin
 		}
 		if g.Status != StatusFailed {
 			return fmt.Errorf("%w: %s is %s", ErrNotFailed, gameID, g.Status)
+		}
+		if g.SeasonID != nil {
+			closed, err := q.GetSeasonClosedAt(ctx, *g.SeasonID)
+			if err != nil {
+				return err
+			}
+			if closed != nil {
+				return fmt.Errorf("%w: %s closed at %s; its standings are final", ErrSeasonClosed, *g.SeasonID, *closed)
+			}
 		}
 		if err := q.DeleteGameEventsForReplay(ctx, gameID); err != nil {
 			return err

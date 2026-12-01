@@ -37,7 +37,10 @@ type Config struct {
 	ContentDir        string `env:"CONTENT_DIR" envDefault:"content"`
 	// LeagueConfigPath is the persistent league's file (E16.2): the server
 	// seeds an empty database from it and checks a seeded one against it.
-	LeagueConfigPath   string `env:"LEAGUE_CONFIG_PATH" envDefault:"config/league.yaml"`
+	LeagueConfigPath string `env:"LEAGUE_CONFIG_PATH" envDefault:"config/league.yaml"`
+	// CycleConfigPath is the persistent league's weekly cycle (E16.4): when
+	// each season starts and each weekend step runs.
+	CycleConfigPath    string `env:"CYCLE_CONFIG_PATH" envDefault:"config/cycle.default.yaml"`
 	MaxConcurrentGames int    `env:"MAX_CONCURRENT_GAMES" envDefault:"50"`
 	// NarrationHotReload reloads content/narration on change (dev only).
 	NarrationHotReload bool `env:"NARRATION_HOT_RELOAD" envDefault:"false"`

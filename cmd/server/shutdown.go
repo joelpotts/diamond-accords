@@ -37,6 +37,8 @@ type shutdownPlan struct {
 	draining *draining
 
 	stopDemo      context.CancelFunc
+	stopCycle     context.CancelFunc // nil: no cycle (a random league)
+	cycleDone     <-chan struct{}    // closed when the cycle's loop has returned
 	stopScheduler context.CancelFunc
 	schedDone     <-chan struct{} // closed when the scheduler's loop has returned
 
@@ -49,7 +51,8 @@ type shutdownPlan struct {
 // deadline (timeout):
 //
 //  1. /readyz starts answering 503;
-//  2. the scheduler and the demo stop, so nothing new starts;
+//  2. the weekly cycle (E16.4), then the scheduler and the demo stop, so
+//     nothing new starts;
 //  3. every game stops at its next event boundary and flushes its writer;
 //     the games stay in_progress, which is what recovery looks for;
 //  4. the hub closes, which ends every stream (viewers reconnect after
@@ -76,6 +79,14 @@ func (p shutdownPlan) run() error {
 	p.draining.on.Store(true)
 
 	p.stopDemo()
+	if p.stopCycle != nil {
+		p.stopCycle()
+		select {
+		case <-p.cycleDone:
+		case <-ctx.Done():
+			fail("cycle", ctx.Err())
+		}
+	}
 	p.stopScheduler()
 	select {
 	case <-p.schedDone:

@@ -156,6 +156,7 @@ func TestGameErrorMapping(t *testing.T) {
 		{games.ErrGameAborted, 409, "game_aborted"},
 		{games.ErrNotRunning, 409, "not_running"},
 		{store.ErrNotFailed, 409, "not_failed"},
+		{fmt.Errorf("%w: S1 closed", games.ErrSeasonClosed), 409, "season_closed"},
 		{fmt.Errorf("disk on fire"), 500, "internal"},
 	} {
 		ts := gameServer(t, &fakeGames{err: tc.err}, token)

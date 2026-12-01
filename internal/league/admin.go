@@ -89,12 +89,21 @@ func (a *Admin) action(action string, args ...any) {
 	a.log().Info("admin action", append([]any{"action", action, "actor", "admin"}, args...)...)
 }
 
+// ErrCycleManaged: on the persistent league (config/league.yaml) the weekly
+// cycle creates every season (E16.4); the admin can't.
+var ErrCycleManaged = errors.New("league: this league runs on the weekly cycle (config/league.yaml); seasons are created by the server")
+
 // CreateSeason creates a season from the default config with override
 // applied (YAML or JSON, only the keys that change): its rosters, schedule,
 // slots and seeds in one transaction (E11.1-E11.3). The season is left
 // scheduled. A config that is invalid, doesn't fit the stored league or
 // can't be scheduled returns an error wrapping ErrInvalidConfig.
 func (a *Admin) CreateSeason(ctx context.Context, override []byte) (SeasonCreated, error) {
+	if meta, err := a.Store.LeagueMeta(ctx); err != nil {
+		return SeasonCreated{}, err
+	} else if meta.Source == store.SourceFile {
+		return SeasonCreated{}, ErrCycleManaged
+	}
 	cfg, err := Default().Merge(override)
 	if err != nil {
 		return SeasonCreated{}, fmt.Errorf("%w: %w", ErrInvalidConfig, err)

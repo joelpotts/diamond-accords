@@ -53,7 +53,7 @@ A **season** game (E11.7) goes through the season scheduler instead: the same se
 
 ### `POST /admin/games/{id}/replay?mode=live|fast&pace=1`
 
-Replays a `failed` game from the start: its events (and any stat lines) are deleted, it moves back to `scheduled` with the current engine version, and it runs from its stored setup (same teams and seed). `202` like `run`. Nothing replays automatically. Errors: 404 `not_found`, 409 `not_failed`, and those of `run`.
+Replays a `failed` game from the start: its events (and any stat lines) are deleted, it moves back to `scheduled` with the current engine version, and it runs from its stored setup (same teams and seed). `202` like `run`. Nothing replays automatically. Errors: 404 `not_found`, 409 `not_failed`, 409 `season_closed` (the game's season is closed, E16.4: its standings are final, so it stays failed), and those of `run`.
 
 ### `GET /admin/runners`
 
@@ -82,7 +82,7 @@ Creating and operating a season. Status changes are stored before the scheduler 
 
 The create body is the season config (see [league.md](league.md#the-config)) with only the keys that change, e.g. `{"teams": 6, "leagues": 2, "divisionsPerLeague": 1, "gamesPerTeam": 20, "slotLength": "2m", "seasonDuration": "48m", "restDays": [], "startsAt": "2027-01-04T00:00:00Z"}`. Creating the default season (20 × 114) takes about 30 ms, so it runs in the request.
 
-Repeating the current state (start on a running season, pause on a paused one) is a `200` no-op. Errors: 401 `unauthorized`; 404 `not_found`; 409 `invalid_state` (an illegal transition, e.g. resume on a scheduled season, or anything on a completed one); 422 `invalid_config` (the config fails validation, doesn't fit the stored league's shape, or can't be scheduled), with the validation messages; 422 `invalid_value` (a negative pace or game-day); 400 `bad_request` (malformed body, unknown key).
+Repeating the current state (start on a running season, pause on a paused one) is a `200` no-op. Errors: 401 `unauthorized`; 404 `not_found`; 409 `cycle_managed` (`POST /admin/seasons` on the persistent league: the weekly cycle creates its seasons, E16.4); 409 `invalid_state` (an illegal transition, e.g. resume on a scheduled season, or anything on a completed one); 422 `invalid_config` (the config fails validation, doesn't fit the stored league's shape, or can't be scheduled), with the validation messages; 422 `invalid_value` (a negative pace or game-day); 400 `bad_request` (malformed body, unknown key).
 
 ### `GET /admin/ping`
 

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -147,6 +148,7 @@ type SeasonScheduler struct {
 	mu          sync.Mutex
 	fastForward map[SeasonID]int // run every game through this game-day fast
 	announced   map[string]bool  // "season/day" whose next slot was announced
+	onCompleted []func(SeasonID) // E16.4: the weekly cycle's wake-up
 }
 
 // NewSeasonScheduler builds the scheduler and registers it for finished
@@ -209,6 +211,18 @@ func (s *SeasonScheduler) sleep(ctx context.Context) time.Duration {
 		return s.d.Poll
 	}
 	return min(max(at.Sub(now), time.Millisecond), s.d.Poll)
+}
+
+// Poke asks for an early tick without blocking: the weekly cycle (E16.4)
+// calls it when a new season starts, so game-day 1 doesn't wait for a poll.
+func (s *SeasonScheduler) Poke() { s.poke() }
+
+// OnSeasonCompleted registers fn to be called after a season moves to
+// completed (E16.4: the server passes the cycle's Wake). fn must not block.
+func (s *SeasonScheduler) OnSeasonCompleted(fn func(SeasonID)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.onCompleted = append(s.onCompleted, fn)
 }
 
 // poke wakes the loop for an early tick without blocking.
@@ -509,8 +523,12 @@ func (s *SeasonScheduler) complete(ctx context.Context, season SeasonID) error {
 	}
 	s.mu.Lock()
 	delete(s.fastForward, season)
+	hooks := slices.Clone(s.onCompleted)
 	s.mu.Unlock()
 	s.log.Info("season completed", "season", season)
+	for _, fn := range hooks {
+		fn(season)
+	}
 	return nil
 }
 

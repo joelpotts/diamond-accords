@@ -181,3 +181,20 @@ func TestCatchUpStartsAtTheBeginningOfTheWeek(t *testing.T) {
 		t.Error("--catch-up with --start was accepted")
 	}
 }
+
+// On the persistent league the weekly cycle creates seasons (E16.4).
+func TestRunRefusesTheCycleLeague(t *testing.T) {
+	path := seededDB(t, 6, 2, 1)
+	st, err := store.Open(context.Background(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.WriteDB().Exec("INSERT INTO league_meta (id, seed, options, source) VALUES (1, 1, '{}', 'file')"); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	err = run(context.Background(), nil, &bytes.Buffer{}, &bytes.Buffer{}, time.Now)
+	if err == nil || !strings.Contains(err.Error(), "this league runs on the weekly cycle (config/league.yaml); seasons are created by the server") {
+		t.Errorf("err %v", err)
+	}
+}

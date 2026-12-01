@@ -191,6 +191,8 @@ func gameError(err error) error {
 		return conflict("game_aborted", "the game was aborted")
 	case errors.Is(err, games.ErrNotRunning):
 		return conflict("not_running", clean(err))
+	case errors.Is(err, games.ErrSeasonClosed):
+		return conflict("season_closed", "the game's season is closed and its standings are final; it can't be replayed")
 	case errors.Is(err, store.ErrNotFailed):
 		return conflict("not_failed", "only a failed game can be replayed")
 	}

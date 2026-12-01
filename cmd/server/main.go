@@ -53,7 +53,8 @@ type app struct {
 	genCfg      gen.Config
 	weights     ratings.Weights
 	abilityRows []store.Ability
-	league      league.BootResult // set by bootLeague
+	league      league.BootResult  // set by bootLeague
+	cycle       league.CycleConfig // the weekly cycle (E16.4), validated at start
 }
 
 // newHandler builds the HTTP API. st may be nil (tests), which leaves out
@@ -77,6 +78,9 @@ func newHandler(a app, st *store.Store, gs gameServices) http.Handler {
 		// Ready only while the season scheduler's loop keeps ticking (E11.4).
 		d.Checks = append(d.Checks, api.Check("scheduler", gs.scheduler.Healthy))
 	}
+	if gs.cycle != nil {
+		d.Checks = append(d.Checks, api.Check("cycle", gs.cycle.Healthy))
+	}
 	if gs.draining != nil {
 		d.Checks = append(d.Checks, gs.draining.check())
 	}
@@ -93,6 +97,7 @@ type gameServices struct {
 	games     *games.Service
 	recoverer *games.Recoverer
 	scheduler *league.SeasonScheduler // starts season games (E11.4)
+	cycle     *league.Cycle           // the persistent league's week (E16.4); nil on a random league
 	seasons   *league.Admin           // the admin season controls (E11.7)
 	draining  *draining               // set when shutdown starts: /readyz answers 503 (E14.2)
 }
@@ -128,7 +133,16 @@ func newGameServices(a app, st *store.Store) gameServices {
 		Poll: cfg.SchedulerPollInterval, CatchUp: cfg.SchedulerCatchUpThreshold, Logger: a.logger,
 	})
 	seasons := &league.Admin{Store: st, Scheduler: scheduler, Generate: schedule.Games, Logger: a.logger}
-	return gameServices{hub: hub, manager: manager, games: svc, recoverer: recoverer, scheduler: scheduler, seasons: seasons, draining: &draining{}}
+	gs := gameServices{hub: hub, manager: manager, games: svc, recoverer: recoverer, scheduler: scheduler, seasons: seasons, draining: &draining{}}
+	if a.league.Mode.Persistent() {
+		// The weekly cycle (E16.4). Steps plug in here as their stories land:
+		// Close (E18.2), Audit (E18.4), Reveal (E19.6), NewSeason (E21.1, E21.3).
+		gs.cycle = league.NewCycle(league.CycleDeps{
+			Store: st, Scheduler: scheduler, Generate: schedule.Games, Config: a.cycle,
+			Steps: league.CycleSteps{}, Poll: cfg.SchedulerPollInterval, Logger: a.logger,
+		})
+	}
+	return gs
 }
 
 // setup loads and validates everything the server needs before it serves:
@@ -194,6 +208,12 @@ func setup(logOut io.Writer) (app, error) {
 	}
 	if err := a.leagueFile.Validate(names.Teams); err != nil {
 		return app{}, fmt.Errorf("startup: %w", err)
+	}
+	if a.cycle, err = league.LoadCycleConfig(cfg.CycleConfigPath); err != nil {
+		return app{}, fmt.Errorf("startup: %w", err)
+	}
+	if err := a.cycle.Validate(a.leagueFile.Shape()); err != nil {
+		return app{}, fmt.Errorf("startup: %s: %w", cfg.CycleConfigPath, err)
 	}
 	sum := sha256.Sum256(leagueData)
 	a.leagueHash = hex.EncodeToString(sum[:])
@@ -306,6 +326,20 @@ func main() {
 	// The season scheduler (E11.4): starts season games as their slots
 	// arrive. Stopped before the games, so it starts nothing while they
 	// shut down.
+	// The weekly cycle (E16.4), on the persistent league only. It runs after
+	// the scheduler's recovery and is stopped before the scheduler.
+	cycleCtx, stopCycle := context.WithCancel(context.Background())
+	defer stopCycle()
+	cycleDone := make(chan struct{})
+	if gs.cycle != nil {
+		go func() {
+			defer close(cycleDone)
+			_ = gs.cycle.Run(cycleCtx)
+		}()
+	} else {
+		close(cycleDone)
+	}
+
 	schedCtx, stopScheduler := context.WithCancel(context.Background())
 	defer stopScheduler()
 	schedDone := make(chan struct{})
@@ -336,7 +370,7 @@ func main() {
 	go forceExitOnSignal(sigs, os.Exit, logger)
 	err = shutdownPlan{
 		logger: logger, timeout: cfg.ShutdownTimeout, draining: gs.draining,
-		stopDemo: stopDemo, stopScheduler: stopScheduler, schedDone: schedDone, gs: gs, srv: srv, st: st,
+		stopDemo: stopDemo, stopCycle: stopCycle, cycleDone: cycleDone, stopScheduler: stopScheduler, schedDone: schedDone, gs: gs, srv: srv, st: st,
 	}.run()
 	if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
 		logger.Error("server stopped", "err", serveErr)

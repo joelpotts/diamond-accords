@@ -12,7 +12,7 @@ import (
 
 var allVars = []string{
 	"APP_ENV", "HTTP_ADDR", "DATABASE_PATH", "LOG_LEVEL", "LOG_FORMAT", "ADMIN_TOKEN",
-	"SIM_CONFIG_PATH", "RATINGS_CONFIG_PATH", "CONTENT_DIR", "LEAGUE_CONFIG_PATH", "MAX_CONCURRENT_GAMES", "NARRATION_HOT_RELOAD",
+	"SIM_CONFIG_PATH", "RATINGS_CONFIG_PATH", "CONTENT_DIR", "LEAGUE_CONFIG_PATH", "CYCLE_CONFIG_PATH", "MAX_CONCURRENT_GAMES", "NARRATION_HOT_RELOAD",
 }
 
 // setEnv clears every config variable (so the developer's shell can't leak
@@ -46,7 +46,7 @@ func TestLoad(t *testing.T) {
 					Env: "dev", HTTPAddr: ":8080", DatabasePath: "data/baseball.db",
 					LogLevel: "info", LogFormat: "text",
 					SimConfigPath: "config/sim.yaml", RatingsConfigPath: "config/ratings.yaml",
-					ContentDir: "content", LeagueConfigPath: "config/league.yaml", MaxConcurrentGames: 50,
+					ContentDir: "content", LeagueConfigPath: "config/league.yaml", CycleConfigPath: "config/cycle.default.yaml", MaxConcurrentGames: 50,
 					NarrationRepeatWindow: 20, NarrationColorChance: 0.3,
 					RunnerPacing: RunnerPacing{
 						PitchMs: 1000, BIPMs: 1500, BIPImportantBonusMs: 1000, HomeRunMs: 3000, GameEndMs: 3000,
