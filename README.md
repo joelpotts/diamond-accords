@@ -16,6 +16,7 @@ make dev     # Go server on :8080, Vite on :5173 (proxies /api to :8080)
 make demo    # the same, with 3 live games always streaming (own database, seeded on first run)
 make season  # a random league playing a whole season (own database, new each run)
 make league-season  # the persistent league's 20 teams on the weekly cycle (config/league.yaml, data/league.db)
+make cycle   # the weekly cycle in half an hour: the 6-team dev league, /admin shows it and can advance it (data/cycle.db)
 make test    # Go + Vitest
 make sim     # play one narrated game in the terminal, with a box score
 make generate  # after changing internal/engine/events: regenerates docs/events.md and web/src/types/events.ts
@@ -41,7 +42,7 @@ make loadtest  # 500 Live + 100 game stream viewers against 15 live games for 10
 
 For example `make season TEAMS=10 GAMES=36 SLOT=10m PACE=0.5`, or a 20-team week like the real one: `make season TEAMS=20 LEAGUES=2 DIVISIONS=2 GAMES=114 SLOT=1h PACE=1 REST_DAYS=saturday,sunday`. `make season-server` runs the API alone. Under the hood it is `cmd/seed`, then `cmd/season` (creates and starts the season; `go run ./cmd/season -h`), then the server, whose scheduler plays it.
 
-`make league-season` runs the persistent league instead of a random one: the 20 teams of `config/league.yaml` (`cmd/seed --league`) in their own database, `data/league.db`, on the weekly cycle (E16.4). The server creates season 1 itself: with the default cycle, this week's season (Monday to Friday, hourly, live pace), its past game-days caught up in fast mode, or next Monday's on a weekend; season 2 starts the Monday after. `LEAGUE_FILE=config/league.dev.yaml` uses the 6-team dev league and `LEAGUE_CYCLE` another cycle config; `cmd/season` refuses a persistent league. A fast dev cycle comes with E16.5.
+`make league-season` runs the persistent league instead of a random one: the 20 teams of `config/league.yaml` (`cmd/seed --league`) in their own database, `data/league.db`, on the weekly cycle (E16.4). The server creates season 1 itself: with the default cycle, this week's season (Monday to Friday, hourly, live pace), its past game-days caught up in fast mode, or next Monday's on a weekend; season 2 starts the Monday after. `LEAGUE_FILE=config/league.dev.yaml` uses the 6-team dev league and `LEAGUE_CYCLE` another cycle config; `cmd/season` refuses a persistent league. `make cycle` is the fast one: the 6-team dev league with a 30-minute week (`config/cycle.dev.yaml`); `/admin` (token `dev`) shows the cycle, retries a failed step and can advance it.
 
 The event envelope (`internal/engine/events`) is the back end/front end contract: see [docs/events.md](docs/events.md).
 

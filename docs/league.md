@@ -76,6 +76,10 @@ A nil step does nothing and the cycle moves on, so until E18.2, E18.4, E19.6, E2
 
 **On the persistent league the cycle owns seasons:** `POST /admin/seasons` is 409 `cycle_managed` and `cmd/season` refuses. Pause, resume, pace, fast-forward and force-run still work on cycle seasons. Once a season is closed its standings are final: replaying one of its failed games is 409 `season_closed`. On a random league there is no cycle and everything works as before.
 
+**The dev cycle** (E16.5, `config/cycle.dev.yaml`): a week in half an hour on the 6-team dev league. 10 game-days of 2 minutes at pace 0.1 (about 1.5 minutes a game), the Audit 4 minutes after the last game-day ends (24 minutes in), the Reveal at 27 and the next season at 30. `make cycle` (`PORT`, `CYCLE_DB` default `data/cycle.db`, `NEW=0` keeps it) runs it with the server and the UI, `APP_ENV=dev`; the server seeds the database itself.
+
+**Admin controls** (`/admin`, "League cycle"; [api.md](api.md#the-weekly-cycle-e165)): the season, state, the week's times in UTC and local time, the next step and what it waits for, a failing step with its error and a **Retry now** button (any environment; only when the step is due, so it never skips time), the last 20 steps, and in dev an **Advance** button: it fast-forwards a running season's games, or runs the next step now. Advancing moves only times, never results: seeds come from season numbers.
+
 `/readyz` has a `cycle` check (the loop ticked within three polls) on the persistent league. `Cycle.Status` and `Cycle.SealedUntil` are for E16.5's admin panel and E17.1's sealed stats.
 
 ## Structure
