@@ -89,6 +89,8 @@ make sqlc-check       # fail if the generated code is stale
 make db-shell         # sqlite3 shell (needs the sqlite3 CLI)
 make seed             # generate a 6-team league into the database (re-running is a no-op)
 make seed-full        # 20 teams; replacing an existing league needs `go run ./cmd/seed ... --reset`
+make seed-league      # the persistent league from config/league.yaml (the server also does this on an empty database)
+go run ./cmd/seed --league config/league.yaml --dry-run   # print the persistent league: teams, parks, wind
 go run ./cmd/seed --dry-run --teams 6 --leagues 2 --divisions 1   # print the attribute report only
 ```
 
@@ -109,6 +111,7 @@ Process settings come from environment variables (`internal/config`). Every vari
 | `SIM_CONFIG_PATH` | `config/sim.yaml` | simulation constants |
 | `RATINGS_CONFIG_PATH` | `config/ratings.yaml` | visible rating weights |
 | `CONTENT_DIR` | `content` | names, narration and ability YAML |
+| `LEAGUE_CONFIG_PATH` | `config/league.yaml` | the persistent league: seeded into an empty database at start, checked against a seeded one ([docs/league.md](docs/league.md#the-persistent-league-e162)) |
 | `MAX_CONCURRENT_GAMES` | `50` | maximum live games at once |
 | `SHUTDOWN_TIMEOUT` | `25s` | how long the shutdown after SIGTERM may take in total ([docs/ops/shutdown.md](docs/ops/shutdown.md)); keep it under the orchestrator's grace period |
 | `SPA_DIR` | none | serve the web app from this directory (a built `web/dist`) instead of the one embedded in the binary ([docs/ops/deploy.md](docs/ops/deploy.md)) |

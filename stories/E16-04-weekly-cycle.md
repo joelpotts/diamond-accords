@@ -11,6 +11,8 @@
 | **Area** | backend |
 | **Status** | To do |
 
+> **Revised 2026-12-01 (planned):** E16.2 shipped `league.Boot`; the server keeps its `league.BootResult` on `app.league`. Run the cycle only when `app.league.Mode.Persistent()` (modes `seeded` or `file`); a random-league database boots with `mode=random`.
+
 ## User story
 
 As the league, I want the server to run the week by itself (play Monday to Friday, close the season, hold the Audit on Saturday, the Reveal on Sunday and start the next season on Monday), safely across crashes and restarts, so that the same teams play season after season without anyone pressing a button.

@@ -9,7 +9,7 @@
 | **Blocks** | E16.3, E20.1 |
 | **Plan refs** | M5 plan §1, §3.1, §3.2, §8.7 (starting gear), §12 (`league_meta`) |
 | **Area** | backend |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-11-26 (planned):** E20.1 fills the starting-gear hook point left here: `gear.Starting` on its own stream `gear:start`, run only when seeding the persistent league (never in `gen`, so random leagues and calibration don't move).
 
@@ -18,6 +18,20 @@
 As the operator, I want the server to build the persistent league from `config/league.yaml` on a fresh database, and to check the file against the database on every later boot, so that the same 20 teams come back after any restart or rebuild and an accidental edit can't quietly reshape the league.
 
 ## Context
+
+**Revised 2026-12-01 (implemented):** differences from the text below.
+
+- **Store types live in `internal/store/leaguefile.go`:** `FileSeedRequest`, `SeedFileLeague`, `LeagueMeta`, `StoredLeague` (with `StoredName`, `StoredDivision`, `StoredTeam`, read by `Store.ReadStoredLeague`), `LeagueChanges`/`TeamCosmetics` and `ApplyLeagueChanges`, plus `SourceRandom`/`SourceFile`. `league.LeagueChanges` embeds `store.LeagueChanges` and adds `Lines` (one log line per edit), so `DiffLeague` returns it.
+- **Extra queries:** `SetTeamAbbrev` (the `~<id>` placeholder step), `ListTeamIdentities` and `ListDivisionsAll` (what `ReadStoredLeague` reads) instead of reusing `ListDivisionsWithTeams`. `UpdateTeamCosmetics` casts the park name to `TEXT` so sqlc types it. `GetLeagueMeta` returns `source` and `config_hash` as planned.
+- **`gen.PlayerSeedFor` and `gen.PlayerIDFor`** are exported helpers for the two hashes (E22.1 can reuse the scheme). The worked example matched: seed `1205731254591026176`, ID `p_754baf4d5d59`.
+- **`parkWindAmong` scales the draw only for a subset of profiles.** The five shares needn't sum to exactly 1.0 in floating point, so multiplying by their total could have moved random parks. `seed --dry-run` (seeds 1-3; 6, 20, 48, 64 teams) is byte-identical to `main`, and every golden passes without `-update`.
+- **`gen.ProfileOf`** returns `""` (not `"?"`) for a park matching no profile.
+- **`BootResult.Teams`** and **`BootMode.Persistent()`** (true for `seeded` and `file`) were added; the server's `league ready` line logs `mode`, `teams`, `seed`, `changes` and `persistent`. Boot upserts abilities only when it seeds.
+- **`cmd/seed --league --reset`** seeds straight through `SeedFileLeague` with `Reset` (it doesn't go through `Boot`), so it doesn't run `StartingGear` yet: E20.1 should pass `After` there too.
+- **The sponsor scan** can't search for every key as a substring: many keys are public brands (`aurelian-zephyrs` is *Aurelian Zephyrs*). It checks that no text value *is* a key (keys are lower case, brands aren't), that nothing says "sponsor", and that the keys no public name spells (`horsehide`, `church`) appear nowhere.
+- **`make compose-seed`** now runs `seed --league config/league.yaml`: the server seeds an empty compose database itself on first start, so `--teams 20` would be refused afterwards. Any fresh database meant for a random league must be seeded **before** the server first starts (`make demo`, `make season` and `deploy/loadtest.sh` already do).
+- **The mismatch error** always says `config/league.yaml` (the `ErrLeagueMismatch` text), even when `LEAGUE_CONFIG_PATH` points elsewhere.
+- Manual boot on a scratchpad database (`:18123`): first boot `mode=seeded teams=20`, second `mode=file changes=0`; a file with a changed seed and *The Snooze Yard* for *The Pillow* exits 1 listing both; a mascot and abbreviation edit is applied and logged.
 
 E16.1 wrote the league down (`config/league.yaml`, `gen.LeagueFile`). This story turns the file into a database: teams with stable slug IDs, players generated from the seed and the team ID, parks whose physics come from the seed within the park name's `fits`. It also adds `cmd/seed --league` and the server's boot check. Season numbers and the weekly cycle come later (E16.3, E16.4).
 
@@ -57,22 +71,22 @@ E16.1 wrote the league down (`config/league.yaml`, `gen.LeagueFile`). This story
 
 ### 1. Generating the league from the file (`internal/domain/gen`)
 
-- [ ] `func GenerateFromFile(f LeagueFile, cfg Config) (GeneratedLeague, error)` in a new `internal/domain/gen/fromfile.go`. It validates `f` against `cfg.Names.Teams` first, then:
+- [x] `func GenerateFromFile(f LeagueFile, cfg Config) (GeneratedLeague, error)` in a new `internal/domain/gen/fromfile.go`. It validates `f` against `cfg.Names.Teams` first, then:
   - **Leagues and divisions:** `League{ID: "L<i>", Name}` and `Division{ID: "L<i>-D<j>", LeagueID, Name}` by position (1-based), names from the file.
   - **Teams,** in file order: `domain.Team{ID: entry.ID, City: entry.Prefix, Name: entry.Mascot, Abbrev: entry.Abbrev, Colors: [2]string(entry.Colors), LeagueID, DivisionID}`. `GeneratedLeague.Sponsors[i]` is `entry.Sponsor` (dry-run only, never stored).
   - **Park:** physics from `ParkFor(stream(f.Seed, "park", id), fits)` where `fits` is the sponsor's `fits` for `entry.Park`; the name is `entry.Park`.
   - **Players:** for each slot `k` of `lineupPositions` (0 = P, 1 = C, …, 8 = RF): `NewPlayerGenerator(rng.Hash64(f.Seed, "player", id, strconv.Itoa(k)), cfg)` then `.Player(Options{Position: lineupPositions[k]})`, and the ID replaced with `fmt.Sprintf("p_%012x", rng.Hash64(f.Seed, "player-id", id, strconv.Itoa(k))>>16)`. The roster is in slot order (pitcher first), as `TeamGenerator.team` does.
   - **Batting order:** `Lineup[k] = {PlayerID, Position}` in slot order, then shuffled with `stream(f.Seed, "lineup", id)`, the same `Shuffle` call as `team.go:95-96`.
   - Returns an error naming the team if two players get the same ID.
-- [ ] `stream(seed uint64, labels ...string) *rand.Rand` (unexported, in `fromfile.go`): `h := rng.Hash64(seed, labels...)`; `rand.New(rand.NewPCG(h, rng.SplitMix64(h)))`. Each team's park, each player and each lineup is a function of (seed, team ID, slot) only: the file's order and the other teams never move them.
-- [ ] `func ParkFor(r *rand.Rand, fits []string) (domain.Park, string)` in `park.go`: the same fence, wall-height and factor draws as `park`, without its legacy name draw, then the wind profile drawn **only among `fits`**, each weighted by its share renormalised. Refactor `parkWind` into `parkWindAmong(r, profiles []windProfile)` and keep `park` calling it with all five, so random parks don't move (`TestNamesNeverMoveAnything`, `TestTeamGolden` and the engine goldens pass without `-update`). Always three draws in the wind step, as today.
+- [x] `stream(seed uint64, labels ...string) *rand.Rand` (unexported, in `fromfile.go`): `h := rng.Hash64(seed, labels...)`; `rand.New(rand.NewPCG(h, rng.SplitMix64(h)))`. Each team's park, each player and each lineup is a function of (seed, team ID, slot) only: the file's order and the other teams never move them.
+- [x] `func ParkFor(r *rand.Rand, fits []string) (domain.Park, string)` in `park.go`: the same fence, wall-height and factor draws as `park`, without its legacy name draw, then the wind profile drawn **only among `fits`**, each weighted by its share renormalised. Refactor `parkWind` into `parkWindAmong(r, profiles []windProfile)` and keep `park` calling it with all five, so random parks don't move (`TestNamesNeverMoveAnything`, `TestTeamGolden` and the engine goldens pass without `-update`). Always three draws in the wind step, as today.
   - **Worked example:** *The Foundry* fits `[open, gusty, exposed]`, shares 0.40 + 0.20 + 0.05 = 0.65. With `x = r.Float64() × 0.65`: x < 0.40 → open (61.5%), x < 0.60 → gusty (30.8%), else exposed (7.7%). *Cloudtop Park* fits `[exposed]`: always exposed (15 mph mean, 6 SD, prevailing 30%). *The Pillow* fits `[dome]`: always a dome, no wind.
-- [ ] Export the stored-park helper: `func ProfileOf(p domain.Park) string` in `park.go` (moved from `lore_test.go:129-139`; the test uses it).
-- [ ] **Worked example values** (computed with a re-implementation of `rng.Hash64`; if a Go test disagrees, Go is right: fix this table in the Revised note): seed `20261130`, team `aurelian-zephyrs`, slot 0 (the pitcher): player seed `rng.Hash64(20261130, "player", "aurelian-zephyrs", "0")` = `1205731254591026176`, ID `p_754baf4d5d59`. A test pins both.
+- [x] Export the stored-park helper: `func ProfileOf(p domain.Park) string` in `park.go` (moved from `lore_test.go:129-139`; the test uses it).
+- [x] **Worked example values** (computed with a re-implementation of `rng.Hash64`; if a Go test disagrees, Go is right: fix this table in the Revised note): seed `20261130`, team `aurelian-zephyrs`, slot 0 (the pitcher): player seed `rng.Hash64(20261130, "player", "aurelian-zephyrs", "0")` = `1205731254591026176`, ID `p_754baf4d5d59`. A test pins both.
 
 ### 2. Storage
 
-- [ ] A new migration (`make migrate-new name=league_meta_source`):
+- [x] A new migration (`make migrate-new name=league_meta_source`):
 
 ```sql
 -- +goose Up
@@ -88,8 +102,8 @@ ALTER TABLE league_meta DROP COLUMN config_hash;
 ALTER TABLE league_meta DROP COLUMN source;
 ```
 
-- [ ] Queries in `queries/seed.sql`: `GetLeagueMeta` also returns `source` and `config_hash`; new `UpsertFileLeagueMeta` (seed, options, `source = 'file'`, config_hash); `SetLeagueConfigHash`. In `queries/reference.sql`: `UpdateTeamCosmetics` (city, name, abbrev, colors, and the park's name with `json_set(park, '$.name', ?)`), `UpdateLeagueName`, `UpdateDivisionName`. Run `make sqlc`.
-- [ ] `store.SeedFileLeague(ctx, req FileSeedRequest) (SaveResult, error)` in `internal/store/seed.go`, one write transaction:
+- [x] Queries in `queries/seed.sql`: `GetLeagueMeta` also returns `source` and `config_hash`; new `UpsertFileLeagueMeta` (seed, options, `source = 'file'`, config_hash); `SetLeagueConfigHash`. In `queries/reference.sql`: `UpdateTeamCosmetics` (city, name, abbrev, colors, and the park's name with `json_set(park, '$.name', ?)`), `UpdateLeagueName`, `UpdateDivisionName`. Run `make sqlc`.
+- [x] `store.SeedFileLeague(ctx, req FileSeedRequest) (SaveResult, error)` in `internal/store/seed.go`, one write transaction:
 
 ```go
 // FileSeedRequest seeds the league from config/league.yaml (E16.2).
@@ -108,13 +122,13 @@ type FileSeedRequest struct {
 ```
 
   It refuses a non-empty database (`ErrLeagueExists`, saying which kind of league is there) unless `Reset`, then `EnsureSeason`, `saveLeague`, `UpsertFileLeagueMeta` (`options` = `{"teams":20,"leagues":2,"divisionsPerLeague":2}`: the shape, no sponsors) and `After`.
-- [ ] `store.LeagueMeta(ctx) (LeagueMeta, error)` returning `{Source string; Seed uint64; ConfigHash string; Teams int}`, with `Source == ""` for an empty database (no row and no teams) and `"random"` for teams without a row (a league older than `league_meta`).
-- [ ] `store.ApplyLeagueChanges(ctx, changes LeagueChanges, configHash string) error`: the cosmetic updates of section 3 and the new hash in one write transaction. `teams.abbrev` is `UNIQUE`, so two teams swapping abbreviations must not fail halfway: first set every changed team's abbreviation to a placeholder (`'~' || id`), then to the new values.
-- [ ] `checkSameLeague` (`seed.go:70-95`) says `(a league from a league file; cmd/seed --league manages it)` when it meets `source = 'file'`, so `cmd/seed --teams` never overwrites a file league without `--reset`.
+- [x] `store.LeagueMeta(ctx) (LeagueMeta, error)` returning `{Source string; Seed uint64; ConfigHash string; Teams int}`, with `Source == ""` for an empty database (no row and no teams) and `"random"` for teams without a row (a league older than `league_meta`).
+- [x] `store.ApplyLeagueChanges(ctx, changes LeagueChanges, configHash string) error`: the cosmetic updates of section 3 and the new hash in one write transaction. `teams.abbrev` is `UNIQUE`, so two teams swapping abbreviations must not fail halfway: first set every changed team's abbreviation to a placeholder (`'~' || id`), then to the new values.
+- [x] `checkSameLeague` (`seed.go:70-95`) says `(a league from a league file; cmd/seed --league manages it)` when it meets `source = 'file'`, so `cmd/seed --teams` never overwrites a file league without `--reset`.
 
 ### 3. The boot check (`internal/league/boot.go`)
 
-- [ ] Types and function:
+- [x] Types and function:
 
 ```go
 // BootMode says what the database held at boot.
@@ -162,35 +176,35 @@ func DiffLeague(f gen.LeagueFile, names gen.TeamNames, stored StoredLeague) (Lea
 ```
 
   `StoredLeague` is read with the existing `ListDivisionsWithTeams` plus a team read (city, name, abbrev, colors, park). `DiffLeague` is pure, so the table test needs no database.
-- [ ] **Structural differences** (each one line, all reported, the error wraps `ErrLeagueMismatch`):
+- [x] **Structural differences** (each one line, all reported, the error wraps `ErrLeagueMismatch`):
   - `seed 20261130 in the file, 20261129 stored`;
   - `team sanitron-scrubbers is in the file but not in the database (adding teams isn't allowed)`, and the reverse (`removing`);
   - `team helios-blackout moved from L2-D1 (Canyon League / Uptown) to L2-D2 (Canyon League / Downtown)`;
   - `2 leagues stored, 3 in the file`; `L1 has 2 divisions stored, 1 in the file`;
   - `team omnidyne-ironclads: park The Kiln fits [dome], but the stored park is open (park physics never change)`.
-- [ ] **Cosmetic changes** (applied, each logged: `team glamwave-sequins: name "Sequins" → "Supermodels"`): league name, division name, team city (prefix), name (mascot), abbrev, colours, park name.
-- [ ] When the hash equals `config_hash`, Boot skips the diff's writes but still runs the structural check (cheap; it protects against a database edited by hand).
-- [ ] Move `abilityRows` (`cmd/seed/main.go:196-220`) to `internal/league/abilities.go` as `func AbilityRows(c *abilities.Catalog, r *abilities.Registry) ([]store.Ability, error)`; `cmd/seed` and the server call it.
+- [x] **Cosmetic changes** (applied, each logged: `team glamwave-sequins: name "Sequins" → "Supermodels"`): league name, division name, team city (prefix), name (mascot), abbrev, colours, park name.
+- [x] When the hash equals `config_hash`, Boot skips the diff's writes but still runs the structural check (cheap; it protects against a database edited by hand).
+- [x] Move `abilityRows` (`cmd/seed/main.go:196-220`) to `internal/league/abilities.go` as `func AbilityRows(c *abilities.Catalog, r *abilities.Registry) ([]store.Ability, error)`; `cmd/seed` and the server call it.
 
 ### 4. `cmd/seed --league`
 
-- [ ] New flag `--league <path>`: seed from a league file. It can't be combined with `--teams`, `--leagues`, `--divisions`, `--mode` or `--seed` (detect explicitly set flags with `fs.Visit`; error: `--league takes the seed and size from the file: leave out --teams`).
-- [ ] `--league config/league.yaml --dry-run` prints `gen.TeamsReport` (abbreviation, team, park, sponsor: developers only) followed by each park's wind profile and `gen.Summarize`, with no database.
-- [ ] `--league` without `--dry-run`: an empty database is seeded (`store.SeedFileLeague`); the same file league gets the boot check (cosmetic edits applied and printed; structural differences are an error); a random league is an error unless `--reset`.
-- [ ] `make seed-league` runs `go run ./cmd/seed --league config/league.yaml`.
+- [x] New flag `--league <path>`: seed from a league file. It can't be combined with `--teams`, `--leagues`, `--divisions`, `--mode` or `--seed` (detect explicitly set flags with `fs.Visit`; error: `--league takes the seed and size from the file: leave out --teams`).
+- [x] `--league config/league.yaml --dry-run` prints `gen.TeamsReport` (abbreviation, team, park, sponsor: developers only) followed by each park's wind profile and `gen.Summarize`, with no database.
+- [x] `--league` without `--dry-run`: an empty database is seeded (`store.SeedFileLeague`); the same file league gets the boot check (cosmetic edits applied and printed; structural differences are an error); a random league is an error unless `--reset`.
+- [x] `make seed-league` runs `go run ./cmd/seed --league config/league.yaml`.
 
 ### 5. The server
 
-- [ ] `internal/config`: `LeagueConfigPath string \`env:"LEAGUE_CONFIG_PATH" envDefault:"config/league.yaml"\``; add it to the list in `config_test.go:14`.
-- [ ] `setup` (`cmd/server/main.go:125-170`) also loads `content/names` (`gen.LoadNames`), the league file (`gen.LoadLeagueFile`) and validates it (fail fast, like the other config files), and keeps them, the file's hash and the ability pool on `app`.
-- [ ] `main`, right after `openStore` and before `newGameServices`: `league.Boot(...)`. A mismatch logs every difference and exits 1 (`server: config/league.yaml doesn't match the stored league: ...`). Log one line with the outcome: `league ready` with `mode`, `teams`, `seed`, `changes`. Keep the result on `app` (E16.4 runs the cycle only when `Mode` is `seeded` or `file`).
-- [ ] The Docker image already copies `config/` and `content/` (`deploy/Dockerfile.server:27-28`); nothing to change there.
+- [x] `internal/config`: `LeagueConfigPath string \`env:"LEAGUE_CONFIG_PATH" envDefault:"config/league.yaml"\``; add it to the list in `config_test.go:14`.
+- [x] `setup` (`cmd/server/main.go:125-170`) also loads `content/names` (`gen.LoadNames`), the league file (`gen.LoadLeagueFile`) and validates it (fail fast, like the other config files), and keeps them, the file's hash and the ability pool on `app`.
+- [x] `main`, right after `openStore` and before `newGameServices`: `league.Boot(...)`. A mismatch logs every difference and exits 1 (`server: config/league.yaml doesn't match the stored league: ...`). Log one line with the outcome: `league ready` with `mode`, `teams`, `seed`, `changes`. Keep the result on `app` (E16.4 runs the cycle only when `Mode` is `seeded` or `file`).
+- [x] The Docker image already copies `config/` and `content/` (`deploy/Dockerfile.server:27-28`); nothing to change there.
 
 ### 6. Docs
 
-- [ ] `docs/generation.md`: "Seeding the persistent league" (players from (seed, team ID, slot), player IDs, parks within `fits` with the Foundry example, the dry run).
-- [ ] `docs/league.md`: "The persistent league": first boot, later boots, cosmetic versus structural edits, `LEAGUE_CONFIG_PATH`, and that a random league database turns it off.
-- [ ] `README.md`: `make seed-league`, `LEAGUE_CONFIG_PATH`.
+- [x] `docs/generation.md`: "Seeding the persistent league" (players from (seed, team ID, slot), player IDs, parks within `fits` with the Foundry example, the dry run).
+- [x] `docs/league.md`: "The persistent league": first boot, later boots, cosmetic versus structural edits, `LEAGUE_CONFIG_PATH`, and that a random league database turns it off.
+- [x] `README.md`: `make seed-league`, `LEAGUE_CONFIG_PATH`.
 
 ## Out of scope
 
@@ -211,16 +225,16 @@ func DiffLeague(f gen.LeagueFile, names gen.TeamNames, stored StoredLeague) (Lea
 
 ## Acceptance criteria
 
-- [ ] `GenerateFromFile` on `config/league.yaml` twice gives identical JSON; 20 teams with the file's IDs, names, abbreviations, colours and parks; 180 players with unique `p_<12 hex>` IDs; every team has one player per lineup position and a valid team (`domain.Team.Validate`).
-- [ ] Reordering the teams inside a division, or swapping the two divisions' team lists *and* names, doesn't change any team's players, park physics or lineup. Changing one team's ID changes only that team.
-- [ ] `ParkFor` over 10,000 draws for each `fits` set in `teams.yaml` only returns profiles in `fits`, with frequencies within 2 percentage points of the renormalised shares. Random leagues' parks are unchanged (goldens pass without `-update`).
-- [ ] The worked-example player seed and ID are pinned by a test.
-- [ ] Booting the server on an empty database seeds the league once; a second boot changes nothing (row counts and `config_hash` equal).
-- [ ] Renaming a mascot, an abbreviation (including two teams swapping abbreviations), a colour and a division name in a copy of the file is applied on the next boot and logged; the team keeps its ID, players and park physics.
-- [ ] Removing a team, adding one, moving one to another division, changing the seed, or renaming a park to one whose `fits` don't include the stored profile stops the server with an error listing **every** difference.
-- [ ] A database seeded with `cmd/seed --teams 6` boots with `mode=random` and is not touched.
-- [ ] `cmd/seed --league config/league.yaml --dry-run` prints 20 teams with parks, profiles and sponsors; `--league` with `--teams` is an error; `--league` on a random league without `--reset` is an error.
-- [ ] No sponsor key is in the database after seeding (a test scans every text column of every table for the ten minor and ten other sponsor keys).
+- [x] `GenerateFromFile` on `config/league.yaml` twice gives identical JSON; 20 teams with the file's IDs, names, abbreviations, colours and parks; 180 players with unique `p_<12 hex>` IDs; every team has one player per lineup position and a valid team (`domain.Team.Validate`).
+- [x] Reordering the teams inside a division, or swapping the two divisions' team lists *and* names, doesn't change any team's players, park physics or lineup. Changing one team's ID changes only that team.
+- [x] `ParkFor` over 10,000 draws for each `fits` set in `teams.yaml` only returns profiles in `fits`, with frequencies within 2 percentage points of the renormalised shares. Random leagues' parks are unchanged (goldens pass without `-update`).
+- [x] The worked-example player seed and ID are pinned by a test.
+- [x] Booting the server on an empty database seeds the league once; a second boot changes nothing (row counts and `config_hash` equal).
+- [x] Renaming a mascot, an abbreviation (including two teams swapping abbreviations), a colour and a division name in a copy of the file is applied on the next boot and logged; the team keeps its ID, players and park physics.
+- [x] Removing a team, adding one, moving one to another division, changing the seed, or renaming a park to one whose `fits` don't include the stored profile stops the server with an error listing **every** difference.
+- [x] A database seeded with `cmd/seed --teams 6` boots with `mode=random` and is not touched.
+- [x] `cmd/seed --league config/league.yaml --dry-run` prints 20 teams with parks, profiles and sponsors; `--league` with `--teams` is an error; `--league` on a random league without `--reset` is an error.
+- [x] No sponsor key is in the database after seeding (a test scans every text column of every table for the ten minor and ten other sponsor keys).
 
 ## Test plan
 
