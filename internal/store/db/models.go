@@ -37,6 +37,17 @@ type BattingLine struct {
 	Lob          int64  `json:"lob"`
 }
 
+type CycleStep struct {
+	SeasonID      string  `json:"season_id"`
+	Step          string  `json:"step"`
+	Status        string  `json:"status"`
+	DueAt         string  `json:"due_at"`
+	Attempts      int64   `json:"attempts"`
+	LastError     *string `json:"last_error"`
+	LastAttemptAt string  `json:"last_attempt_at"`
+	DoneAt        *string `json:"done_at"`
+}
+
 type Division struct {
 	ID       string `json:"id"`
 	LeagueID string `json:"league_id"`
@@ -102,12 +113,15 @@ type League struct {
 }
 
 type LeagueMetum struct {
-	ID         int64   `json:"id"`
-	Seed       int64   `json:"seed"`
-	Options    string  `json:"options"`
-	CreatedAt  string  `json:"created_at"`
-	Source     string  `json:"source"`
-	ConfigHash *string `json:"config_hash"`
+	ID             int64   `json:"id"`
+	Seed           int64   `json:"seed"`
+	Options        string  `json:"options"`
+	CreatedAt      string  `json:"created_at"`
+	Source         string  `json:"source"`
+	ConfigHash     *string `json:"config_hash"`
+	CycleState     *string `json:"cycle_state"`
+	CycleSeasonID  *string `json:"cycle_season_id"`
+	CycleUpdatedAt *string `json:"cycle_updated_at"`
 }
 
 type Lineup struct {
@@ -193,6 +207,7 @@ type Season struct {
 	EndsAt           *string `json:"ends_at"`
 	Number           *int64  `json:"number"`
 	PreviousSeasonID *string `json:"previous_season_id"`
+	ClosedAt         *string `json:"closed_at"`
 }
 
 type SeasonBatting struct {

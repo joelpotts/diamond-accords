@@ -124,9 +124,20 @@ const getSeason = `-- name: GetSeason :one
 SELECT id, name, config, status, starts_at, ends_at, number, previous_season_id FROM seasons WHERE id = ?
 `
 
-func (q *Queries) GetSeason(ctx context.Context, id string) (Season, error) {
+type GetSeasonRow struct {
+	ID               string  `json:"id"`
+	Name             string  `json:"name"`
+	Config           string  `json:"config"`
+	Status           string  `json:"status"`
+	StartsAt         *string `json:"starts_at"`
+	EndsAt           *string `json:"ends_at"`
+	Number           *int64  `json:"number"`
+	PreviousSeasonID *string `json:"previous_season_id"`
+}
+
+func (q *Queries) GetSeason(ctx context.Context, id string) (GetSeasonRow, error) {
 	row := q.db.QueryRowContext(ctx, getSeason, id)
-	var i Season
+	var i GetSeasonRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -144,9 +155,20 @@ const getSeasonByNumber = `-- name: GetSeasonByNumber :one
 SELECT id, name, config, status, starts_at, ends_at, number, previous_season_id FROM seasons WHERE number = ?
 `
 
-func (q *Queries) GetSeasonByNumber(ctx context.Context, number *int64) (Season, error) {
+type GetSeasonByNumberRow struct {
+	ID               string  `json:"id"`
+	Name             string  `json:"name"`
+	Config           string  `json:"config"`
+	Status           string  `json:"status"`
+	StartsAt         *string `json:"starts_at"`
+	EndsAt           *string `json:"ends_at"`
+	Number           *int64  `json:"number"`
+	PreviousSeasonID *string `json:"previous_season_id"`
+}
+
+func (q *Queries) GetSeasonByNumber(ctx context.Context, number *int64) (GetSeasonByNumberRow, error) {
 	row := q.db.QueryRowContext(ctx, getSeasonByNumber, number)
-	var i Season
+	var i GetSeasonByNumberRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,

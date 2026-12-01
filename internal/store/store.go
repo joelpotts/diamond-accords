@@ -143,6 +143,13 @@ func (s *Store) WriteTx(ctx context.Context, fn func(q *db.Queries) error) error
 	return s.writeTx(ctx, func(_ *sql.Tx, q *db.Queries) error { return fn(q) })
 }
 
+// WriteTxSQL is WriteTx that also hands fn the raw transaction, for
+// hand-written SQL next to the generated queries (the weekly cycle's steps,
+// E16.4). The same rule holds: inside fn, use only tx and q.
+func (s *Store) WriteTxSQL(ctx context.Context, fn func(tx *sql.Tx, q *db.Queries) error) error {
+	return s.writeTx(ctx, fn)
+}
+
 // writeTx is WriteTx that also hands fn the raw transaction, for the few
 // statements inside the store that aren't generated queries.
 func (s *Store) writeTx(ctx context.Context, fn func(tx *sql.Tx, q *db.Queries) error) error {
