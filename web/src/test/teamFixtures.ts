@@ -210,6 +210,35 @@ export function teamFetch(calls: string[] = []) {
     if (path === '/seasons')
       return json({ seasons: [{ id: 'S1', name: 'Season 1', status: 'running' }] })
     if (path === `/teams/${TEAM_REF.id}`) return json(teamDetail())
+    // the Team page's streak comes from the standings
+    if (path === '/seasons/S1/standings')
+      return json({
+        season: 'S1',
+        leagues: [
+          {
+            name: 'Atlantic League',
+            divisions: [
+              {
+                name: 'North',
+                teams: [
+                  {
+                    team: TEAM_REF,
+                    w: 7,
+                    l: 3,
+                    pct: '.700',
+                    gb: '-',
+                    rs: 52,
+                    ra: 30,
+                    diff: 22,
+                    streak: 'W2',
+                    last10: [],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      })
     const m = /^\/players\/([^/]+)$/.exec(path)
     if (m) {
       const p = playerDetail(

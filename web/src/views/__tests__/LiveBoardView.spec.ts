@@ -11,7 +11,7 @@ import { gameView } from '@/test/liveTiles'
 let pinia: Pinia
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', noSeasons) // no season: no side panel (E12.2)
+  vi.stubGlobal('fetch', noSeasons) // GET /teams finds nothing: cards show abbreviations
   FakeEventSource.reset()
   vi.stubGlobal('EventSource', FakeEventSource)
   pinia = createPinia()
@@ -45,12 +45,30 @@ describe('LiveBoardView', () => {
     w.unmount()
   })
 
+  it('summarises the games under the H1 and offers three sorts', async () => {
+    const w = mountView()
+    expect(w.get('[data-test=subtitle]').text()).toBe('Connecting to the live feed…')
+    FakeEventSource.latest().emit('snapshot', {
+      games: [gameView('G1'), gameView('G2'), gameView('G3', { status: 'final' })],
+      slot: null,
+    })
+    await flushPromises()
+    expect(w.get('h1').text()).toBe('Live')
+    expect(w.get('[data-test=subtitle]').text()).toBe('3 games · 2 in progress · 1 final')
+    expect(w.findAll('[data-test=sort] option').map((o) => o.text())).toEqual([
+      'Schedule order',
+      'Closest games first',
+      'Latest inning first',
+    ])
+    w.unmount()
+  })
+
   it('shows the empty state with links', async () => {
     const w = mountView()
     FakeEventSource.latest().emit('snapshot', { games: [], slot: null })
     await flushPromises()
     const empty = w.get('[data-test=empty]')
-    expect(empty.text()).toContain('No games live right now')
+    expect(empty.text()).toContain('No games right now')
     expect(empty.findAll('a').map((a) => a.attributes('href'))).toEqual(['/admin', '/schedule'])
     w.unmount()
   })

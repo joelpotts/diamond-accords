@@ -1,16 +1,53 @@
 @import 'tailwindcss';
+@import './theme/tokens.css';
+@import './theme/utilities.css';
+
+/* The design system's colour roles and type families as Tailwind theme
+   values: bg-surface, text-muted, border-line, font-display, ... Every value
+   reads the current theme's variable, so switching data-theme restyles
+   without a rebuild. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-2: var(--accent-2);
+  --color-on-accent-2: var(--on-accent-2);
+  --color-link: var(--link);
+  --color-shadow-ink: var(--shadow-ink);
+  --font-display: 'Bungee', 'Arial Black', sans-serif;
+  --font-body: 'Barlow', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-slate-50 font-sans antialiased dark:bg-slate-950;
+    @apply bg-bg font-body text-text antialiased;
+  }
+  /* Tailwind v4 resets buttons to the default cursor; show the hand on
+     everything clickable, and not on what is disabled. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
   }
 }
 
 /* A big play on a Live Board tile: a soft glow, three times (E7.1c). Reduced
-   motion skips it (motion-safe:) and keeps the static ring. */
+   motion skips it (motion-safe:) and keeps the static ring. Still used by
+   pages that haven't been redesigned (the redesign is static). */
 @theme {
   --animate-big-play: big-play 1s ease-in-out 3;
 

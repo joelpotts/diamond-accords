@@ -42,19 +42,22 @@ describe('SprayChart', () => {
     expect(w.get('[data-test=spray-svg]').attributes('role')).toBe('img')
   })
 
-  it('shows estimated points hollow', () => {
+  it('shows estimated points faded, coloured by result in theme tokens', () => {
     const w = mountChart()
-    const hollow = w.findAll('[data-estimated=true] path[fill=none]')
-    expect(hollow.length).toBeGreaterThan(0)
+    const faded = w.findAll('[data-estimated=true] path[opacity="0.4"]')
+    expect(faded.length).toBeGreaterThan(0)
+    expect(w.findAll('[data-estimated=false] path[opacity="1"]').length).toBeGreaterThan(0)
+    for (const p of w.findAll('[data-test=spray-point] path'))
+      expect(p.attributes('fill')).toMatch(/^var\(--/)
   })
 
   it('the team filter hides the other team', async () => {
     const w = mountChart()
     const away = pairBallsInPlay(fixtureEvents).filter((p) => p.battingSide === 'away').length
-    await w.get('[data-test=spray-team]').setValue('away')
+    await w.get('[data-test=spray-team] [data-value=away]').trigger('click')
     expect(w.findAll('[data-test=spray-point]')).toHaveLength(away)
     expect(w.get('[data-test=spray-svg]').attributes('aria-label')).toContain(`${away} balls`)
-    await w.get('[data-test=spray-team]').setValue('home')
+    await w.get('[data-test=spray-team] [data-value=home]').trigger('click')
     expect(w.findAll('[data-test=spray-point]')).toHaveLength(
       pairBallsInPlay(fixtureEvents).length - away,
     )
@@ -98,10 +101,10 @@ describe('SprayChart', () => {
     )
   })
 
-  it('has a legend for colour, shape and hollow, and no animation', () => {
+  it('has a legend for colour, shape and fading, and no animation', () => {
     const w = mountChart()
     const t = w.get('[data-test=spray-legend]').text()
-    for (const s of ['Single', 'Home run', 'Ground ball', 'Pop-up', 'estimated']) {
+    for (const s of ['Out', 'Hit', 'Home run', 'Error', 'Ground ball', 'Pop-up', 'estimated']) {
       expect(t).toContain(s)
     }
     expect(w.html()).not.toMatch(/animate|transition/)

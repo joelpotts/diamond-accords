@@ -46,9 +46,14 @@ describe('BigPlaysTicker', () => {
     expect(items(w)).toHaveLength(2)
     expect(items(w)[0]!.text()).toContain('A home run!')
     expect(items(w)[0]!.text()).not.toContain('crowd') // first line only
-    expect(items(w)[0]!.text()).toContain('BCN 3, POR 2 · Top 6th')
+    expect(items(w)[0]!.text()).toContain('BCN 3 · POR 2 · Top 6')
     expect(items(w)[0]!.attributes('data-imp')).toBe('3')
-    expect(items(w)[0]!.get('a').classes()).toContain('bg-amber-50') // the stronger style
+    // the biggest plays get the accent-2 frame; the others the line frame
+    expect(items(w)[0]!.get('a').classes()).toContain('bg-accent-2')
+    expect(items(w)[1]!.get('a').classes()).toContain('bg-line')
+    expect(items(w)[0]!.get('a').attributes('aria-label')).toBe(
+      'A home run! BCN 3, POR 2, top 6th. Open game',
+    )
     expect(items(w).map((li) => li.get('a').attributes('href'))).toEqual(['/games/G2', '/games/G1'])
   })
 
@@ -72,16 +77,34 @@ describe('BigPlaysTicker', () => {
     expect(chips[0]!.text()).toBe('Clutch Gene')
   })
 
-  it('shows 3 on a narrow screen and the rest behind More', async () => {
+  it('shows five in the scroller and the rest behind More highlights', async () => {
     const store = useLiveBoardStore()
     const w = mountTicker()
     for (let seq = 11; seq < 41; seq++)
       store.apply({ kind: 'play', data: play('G1', seq, { imp: 2 }) })
     await flushPromises()
     expect(store.bigPlays).toHaveLength(20)
-    expect(items(w)).toHaveLength(3)
-    await w.get('button[aria-expanded=false]:not([aria-controls])').trigger('click')
+    expect(items(w)).toHaveLength(5)
+    expect(w.get('[data-test=more]').text()).toBe('More highlights (15) →')
+    await w.get('[data-test=more]').trigger('click')
     expect(items(w)).toHaveLength(20)
+    expect(w.get('[data-test=more]').text()).toBe('Fewer highlights')
+  })
+
+  it("labels a game's last play FINAL, or F/10 after extras", async () => {
+    const store = useLiveBoardStore()
+    const w = mountTicker()
+    store.apply({
+      kind: 'game_end',
+      data: play('G1', 11, {
+        t: 'game_end',
+        imp: 3,
+        txt: 'Ballgame.',
+        s: summaryState({ inn: 10 }),
+      }),
+    })
+    await flushPromises()
+    expect(items(w)[0]!.text()).toContain('BCN 3 · POR 2 · F/10')
   })
 
   it('announces each new big play once, unless muted', async () => {
@@ -101,6 +124,10 @@ describe('BigPlaysTicker', () => {
     await flushPromises()
     expect(announcer().text()).toBe('Gone! BCN 3, POR 2, top 6th.')
 
+    // visually hidden until focused: a screen-reader setting
+    expect(w.get('button[aria-pressed]').classes()).toEqual(
+      expect.arrayContaining(['sr-only', 'focus:not-sr-only']),
+    )
     await w.get('button[aria-pressed]').trigger('click')
     expect(announceEnabled.value).toBe(false)
     expect(w.get('button[aria-pressed]').text()).toBe('Unmute announcements')
@@ -133,7 +160,7 @@ describe('BigPlaysTicker', () => {
     })
     await flushPromises()
     expect(items(w)).toHaveLength(1)
-    expect(items(w)[0]!.text()).toContain('BCN 3, POR 2 · Top 6th')
+    expect(items(w)[0]!.text()).toContain('BCN 3 · POR 2 · Top 6')
     expect(w.find('[data-test=announcer]').text()).toBe(
       'Gone! BCN 3, POR 2. BCN 3, POR 2, top 6th.',
     )

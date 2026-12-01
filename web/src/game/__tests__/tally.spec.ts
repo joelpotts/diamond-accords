@@ -13,6 +13,7 @@ describe('tally', () => {
         const want: BatterToday = {
           pa: Number(l.pa),
           ab: Number(l.ab),
+          r: Number(l.r),
           h: Number(l.h),
           d2b: Number(l.d2b),
           d3b: Number(l.d3b),
@@ -21,6 +22,7 @@ describe('tally', () => {
           bb: Number(l.bb),
           so: Number(l.so),
           hbp: Number(l.hbp),
+          sb: Number(l.sb),
         }
         expect({ id: l.playerId, ...mine }).toEqual({ id: l.playerId, ...want })
       }
@@ -35,12 +37,19 @@ describe('tally', () => {
         outs: p.outs,
         h: p.h,
         r: p.r,
+        er: p.er,
         bb: p.bb,
         so: p.so,
         hr: p.hr,
         pitches: p.pitches,
       })
     }
+  })
+
+  it("matches the server's errors for every fielder", () => {
+    for (const side of fixtureBox.fielding)
+      for (const f of side)
+        expect([f.playerId, t.errors.get(String(f.playerId)) ?? 0]).toEqual([f.playerId, f.e])
   })
 
   it('formats the lines', () => {
@@ -55,6 +64,8 @@ describe('tally', () => {
       bb: 1,
       so: 0,
       hbp: 0,
+      r: 0,
+      sb: 0,
     }
     expect(batterLine(l)).toBe('1-for-1, 2B, BB')
     expect(batterLine({ ...l, pa: 3, ab: 2, so: 1 })).toBe('1-for-2, 2B, BB, K')
@@ -62,7 +73,7 @@ describe('tally', () => {
       '3-for-4, 2B, 2 HR, 4 RBI, BB, 2 K',
     )
     expect(batterLine(undefined)).toBe('No plate appearances yet')
-    expect(pitcherLine({ outs: 16, h: 4, r: 2, bb: 1, so: 6, hr: 0, pitches: 80 })).toBe(
+    expect(pitcherLine({ outs: 16, h: 4, r: 2, er: 2, bb: 1, so: 6, hr: 0, pitches: 80 })).toBe(
       '5.1 IP, 4 H, 2 R, 1 BB, 6 K',
     )
     expect(pitcherLine(undefined)).toBe('0.0 IP, 0 H, 0 R, 0 BB, 0 K')

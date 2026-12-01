@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import Frame from '@/components/ds/Frame.vue'
+import Tag from '@/components/ds/Tag.vue'
+import MatchupChip from './MatchupChip.vue'
 import { useNow } from '@/composables/useNow'
 import type { SlotInfo } from '@/types/liveSummary'
 
-// The countdown to the next game-day round. Only this component reads the
-// ticking clock, so only it re-renders each second.
+// The next-up banner between game-days: the countdown to the next round and
+// its matchups. Only this component reads the ticking clock, so only it
+// re-renders each second.
 const props = defineProps<{ next: SlotInfo }>()
 const now = useNow()
 
 const startsAt = computed(() => Date.parse(props.next.startsAt))
 const remaining = computed(() => Math.max(0, Math.ceil((startsAt.value - now.value) / 1000)))
-/** "Game-day 2 starts" or, without a number, "Next games start" */
+/** "Game-day 2 starts in" or, without a number, "Next games start in" */
 const starts = computed(() =>
   props.next.gameDay ? `Game-day ${props.next.gameDay} starts` : 'Next games start',
 )
@@ -23,33 +27,42 @@ function countdown(total: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
 }
 
-const clock = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
+const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 const time = (iso: string) => (Number.isNaN(Date.parse(iso)) ? '' : clock.format(new Date(iso)))
 </script>
 
 <template>
-  <section
-    class="rounded-lg border border-sky-200 bg-sky-50 p-4 dark:border-sky-900 dark:bg-sky-950/40"
-    :aria-label="`${starts} at ${time(next.startsAt)}`"
+  <Frame
+    as="section"
+    shadow="panel"
+    aria-labelledby="next-up"
     data-test="countdown"
+    fill-class="flex flex-col gap-[22px] p-5 md:p-7"
   >
-    <p class="text-lg font-semibold">
-      <template v-if="remaining > 0">
-        {{ starts }} in
-        <time :datetime="next.startsAt" class="tabular-nums" data-test="remaining">{{
-          countdown(remaining)
-        }}</time>
-      </template>
-      <template v-else>Starting soon…</template>
-    </p>
+    <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div class="flex flex-col gap-2.5">
+        <Tag variant="next" class="self-start">Next up</Tag>
+        <h2 id="next-up" class="m-0 font-display text-2xl leading-tight font-normal md:text-[28px]">
+          <template v-if="remaining > 0">{{ starts }} in</template>
+          <template v-else>Starting soon</template>
+        </h2>
+      </div>
+      <time
+        v-if="remaining > 0"
+        :datetime="next.startsAt"
+        class="font-display text-5xl leading-none text-link tabular-nums md:text-[64px]"
+        data-test="remaining"
+        >{{ countdown(remaining) }}</time
+      >
+    </div>
     <ul
       v-if="next.games.length"
-      class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 dark:text-slate-400"
+      class="m-0 grid list-none grid-cols-2 gap-2.5 p-0 md:grid-cols-[repeat(auto-fill,minmax(160px,1fr))]"
+      data-test="matchups"
     >
       <li v-for="m in next.games" :key="m.g">
-        {{ m.away.abbrev }} @ {{ m.home.abbrev }}
-        <span class="tabular-nums">{{ time(m.scheduledAt ?? next.startsAt) }}</span>
+        <MatchupChip :away="m.away" :home="m.home" :time="time(m.scheduledAt ?? next.startsAt)" />
       </li>
     </ul>
-  </section>
+  </Frame>
 </template>

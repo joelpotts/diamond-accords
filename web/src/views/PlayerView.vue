@@ -1,33 +1,48 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
-import { useInfiniteQuery } from '@tanstack/vue-query'
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useInfiniteQuery, useQuery } from '@tanstack/vue-query'
 import { ApiError } from '@/api/client'
-import { STALE, getPlayer } from '@/api/league'
+import { STALE, getPlayer, getTeams } from '@/api/league'
 import { qk } from '@/api/queryClient'
-import AbilityList from '@/components/abilities/AbilityList.vue'
-import TeamChip from '@/components/common/TeamChip.vue'
+import type { TeamSummaryDTO } from '@/types/api'
+import SectionTitle from '@/components/ds/SectionTitle.vue'
+import EmptyState from '@/components/ds/EmptyState.vue'
+import Button from '@/components/ds/Button.vue'
+import ToggleGroup from '@/components/ds/ToggleGroup.vue'
+import StatTile from '@/components/ds/StatTile.vue'
+import GlossarySection from '@/components/ds/GlossarySection.vue'
+import RatingDetailRow from '@/components/ds/RatingDetailRow.vue'
+import AbilityItem from '@/components/ds/AbilityItem.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
-import GameLogTable from '@/components/player/GameLogTable.vue'
-import RatingBar from '@/components/player/RatingBar.vue'
-import SeasonLine from '@/components/player/SeasonLine.vue'
-import { BATTING, PITCHING } from '@/components/player/statColumns'
+import PlayerHero from '@/components/player/PlayerHero.vue'
+import PlayerLogCard from '@/components/player/PlayerLogCard.vue'
+import {
+  battingBlock,
+  formLine,
+  glossary as glossaryFor,
+  isPitcher,
+  logCard,
+  pitchRows,
+  pitchingBlock,
+  ratingRows,
+  type LogKind,
+} from '@/components/player/playerSummary'
 import { useQueryParams } from '@/composables/useSeason'
-import { applicableRatings, pitchLabel } from '@/game/ratings'
-import NotFoundView from './NotFoundView.vue'
 
 defineOptions({ name: 'PlayerView' })
 
-// Route /players/:id (E12.4): bio, the applicable visible ratings (bars,
-// and the same values as a radar), abilities, the repertoire, the season
-// lines and the game log, 20 games at a time. ?season= picks the season.
-// Visible ratings only: never hidden attributes, never /admin/.
+// Route /players/:id (E12.4, redesigned): the header (position and Overall
+// on the team's colour, the season at a glance), the ratings explained
+// against the league average, the repertoire (pitchers), the abilities
+// (beside the ratings, or in their own row when there are more than fit),
+// the season lines, the game log as cards (a pitcher's in ?log=, pitching
+// or batting), 20 games at a time, and the glossary. ?season= picks the
+// season. Visible ratings only: never hidden attributes, never /admin/.
 const props = defineProps<{ id: string }>()
 
-// The radar is its own chunk, loaded after the page.
-const RatingsRadar = defineAsyncComponent(() => import('@/components/player/RatingsRadar.vue'))
-
 const PAGE = 20
-const { param } = useQueryParams()
+const { set, param } = useQueryParams()
 const season = param('season')
 
 // Page 1 is the whole player; "Load more" asks for the next page of the
@@ -53,155 +68,284 @@ const notFound = computed(
   () => query.error.value instanceof ApiError && query.error.value.status === 404,
 )
 
-const ratings = computed(() => applicableRatings(p.value?.ratings))
-const nickname = computed(() => (p.value?.nickname ? `“${p.value.nickname}”` : ''))
-const fullName = computed(() => (p.value ? `${p.value.firstName} ${p.value.lastName}` : ''))
+// Opponents' names and colours, by abbreviation (log rows carry only that).
+const teams = useQuery({ queryKey: qk.teams(), queryFn: getTeams, staleTime: 5 * 60_000 })
+const byAbbrev = computed(
+  () => new Map<string, TeamSummaryDTO>((teams.data.value?.teams ?? []).map((t) => [t.abbrev, t])),
+)
+const oppName = (abbrev: string) => {
+  const t = byAbbrev.value.get(abbrev)
+  return t ? `${t.city} ${t.name}` : abbrev
+}
 
-const card =
-  'rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900'
-const h2 = 'mb-3 text-lg font-semibold'
-const skeleton = 'rounded bg-slate-200 dark:bg-slate-800'
+const pitcher = computed(() => (p.value ? isPitcher(p.value) : false))
+const ratings = computed(() => (p.value ? ratingRows(p.value) : []))
+const pitches = computed(() => (p.value ? pitchRows(p.value) : []))
+const abilities = computed(() => p.value?.abilities ?? [])
+// More than fit beside the ratings (the design: four for a batter, seven
+// beside a pitcher's longer column) get a row of their own.
+const wide = computed(() => abilities.value.length > (pitcher.value ? 7 : 4))
+
+const seasons = computed(() => {
+  const s = p.value?.season
+  if (!s) return []
+  const blocks = []
+  if (s.pitching && pitcher.value) blocks.push(pitchingBlock(s.pitching))
+  if (s.batting) blocks.push(battingBlock(s.batting))
+  if (s.pitching && !pitcher.value) blocks.push(pitchingBlock(s.pitching))
+  return blocks
+})
+
+// A pitcher's log shows their pitching (?log=batting for their hitting).
+const logTabs = [
+  { value: 'pitching', label: 'Pitching' },
+  { value: 'batting', label: 'Batting' },
+] as const
+const logKind = computed<LogKind>({
+  get: () => (pitcher.value && param('log').value !== 'batting' ? 'pitching' : 'batting'),
+  set: (v) => set({ log: v === 'pitching' ? undefined : v }),
+})
+const cards = computed(() =>
+  log.value
+    .map((g) => logCard(g, logKind.value, oppName(g.opponent)))
+    .filter((c) => c !== undefined),
+)
+const form = computed(() => formLine(log.value, logKind.value))
+
+const glossary = computed(() => glossaryFor(pitcher.value))
+
+// Back where they came from, or to the Leaders page on a direct visit.
+const router = useRouter()
+const canGoBack = computed(() => typeof window !== 'undefined' && !!window.history.state?.back)
 </script>
 
 <template>
-  <NotFoundView
+  <EmptyState
     v-if="notFound"
+    id="player-not-found"
     title="Player not found"
-    message="There's no player with this id in this season."
-  />
-  <section v-else class="space-y-4" data-test="player-page">
-    <!-- Loading: plain grey blocks, no animation -->
-    <div v-if="query.isLoading.value" class="space-y-4" data-test="loading">
-      <h1 class="sr-only">Player</h1>
-      <div :class="[skeleton, 'h-20']" />
-      <div class="grid gap-4 lg:grid-cols-2">
-        <div :class="[skeleton, 'h-56']" />
-        <div :class="[skeleton, 'h-56']" />
-      </div>
+    :level="1"
+    data-test="not-found"
+  >
+    <p class="m-0">There's no player with this id in this season.</p>
+    <template #actions>
+      <Button to="/leaders" size="lg">Leaders</Button>
+    </template>
+  </EmptyState>
+
+  <section v-else class="flex flex-col gap-7 md:gap-10" data-test="player-page">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <Button v-if="canGoBack" variant="link" data-test="back" @click="router.back()"
+        >← Back</Button
+      >
+      <Button v-else to="/leaders" variant="link" data-test="back">← Leaders</Button>
+      <SeasonPicker themed />
     </div>
 
+    <template v-if="query.isLoading.value">
+      <h1 class="sr-only">Player</h1>
+      <p class="m-0 text-muted" data-test="loading">Loading the player…</p>
+    </template>
+
     <template v-else-if="query.isError.value && !p">
-      <h1 class="text-2xl font-semibold tracking-tight">Player</h1>
-      <p role="alert" class="text-sm text-rose-700" data-test="error">
+      <h1 class="m-0 font-display text-[44px] leading-none font-normal uppercase">Player</h1>
+      <p role="alert" class="m-0 font-semibold text-text" data-test="error">
         Couldn't load the player: {{ query.error.value?.message }}
-        <button
-          type="button"
-          class="ml-2 font-medium underline underline-offset-2"
-          data-test="retry"
-          @click="query.refetch()"
-        >
-          Retry
-        </button>
       </p>
+      <Button variant="outline" class="self-start" data-test="retry" @click="query.refetch()"
+        >Retry</Button
+      >
     </template>
 
     <template v-else-if="p">
-      <!-- Bio -->
-      <header class="flex flex-wrap items-start justify-between gap-3" data-test="player-bio">
-        <div class="min-w-0 space-y-1">
-          <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">
-            {{ fullName }}
-            <span v-if="nickname" class="font-normal text-slate-500" data-test="nickname">{{
-              nickname
-            }}</span>
-          </h1>
-          <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            <RouterLink
-              v-if="p.team"
-              :to="{ name: 'team', params: { id: p.team.id }, query: season ? { season } : {} }"
-              class="inline-flex items-center gap-1.5 font-medium text-sky-700 underline-offset-2 hover:underline dark:text-sky-400"
-              data-test="team-link"
-            >
-              <TeamChip :abbrev="p.team.abbrev" :color="p.team.colors[0]" />
-              {{ p.team.city }} {{ p.team.name }}
-            </RouterLink>
-            <span data-test="positions">{{ p.positions.join(', ') }}</span>
-            <span class="text-slate-600 dark:text-slate-400" data-test="bats-throws"
-              >Bats {{ p.bats }} · Throws {{ p.throws }}</span
-            >
-          </p>
-        </div>
-        <SeasonPicker />
-      </header>
+      <PlayerHero :player="p" :season="season || undefined" />
 
-      <div class="grid gap-4 lg:grid-cols-2">
-        <!-- Ratings -->
-        <section :class="card" aria-labelledby="ratings-heading">
-          <h2 id="ratings-heading" :class="h2">Ratings</h2>
-          <div class="grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_15rem]">
-            <ul class="space-y-1.5" data-test="ratings">
-              <li v-for="r in ratings" :key="r.key" :data-rating="r.key">
-                <RatingBar :label="r.label" :value="r.value" />
-              </li>
-            </ul>
-            <RatingsRadar v-if="ratings.length >= 3" :ratings="ratings" class="mx-auto" />
-          </div>
-          <p class="mt-2 text-xs text-slate-500">1-100; the mark is 50, the league average.</p>
-        </section>
-
-        <!-- Abilities and repertoire -->
-        <div class="space-y-4">
-          <section :class="card" aria-labelledby="abilities-heading">
-            <h2 id="abilities-heading" :class="h2">Abilities</h2>
-            <AbilityList :abilities="p.abilities" />
+      <div class="flex flex-wrap items-start gap-7">
+        <div class="flex min-w-0 flex-[3_1_480px] flex-col gap-7">
+          <section aria-labelledby="ratings-heading" class="flex flex-col gap-3.5">
+            <SectionTitle id="ratings-heading">
+              Ratings
+              <template #aside>
+                <span class="text-sm font-medium text-muted"
+                  >Scale 1–100 · the line marks 50, league average</span
+                >
+              </template>
+            </SectionTitle>
+            <div
+              class="flex flex-col divide-y-2 divide-raised border-2 border-line bg-surface"
+              data-test="ratings"
+            >
+              <RatingDetailRow
+                v-for="(r, i) in ratings"
+                :key="r.key"
+                :label="r.label"
+                :value="r.value"
+                :description="r.description"
+                :highlight="i === 0"
+                :data-rating="r.key"
+              />
+            </div>
           </section>
+
           <section
-            v-if="p.pitches.length"
-            :class="card"
+            v-if="pitches.length"
             aria-labelledby="repertoire-heading"
-            data-test="repertoire"
+            class="flex flex-col gap-3.5"
           >
-            <h2 id="repertoire-heading" :class="h2">Repertoire</h2>
-            <ul class="space-y-1.5">
-              <li v-for="pt in p.pitches" :key="pt.kind">
-                <RatingBar :label="pitchLabel(pt.kind)" :value="pt.grade" />
-              </li>
-            </ul>
+            <SectionTitle id="repertoire-heading">
+              Repertoire
+              <template #aside>
+                <span class="text-sm font-medium text-muted"
+                  >{{ pitches.length }} pitch{{ pitches.length === 1 ? '' : 'es' }} · rated
+                  1–100</span
+                >
+              </template>
+            </SectionTitle>
+            <div
+              class="flex flex-col divide-y-2 divide-raised border-2 border-line bg-surface"
+              data-test="repertoire"
+            >
+              <RatingDetailRow
+                v-for="(r, i) in pitches"
+                :key="r.key"
+                :label="r.label"
+                :value="r.value"
+                :description="r.description"
+                :highlight="i === 0"
+              />
+            </div>
           </section>
         </div>
+
+        <!-- Abilities beside the ratings; on wider screens a long list gets
+             its own row below instead (phones always list them here) -->
+        <section
+          aria-labelledby="abilities-heading"
+          :class="['flex min-w-0 flex-[2_1_320px] flex-col gap-3.5', wide ? 'md:hidden' : '']"
+        >
+          <SectionTitle id="abilities-heading" alt>
+            Abilities
+            <span
+              v-if="abilities.length"
+              class="bg-accent-2 px-2 py-0.5 font-mono text-[13px] font-bold text-on-accent-2"
+              data-test="ability-count"
+              >{{ abilities.length }}</span
+            >
+          </SectionTitle>
+          <ul
+            class="m-0 flex list-none flex-col divide-y-2 divide-raised border-2 border-line bg-surface p-0"
+            data-test="abilities"
+          >
+            <li v-for="a in abilities" :key="a.id"><AbilityItem :ability="a" /></li>
+            <li
+              v-if="!abilities.length"
+              class="px-[18px] py-3.5 text-muted"
+              data-test="ability-empty"
+            >
+              No special abilities
+            </li>
+          </ul>
+        </section>
       </div>
 
-      <!-- Season -->
-      <section class="space-y-3" aria-labelledby="season-heading">
-        <h2 id="season-heading" class="text-lg font-semibold">Season</h2>
-        <SeasonLine
-          v-if="p.season.batting"
-          caption="Batting"
-          :columns="BATTING"
-          :line="p.season.batting"
-          data-test="season-batting"
-        />
-        <SeasonLine
-          v-if="p.season.pitching"
-          caption="Pitching"
-          :columns="PITCHING"
-          :line="p.season.pitching"
-          data-test="season-pitching"
-        />
-        <p
-          v-if="!p.season.batting && !p.season.pitching"
-          class="text-sm text-slate-500"
-          data-test="no-season"
+      <section
+        v-if="wide"
+        aria-labelledby="abilities-wide-heading"
+        class="hidden flex-col gap-3.5 md:flex"
+      >
+        <SectionTitle id="abilities-wide-heading" alt>
+          Abilities
+          <span class="bg-accent-2 px-2 py-0.5 font-mono text-[13px] font-bold text-on-accent-2">{{
+            abilities.length
+          }}</span>
+        </SectionTitle>
+        <ul
+          class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-3 p-0"
+          data-test="abilities-wide"
         >
-          No games yet this season.
-        </p>
+          <li v-for="a in abilities" :key="a.id" class="flex">
+            <AbilityItem :ability="a" boxed class="flex-1" />
+          </li>
+        </ul>
       </section>
 
-      <!-- Game log -->
-      <section v-if="log.length" class="space-y-3" aria-labelledby="log-heading">
-        <h2 id="log-heading" class="text-lg font-semibold">Game log</h2>
-        <GameLogTable :rows="log" />
-        <button
+      <section
+        v-for="s in seasons"
+        :key="s.key"
+        :aria-labelledby="`season-${s.key}`"
+        class="flex flex-col gap-3.5"
+        :data-test="`season-${s.key}`"
+      >
+        <SectionTitle :id="`season-${s.key}`">
+          {{ s.title }}
+          <template #aside>
+            <span class="text-sm font-medium text-muted">{{ s.meta }}</span>
+          </template>
+        </SectionTitle>
+        <dl class="m-0 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
+          <StatTile
+            v-for="k in s.rates"
+            :key="k.abbr"
+            :label="k.label"
+            :abbr="k.abbr"
+            :value="k.value"
+            :data-stat="k.abbr.toLowerCase()"
+            variant="season"
+          />
+        </dl>
+        <dl
+          class="m-0 grid grid-cols-3 gap-2 md:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:gap-3"
+        >
+          <StatTile
+            v-for="k in s.counts"
+            :key="k.abbr"
+            :label="k.label"
+            :abbr="k.abbr"
+            :value="k.value"
+            :data-stat="k.abbr.toLowerCase()"
+            variant="abbreviated"
+          />
+        </dl>
+      </section>
+      <p v-if="!seasons.length" class="m-0 text-muted" data-test="no-season">
+        No games yet this season.
+      </p>
+
+      <section v-if="log.length" aria-labelledby="log-heading" class="flex flex-col gap-3.5">
+        <SectionTitle id="log-heading" alt>
+          Game log
+          <template #aside>
+            <span class="text-sm font-medium text-muted" data-test="form">{{ form }}</span>
+          </template>
+        </SectionTitle>
+        <ToggleGroup v-if="pitcher" v-model="logKind" label="Game log view" :options="logTabs" />
+        <ol
+          class="m-0 grid list-none grid-cols-3 gap-2 p-0 md:grid-cols-[repeat(auto-fill,minmax(140px,1fr))] md:gap-3"
+          data-test="game-log"
+        >
+          <PlayerLogCard
+            v-for="c in cards"
+            :key="c.id"
+            :card="c"
+            :opp-color="byAbbrev.get(c.opp)?.colors[0]"
+          />
+        </ol>
+        <p v-if="!cards.length" class="m-0 text-muted" data-test="no-log">
+          No {{ logKind }} in these games.
+        </p>
+        <Button
           v-if="query.hasNextPage.value"
-          type="button"
-          class="rounded border border-slate-300 px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700"
+          variant="raised"
+          class="self-start"
           :disabled="query.isFetchingNextPage.value"
           data-test="load-more"
           @click="query.fetchNextPage()"
         >
           Load more
-        </button>
+        </Button>
       </section>
+
+      <GlossarySection :items="glossary" />
     </template>
   </section>
 </template>

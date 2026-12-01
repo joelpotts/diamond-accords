@@ -60,20 +60,22 @@ test('the skip link jumps to the content', async ({ page }) => {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 740 } })
 
-  test('the menu opens, navigates, and nothing scrolls sideways', async ({ page }) => {
+  test('the nav scrolls sideways on its own, navigates, and the page never does', async ({
+    page,
+  }) => {
     await page.goto('/')
     const nav = page.getByRole('navigation', { name: 'Main' })
-    await expect(nav).toBeHidden()
-    const menu = page.getByRole('button', { name: 'Menu' })
-    await menu.focus()
-    await page.keyboard.press('Enter')
-    await expect(menu).toHaveAttribute('aria-expanded', 'true')
-    await nav.getByRole('link', { name: 'Standings' }).click()
-    await expect(page).toHaveURL('/standings')
-    await expect(nav).toBeHidden()
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    )
-    expect(overflow).toBeLessThanOrEqual(0)
+    await expect(nav).toBeVisible()
+    const leaders = nav.getByRole('link', { name: 'Leaders' })
+    await leaders.scrollIntoViewIfNeeded()
+    await leaders.click()
+    await expect(page).toHaveURL('/leaders')
+    for (const path of ['/', '/leaders']) {
+      await page.goto(path)
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      )
+      expect(overflow).toBeLessThanOrEqual(0)
+    }
   })
 })

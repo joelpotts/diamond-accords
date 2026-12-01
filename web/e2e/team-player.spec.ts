@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { leagueFetch } from '../src/test/leagueFixtures'
 import { playerDetail, teamFetch } from '../src/test/teamFixtures'
 
-// The team and player pages (E12.4), reached from the Live Board: a leader
-// in the side panel → the player page → the team link → the team page →
+// The team and player pages (E12.4), reached from the Leaders page: the home
+// run leader → the player page → the team link → the team page →
 // a player in the lineup. The API is mocked.
 async function mock(page: Page) {
   await page.route('**/api/v1/stream/live', (route) =>
@@ -52,54 +52,74 @@ for (const { name, width, phone } of [
   test.describe(name, () => {
     test.use({ viewport: { width, height: 900 } })
 
-    test('Live Board → player → team → player', async ({ page }) => {
+    // The Live page no longer has a leaders panel (the redesign): start from
+    // the Leaders page.
+    test('Leaders → player → team → player', async ({ page }) => {
       const admin = await mock(page)
-      await page.goto('/')
-      if (phone) await page.getByTestId('side-panel-toggle').click()
-      await page.locator('[data-test="leaders-snippet"] li a').first().click()
+      await page.goto('/leaders')
+      await page.locator('[data-player="p_hr_0"] a').first().click()
 
       // The player page
       await expect(page).toHaveURL('/players/p_hr_0')
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Sam Rivera/)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Sam .*Rivera/)
       const ratings = page.getByTestId('ratings')
       await expect(ratings).toContainText('Fielding')
       await expect(ratings).not.toContainText('Pitching')
-      await expect(page.getByTestId('ratings-radar')).toBeVisible() // lazy chunk loaded
+      await expect(page.getByTestId('abilities')).toContainText('Clutch Gene')
       await expect(page.getByTestId('game-log-row')).toHaveCount(20)
       await page.getByTestId('load-more').click()
       await expect(page.getByTestId('game-log-row')).toHaveCount(25)
+      // a log card is cut, so its unclipped li draws the focus ring
+      const card = page.getByTestId('game-log-row').first()
+      await card.getByRole('link').focus()
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Tab')
+      await expect(card).toHaveCSS('outline-style', 'solid')
+      await expect(card).toHaveCSS('outline-width', '3px')
       await noPageScroll(page)
 
       // The team page
       await page.getByTestId('team-link').click()
       await expect(page).toHaveURL('/teams/t_1')
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Barcelona Comets')
-      await expect(page.getByTestId('team-pitcher')).toContainText('Pitches every game')
-      await expect(page.getByTestId('lineup-row')).toHaveCount(9)
-      // the lineup table scrolls inside its box, never the page
+      await expect(page.getByTestId('team-streak')).toContainText('W') // from the standings
+      await expect(page.getByTestId('team-pitcher')).toContainText('9th in the batting order')
+      if (phone) {
+        // the nine as rows that open; the cards are for wider screens
+        await expect(page.locator('[data-player-row]')).toHaveCount(9)
+        await expect(page.getByTestId('lineup-cards')).toBeHidden()
+      } else {
+        const cards = page.getByTestId('lineup-cards').locator('article')
+        await expect(cards).toHaveCount(9)
+        // an ability's description opens on hover, inside the window
+        await page.locator('article[data-player="p_ss"] [data-test="ability-tag"]').hover()
+        const tip = page.getByRole('tooltip')
+        await expect(tip).toContainText('+12 Contact')
+        const box = (await tip.boundingBox())!
+        expect(box.x + box.width).toBeLessThanOrEqual(width)
+      }
       await noPageScroll(page)
-      const box = await page.getByTestId('lineup').evaluate((t) => {
-        const wrap = t.parentElement!
-        return {
-          table: t.scrollWidth,
-          wrap: wrap.clientWidth,
-          overflow: getComputedStyle(wrap).overflowX,
-        }
-      })
-      expect(box.overflow).toBe('auto')
-      if (phone) expect(box.table).toBeGreaterThan(box.wrap)
 
-      // Tabs by keyboard
-      await page.getByRole('tab', { name: 'Lineup' }).focus()
-      await page.keyboard.press('ArrowRight')
+      // The Stats tab, in ?tab=
+      const view = page.getByRole('group', { name: 'View' })
+      await view.getByRole('button', { name: 'Stats' }).click()
       await expect(page).toHaveURL('/teams/t_1?tab=stats')
-      await expect(page.getByRole('tab', { name: 'Stats' })).toBeFocused()
-      await expect(page.getByTestId('team-totals')).toContainText('52 / 30')
+      const totals = phone
+        ? page.locator('[data-stat-row="totals"]')
+        : page.getByTestId('team-totals')
+      await expect(totals).toContainText('.268')
       await noPageScroll(page)
 
       // Back to a player from the lineup
-      await page.keyboard.press('ArrowLeft')
-      await page.getByTestId('lineup-row').nth(6).getByRole('link').click()
+      await view.getByRole('button', { name: 'Lineup' }).click()
+      await expect(page).toHaveURL('/teams/t_1')
+      if (phone) {
+        const row = page.locator('[data-player-row="p_c"]')
+        await row.getByRole('button').click()
+        await row.getByRole('link', { name: 'Player page →' }).click()
+      } else {
+        await page.locator('article[data-player="p_c"]').getByRole('link').first().click()
+      }
       await expect(page).toHaveURL('/players/p_c')
       await expect(page.getByTestId('ratings')).toContainText('Catching')
       await expect(page.getByTestId('ability-empty')).toHaveText('No special abilities')

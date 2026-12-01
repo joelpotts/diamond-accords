@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { APP_NAME } from '@/router'
+import { useTheme } from '@/composables/useTheme'
+import SelectField from '@/components/ds/SelectField.vue'
 
 const links = [
   { to: '/', label: 'Live' },
@@ -11,67 +13,73 @@ const links = [
   { to: '/admin', label: 'Admin' },
 ]
 
-// Below md the nav folds behind a menu button; it closes after navigating.
-const menuOpen = ref(false)
-const route = useRoute()
-watch(
-  () => route.fullPath,
-  () => (menuOpen.value = false),
-)
+const { themes, themeId, theme, setTheme } = useTheme()
+const themeModel = computed({ get: () => themeId.value, set: (id: string) => setTheme(id) })
 
-const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500'
+// Pages built to the redesign (route meta `redesigned`) sit on the themed
+// ground. The others keep their earlier look in a plain panel until their
+// own redesign, so a theme never leaves them unreadable.
+const route = useRoute()
+const redesigned = computed(() => route.meta.redesigned === true)
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+  <div class="grid-backdrop flex min-h-screen flex-col font-body text-text">
     <a
       href="#main"
-      :class="[
-        'sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-slate-900 focus:shadow',
-        focusRing,
-      ]"
+      class="focus-ring sr-only bg-surface px-3 py-2 text-text focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50"
     >
       Skip to content
     </a>
 
-    <header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-        <RouterLink to="/" :class="['text-lg font-bold tracking-tight', focusRing]">{{
-          APP_NAME
-        }}</RouterLink>
+    <header class="border-b-3 border-line bg-surface">
+      <div
+        class="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-9 gap-y-1.5 px-4 pt-2.5 md:px-6 md:py-3.5"
+      >
+        <RouterLink
+          to="/"
+          class="focus-ring flex min-h-11 items-center gap-2.5 font-display text-lg text-text no-underline md:gap-3 md:text-[22px]"
+        >
+          <svg viewBox="0 0 34 34" class="size-7 md:size-[34px]" fill="none" aria-hidden="true">
+            <path
+              d="M17 2 L32 17 L17 32 L2 17 Z"
+              class="fill-accent stroke-line"
+              stroke-width="2"
+            />
+            <path d="M17 10 L24 17 L17 24 L10 17 Z" class="fill-surface" />
+            <rect x="14.5" y="14.5" width="5" height="5" class="fill-accent-2" />
+          </svg>
+          {{ APP_NAME }}
+        </RouterLink>
 
-        <div class="ml-auto flex items-center gap-3 md:order-last">
+        <div class="ml-auto flex items-center gap-3 md:order-last md:ml-0">
           <!-- Connection status (E7.1a) -->
           <slot name="status" />
-          <button
-            type="button"
-            :class="[
-              'rounded px-2 py-1 text-sm font-medium ring-1 ring-slate-300 md:hidden dark:ring-slate-700',
-              focusRing,
-            ]"
-            aria-controls="main-nav"
-            :aria-expanded="menuOpen"
-            @click="menuOpen = !menuOpen"
+          <!-- the label is visually hidden on phones, not removed -->
+          <SelectField
+            v-model="themeModel"
+            label="Theme"
+            hide-label="mobile"
+            compact="mobile"
+            select-class="max-w-[150px] md:max-w-none"
+            data-test="theme-select"
           >
-            Menu
-          </button>
+            <option v-for="t in themes" :key="t.id" :value="t.id">{{ t.name }}</option>
+          </SelectField>
         </div>
 
+        <!-- One nav: a sideways scroller under the brand row on phones,
+             inline on wider screens. -->
         <nav
           id="main-nav"
           aria-label="Main"
-          :class="[menuOpen ? 'block' : 'hidden', 'w-full md:block md:w-auto']"
+          class="-mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 pb-2.5 md:mx-0 md:w-auto md:flex-1 md:overflow-visible md:p-0"
         >
-          <ul class="flex flex-col gap-1 md:flex-row md:gap-1">
-            <li v-for="link in links" :key="link.to">
+          <ul class="flex gap-1 whitespace-nowrap md:flex-wrap md:gap-1.5">
+            <li v-for="link in links" :key="link.to" class="focus-ring-wrap shrink-0">
               <RouterLink
                 :to="link.to"
-                :class="[
-                  'block rounded px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
-                  'aria-[current=page]:bg-slate-900 aria-[current=page]:text-white dark:aria-[current=page]:bg-slate-100 dark:aria-[current=page]:text-slate-900',
-                  focusRing,
-                ]"
+                class="flex min-h-11 items-center px-3 text-[15px] font-semibold tracking-[0.06em] text-muted uppercase no-underline md:px-4 md:text-base aria-[current=page]:cut-md aria-[current=page]:bg-accent aria-[current=page]:font-bold aria-[current=page]:text-on-accent"
               >
                 {{ link.label }}
               </RouterLink>
@@ -80,13 +88,35 @@ const focusRing =
         </nav>
       </div>
     </header>
+    <div class="hazard" aria-hidden="true" />
 
-    <main id="main" tabindex="-1" class="mx-auto max-w-7xl px-4 py-6 focus:outline-none">
+    <main id="main" tabindex="-1" class="flex-1 focus:outline-none">
       <!-- A new game id remounts the page (replay sets up per game); query
            changes such as ?seq= or ?tab= don't. -->
       <RouterView v-slot="{ Component, route: r }">
-        <component :is="Component" :key="`${String(r.name)}:${String(r.params.id ?? '')}`" />
+        <div
+          v-if="redesigned"
+          class="mx-auto max-w-[1280px] px-4 pt-7 pb-10 md:px-6 md:pt-11 md:pb-14"
+        >
+          <component :is="Component" :key="`${String(r.name)}:${String(r.params.id ?? '')}`" />
+        </div>
+        <div
+          v-else
+          class="bg-slate-50 font-sans text-slate-900 [color-scheme:light_dark] dark:bg-slate-950 dark:text-slate-100"
+          data-test="legacy-page"
+        >
+          <div class="mx-auto max-w-7xl px-4 py-6">
+            <component :is="Component" :key="`${String(r.name)}:${String(r.params.id ?? '')}`" />
+          </div>
+        </div>
       </RouterView>
     </main>
+
+    <footer
+      class="mx-auto w-full max-w-[1280px] px-4 py-8 text-sm font-medium text-muted md:px-6 md:pb-10"
+      data-test="footer"
+    >
+      <span class="font-display text-text">{{ theme.org }}</span> · “{{ theme.slogan }}”
+    </footer>
   </div>
 </template>

@@ -26,58 +26,141 @@ test.beforeEach(async ({ page }) => mockLeague(page))
 test('the schedule steps through game-days and lists a team', async ({ page }) => {
   await page.goto('/schedule')
   await expect(page.getByTestId('day-picker')).toHaveValue('3')
-  await expect(page.locator('[data-game]')).toHaveCount(3)
+  await expect(page.locator('article[data-game]')).toHaveCount(3)
   await expect(page.getByTestId('live')).toHaveAttribute('href', '/games/S1-G0008')
   await expect(page.getByTestId('not-played')).toHaveText('Not played')
 
   await page.getByTestId('next-day').click()
   await expect(page).toHaveURL(/gameDay=4/)
-  await expect(page.locator('[data-game]').first()).toHaveAttribute('data-game', 'S1-G0010')
+  await expect(page.locator('article[data-game]').first()).toHaveAttribute('data-game', 'S1-G0010')
   await page.reload()
   await expect(page.getByTestId('day-picker')).toHaveValue('4')
+  await page.getByRole('button', { name: 'Game-day 2, played' }).click()
+  await expect(page).toHaveURL(/gameDay=2/)
 
-  await page.getByTestId('view-team').click()
-  await page.getByTestId('team-picker').selectOption('t_2')
+  await page
+    .getByRole('group', { name: 'Show the schedule' })
+    .getByRole('button', { name: 'By team' })
+    .click()
+  await page.getByRole('button', { name: 'City 2 POR' }).click()
   await expect(page).toHaveURL(/view=team.*team=t_2|team=t_2.*view=team/)
-  await expect(page.locator('[data-game]')).toHaveCount(20)
-  await page.locator('[data-game="S1-G0001"]').getByRole('link', { name: 'Replay' }).click()
-  await expect(page).toHaveURL('/games/S1-G0001/replay')
+  await expect(page.locator('li[data-game]')).toHaveCount(20)
+  await page.locator('li[data-game="S1-G0001"]').getByRole('link').click()
+  await expect(page).toHaveURL('/games/S1-G0001')
 })
 
-test('the standings show every division and sort a column', async ({ page }) => {
+test('cut schedule controls show a focus ring', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/schedule')
+  // the cut would clip the element's own ring: its unclipped parent draws it
+  const ring = async (child: string) => {
+    const el = page.locator(child)
+    await el.focus()
+    const s = await el.evaluate((e) => {
+      const st = getComputedStyle(e.parentElement!)
+      return `${st.outlineStyle} ${st.outlineWidth}`
+    })
+    expect(s).toBe('solid 3px')
+  }
+  await ring('[data-day="3"]')
+  await ring('article[data-game="S1-G0007"] a[href$="/replay"]')
+  await page.goto('/schedule?view=team&team=t_1')
+  await ring('[data-team="t_2"]')
+  await ring('li[data-game="S1-G0003"] a')
+})
+
+test('the standings show one league at a time and sort a column', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/standings')
-  await expect(page.locator('table')).toHaveCount(2)
+  await expect(page.locator('table')).toHaveCount(1)
+  await page
+    .getByRole('group', { name: 'League' })
+    .getByRole('button', { name: 'League 2' })
+    .click()
+  await expect(page).toHaveURL(/league=League(\+|%20)2/)
   const div = page.locator('table[data-division="Division 2"]')
   await expect(div.locator('tbody tr').first()).toHaveAttribute('data-team', 't_4')
-  await expect(div.locator('tbody tr').first().locator('[data-col="gb"]')).toHaveText('–')
+  await expect(div.locator('tbody tr').first().locator('[data-col="gb"]')).toHaveText('—')
   await div.locator('[data-sort="gb"]').click()
   await div.locator('[data-sort="gb"]').click()
   await expect(div.locator('th[aria-sort="descending"]')).toHaveCount(1)
   await expect(div.locator('tbody tr').first()).toHaveAttribute('data-team', 't_6')
 })
 
-test('the leaders expand a stat and come back', async ({ page }) => {
+test('a focused league tab shows its ring outside the cut', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/standings')
+  const tab = page.getByRole('group', { name: 'League' }).getByRole('button', { name: 'League 2' })
+  await tab.focus()
+  const ring = await tab.evaluate((el) => {
+    const s = getComputedStyle(el.parentElement!)
+    return `${s.outlineStyle} ${s.outlineWidth}`
+  })
+  expect(ring).toBe('solid 3px')
+})
+
+test('the leaders feature a category, open its full board and switch tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/leaders?tab=pitching')
   await expect(page.locator('[data-stat]')).toHaveCount(6)
-  await page.locator('[data-stat="era"]').getByTestId('more').click()
-  await expect(page).toHaveURL(/stat=era/)
-  await expect(page.locator('[data-stat="era"] li')).toHaveCount(12)
-  await expect(page.locator('[data-stat="era"]').getByTestId('qualified')).toBeVisible()
-  await page.getByTestId('back').click()
-  await expect(page).not.toHaveURL(/stat=/)
-  await expect(page.locator('[data-stat]')).toHaveCount(6)
+  await expect(page.locator('[data-feature="era"] ol li')).toHaveCount(9)
+  await page.locator('[data-stat="whip"]').getByRole('button', { name: 'Top 10 →' }).click()
+  await expect(page).toHaveURL(/stat=whip/)
+  await expect(page.locator('[data-feature="whip"]').getByTestId('qualified')).toBeVisible()
+  await page.getByRole('link', { name: 'Full leaderboard →' }).click()
+  await expect(page).toHaveURL(/full=1/)
+  await expect(page.locator('[data-feature="whip"] ol li')).toHaveCount(11)
+  // the spotlight keeps its own height at the top, not the long list's
+  const spot = (await page.getByTestId('spotlight').boundingBox())!
+  const list = (await page.locator('[data-feature="whip"] ol').boundingBox())!
+  expect(spot.height).toBeLessThan(list.height / 2)
+  expect(Math.abs(spot.y - list.y)).toBeLessThan(10)
+  await page.getByRole('link', { name: '← Top 10 only' }).click()
+  await expect(page).not.toHaveURL(/full=/)
+  await page
+    .getByRole('group', { name: 'Stat type' })
+    .getByRole('button', { name: 'Batting' })
+    .click()
+  await expect(page.locator('[data-feature="hr"]')).toBeVisible()
+  await expect(page.locator('[data-stat]')).toHaveCount(10)
+})
+
+test('buttons and the season picker show the hand cursor', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/leaders')
+  const cursor = (sel: string) =>
+    page
+      .locator(sel)
+      .first()
+      .evaluate((e) => getComputedStyle(e).cursor)
+  expect(await cursor('[data-test=pick]')).toBe('pointer')
+  expect(await cursor('[role=group][aria-label="Stat type"] button')).toBe('pointer')
+  expect(await cursor('[data-test=season-picker]')).toBe('pointer')
+  expect(await cursor('[data-test=full]')).toBe('pointer') // links already did
+})
+
+test('cut leaders controls show a focus ring', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/leaders')
+  const chip = page.locator('[data-chip="avg"]')
+  await chip.focus()
+  const s = await chip.evaluate((e) => {
+    const st = getComputedStyle(e.parentElement!)
+    return `${st.outlineStyle} ${st.outlineWidth}`
+  })
+  expect(s).toBe('solid 3px')
 })
 
 test('switching seasons reloads the view', async ({ page }) => {
   await page.goto('/standings')
   await page.getByTestId('season-picker').selectOption('S0')
   await expect(page).toHaveURL(/season=S0/)
-  await expect(page.locator('table')).toHaveCount(2)
+  await expect(page.locator('table')).toHaveCount(1)
 })
 
-test('an unknown season is a 404', async ({ page }) => {
+test('an unknown season says so', async ({ page }) => {
   await page.goto('/leaders?season=nope')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found')
+  await expect(page.getByTestId('not-found')).toContainText('Season not found')
 })
 
 test.describe('on a phone', () => {
@@ -87,12 +170,22 @@ test.describe('on a phone', () => {
     for (const path of ['/schedule', '/standings', '/leaders', '/schedule?view=team&team=t_1']) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      await expect(page.locator('[data-game], table, [data-stat]').first()).toBeVisible()
+      await expect(
+        page
+          .locator('[data-game], table, [data-stat], [data-feature], [data-team-row]')
+          .filter({ visible: true })
+          .first(),
+      ).toBeVisible()
       await noSideScroll(page)
     }
-    // The less important standings columns are hidden.
+    // Phones get the standings as rows that open, not the table.
     await page.goto('/standings')
-    await expect(page.locator('[data-col="last10"]').first()).toBeHidden()
+    await expect(page.locator('table').first()).toBeHidden()
+    const row = page.locator('[data-team-row="t_2"]')
+    await row.getByRole('button').click()
+    await expect(row.getByText('Last 10 games · 1-1')).toBeVisible()
+    await row.getByRole('link', { name: 'Team page →' }).click()
+    await expect(page).toHaveURL('/teams/t_2')
   })
 })
 

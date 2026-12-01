@@ -18,6 +18,7 @@ export interface ServerBox {
   totals: { r: number; h: number; e: number; lob: number }[]
   batting: Record<string, number | string>[][]
   pitching: Record<string, number | string>[]
+  fielding: { playerId: string; e: number }[][]
   innings: number
 }
 

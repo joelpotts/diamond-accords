@@ -67,7 +67,8 @@ test('tiles render, update, and open their game', async ({ page }) => {
   const g3 = page.locator('[data-game=G3]')
   await expect(g3).toHaveAccessibleName('A3 7, H3 0, top 4th. Open game')
   await expect(g3).toContainText('G3 lines one into the gap!')
-  await expect(g3).toContainText('AB Rivera')
+  await expect(g3).toContainText('AT BAT')
+  await expect(g3).toContainText('Rivera')
 
   // Keyboard: focus the tile and press Enter.
   await g3.focus()
@@ -108,7 +109,11 @@ test('reconnecting rebuilds the board from the new snapshot', async ({ page }) =
 test('the empty state links to admin and the schedule', async ({ page }) => {
   await mockLiveStream(page, [[frame('snapshot', { games: [], slot: null })]])
   await page.goto('/')
-  await expect(page.getByText('No games live right now')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No games right now' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'View schedule' })).toHaveAttribute(
+    'href',
+    '/schedule',
+  )
   await expect(page.getByTestId('empty').getByRole('link', { name: 'Admin' })).toHaveAttribute(
     'href',
     '/admin',
@@ -128,8 +133,9 @@ test('the sort choice is remembered', async ({ page }) => {
 
 for (const [width, cols] of [
   [375, 1],
-  [1280, 4],
-  [1920, 5],
+  // 370px-minimum cards in a 1280px container: three across from desktop up
+  [1280, 3],
+  [1920, 3],
 ] as const) {
   test(`${cols} column(s) at ${width}px, no sideways scroll`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
@@ -185,7 +191,9 @@ test('big plays fill the ticker and light their tile', async ({ page }) => {
   const g1 = page.locator('[data-game=G1]')
   await expect(g1).toHaveAttribute('data-highlight', 'true', { timeout: 10_000 })
   await expect(ticker.locator('li').first()).toContainText('G1 sends one over the wall!')
-  expect(await g1.evaluate((el) => getComputedStyle(el).animationName)).toBe('big-play')
+  // The redesign is still: the frame turns accent-2, nothing animates.
+  expect(await g1.evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
+  expect(await g1.evaluate((el) => el.classList.contains('bg-accent-2'))).toBe(true)
   await expect(g1).toHaveAttribute('data-highlight', 'false', { timeout: 5000 })
   await ticker.locator('li').first().getByRole('link').click()
   await expect(page).toHaveURL('/games/G1')
@@ -220,8 +228,9 @@ test('between rounds: finals and a countdown to the next slot', async ({ page })
   ])
   await page.setViewportSize({ width: 375, height: 900 })
   await page.goto('/')
-  await expect(page.getByTestId('countdown')).toContainText(/Game-day 2 starts in (9|10):\d\d/)
-  await expect(page.getByTestId('countdown')).toContainText('BCN @ NYH')
+  await expect(page.getByRole('heading', { name: 'Game-day 2 starts in' })).toBeVisible()
+  await expect(page.getByTestId('remaining')).toHaveText(/^(9|10):\d\d$/)
+  await expect(page.getByTestId('countdown')).toContainText('BCN at NYH')
   await expect(page.getByRole('heading', { name: 'Final scores' })).toBeVisible()
   await expect(page.locator('[data-status=final]')).toHaveCount(2)
   // Phone: the countdown sits above the finals, one column.
@@ -233,4 +242,118 @@ test('between rounds: finals and a countdown to the next slot', async ({ page })
     .first()
     .evaluate((el) => el.getBoundingClientRect().top)
   expect(countdownBottom).toBeLessThan(firstTileTop)
+})
+
+// Eight big plays with texts of very different lengths.
+const manyBigPlays = [
+  [
+    frame('snapshot', { games: games.map((g, i) => tile(g, i + 1)), slot: null }),
+    ...Array.from({ length: 8 }, (_, i) =>
+      frame('play', {
+        g: games[i % 6],
+        seq: 11 + i,
+        t: 'single',
+        imp: 2,
+        txt:
+          i % 2
+            ? 'Short.'
+            : 'A long, winding play that goes on and on, past the mound, around the bases and into the gap in right-center field!',
+        s: state([i % 6, 0]),
+      }),
+    ),
+  ],
+]
+
+for (const width of [1440, 390]) {
+  test(`at ${width}px the ticker shows one row with no sideways scroll; More adds rows`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await mockLiveStream(page, manyBigPlays)
+    await page.goto('/')
+    const list = page.getByTestId('ticker-list')
+    await expect(list.locator('li').first()).toBeVisible()
+    const rows = () =>
+      list.evaluate(
+        (el) => new Set([...el.children].map((li) => li.getBoundingClientRect().top)).size,
+      )
+    expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+    expect(await rows()).toBe(1)
+    const shown = await list.locator('li').count()
+    await expect(page.getByTestId('more')).toHaveText(`More highlights (${8 - shown}) →`)
+    // Every card in the row is the same height, whatever its text.
+    const heights = await list.evaluate((el) => [...el.children].map((li) => li.clientHeight))
+    expect(new Set(heights).size).toBe(1)
+
+    await page.getByTestId('more').click()
+    await expect(list.locator('li')).toHaveCount(8)
+    expect(await rows()).toBeGreaterThan(1)
+    expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+  })
+}
+
+test('a game card is the same height whatever its latest play says', async ({ page }) => {
+  // One column, so each card's height is its own: G1's line is short, G2's long.
+  await page.setViewportSize({ width: 390, height: 900 })
+  await mockLiveStream(page, [
+    [
+      frame('snapshot', {
+        games: [
+          { ...tile('G1', 1), lines: ['Ball one.'] },
+          {
+            ...tile('G2', 2),
+            lines: [
+              'A long, winding play that goes on and on, past the mound, around the bases, into the gap in right-center and all the way to the wall before anyone can reach it!',
+            ],
+          },
+        ],
+        slot: null,
+      }),
+    ],
+  ])
+  await page.goto('/')
+  const height = (g: string) =>
+    page.locator(`[data-game=${g}]`).evaluate((el) => el.getBoundingClientRect().height)
+  await expect(page.locator('[data-game]')).toHaveCount(2)
+  expect(await height('G1')).toBe(await height('G2'))
+})
+
+test('the mute toggle is for screen readers: hidden until it has keyboard focus', async ({
+  page,
+}) => {
+  await mockLiveStream(page, manyBigPlays)
+  await page.goto('/')
+  const mute = page.getByRole('button', { name: 'Mute announcements' })
+  await expect(mute).toHaveCount(1)
+  expect(await mute.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(1)
+  await mute.focus()
+  expect(await mute.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(40)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Unmute announcements' })).toBeFocused()
+})
+
+// Cut (clip-path) elements can't show their own focus outline: their
+// unclipped wrapper draws it. Check it really is drawn.
+const wrapperRing = (el: Element) => {
+  const s = getComputedStyle(el.parentElement!)
+  return `${s.outlineStyle} ${s.outlineWidth}`
+}
+
+test('keyboard focus on a cut card, a highlight or a nav item is drawn outside the cut', async ({
+  page,
+}) => {
+  await mockLiveStream(page, manyBigPlays)
+  await page.goto('/')
+  const card = page.locator('[data-game=G1]')
+  await card.focus()
+  expect(await card.evaluate(wrapperRing)).toBe('solid 3px')
+  const highlight = page.getByTestId('ticker-list').getByRole('link').first()
+  await highlight.focus()
+  expect(await highlight.evaluate(wrapperRing)).toBe('solid 3px')
+  const nav = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Live' })
+  await nav.focus()
+  expect(await nav.evaluate(wrapperRing)).toBe('solid 3px')
+  // A mouse click doesn't draw it (focus-visible only).
+  await page.mouse.click(5, 300)
+  expect(await card.evaluate(wrapperRing)).toMatch(/^none /)
 })

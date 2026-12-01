@@ -22,6 +22,20 @@ const team = (id: string, abbrev: string) => ({
   name: abbrev,
   colors: ['#002D72', '#fff'],
 })
+// the recorded game's lineups, as GET /games/{id} has them
+const lu = events[1]!.payload as unknown as Record<
+  'away' | 'home',
+  { entries: { playerId: string; displayName: string; shortName: string; position: string }[] }
+>
+const lineup = (side: 'away' | 'home') =>
+  lu[side].entries.map((e, i) => ({
+    player: { id: e.playerId, firstName: 'A', lastName: e.shortName, displayName: e.displayName },
+    order: i + 1,
+    pos: e.position,
+    bats: 'R',
+    throws: 'R',
+    ratings: null,
+  }))
 const gameDTO = {
   id: 'FIXTURE-1',
   kind: 'exhibition',
@@ -44,7 +58,7 @@ const gameDTO = {
   state: last.state,
   partial: false,
   asOfSeq: events.length,
-  lineups: null,
+  lineups: { away: lineup('away'), home: lineup('home') },
 }
 
 let pinia: Pinia
@@ -91,7 +105,7 @@ async function open(query = '') {
   })
   await vi.waitFor(() => expect(w.find('[data-test=replay-controls]').exists()).toBe(true))
   await vi.waitFor(() =>
-    expect(w.get('[data-test=progress]').text()).toMatch(new RegExp(`/ ${events.length}$`)),
+    expect(w.get('[data-test=progress]').text()).toMatch(new RegExp(`of ${events.length} ·`)),
   )
   return { w, store: useGameStore('FIXTURE-1') }
 }
@@ -102,7 +116,7 @@ describe('ReplayView', () => {
     expect(store.lastSeq).toBe(1)
     expect(w.get('[data-test=play]').text()).toBe('Play')
     vi.useFakeTimers()
-    await w.get('[data-speed="10"]').trigger('click')
+    await w.get('[data-test=speed] [data-value="10"]').trigger('click')
     await w.get('[data-test=play]').trigger('click')
     vi.advanceTimersByTime(events[0]!.displayMs! / 10)
     await flushPromises()
@@ -120,11 +134,12 @@ describe('ReplayView', () => {
     const i = events.findIndex((e) => e.simTime.inning === 6 && e.simTime.half === 'top')
     expect(store.lastSeq).toBe(events[i]!.seq)
     expect(store.state).toEqual(events[i]!.state)
-    expect(w.get('[data-test=scorebug]').attributes('aria-label')).toContain('Top of the 6th')
+    expect(w.get('[data-test=situation]').text()).toMatch(/Top\s*6th/)
+    expect(w.get('[data-test=progress]').text()).toContain('Top 6th')
     const line = seedFromEvents(events.slice(0, i + 1))
-    expect(w.findAll('[data-test=row-away] [data-test=r]').map((c) => Number(c.text()))).toEqual([
+    expect(Number(w.get('[data-test=line-score] [data-side=away] [data-test=runs]').text())).toBe(
       line.totals.away.r,
-    ])
+    )
     w.unmount()
   })
 
@@ -134,14 +149,18 @@ describe('ReplayView', () => {
     await flushPromises()
     expect(store.state?.score).toEqual(gameDTO.score)
     expect(store.status).toBe('final')
-    expect(w.find('[data-test=final]').exists()).toBe(true)
+    // the box score is the whole game now, no longer "so far"
+    await w.get('[aria-label=Section] [data-value=box]').trigger('click')
+    await flushPromises()
+    expect(w.get('[data-test=box-totals]').text()).toMatch(/^Totals/)
+    expect(w.find('[data-test=box-partial]').exists()).toBe(false)
     w.unmount()
   })
 
   it('restores ?seq= and ?speed=, paused', async () => {
     const { w, store } = await open('?seq=300&speed=5')
     expect(store.lastSeq).toBe(300)
-    expect(w.get('[data-speed="5"]').attributes('aria-pressed')).toBe('true')
+    expect(w.get('[data-test=speed] [data-value="5"]').attributes('aria-pressed')).toBe('true')
     expect(w.get('[data-test=play]').text()).toBe('Play')
     w.unmount()
   })
@@ -172,6 +191,26 @@ describe('ReplayView', () => {
     key(' ')
     await flushPromises()
     expect(w.get('[data-test=play]').text()).toBe('Play')
+    w.unmount()
+  })
+
+  it('shows the game as of the replay position: the current play, the box score so far, the blocks', async () => {
+    const { w } = await open('?seq=300&tab=box')
+    const at = events.find((e) => e.seq === 300)!
+    expect(w.get('[data-test=now]').text()).toContain('Play 300')
+    expect(w.get('[data-test=box-partial]').text()).toBe('So far: up to the replay position.')
+    expect(w.get('[data-test=box-totals]').text()).toMatch(/^So far/)
+    expect(Number(w.findAll('[data-test=box-totals] td')[1]!.text())).toBe(at.state.score.away)
+    const blocks = w.findAll('[data-test=halves] > span')
+    expect(blocks.filter((b) => b.attributes('data-state') === 'current')).toHaveLength(1)
+    const scored = new Set<string>()
+    let prev = 0
+    for (const e of events.filter((e) => e.seq <= 300)) {
+      const t = e.state.score.away + e.state.score.home
+      if (t > prev) scored.add(`${e.simTime.inning}-${e.simTime.half}`)
+      prev = t
+    }
+    expect(w.findAll('[data-test=run-marker]')).toHaveLength(scored.size)
     w.unmount()
   })
 })

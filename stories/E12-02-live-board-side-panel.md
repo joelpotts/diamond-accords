@@ -17,6 +17,8 @@ As a Live Board viewer, I want a standings snippet and league leaders next to th
 
 ## Context
 
+**Revised 2026-11-20 (superseded):** the Live page redesign (branch `feat/redesign-live`, docs/design/) removed the side panel: standings and leaders live on their own pages. `LiveBoardSidePanel`, `StandingsSnippet`, `LeadersSnippet`, their tests, `e2e/live-board-panel.spec.ts` and the Live Board store's `lastGameEndAt` are gone. The rest of this story describes the panel as it was.
+
 **Revised 2026-11-19 (implemented):** differences from the text below.
 
 - **Season choice:** no new `useCurrentSeason.ts`; E12.3's `web/src/composables/useSeason.ts` gained `boardSeason`/`useBoardSeason`: the current season by the same rule as the league pages (running, paused, scheduled, then the newest completed), never a draft. With only the seed command's draft `exhibition` season (M2), it is `null`: `LiveBoardView` doesn't render the panel and drops the second grid column, so the grid takes the full width.

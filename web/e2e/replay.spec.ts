@@ -70,35 +70,44 @@ const progress = (page: Page) => page.getByTestId('progress').textContent()
 test('plays at 10x, jumps to an inning, and ends on the final score', async ({ page }) => {
   await mockReplay(page)
   await page.goto('/games/FIXTURE-1/replay')
-  await expect(page.getByTestId('progress')).toHaveText(`1 / ${events.length}`)
+  await expect(page.getByTestId('progress')).toHaveText(new RegExp(`^Play 1 of ${events.length} ·`))
   await page.getByRole('button', { name: '10×' }).click()
   await page.getByTestId('play').click()
-  await expect.poll(async () => Number((await progress(page))?.split(' /')[0])).toBeGreaterThan(5)
+  await expect
+    .poll(async () => Number((await progress(page))?.match(/Play (\d+)/)?.[1]))
+    .toBeGreaterThan(5)
   await page.getByTestId('play').click() // pause
   await expect(page).toHaveURL(/seq=\d+&speed=10/)
 
   await page.getByTestId('jump').selectOption('6-top')
-  await expect(page.getByTestId('scorebug')).toHaveAttribute('aria-label', /Top of the 6th/)
+  await expect(page.getByTestId('situation')).toContainText(/Top\s*6th/)
+  await expect(page.getByTestId('progress')).toContainText('Top 6th')
   const i = events.findIndex((e) => e.simTime.inning === 6 && e.simTime.half === 'top')
   await expect(page).toHaveURL(new RegExp(`seq=${events[i].seq}`))
 
   await page.getByTestId('jump').selectOption('end')
-  await expect(page.getByTestId('final')).toBeVisible()
-  await expect(page.getByTestId('scorebug')).toHaveAttribute(
-    'aria-label',
-    new RegExp(`AWY ${last.state.score.away}, City HOM ${last.state.score.home}\\. Final`),
+  const board = page.getByTestId('scoreboard')
+  await expect(board.locator('[data-side=away] [data-test=score]')).toHaveText(
+    String(last.state.score.away),
+  )
+  await expect(board.locator('[data-side=home] [data-test=score]')).toHaveText(
+    String(last.state.score.home),
   )
 })
 
 test('a shared link restores the position and speed, paused', async ({ page }) => {
   await mockReplay(page)
   await page.goto('/games/FIXTURE-1/replay?seq=300&speed=5')
-  await expect(page.getByTestId('progress')).toHaveText(`300 / ${events.length}`)
+  await expect(page.getByTestId('progress')).toHaveText(
+    new RegExp(`^Play 300 of ${events.length} ·`),
+  )
   await expect(page.getByRole('button', { name: '5×' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('play')).toHaveText('Play')
   // Keyboard: the next play.
   await page.locator('body').press('ArrowRight')
-  await expect(page.getByTestId('progress')).toHaveText(`301 / ${events.length}`)
+  await expect(page.getByTestId('progress')).toHaveText(
+    new RegExp(`^Play 301 of ${events.length} ·`),
+  )
 })
 
 test('works at 375px: controls wrap, no sideways scroll', async ({ page }) => {
@@ -116,13 +125,13 @@ test('works at 375px: controls wrap, no sideways scroll', async ({ page }) => {
 test('the spray chart shows only the balls in play played so far', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 })
   await mockReplay(page)
-  await page.goto('/games/FIXTURE-1/replay?seq=300&speed=5')
+  await page.goto('/games/FIXTURE-1/replay?seq=300&speed=5&tab=spray')
   const upTo = (seq: number) =>
     events.filter((e) => e.type === 'ball_in_play' && e.seq <= seq).length
   await expect(page.getByTestId('spray-point')).toHaveCount(upTo(300))
   await page.getByTestId('jump').selectOption('end')
   await expect(page.getByTestId('spray-point')).toHaveCount(upTo(last.seq))
-  await page.getByTestId('spray-team').selectOption('away')
+  await page.getByTestId('spray-team').getByRole('button', { name: 'AWY' }).click()
   const away = events.filter((e) => e.type === 'ball_in_play' && e.simTime.half === 'top').length
   await expect(page.getByTestId('spray-point')).toHaveCount(away)
   expect(

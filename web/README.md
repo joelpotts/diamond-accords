@@ -29,7 +29,10 @@ npm run test:e2e        # Playwright smoke tests against the dev server
 | Path | |
 |---|---|
 | `src/router/index.ts` | every route (plan §15.1), lazy-loaded; `createAppRouter(history)` for tests |
-| `src/layouts/AppLayout.vue` | header, nav (a menu button below `md`), skip link, `status` slot for the connection indicator |
+| `src/layouts/AppLayout.vue` | the redesigned shell: header (brand, nav, Theme picker, `status` slot for the connection indicator), hazard band, grid backdrop, skip link, and the footer with the theme's corpo and slogan. On phones the nav scrolls sideways. Routes with `meta.redesigned` sit on the themed ground; the others render in a plain panel with their earlier look until their redesign |
+| `src/assets/theme/` | the Diamond Accords design system (docs/design/): `tokens.css` (the seven corpo themes as CSS variables, by `data-theme` on `<html>`) and `utilities.css` (cut corners, hard shadows, hazard band, grid backdrop as Tailwind utilities). `main.css` maps the tokens to Tailwind classes: `bg-surface`, `text-muted`, `border-line`, `font-display`, ... |
+| `src/composables/useTheme.ts` | the viewer's theme (`THEMES`, `useTheme()`), remembered in localStorage and applied before mount |
+| `src/components/ds/` | shared design-system components: `Frame` (shadow, ink frame, cut fill), `Tag`, `PageTitle`, `SectionTitle`, `TeamBadge` (md, row, sm), `ToggleGroup` (aria-pressed tabs), `OutsPips`, `BasesDiamond`, `EmptyState`. `SeasonPicker` takes `themed` on redesigned pages. Pages not yet redesigned keep `TeamChip`, `MiniDiamond` and `CountIndicator` |
 | `src/views/` | one view per route; placeholders (`PagePlaceholder`) until their story builds them |
 | `src/api/client.ts` | `apiGet` / `apiPost`: base `/api/v1`, JSON, errors as `ApiError {status, code, message}`; `{admin: true}` adds the bearer token |
 | `src/api/adminToken.ts` | the admin token, in sessionStorage for this tab |
@@ -42,7 +45,7 @@ npm run test:e2e        # Playwright smoke tests against the dev server
 | `src/realtime/useLiveStream.ts` | the one Live stream per tab (shared, reference-counted) into the Live Board store |
 | `src/stores/game.ts` | `useGameStore(id)`: one game's events and state (live and replay) |
 | `src/stores/liveBoard.ts`, `liveBoardReducer.ts` | the Live Board: tiles, order, big plays, next slot; `useTile(id)` reads one tile |
-| `src/views/LiveBoardView.vue`, `src/components/live/` | the Live Board: `LiveBoard` (grid), `GameTile`, `MiniDiamond`, `BigPlaysTicker`, `NextSlotCountdown`, `tileSort.ts` |
+| `src/views/LiveBoardView.vue`, `src/components/live/` | the Live page (redesigned): `LiveBoard` (the card grid), `GameTile` (a game card), `BigPlaysTicker` (Around the League), `NextSlotCountdown` (the next-up banner), `tileSort.ts` (schedule order, closest games, latest inning); full team names from `useTeamNames` (GET /teams) |
 | `src/composables/` | `useHighlight` (a few seconds after a change), `useNow` (one shared 1 s clock), `useAnnouncer`, the game page's queries and wiring (`useGameQueries`, `useGamePlayers`, `useLineScore`, `useGameDetailData`) |
 | `src/views/LiveGameView.vue`, `src/components/game/` | the Live Game page: `GameDetail` (takes a game store, for live and replay), `ScoreBug`, `PlayByPlayFeed`, `LineScore`, `BoxScore`; `src/components/player/` has `PlayerCard` and `RatingBar` |
 | `src/game/` | pure game logic: `stateAdapters`, `feedModel`, `tally` (today's lines), `lineScore` |

@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import PageTitle from '@/components/ds/PageTitle.vue'
+import SectionTitle from '@/components/ds/SectionTitle.vue'
+import EmptyState from '@/components/ds/EmptyState.vue'
+import Button from '@/components/ds/Button.vue'
+import SelectField from '@/components/ds/SelectField.vue'
 import BigPlaysTicker from '@/components/live/BigPlaysTicker.vue'
 import LiveBoard from '@/components/live/LiveBoard.vue'
-import LiveBoardSidePanel from '@/components/live/LiveBoardSidePanel.vue'
 import NextSlotCountdown from '@/components/live/NextSlotCountdown.vue'
 import { loadSort, saveSort, type BoardSort } from '@/components/live/tileSort'
 import { useLiveStream } from '@/realtime/useLiveStream'
-import { useBoardSeason } from '@/composables/useSeason'
 
 // Route `/`: every active game on one page, fed by the one Live stream.
-// Three phases: games live; between rounds (finals, and the countdown when
-// a slot is known); idle (nothing to show).
+// Three states (the design's Live page): games in progress; between
+// game-days (the next-up banner, the ticker and the final scores); and
+// nothing to show.
 const { store } = useLiveStream()
 
 const sort = ref<BoardSort>(loadSort())
@@ -19,62 +23,91 @@ watch(sort, saveSort)
 
 const loading = computed(() => store.snapshotAt === null)
 
-// The side panel (E12.2) shows the current season's standings and leaders;
-// with no season (exhibitions only) it isn't rendered and the grid takes
-// the full width.
-const season = useBoardSeason()
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/** the line under the H1: "6 games · 5 in progress · 1 final" */
+const subtitle = computed(() => {
+  if (loading.value) return 'Connecting to the live feed…'
+  const tiles = store.order.map((id) => store.tiles.get(id)).filter((t) => t !== undefined)
+  const count = (s: string) => tiles.filter((t) => t.status === s).length
+  if (store.phase === 'live') {
+    return [
+      plural(tiles.length, 'game'),
+      count('live') && `${count('live')} in progress`,
+      count('final') && `${count('final')} final`,
+      count('scheduled') && `${count('scheduled')} up next`,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
+  if (store.phase === 'between_rounds') {
+    const finals = count('final')
+    return finals ? `Between game-days · ${plural(finals, 'final score')}` : 'Between game-days'
+  }
+  return 'Nothing on the schedule'
+})
 </script>
 
 <template>
-  <div :class="['grid gap-6', season ? 'xl:grid-cols-[minmax(0,1fr)_20rem]' : '']">
-    <section class="min-w-0 space-y-4" aria-labelledby="live-heading">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 id="live-heading" class="text-2xl font-semibold tracking-tight">Live</h1>
-        <label
-          v-if="store.phase === 'live'"
-          class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400"
-        >
-          Sort
-          <select
-            v-model="sort"
-            class="rounded border border-slate-300 bg-white px-2 py-1 text-slate-900 focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-          >
-            <option value="schedule">Schedule order</option>
-            <option value="close">Close games first</option>
-          </select>
-        </label>
-      </div>
+  <section aria-labelledby="live-heading" class="flex flex-col gap-8 md:gap-11">
+    <PageTitle id="live-heading" :subtitle="subtitle">
+      Live
+      <template #actions>
+        <SelectField v-if="store.phase === 'live'" v-model="sort" label="Sort" data-test="sort">
+          <option value="schedule">Schedule order</option>
+          <option value="close">Closest games first</option>
+          <option value="latest">Latest inning first</option>
+        </SelectField>
+      </template>
+    </PageTitle>
 
-      <p v-if="loading" class="text-slate-500" data-test="loading">Connecting to the live feed…</p>
+    <p v-if="loading" class="sr-only" data-test="loading">Connecting to the live feed…</p>
 
-      <template v-else-if="store.phase === 'live'">
-        <BigPlaysTicker />
+    <template v-else-if="store.phase === 'live'">
+      <BigPlaysTicker />
+      <section aria-labelledby="games-heading" class="flex flex-col gap-4">
+        <SectionTitle id="games-heading">
+          Games
+          <template #aside>
+            <span class="text-[15px] font-medium text-muted">Tap a game to open it</span>
+          </template>
+        </SectionTitle>
         <LiveBoard :sort="sort" />
-      </template>
+      </section>
+    </template>
 
-      <template v-else-if="store.phase === 'between_rounds'">
-        <NextSlotCountdown v-if="store.nextSlot" :next="store.nextSlot" />
-        <BigPlaysTicker />
-        <template v-if="store.order.length">
-          <h2 class="text-lg font-semibold" data-test="finals-heading">Final scores</h2>
-          <LiveBoard />
-        </template>
-      </template>
-
-      <div
-        v-else
-        class="rounded-lg border border-dashed border-slate-300 p-8 text-center dark:border-slate-700"
-        data-test="empty"
+    <template v-else-if="store.phase === 'between_rounds'">
+      <NextSlotCountdown v-if="store.nextSlot" :next="store.nextSlot" />
+      <BigPlaysTicker />
+      <section
+        v-if="store.order.length"
+        aria-labelledby="finals-heading"
+        class="flex flex-col gap-4"
       >
-        <p class="font-medium">No games live right now</p>
-        <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Start an exhibition from
-          <RouterLink to="/admin" class="underline underline-offset-2">Admin</RouterLink>, or see
-          the <RouterLink to="/schedule" class="underline underline-offset-2">schedule</RouterLink>.
-        </p>
-      </div>
-    </section>
+        <SectionTitle id="finals-heading" data-test="finals-heading">
+          Final scores
+          <template #aside>
+            <span class="text-[15px] font-medium text-muted">Tap a game to open it</span>
+          </template>
+        </SectionTitle>
+        <LiveBoard />
+      </section>
+    </template>
 
-    <LiveBoardSidePanel v-if="season" :season="season" />
-  </div>
+    <EmptyState v-else id="no-games" title="No games right now" data-test="empty">
+      <p class="m-0">
+        The diamond is quiet. A gorgeous night at 72 degrees, and not a pitch in sight. Check the
+        schedule for the next game-day.
+      </p>
+      <p class="mt-3 text-base">
+        Or start an exhibition from
+        <RouterLink to="/admin" class="focus-ring text-link underline underline-offset-2"
+          >Admin</RouterLink
+        >.
+      </p>
+      <template #actions>
+        <Button to="/schedule" size="lg">View schedule</Button>
+      </template>
+    </EmptyState>
+  </section>
 </template>

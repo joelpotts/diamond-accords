@@ -1,0 +1,162 @@
+/* Shape and decoration helpers from the design system (bundle.css), as
+   Tailwind utilities so templates can combine them with variants.
+   Corners are cut at 45 degrees, never rounded; shadows are hard, with no
+   blur. A clipped element loses its border and box-shadow at the cut, so a
+   framed shape is three layers: an unclipped wrapper with drop-card (the
+   shadow), a line-coloured frame padded 3px with cut, and the fill with
+   cut-in (see components/ds/Frame.vue). */
+
+/* double cut: top-left and bottom-right */
+@utility cut {
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+@utility cut-in {
+  clip-path: polygon(
+    var(--cut-in) 0,
+    100% 0,
+    100% calc(100% - var(--cut-in)),
+    calc(100% - var(--cut-in)) 100%,
+    0 100%,
+    0 var(--cut-in)
+  );
+}
+@utility cut-xs {
+  clip-path: polygon(
+    var(--cut-xs) 0,
+    100% 0,
+    100% calc(100% - var(--cut-xs)),
+    calc(100% - var(--cut-xs)) 100%,
+    0 100%,
+    0 var(--cut-xs)
+  );
+}
+@utility cut-sm {
+  clip-path: polygon(
+    var(--cut-sm) 0,
+    100% 0,
+    100% calc(100% - var(--cut-sm)),
+    calc(100% - var(--cut-sm)) 100%,
+    0 100%,
+    0 var(--cut-sm)
+  );
+}
+@utility cut-md {
+  clip-path: polygon(
+    var(--cut-md) 0,
+    100% 0,
+    100% calc(100% - var(--cut-md)),
+    calc(100% - var(--cut-md)) 100%,
+    0 100%,
+    0 var(--cut-md)
+  );
+}
+/* the fill inside a 3px frame cut with cut-xs (outs pips): 4px - 1.76px */
+@utility cut-xs-in {
+  clip-path: polygon(
+    calc(var(--cut-xs) - 1.76px) 0,
+    100% 0,
+    100% calc(100% - (var(--cut-xs) - 1.76px)),
+    calc(100% - (var(--cut-xs) - 1.76px)) 100%,
+    0 100%,
+    0 calc(var(--cut-xs) - 1.76px)
+  );
+}
+/* the fill inside a 2px frame cut with cut-sm: 6px - 2px * (2 - sqrt 2) */
+@utility cut-sm-in {
+  clip-path: polygon(
+    calc(var(--cut-sm) - 1.17px) 0,
+    100% 0,
+    100% calc(100% - (var(--cut-sm) - 1.17px)),
+    calc(100% - (var(--cut-sm) - 1.17px)) 100%,
+    0 100%,
+    0 calc(var(--cut-sm) - 1.17px)
+  );
+}
+/* the fill inside a 2px frame cut with cut-md: 8px - 2px * (2 - sqrt 2)
+   (the schedule's season cells) */
+@utility cut-md-in {
+  clip-path: polygon(
+    calc(var(--cut-md) - 1.17px) 0,
+    100% 0,
+    100% calc(100% - (var(--cut-md) - 1.17px)),
+    calc(100% - (var(--cut-md) - 1.17px)) 100%,
+    0 100%,
+    0 calc(var(--cut-md) - 1.17px)
+  );
+}
+/* tab cut: top-right only (highlight cards) */
+@utility cut-tab {
+  clip-path: polygon(0 0, calc(100% - var(--cut-tab)) 0, 100% var(--cut-tab), 100% 100%, 0 100%);
+}
+@utility cut-tab-in {
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut-tab-in)) 0,
+    100% var(--cut-tab-in),
+    100% 100%,
+    0 100%
+  );
+}
+
+/* hard offset shadows, on an unclipped wrapper */
+@utility drop-card {
+  filter: drop-shadow(5px 5px 0 var(--shadow-ink));
+}
+@utility drop-panel {
+  filter: drop-shadow(6px 6px 0 var(--shadow-ink));
+}
+
+/* the page ground: a 40px grid of 1px lines */
+@utility grid-backdrop {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* the hazard band under the header */
+@utility hazard {
+  height: 10px;
+  background: repeating-linear-gradient(-45deg, var(--accent) 0 14px, var(--bg) 14px 28px);
+  border-bottom: 3px solid var(--line);
+}
+
+/* the focus ring on everything interactive */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 3px;
+  }
+}
+
+/* The same ring for a cut (clip-path) element, drawn by its unclipped
+   parent: a clip-path cuts away the element's own outline, so keyboard
+   focus would be invisible. Put this on the wrapper; the focusable cut
+   element is its direct child. */
+@utility focus-ring-wrap {
+  &:has(> :focus-visible) {
+    outline: 3px solid var(--link);
+    outline-offset: 3px;
+  }
+  & > :focus-visible {
+    outline: none;
+  }
+}
+
+/* The Mono/label text style: tiny mono caps over a value (COUNT, AT BAT,
+   FIRST PITCH, a league name). Colour is separate (text-muted, text-link). */
+@utility label-mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}

@@ -52,12 +52,13 @@ export function useTodayLines(
     if (evs[0]?.seq === 1) return tallyGame(evs)
     const b = box()
     if (!b) return null
-    const t: Tally = { batters: new Map(), pitchers: new Map() }
+    const t: Tally = { batters: new Map(), pitchers: new Map(), errors: new Map() }
     for (const team of [b.teams.away, b.teams.home]) {
       for (const l of team.batting) {
         t.batters.set(l.player.id, {
           pa: l.pa,
           ab: l.ab,
+          r: l.r,
           h: l.h,
           d2b: l.d2b,
           d3b: l.d3b,
@@ -66,6 +67,7 @@ export function useTodayLines(
           bb: l.bb,
           so: l.so,
           hbp: l.hbp,
+          sb: l.sb,
         } satisfies BatterToday)
       }
       for (const p of team.pitching) {
@@ -73,12 +75,14 @@ export function useTodayLines(
           outs: p.outs,
           h: p.h,
           r: p.r,
+          er: p.er,
           bb: p.bb,
           so: p.so,
           hr: p.hr,
           pitches: p.pitches,
         } satisfies PitcherToday)
       }
+      for (const f of team.fielding) if (f.e) t.errors.set(f.player.id, f.e)
     }
     return t
   })

@@ -9,5 +9,5 @@ export function queryPlugin(): [typeof VueQueryPlugin, { queryClient: QueryClien
   ]
 }
 
-/** noSeasons answers every request with an empty season list (no side panel). */
+/** noSeasons answers every request with an empty season list. */
 export const noSeasons = async () => new Response(JSON.stringify({ seasons: [] }), { status: 200 })

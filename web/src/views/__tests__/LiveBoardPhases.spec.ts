@@ -14,7 +14,7 @@ import { gameView, play, team } from '@/test/liveTiles'
 let pinia: Pinia
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', noSeasons) // no season: no side panel (E12.2)
+  vi.stubGlobal('fetch', noSeasons) // GET /teams finds nothing: cards show abbreviations
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-04-01T19:50:00Z'))
   FakeEventSource.reset()
@@ -62,14 +62,15 @@ describe('Live Board phases', () => {
     expect(w.find('[data-test=finals-heading]').exists()).toBe(false) // R1b is live
     es.emit('game_end', play('R1b', 11, { t: 'game_end' }))
     await flushPromises()
-    expect(w.get('[data-test=finals-heading]').text()).toBe('Final scores')
+    expect(w.get('#finals-heading').text()).toBe('Final scores')
     expect(w.findAll('[data-status=final]')).toHaveLength(2)
     expect(w.findAll('[data-test=box-score]')).toHaveLength(2)
     expect(w.find('[data-test=countdown]').exists()).toBe(false) // no slot yet
 
     es.emit('slot', slot)
     await flushPromises()
-    expect(w.get('[data-test=countdown]').text()).toContain('Game-day 2 starts in 10:00')
+    expect(w.get('#next-up').text()).toBe('Game-day 2 starts in')
+    expect(w.get('[data-test=remaining]').text()).toBe('10:00')
     // The countdown ticks; the tiles don't re-render.
     tileUpdates.length = 0
     vi.advanceTimersByTime(3000)
@@ -95,7 +96,7 @@ describe('Live Board phases', () => {
     vi.advanceTimersByTime(AD_HOC_FINAL_TTL_MS + EXPIRE_EVERY_MS)
     await flushPromises()
     expect(w.find('[data-game]').exists()).toBe(false)
-    expect(w.get('[data-test=empty]').text()).toContain('No games live right now')
+    expect(w.get('[data-test=empty]').text()).toContain('No games right now')
     w.unmount()
   })
 

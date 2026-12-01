@@ -1,45 +1,49 @@
 <script setup lang="ts">
-import {
-  HIT_TYPE_LABEL,
-  HIT_TYPE_SHAPE,
-  OUTCOME_COLOR,
-  OUTCOME_LABEL,
-  markerPath,
-  type SprayOutcome,
-} from '@/game/sprayModel'
+import { HIT_TYPE_LABEL, HIT_TYPE_SHAPE, markerPath } from '@/game/sprayModel'
 import type { HitType } from '@/types/events'
 
-// The spray chart's key (E12.5): colour is the outcome, shape is the kind of
-// hit, and a hollow marker means the distance is a guess. Both are named in
-// text, so the meaning never rests on colour alone.
+// The spray chart's key (E12.5; restyled with the Game redesign): colour is
+// the result, shape is the kind of contact, and a faded mark's distance is
+// estimated. All named in text, so the meaning never rests on colour alone.
 defineOptions({ name: 'SprayLegend' })
 
-const outcomes: SprayOutcome[] = ['out', 'single', 'double', 'triple', 'home_run', 'error']
+const results = [
+  { label: 'Out', color: 'var(--muted)' },
+  { label: 'Hit', color: 'var(--accent-2)' },
+  { label: 'Home run', color: 'var(--accent)' },
+  { label: 'Error', color: 'var(--text)' },
+]
 const hitTypes: HitType[] = ['ground_ball', 'line_drive', 'fly_ball', 'pop_up']
 </script>
 
 <template>
-  <div class="space-y-1 text-xs text-slate-600 dark:text-slate-400" data-test="spray-legend">
-    <ul class="flex flex-wrap gap-x-3 gap-y-1" aria-label="Outcome colours">
-      <li v-for="o in outcomes" :key="o" class="flex items-center gap-1">
-        <svg viewBox="-6 -6 12 12" width="12" height="12" aria-hidden="true">
-          <circle r="5" :fill="OUTCOME_COLOR[o]" />
-        </svg>
-        {{ OUTCOME_LABEL[o] }}
+  <div class="flex flex-col gap-2 text-sm font-semibold text-muted" data-test="spray-legend">
+    <ul
+      class="m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-1.5 p-0"
+      aria-label="Result colours"
+    >
+      <li class="label-mono" aria-hidden="true">Colour = result</li>
+      <li v-for="r in results" :key="r.label" class="flex items-center gap-1.5">
+        <span class="block size-2.5" :style="{ background: r.color }" aria-hidden="true" />
+        {{ r.label }}
       </li>
     </ul>
-    <ul class="flex flex-wrap gap-x-3 gap-y-1" aria-label="Hit shapes">
-      <li v-for="t in hitTypes" :key="t" class="flex items-center gap-1">
+    <ul
+      class="m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-1.5 p-0"
+      aria-label="Contact shapes"
+    >
+      <li class="label-mono" aria-hidden="true">Shape = contact</li>
+      <li v-for="t in hitTypes" :key="t" class="flex items-center gap-1.5">
         <svg viewBox="-7 -7 14 14" width="12" height="12" aria-hidden="true">
-          <path :d="markerPath(HIT_TYPE_SHAPE[t], 0, 0, 5)" fill="currentColor" />
+          <path :d="markerPath(HIT_TYPE_SHAPE[t], 0, 0, 5)" fill="var(--text)" />
         </svg>
         {{ HIT_TYPE_LABEL[t] }}
       </li>
-      <li class="flex items-center gap-1">
+      <li class="flex items-center gap-1.5">
         <svg viewBox="-7 -7 14 14" width="12" height="12" aria-hidden="true">
-          <circle r="4" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <circle r="5" fill="var(--text)" opacity="0.4" />
         </svg>
-        Hollow: distance is estimated
+        Faded: distance estimated
       </li>
     </ul>
   </div>

@@ -4,6 +4,11 @@ declare module 'vue-router' {
   interface RouteMeta {
     /** the page title, before " · Baseball Sim" */
     title?: string
+    /**
+     * built to the Diamond Accords redesign: the page sits on the themed
+     * ground. Pages without it keep their earlier look in a plain panel.
+     */
+    redesigned?: boolean
   }
 }
 
@@ -16,53 +21,53 @@ export const routes: RouteRecordRaw[] = [
     path: '/',
     name: 'live-board',
     component: () => import('@/views/LiveBoardView.vue'),
-    meta: { title: 'Live' },
+    meta: { title: 'Live', redesigned: true },
   },
   {
     path: '/games/:id',
     name: 'game',
     component: () => import('@/views/LiveGameView.vue'),
     props: true,
-    meta: { title: 'Game' },
+    meta: { title: 'Game', redesigned: true },
   },
   {
     path: '/games/:id/replay',
     name: 'game-replay',
     component: () => import('@/views/ReplayView.vue'),
     props: true,
-    meta: { title: 'Replay' },
+    meta: { title: 'Replay', redesigned: true },
   },
   {
     path: '/schedule',
     name: 'schedule',
     component: () => import('@/views/ScheduleView.vue'),
-    meta: { title: 'Schedule' },
+    meta: { title: 'Schedule', redesigned: true },
   },
   {
     path: '/standings',
     name: 'standings',
     component: () => import('@/views/StandingsView.vue'),
-    meta: { title: 'Standings' },
+    meta: { title: 'Standings', redesigned: true },
   },
   {
     path: '/teams/:id',
     name: 'team',
     component: () => import('@/views/TeamView.vue'),
     props: true,
-    meta: { title: 'Team' },
+    meta: { title: 'Team', redesigned: true },
   },
   {
     path: '/players/:id',
     name: 'player',
     component: () => import('@/views/PlayerView.vue'),
     props: true,
-    meta: { title: 'Player' },
+    meta: { title: 'Player', redesigned: true },
   },
   {
     path: '/leaders',
     name: 'leaders',
     component: () => import('@/views/LeadersView.vue'),
-    meta: { title: 'Leaders' },
+    meta: { title: 'Leaders', redesigned: true },
   },
   {
     path: '/admin',

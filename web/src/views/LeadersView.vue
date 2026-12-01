@@ -1,24 +1,50 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
-import { RouterLink } from 'vue-router'
 import { ApiError } from '@/api/client'
-import { STALE, getSeason } from '@/api/league'
+import { STALE, getSeason, getStandings, getTeams } from '@/api/league'
 import { qk } from '@/api/queryClient'
-import LeaderCard from '@/components/league/LeaderCard.vue'
+import type { TeamSummaryDTO } from '@/types/api'
+import PageTitle from '@/components/ds/PageTitle.vue'
+import SectionTitle from '@/components/ds/SectionTitle.vue'
+import GlossarySection from '@/components/ds/GlossarySection.vue'
+import EmptyState from '@/components/ds/EmptyState.vue'
+import Button from '@/components/ds/Button.vue'
+import ToggleGroup from '@/components/ds/ToggleGroup.vue'
+import CategoryTab from '@/components/ds/CategoryTab.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
-import { CATEGORIES, findCategory, type LeaderTab } from '@/components/league/leaderStats'
+import LeaderCard from '@/components/league/LeaderCard.vue'
+import LeaderFeature from '@/components/league/LeaderFeature.vue'
+import {
+  CATEGORIES,
+  DEFAULT_STAT,
+  EXTRA_GLOSSARY,
+  findCategory,
+  type LeaderTab,
+} from '@/components/league/leaderStats'
 import { useQueryParams, useSeasonParam } from '@/composables/useSeason'
-import NotFoundView from './NotFoundView.vue'
 
-// Route /leaders (E12.3): batting and pitching tabs (?tab=), each a grid of
-// top-10 cards; ?stat= expands one category to 50.
+// Route /leaders (E12.3, redesigned): batting and pitching (?tab=), one
+// category featured with its top 10 (?stat=, the top 50 with ?full=1),
+// every category of the tab as a card that features it, then the glossary.
+// Phones pick the category with chips instead of the cards.
 const { seasons, selected: season } = useSeasonParam()
 const { set, param } = useQueryParams()
-const expanded = computed(() => findCategory(param('stat').value))
-const tab = computed<LeaderTab>(
-  () => expanded.value?.tab ?? (param('tab').value === 'pitching' ? 'pitching' : 'batting'),
+const found = computed(() => findCategory(param('stat').value))
+const tab = computed<LeaderTab>({
+  get: () => found.value?.tab ?? (param('tab').value === 'pitching' ? 'pitching' : 'batting'),
+  set: (t) => set({ tab: t, stat: undefined, full: undefined }),
+})
+const tabs = [
+  { value: 'batting', label: 'Batting' },
+  { value: 'pitching', label: 'Pitching' },
+] as const
+const cats = computed(() => CATEGORIES[tab.value])
+const featured = computed(
+  () => found.value?.category ?? cats.value.find((c) => c.stat === DEFAULT_STAT[tab.value])!,
 )
+const full = computed(() => param('full').value === '1')
+const pick = (stat: string) => set({ tab: tab.value, stat, full: undefined })
 
 // Only to tell an unknown season (404) from an empty one.
 const detail = useQuery({
@@ -31,57 +57,115 @@ const notFound = computed(
   () => detail.error.value instanceof ApiError && detail.error.value.status === 404,
 )
 
-const tabClass = (active: boolean) =>
-  `rounded px-3 py-1.5 text-sm font-medium ${active ? 'bg-sky-700 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`
+// Games played, for the summary: the most any team has played (shared with
+// the Standings page's read).
+const standings = useQuery({
+  queryKey: computed(() => qk.standings(season.value)),
+  queryFn: () => getStandings(season.value),
+  enabled: computed(() => season.value !== ''),
+  staleTime: STALE.standings,
+})
+const subtitle = computed(() => {
+  const s = standings.data.value
+  if (!s) return 'The top 10 in every category'
+  const rows = s.leagues.flatMap((l) => l.divisions.flatMap((d) => d.teams))
+  const played = Math.max(0, ...rows.map((r) => r.w + r.l))
+  return `The top 10 in every category · ${played} game${played === 1 ? '' : 's'} played`
+})
+
+// Team colours and names by abbreviation (leader rows carry only that).
+const teams = useQuery({ queryKey: qk.teams(), queryFn: getTeams, staleTime: 5 * 60_000 })
+const byAbbrev = computed(
+  () => new Map<string, TeamSummaryDTO>((teams.data.value?.teams ?? []).map((t) => [t.abbrev, t])),
+)
+const colorOf = (abbrev: string) => byAbbrev.value.get(abbrev)?.colors[0]
+
+const glossary = computed(() => [
+  ...cats.value.map((c) => ({ term: c.label, abbr: c.abbr, text: c.def })),
+  ...EXTRA_GLOSSARY[tab.value],
+])
 </script>
 
 <template>
-  <NotFoundView v-if="notFound" />
-  <section v-else class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-semibold tracking-tight">Leaders</h1>
-      <SeasonPicker />
-    </div>
+  <section aria-labelledby="leaders-heading" class="flex flex-col gap-5 md:gap-8">
+    <PageTitle id="leaders-heading" :subtitle="subtitle">
+      Leaders
+      <template #actions><SeasonPicker themed /></template>
+    </PageTitle>
+
+    <EmptyState v-if="notFound" id="no-season" title="Season not found" data-test="not-found">
+      <p class="m-0">There's no season at this address.</p>
+      <template #actions>
+        <Button to="/leaders" size="lg">Current leaders</Button>
+      </template>
+    </EmptyState>
     <p
-      v-if="seasons.isError.value && !season"
+      v-else-if="seasons.isError.value && !season"
       role="alert"
-      class="text-sm text-rose-700"
+      class="m-0 font-semibold text-text"
       data-test="seasons-error"
     >
       Couldn't load the seasons: {{ seasons.error.value?.message }}
     </p>
-    <p v-else-if="seasons.isSuccess.value && !season" class="text-slate-500" data-test="no-season">
+    <p v-else-if="seasons.isSuccess.value && !season" class="m-0 text-muted" data-test="no-season">
       No season yet.
     </p>
     <template v-else>
-      <div class="flex gap-2" role="tablist" aria-label="Leaders">
-        <button
-          v-for="t in ['batting', 'pitching'] as const"
-          :key="t"
-          type="button"
-          role="tab"
-          :aria-selected="tab === t"
-          :class="tabClass(tab === t)"
-          :data-test="`tab-${t}`"
-          @click="set({ tab: t, stat: undefined })"
+      <ToggleGroup v-model="tab" label="Stat type" :options="tabs" />
+
+      <!-- Phones: the categories as chips that wrap (never a sideways scroller) -->
+      <div
+        role="group"
+        aria-label="Category"
+        class="flex flex-wrap gap-2 md:hidden"
+        data-test="chips"
+      >
+        <CategoryTab
+          v-for="c in cats"
+          :key="c.stat"
+          :pressed="c.stat === featured.stat"
+          :aria-label="c.label"
+          :title="c.label"
+          :data-chip="c.stat"
+          @click="pick(c.stat)"
+          >{{ c.abbr }}</CategoryTab
         >
-          {{ t === 'batting' ? 'Batting' : 'Pitching' }}
-        </button>
       </div>
 
-      <div v-if="expanded" class="max-w-xl space-y-2">
-        <RouterLink
-          :to="{ query: { ...$route.query, stat: undefined, tab } }"
-          replace
-          class="text-sm font-medium text-sky-700 underline underline-offset-2 dark:text-sky-400"
-          data-test="back"
-          >‹ All {{ tab }} leaders</RouterLink
+      <LeaderFeature
+        :key="featured.stat"
+        :season="season"
+        :category="featured"
+        :full="full"
+        :teams="byAbbrev"
+      />
+
+      <section aria-labelledby="all-cats" class="hidden flex-col gap-4 md:flex">
+        <SectionTitle id="all-cats">
+          All {{ tab }} categories
+          <template #aside>
+            <span class="text-[15px] font-medium text-muted"
+              >Pick a category to see its top 10 above</span
+            >
+          </template>
+        </SectionTitle>
+        <div
+          class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-x-5 gap-y-6"
+          data-test="cards"
         >
-        <LeaderCard :season="season" :category="expanded.category" :limit="50" expanded />
-      </div>
-      <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-test="cards">
-        <LeaderCard v-for="c in CATEGORIES[tab]" :key="c.stat" :season="season" :category="c" />
-      </div>
+          <LeaderCard
+            v-for="c in cats"
+            :key="c.stat"
+            :season="season"
+            :category="c"
+            :selected="c.stat === featured.stat"
+            :color-of="colorOf"
+            @pick="pick"
+          />
+        </div>
+      </section>
+
+      <GlossarySection title="Reading the leaderboard" :items="glossary" :current="featured.abbr" />
     </template>
   </section>
 </template>
