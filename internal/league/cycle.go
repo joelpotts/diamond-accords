@@ -468,8 +468,12 @@ func (c *Cycle) run(ctx context.Context, p *plan, now time.Time) (created Create
 				return err
 			}
 		case StepAudit:
-			// Until E18.4 lands, nothing; E17.1 adds the unsealing here.
 			if err := call(ctx, c.d.Steps.Audit, sc); err != nil {
+				return err
+			}
+			// The Audit unseals the season's stats (E17.1), in the same
+			// transaction; idempotent, so an Audit step may do it too.
+			if err := store.UnsealSeasonStats(ctx, q, p.current.ID); err != nil {
 				return err
 			}
 		case StepReveal:

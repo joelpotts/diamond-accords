@@ -713,3 +713,58 @@ func TestCycleRetry(t *testing.T) {
 		t.Errorf("retry, fixed: %s %s %v", step, state, err)
 	}
 }
+
+// ---------------------------------------------------------------- E17.1
+
+// Cycle seasons are created sealed until their Audit, which lifts the seal;
+// admin and tool seasons are never sealed.
+func TestCycleSealsUntilTheAudit(t *testing.T) {
+	e := newCycleEnv(t)
+	ctx := context.Background()
+	c := e.cycle(league.CycleSteps{})
+	e.tick(t, c)
+	s1, err := e.st.Season(ctx, "S1")
+	ts := e.times(t, "S1")
+	if err != nil || !s1.StatsSealed || s1.UnsealsAt == nil || *s1.UnsealsAt != ts.AuditAt.Format(time.RFC3339) {
+		t.Fatalf("S1 %+v, %v", s1, err)
+	}
+	e.finish(t, "S1")
+	e.tick(t, c) // closed: still sealed
+	if s1, _ = e.st.Season(ctx, "S1"); !s1.StatsSealed {
+		t.Error("unsealed at the close")
+	}
+	e.at(t, ts.AuditAt)
+	e.tick(t, c)
+	if s1, _ = e.st.Season(ctx, "S1"); s1.StatsSealed {
+		t.Error("still sealed after the Audit")
+	}
+}
+
+func TestCreateSeasonSealOptions(t *testing.T) {
+	st := storetest.New(t)
+	storetest.LeagueShaped(t, st, 6, 2, 1)
+	ctx := context.Background()
+	cfg := league.Dev()
+	audit := mustTime(t, "2026-01-10T00:00:00Z")
+	sealed, err := league.CreateSeason(ctx, st, cfg, league.CreateOptions{RosterFrom: storetest.Season, SealStats: true, UnsealsAt: &audit})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := league.CreateSeason(ctx, st, cfg, league.CreateOptions{RosterFrom: storetest.Season})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, _ := st.Season(ctx, sealed)
+	b, _ := st.Season(ctx, plain)
+	if !a.StatsSealed || a.UnsealsAt == nil || *a.UnsealsAt != "2026-01-10T00:00:00Z" || b.StatsSealed || b.UnsealsAt != nil {
+		t.Errorf("sealed %+v, plain %+v", a, b)
+	}
+	admin := &league.Admin{Store: st, Generate: schedule.Games}
+	created, err := admin.CreateSeason(ctx, []byte(`{"teams": 6, "leagues": 2, "divisionsPerLeague": 1, "gamesPerTeam": 4, "restDays": []}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if si, _ := st.Season(ctx, created.ID); si.StatsSealed {
+		t.Error("an admin season is sealed")
+	}
+}
