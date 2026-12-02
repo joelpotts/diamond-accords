@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -581,7 +582,7 @@ func TestLeagueResponseKeys(t *testing.T) {
 	}
 	pl := raw(t, e, "/api/v1/players/"+team.PitcherID)
 	delete(pl, "nickname") // only players with one
-	if got := keys(pl); got != "abilities,bats,displayName,firstName,gameLog,id,lastName,pitches,positions,ratings,season,team,throws" {
+	if got := keys(pl); got != "abilities,bats,career,displayName,firstName,gameLog,id,lastName,pitches,positions,ratings,season,team,throws" {
 		t.Errorf("player keys %s", got)
 	}
 }
@@ -885,5 +886,64 @@ func TestStandingsOrderFollowsHeadToHead(t *testing.T) {
 				t.Errorf("sealed %v: %s is ranked %d, want %d", sealed, team, got, rank)
 			}
 		}
+	}
+}
+
+// ---------------------------------------------------------------- career (E17.3)
+
+// A player's career has every unsealed season, oldest first, with totals
+// whose rates come from the summed counts; a sealed season's line never
+// shows, whatever ?season= asks for.
+func TestPlayerCareer(t *testing.T) {
+	e := newLeagueEnv(t)
+	team := getJSON[dto.TeamDetail](t, e, "/api/v1/teams/"+e.teams[0])
+	id := team.Lineup[0].Player.ID
+	ctx := context.Background()
+	for _, q := range []string{
+		`INSERT INTO seasons (id, name, status, starts_at, number) VALUES ('S7', 'Season 7', 'completed', '2026-07-06T00:00:00Z', 7)`,
+		`INSERT INTO seasons (id, name, status, starts_at, number, stats_sealed) VALUES ('S8', 'Season 8', 'running', '2026-07-13T00:00:00Z', 8, 1)`,
+		`INSERT INTO season_batting (season_id, player_id, team_id, g, pa, ab, h, hr) VALUES ('S7', '` + id + `', '` + team.ID + `', 3, 13, 12, 5, 1)`,
+		`INSERT INTO season_batting (season_id, player_id, team_id, g, pa, ab, h, hr) VALUES ('S8', '` + id + `', '` + team.ID + `', 2, 9, 8, 7, 4)`,
+	} {
+		if _, err := e.st.WriteDB().ExecContext(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var ex dto.SeasonBatting
+	for _, path := range []string{"/api/v1/players/" + id, "/api/v1/players/" + id + "?season=S8"} {
+		p := getJSON[dto.PlayerDetail](t, e, path)
+		c := p.Career
+		if len(c.Seasons) != 2 || c.Seasons[0].Season.ID != storetest.Season || c.Seasons[1].Season != (dto.CareerSeasonRef{ID: "S7", Name: "Season 7"}) {
+			t.Fatalf("%s: career seasons %+v", path, c.Seasons)
+		}
+		if c.Seasons[1].Team.ID != team.ID || c.Seasons[1].Batting == nil || c.Seasons[1].Batting.H != 5 {
+			t.Errorf("%s: S7 row %+v", path, c.Seasons[1])
+		}
+		ex = *c.Seasons[0].Batting
+		h, ab := ex.H+5, ex.AB+12
+		if c.Batting == nil || c.Batting.H != h || c.Batting.AB != ab || *c.Batting.AVG != math.Round(1000*float64(h)/float64(ab))/1000 {
+			t.Errorf("%s: career totals %+v, want H %d AB %d", path, c.Batting, h, ab)
+		}
+	}
+	// The sealed S8 line (7 for 8, 4 HR) is nowhere in the response.
+	career, _ := json.Marshal(raw(t, e, "/api/v1/players/"+id+"?season=S8")["career"])
+	if strings.Contains(string(career), `"S8"`) || strings.Contains(string(career), "Season 8") {
+		t.Errorf("a sealed season shows in the career: %s", career)
+	}
+	// Sealing the exhibition season too leaves S7 alone.
+	e.seal(t)
+	if c := getJSON[dto.PlayerDetail](t, e, "/api/v1/players/"+id).Career; len(c.Seasons) != 1 || c.Seasons[0].Season.ID != "S7" || c.Batting.H != 5 {
+		t.Errorf("career with the exhibition sealed: %+v", c)
+	}
+	// No rows: [] and no totals.
+	if _, err := e.st.WriteDB().ExecContext(ctx, `DELETE FROM season_batting WHERE player_id = ?`, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.st.WriteDB().ExecContext(ctx, `DELETE FROM season_pitching WHERE player_id = ?`, id); err != nil {
+		t.Fatal(err)
+	}
+	c := raw(t, e, "/api/v1/players/"+id)["career"].(map[string]any)
+	if got := keys(c); got != "seasons" || len(c["seasons"].([]any)) != 0 {
+		t.Errorf("empty career %v", c)
 	}
 }

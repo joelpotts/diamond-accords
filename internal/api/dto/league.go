@@ -251,6 +251,66 @@ type PlayerDetail struct {
 	Abilities []AbilityDTO     `json:"abilities"`
 	Season    PlayerSeason     `json:"season"`
 	GameLog   Page[GameLogRow] `json:"gameLog"`
+	// Career is every unsealed season's lines (E17.3), whatever ?season=.
+	Career Career `json:"career"`
+}
+
+// Career is a player's lines by season and team over the unsealed seasons
+// (E17.3), and their sums. Batting and Pitching are absent with no rows of
+// that kind.
+type Career struct {
+	Seasons  []CareerSeason  `json:"seasons"` // oldest first; [] for none
+	Batting  *SeasonBatting  `json:"batting,omitempty"`
+	Pitching *SeasonPitching `json:"pitching,omitempty"`
+}
+
+// CareerSeason is one season and team of a career.
+type CareerSeason struct {
+	Season   CareerSeasonRef `json:"season"`
+	Team     TeamRef         `json:"team"`
+	Batting  *SeasonBatting  `json:"batting,omitempty"`
+	Pitching *SeasonPitching `json:"pitching,omitempty"`
+}
+
+// CareerSeasonRef names a career row's season.
+type CareerSeasonRef struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// NewCareer converts career rows. The totals are the summed counts
+// converted once, so rates come from the sums (never an average of rates).
+func NewCareer(rows []store.CareerRow) Career {
+	out := Career{Seasons: make([]CareerSeason, 0, len(rows))}
+	var bat store.BattingTotals
+	var pit store.PitchingTotals
+	var hasBat, hasPit bool
+	for _, r := range rows {
+		cs := CareerSeason{Season: CareerSeasonRef{ID: r.SeasonID, Name: r.SeasonName}, Team: NewTeamRef(r.Team)}
+		if b := r.Batting; b != nil {
+			line := NewSeasonBatting(*b)
+			cs.Batting, hasBat = &line, true
+			bat = store.BattingTotals{G: bat.G + b.G, PA: bat.PA + b.PA, AB: bat.AB + b.AB, R: bat.R + b.R, H: bat.H + b.H,
+				D2B: bat.D2B + b.D2B, D3B: bat.D3B + b.D3B, HR: bat.HR + b.HR, RBI: bat.RBI + b.RBI, BB: bat.BB + b.BB,
+				SO: bat.SO + b.SO, HBP: bat.HBP + b.HBP, SB: bat.SB + b.SB, CS: bat.CS + b.CS, SF: bat.SF + b.SF}
+		}
+		if p := r.Pitching; p != nil {
+			line := NewSeasonPitching(*p)
+			cs.Pitching, hasPit = &line, true
+			pit = store.PitchingTotals{G: pit.G + p.G, Outs: pit.Outs + p.Outs, BF: pit.BF + p.BF, H: pit.H + p.H, R: pit.R + p.R,
+				ER: pit.ER + p.ER, BB: pit.BB + p.BB, SO: pit.SO + p.SO, HBP: pit.HBP + p.HBP, HR: pit.HR + p.HR, W: pit.W + p.W, L: pit.L + p.L}
+		}
+		out.Seasons = append(out.Seasons, cs)
+	}
+	if hasBat {
+		b := NewSeasonBatting(bat)
+		out.Batting = &b
+	}
+	if hasPit {
+		p := NewSeasonPitching(pit)
+		out.Pitching = &p
+	}
+	return out
 }
 
 // SeasonDTO is a season. Config is the public part of its config.
