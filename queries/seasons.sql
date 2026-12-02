@@ -64,3 +64,8 @@ WHERE team_id = ? AND season_id = ? ORDER BY slot;
 -- The Audit (E18.4) lifts a season's seal (E17.1). Zero rows: already
 -- unsealed, or no such season.
 UPDATE seasons SET stats_sealed = 0 WHERE id = ? AND stats_sealed = 1;
+
+-- name: SealSeasonStats :execrows
+-- Seals a season's stats again: the admin's dev-only toggle, for checking
+-- the sealed pages. Zero rows: already sealed, or no such season.
+UPDATE seasons SET stats_sealed = 1 WHERE id = ? AND stats_sealed = 0;

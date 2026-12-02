@@ -61,6 +61,10 @@ export function apiPost<T>(path: string, body?: unknown, opts: RequestOptions = 
   return request<T>('POST', buildUrl(path), body, opts)
 }
 
+export function apiPut<T>(path: string, body?: unknown, opts: RequestOptions = {}): Promise<T> {
+  return request<T>('PUT', buildUrl(path), body, opts)
+}
+
 async function request<T>(
   method: string,
   url: string,

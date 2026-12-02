@@ -117,6 +117,10 @@ The status:
 - `failed` is `{step, attempts, error, lastAttemptAt, retryAt}` or null; `history` is the last 20 steps, newest first; `canAdvance` is true only with `APP_ENV=dev`.
 - Times are RFC 3339 UTC. No seeds, no lore. A step's error text may hold internal details: it is admin-only.
 
+### `GET` / `PUT /admin/seasons/{id}/seal`
+
+The seal toggle, for checking the sealed pages while developing. `GET` is `{season, statsSealed, unsealsAt?, canToggle}`: whether the season's stats are sealed (E17.1), the planned Audit, and whether this server lets you change it (`APP_ENV=dev` only). `PUT` with `{"sealed": true|false}` seals or unseals the stats and answers the same body; setting the state it already has is a no-op, and `unsealsAt` is left as it is. Outside dev the `PUT` is `403 dev_only`, because unsealing early would show the weekend's numbers before the Audit. `400 bad_request` without `sealed` or with another key, `404 not_found` for an unknown season. Sealing a season after its Audit keeps it sealed until you unseal it (the Audit doesn't run again). The admin panel's Season section shows it with a Seal/Unseal button.
+
 ### `GET /admin/ping`
 
 `{"ok": true}`: checks the token.
@@ -204,7 +208,7 @@ The stored event log, a page at a time, for replay (E6.5):
 
 ## League pages (E12.6)
 
-Public, read-only, JSON. Visible data only: players have their visible ratings (batting, power, running, fielding, catching, pitching, overall), never their attributes. Errors are the usual `{"error": {"code", "message"}}`: `404 not_found` for an unknown id, `400 bad_request` for a bad parameter (the error names it). Lists are `{items, limit, offset, total}`, `limit` default 50 and at most 200. `?season=` defaults to the season running, else paused, else scheduled, else the latest, and an unknown one is a 404.
+Public, read-only, JSON. In `APP_ENV=dev` every league read is `Cache-Control: no-cache` instead of the `max-age` given below, so changes made from the admin panel show at once. Visible data only: players have their visible ratings (batting, power, running, fielding, catching, pitching, overall), never their attributes. Errors are the usual `{"error": {"code", "message"}}`: `404 not_found` for an unknown id, `400 bad_request` for a bad parameter (the error names it). Lists are `{items, limit, offset, total}`, `limit` default 50 and at most 200. `?season=` defaults to the season running, else paused, else scheduled, else the latest, and an unknown one is a 404.
 
 ### `GET /teams`
 

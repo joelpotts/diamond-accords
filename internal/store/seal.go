@@ -33,3 +33,29 @@ func UnsealSeasonStats(ctx context.Context, q *db.Queries, seasonID string) erro
 func (s *Store) UnsealSeasonStats(ctx context.Context, seasonID string) error {
 	return s.WriteTx(ctx, func(q *db.Queries) error { return UnsealSeasonStats(ctx, q, seasonID) })
 }
+
+// SetStatsSealed seals or unseals a season's stats in its own
+// transaction: the admin's dev-only toggle (the API refuses it outside
+// APP_ENV=dev). Setting the state it already has is a no-op; an unknown
+// season is ErrNotFound. unseals_at is left as it is. Sealing a season
+// after its Audit keeps it sealed: the Audit never runs again for it.
+func (s *Store) SetStatsSealed(ctx context.Context, seasonID string, sealed bool) error {
+	if !sealed {
+		return s.UnsealSeasonStats(ctx, seasonID)
+	}
+	return s.WriteTx(ctx, func(q *db.Queries) error {
+		n, err := q.SealSeasonStats(ctx, seasonID)
+		if err != nil {
+			return fmt.Errorf("store: seal %s: %w", seasonID, err)
+		}
+		if n > 0 {
+			return nil
+		}
+		if _, err := q.GetSeason(ctx, seasonID); errors.Is(err, sql.ErrNoRows) {
+			return fmt.Errorf("store: seal: season %s: %w", seasonID, ErrNotFound)
+		} else if err != nil {
+			return fmt.Errorf("store: seal %s: %w", seasonID, err)
+		}
+		return nil
+	})
+}

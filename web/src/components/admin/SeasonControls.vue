@@ -5,11 +5,13 @@ import { apiGet } from '@/api/client'
 import {
   createSeason,
   fastForwardSeason,
+  getSeal,
   getSeasonStatus,
   isTokenRejected,
   listFailedGames,
   replayGame,
   seasonAction,
+  setSeal,
   setSeasonPace,
   type SeasonAction,
 } from '@/api/admin'
@@ -22,7 +24,8 @@ defineOptions({ name: 'SeasonControls' })
 
 // The Season panel on /admin (E11.7): create a season, start, pause and
 // resume it, change its pace, fast-forward it, watch its status (every
-// 10 s) and replay the games that failed.
+// 10 s) and replay the games that failed. In dev, seal or unseal its stats
+// to check the sealed pages (GET/PUT /admin/seasons/{id}/seal).
 const props = withDefaults(defineProps<{ refreshMs?: number }>(), { refreshMs: 10_000 })
 
 const client = useQueryClient()
@@ -157,8 +160,32 @@ function replayFailed(id: string): void {
     replay.mutate(id)
 }
 
+// ---------------------------------------------------------------- seal (dev)
+
+const seal = useQuery({
+  queryKey: computed(() => qk.seal(selected.value)),
+  queryFn: () => getSeal(selected.value),
+  enabled: computed(() => selected.value !== ''),
+  retry: false,
+})
+const toggleSeal = useMutation({
+  mutationFn: (sealed: boolean) => setSeal(selected.value, sealed),
+  // every page's data may change: refetch it all
+  onSuccess: () => void client.invalidateQueries(),
+  onError,
+})
+function doToggleSeal(): void {
+  const sealed = seal.data.value?.statsSealed
+  if (sealed === undefined) return
+  const what = sealed
+    ? `Unseal the stats of ${selected.value}? The pages show its numbers before the Audit.`
+    : `Seal the stats of ${selected.value}? The pages hide its numbers until you unseal them or the Audit runs.`
+  if (window.confirm(what)) toggleSeal.mutate(!sealed)
+}
+
 const controlError = computed(
   () =>
+    errorOf(toggleSeal.error.value) ||
     errorOf(control.error.value) ||
     errorOf(speed.error.value) ||
     errorOf(forward.error.value) ||
@@ -210,6 +237,38 @@ const time = (iso: string | null | undefined) =>
         <dt class="text-slate-500">Pace</dt>
         <dd>{{ status.data.value.paceMultiplier }}</dd>
       </dl>
+
+      <div
+        v-if="seal.data.value"
+        class="flex flex-wrap items-center gap-2 text-sm"
+        data-test="season-seal"
+      >
+        <span>
+          Stats:
+          <strong data-test="seal-state">{{
+            seal.data.value.statsSealed ? 'sealed' : 'open'
+          }}</strong>
+          <span
+            v-if="seal.data.value.statsSealed && seal.data.value.unsealsAt"
+            class="text-slate-500"
+          >
+            (Audit {{ time(seal.data.value.unsealsAt) }})</span
+          >
+        </span>
+        <button
+          v-if="seal.data.value.canToggle"
+          type="button"
+          :class="button"
+          :disabled="toggleSeal.isPending.value"
+          data-test="seal-toggle"
+          @click="doToggleSeal"
+        >
+          {{ seal.data.value.statsSealed ? 'Unseal stats' : 'Seal stats' }}
+        </button>
+        <span v-else class="text-slate-500" data-test="seal-dev-only"
+          >(toggle: APP_ENV=dev only)</span
+        >
+      </div>
 
       <div class="flex flex-wrap gap-2">
         <button

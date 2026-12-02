@@ -653,6 +653,15 @@ export interface CareerDTO {
   pitching?: SeasonPitchingDTO
 }
 
+/** GET/PUT /admin/seasons/{id}/seal: the dev-only seal toggle. */
+export interface SealStateDTO {
+  season: string
+  statsSealed: boolean
+  unsealsAt?: string
+  /** false outside APP_ENV=dev: the PUT answers 403 dev_only */
+  canToggle: boolean
+}
+
 // ---------------------------------------------------------------- the weekly cycle (E16.5, admin)
 
 /** A step of the persistent league's weekly cycle (E16.4). */
