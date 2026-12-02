@@ -320,6 +320,20 @@ func (q *Queries) MaxSeasonNumber(ctx context.Context) (int64, error) {
 	return column_1, err
 }
 
+const sealSeasonStats = `-- name: SealSeasonStats :execrows
+UPDATE seasons SET stats_sealed = 1 WHERE id = ? AND stats_sealed = 0
+`
+
+// Seals a season's stats again: the admin's dev-only toggle, for checking
+// the sealed pages. Zero rows: already sealed, or no such season.
+func (q *Queries) SealSeasonStats(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, sealSeasonStats, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const seasonIDExists = `-- name: SeasonIDExists :one
 SELECT count(*) FROM seasons WHERE id = ?
 `

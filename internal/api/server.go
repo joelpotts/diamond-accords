@@ -72,6 +72,9 @@ type Deps struct {
 	// Cycle, when set, is the persistent league's weekly cycle (E16.5's
 	// admin controls); nil on a random league.
 	Cycle CycleAdmin
+	// Seals, when set with League, serves the admin's dev-only toggle of
+	// a season's sealed stats (GET/PUT /admin/seasons/{id}/seal).
+	Seals SealAdmin
 	// SPA, when set, is the built Vue app (the contents of web/dist): it is
 	// served at / after every other route, with the history-mode fallback
 	// (E14.3). Without it / says where to get one.
@@ -117,6 +120,7 @@ func New(d Deps) http.Handler {
 	s.gameRoutes()
 	s.seasonRoutes()
 	s.cycleRoutes()
+	s.sealRoutes()
 	s.streamRoutes()
 	s.gameReadRoutes()
 	s.teamRoutes()

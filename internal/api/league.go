@@ -10,6 +10,7 @@ import (
 	"baseball-sim/internal/api/dto"
 	"baseball-sim/internal/api/dto/admin"
 	"baseball-sim/internal/api/httpx"
+	"baseball-sim/internal/config"
 	"baseball-sim/internal/store"
 )
 
@@ -94,7 +95,14 @@ func (s *server) seal(ctx context.Context, season string) (sealed bool, unsealsA
 	return true, si.UnsealsAt, nil
 }
 
-func cached(w http.ResponseWriter, seconds int) {
+// cached sets a league read's max-age. In APP_ENV=dev it is no-cache
+// instead, so a change made from the admin panel (the seal toggle,
+// fast-forwarded games) shows on the next page load.
+func (s *server) cached(w http.ResponseWriter, seconds int) {
+	if s.deps.Config.Env == config.EnvDev {
+		w.Header().Set("Cache-Control", "no-cache")
+		return
+	}
 	w.Header().Set("Cache-Control", "public, max-age="+strconv.Itoa(seconds))
 }
 
@@ -197,7 +205,7 @@ func (s *server) getTeam(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// Short: the stats change with every game (the lineup doesn't).
-	cached(w, 15)
+	s.cached(w, 15)
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
@@ -247,7 +255,7 @@ func (s *server) listPlayers(w http.ResponseWriter, r *http.Request) {
 	for _, p := range ps {
 		out.Items = append(out.Items, dto.NewPlayerSummary(p))
 	}
-	cached(w, 300)
+	s.cached(w, 300)
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
@@ -292,7 +300,7 @@ func (s *server) getPlayer(w http.ResponseWriter, r *http.Request) {
 	if sealed {
 		// The season line and its pieces, the game log, are sealed (E17.1).
 		out.Season.Sealed, out.Season.UnsealsAt = true, unsealsAt
-		cached(w, 300)
+		s.cached(w, 300)
 		httpx.WriteJSON(w, http.StatusOK, out)
 		return
 	}
@@ -318,7 +326,7 @@ func (s *server) getPlayer(w http.ResponseWriter, r *http.Request) {
 	for _, row := range log {
 		out.GameLog.Items = append(out.GameLog.Items, dto.NewGameLogRow(row))
 	}
-	cached(w, 300)
+	s.cached(w, 300)
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
@@ -374,7 +382,7 @@ func (s *server) listSeasons(w http.ResponseWriter, r *http.Request) {
 	for _, si := range ss {
 		out.Seasons = append(out.Seasons, dto.NewSeasonDTO(si))
 	}
-	cached(w, 15)
+	s.cached(w, 15)
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
@@ -389,7 +397,7 @@ func (s *server) getSeason(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	cached(w, 15)
+	s.cached(w, 15)
 	httpx.WriteJSON(w, http.StatusOK, dto.SeasonDetail{SeasonDTO: dto.NewSeasonDTO(si), GameDays: total, CurrentGameDay: current})
 }
 
@@ -437,7 +445,7 @@ func (s *server) getSchedule(w http.ResponseWriter, r *http.Request) {
 	for _, g := range games {
 		out.Items = append(out.Items, dto.NewScheduleGame(g))
 	}
-	cached(w, 15)
+	s.cached(w, 15)
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
@@ -461,7 +469,7 @@ func (s *server) getStandings(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	cached(w, 15)
+	s.cached(w, 15)
 	httpx.WriteJSON(w, http.StatusOK, dto.NewStandings(season, rows,
 		dto.StandingsOptions{Sealed: sealed, UnsealsAt: unsealsAt, H2H: dto.HeadToHeadOf(recs)}))
 }
@@ -478,7 +486,7 @@ func (s *server) getHeadToHead(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	cached(w, 15)
+	s.cached(w, 15)
 	httpx.WriteJSON(w, http.StatusOK, dto.NewHeadToHead(season, recs))
 }
 
@@ -509,7 +517,7 @@ func (s *server) getLeaders(w http.ResponseWriter, r *http.Request) {
 			httpx.WriteError(w, r, leagueErr(err))
 			return
 		}
-		cached(w, 15)
+		s.cached(w, 15)
 		httpx.WriteJSON(w, http.StatusOK, dto.Leaders{Season: season, Stat: stat, Qualified: st.Rate, Rows: []dto.LeaderRow{}, Sealed: true, UnsealsAt: unsealsAt})
 		return
 	}
@@ -522,7 +530,7 @@ func (s *server) getLeaders(w http.ResponseWriter, r *http.Request) {
 	for _, row := range rows {
 		out.Rows = append(out.Rows, dto.LeaderRow{Rank: row.Rank, PlayerID: row.PlayerID, Name: row.Name, TeamAbbrev: row.TeamAbbrev, Value: row.Value})
 	}
-	cached(w, 15)
+	s.cached(w, 15)
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 

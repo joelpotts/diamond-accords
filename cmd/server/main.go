@@ -63,7 +63,7 @@ type app struct {
 func newHandler(a app, st *store.Store, gs gameServices) http.Handler {
 	d := api.Deps{Logger: a.logger, Config: a.cfg, EngineVersion: a.engineVersion}
 	if st != nil {
-		d.Store, d.Events, d.GameReader, d.Teams, d.League = st, st, st, st, st
+		d.Store, d.Events, d.GameReader, d.Teams, d.League, d.Seals = st, st, st, st, st, st
 	}
 	if gs.games != nil {
 		d.Games = gs.games
