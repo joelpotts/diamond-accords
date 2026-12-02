@@ -187,6 +187,67 @@ describe('SeasonControls', () => {
     expect(posted.map((p) => p.path)).toEqual(['/api/v1/admin/games/2026-S1-G0007/replay'])
   })
 
+  describe('the dev seal toggle', () => {
+    const SEAL = '/api/v1/admin/seasons/2026-S1/seal'
+    let sealed: boolean
+    let puts: unknown[]
+    beforeEach(() => {
+      sealed = true
+      puts = []
+      handlers[`GET ${SEAL}`] = () =>
+        json(200, {
+          season: '2026-S1',
+          statsSealed: sealed,
+          unsealsAt: '2026-01-10T00:00:00Z',
+          canToggle: true,
+        })
+      handlers[`PUT ${SEAL}`] = (_u, init) => {
+        const body = JSON.parse(String(init.body)) as { sealed: boolean }
+        puts.push(body)
+        sealed = body.sealed
+        return json(200, { season: '2026-S1', statsSealed: sealed, canToggle: true })
+      }
+    })
+
+    it('unseals after confirming, then shows the new state', async () => {
+      const confirm = vi.fn<() => boolean>(() => false)
+      vi.stubGlobal('confirm', confirm)
+      const w = await mountPanel()
+      expect(w.get('[data-test="seal-state"]').text()).toBe('sealed')
+      expect(w.get('[data-test="season-seal"]').text()).toContain('Audit 2026-01-10 00:00:00 UTC')
+      const toggle = w.get('[data-test="seal-toggle"]')
+      expect(toggle.text()).toBe('Unseal stats')
+      await toggle.trigger('click')
+      expect(confirm).toHaveBeenCalledOnce()
+      expect(puts).toEqual([])
+      confirm.mockReturnValue(true)
+      await toggle.trigger('click')
+      for (let i = 0; i < 4; i++) await flushPromises()
+      expect(puts).toEqual([{ sealed: false }])
+      expect(w.get('[data-test="seal-state"]').text()).toBe('open')
+      expect(w.get('[data-test="seal-toggle"]').text()).toBe('Seal stats')
+    })
+
+    it('seals an open season', async () => {
+      sealed = false
+      vi.stubGlobal('confirm', () => true)
+      const w = await mountPanel()
+      await w.get('[data-test="seal-toggle"]').trigger('click')
+      for (let i = 0; i < 4; i++) await flushPromises()
+      expect(puts).toEqual([{ sealed: true }])
+      expect(w.get('[data-test="seal-state"]').text()).toBe('sealed')
+    })
+
+    it('outside dev: the state, no button', async () => {
+      handlers[`GET ${SEAL}`] = () =>
+        json(200, { season: '2026-S1', statsSealed: true, canToggle: false })
+      const w = await mountPanel()
+      expect(w.get('[data-test="seal-state"]').text()).toBe('sealed')
+      expect(w.find('[data-test="seal-toggle"]').exists()).toBe(false)
+      expect(w.get('[data-test="seal-dev-only"]').text()).toContain('APP_ENV=dev')
+    })
+  })
+
   it('validates the form, then creates a season', async () => {
     handlers['POST /api/v1/admin/seasons'] = () =>
       json(201, {

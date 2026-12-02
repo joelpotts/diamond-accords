@@ -1,7 +1,7 @@
 // Admin API calls (E7.7). Every call sends the admin bearer token; the
 // server enforces it, the UI only collects it.
 
-import { ApiError, apiGet, apiPost } from './client'
+import { ApiError, apiGet, apiPost, apiPut } from './client'
 import type {
   CycleAdvanceDTO,
   CycleRetriedDTO,
@@ -13,6 +13,7 @@ import type {
   SeasonControlDTO,
   SeasonCreateRequest,
   SeasonCreatedDTO,
+  SealStateDTO,
   SeasonStatusDTO,
   StartedResponse,
 } from '@/types/api'
@@ -108,4 +109,20 @@ export function advanceCycle(): Promise<CycleAdvanceDTO> {
 /** retryCycleStep runs the failing step now, if it is due. */
 export function retryCycleStep(): Promise<CycleRetriedDTO> {
   return apiPost<CycleRetriedDTO>('/admin/cycle/retry', undefined, { admin: true })
+}
+
+/** GET /admin/seasons/{id}/seal: whether its stats are sealed, and whether this server lets you toggle it. */
+export function getSeal(id: string): Promise<SealStateDTO> {
+  return apiGet<SealStateDTO>(`/admin/seasons/${encodeURIComponent(id)}/seal`, undefined, {
+    admin: true,
+  })
+}
+
+/** PUT /admin/seasons/{id}/seal: seal or unseal its stats (APP_ENV=dev only, else 403 dev_only). */
+export function setSeal(id: string, sealed: boolean): Promise<SealStateDTO> {
+  return apiPut<SealStateDTO>(
+    `/admin/seasons/${encodeURIComponent(id)}/seal`,
+    { sealed },
+    { admin: true },
+  )
 }
