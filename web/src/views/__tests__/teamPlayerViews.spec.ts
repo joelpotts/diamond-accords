@@ -261,6 +261,51 @@ describe('PlayerView', () => {
     expect(w.get('[data-test="glossary"]').text()).toContain('OPS')
   })
 
+  it('the career (E17.3): a row per season and team, a Career row, links', async () => {
+    const { w } = await mountAt(PlayerView, '/players/p_ss', 'p_ss')
+    const table = w.get('[data-test="career-batting"]')
+    const rows = table.findAll('[data-test="career-row"]')
+    expect(rows).toHaveLength(2)
+    expect(rows.map((r) => r.get('[data-test="career-team"]').text())).toEqual([
+      'BCN Barcelona Comets',
+      'POR Porto Pilots',
+    ])
+    expect(rows[0]!.get('[data-test="career-season"]').attributes('href')).toBe(
+      '/players/p_ss?season=S0',
+    )
+    expect(rows[1]!.get('[data-test="career-team"]').attributes('href')).toBe(
+      '/teams/t_2?season=S0',
+    )
+    expect(table.get('[data-test="career-total"]').text()).toMatch(/^Career25/)
+    expect(table.findAll('th[scope="col"]').map((h) => h.text())).toEqual([
+      'Season',
+      'Team',
+      'G',
+      'PA',
+      'AVG',
+      'OBP',
+      'SLG',
+      'OPS',
+      'H',
+      'HR',
+      'RBI',
+      'BB',
+      'SO',
+      'SB',
+    ])
+    expect(w.find('[data-test="career-pitching"]').exists()).toBe(false)
+  })
+
+  it("a pitcher's career has both tables, one row each and no Career row", async () => {
+    const { w } = await mountAt(PlayerView, '/players/p_p', 'p_p')
+    for (const kind of ['batting', 'pitching']) {
+      const t = w.get(`[data-test="career-${kind}"]`)
+      expect(t.findAll('[data-test="career-row"]')).toHaveLength(1)
+      expect(t.find('[data-test="career-total"]').exists()).toBe(false)
+    }
+    expect(w.get('[data-test="career-pitching"] [data-col="wl"]').text()).toBe('11-9')
+  })
+
   it('says when the player is not found', async () => {
     const { w } = await mountAt(PlayerView, '/players/nope', 'nope')
     expect(w.get('h1').text()).toBe('Player not found')

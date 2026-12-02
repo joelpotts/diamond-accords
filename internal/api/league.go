@@ -31,6 +31,7 @@ type LeagueReader interface {
 	PlayerExtras(ctx context.Context, id string) (store.PlayerExtras, error)
 	PlayerSeasonLines(ctx context.Context, player, season string) (*store.BattingTotals, *store.PitchingTotals, error)
 	PlayerGameLog(ctx context.Context, player, season string, limit, offset int) ([]store.GameLogRow, int, error)
+	PlayerCareer(ctx context.Context, player string) ([]store.CareerRow, error)
 	AdminAttributes(ctx context.Context, id string) (store.AdminAttributes, error)
 }
 
@@ -277,6 +278,12 @@ func (s *server) getPlayer(w http.ResponseWriter, r *http.Request) {
 		Season:  dto.PlayerSeason{ID: season},
 		GameLog: dto.Page[dto.GameLogRow]{Items: []dto.GameLogRow{}, Limit: logLimit, Offset: logOffset},
 	}
+	career, err := s.deps.League.PlayerCareer(ctx, id)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	out.Career = dto.NewCareer(career)
 	sealed, unsealsAt, err := s.seal(ctx, season)
 	if err != nil {
 		httpx.WriteError(w, r, err)

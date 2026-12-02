@@ -45,8 +45,8 @@ const tiles = computed(() => {
     {
       key: 'diff',
       label: 'Run differential',
-      // sealed until the Audit (E17.1): no stats
-      value: t.stats ? signed(t.stats.rs - t.stats.ra) : '—',
+      // sealed until the Audit (E17.1, E17.3): no stats
+      value: t.sealed ? 'Sealed' : t.stats ? signed(t.stats.rs - t.stats.ra) : '—',
     },
   ]
 })

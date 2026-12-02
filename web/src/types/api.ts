@@ -633,6 +633,24 @@ export interface PlayerDetailDTO extends PlayerSummaryDTO {
     unsealsAt?: string
   }
   gameLog: Page<GameLogRowDTO>
+  /** every unsealed season's lines, whatever ?season= (E17.3) */
+  career: CareerDTO
+}
+
+/** One season and team of a player's career (E17.3). */
+export interface CareerSeasonDTO {
+  season: { id: string; name: string }
+  team: TeamRef
+  batting?: SeasonBattingDTO
+  pitching?: SeasonPitchingDTO
+}
+
+/** A player's lines by season and team over the unsealed seasons, and their sums (rates from the summed counts). */
+export interface CareerDTO {
+  /** oldest first; [] for none */
+  seasons: CareerSeasonDTO[]
+  batting?: SeasonBattingDTO
+  pitching?: SeasonPitchingDTO
 }
 
 // ---------------------------------------------------------------- the weekly cycle (E16.5, admin)

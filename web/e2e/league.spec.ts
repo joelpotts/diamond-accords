@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { leagueFetch } from '../src/test/leagueFixtures'
+import { sealedFetch } from '../src/test/sealedFixtures'
 
 // The league pages (E12.3) against a mocked 6-team × 20-game season.
 async function mockLeague(page: Page) {
@@ -275,3 +276,55 @@ test.describe('on a desktop', () => {
     await noSideScroll(page)
   })
 })
+
+// E17.3: a sealed season's Standings and Leaders pages.
+for (const width of [375, 1280]) {
+  test.describe(`a sealed season at ${width}px`, () => {
+    test.use({ viewport: { width, height: 800 } })
+
+    test('Standings: wins and losses only; Leaders: the notice, no requests', async ({ page }) => {
+      const answer = sealedFetch(leagueFetch())
+      const leaders: string[] = []
+      // registered after the beforeEach mock, so this one answers first
+      await page.route('**/api/v1/**', async (route) => {
+        const url = route.request().url()
+        if (url.includes('/leaders')) leaders.push(url)
+        const res = await answer(url)
+        await route.fulfill({
+          status: res.status,
+          contentType: 'application/json',
+          body: await res.text(),
+        })
+      })
+      await page.goto('/standings')
+      await expect(page.getByTestId('sealed')).toContainText(
+        'Everything but wins and losses is sealed until the Audit.',
+      )
+      await expect(
+        page.locator(
+          ['pct', 'gb', 'rs', 'ra', 'diff', 'streak', 'last10']
+            .map((k) => `[data-col="${k}"]`)
+            .join(', '),
+        ),
+      ).toHaveCount(0)
+      await expect(page.locator('[data-test="division-summary"]')).toHaveCount(0)
+      if (width < 1024) {
+        // phone rows are links to the team: W-L, nothing to open
+        const row = page.getByTestId('sealed-row').first()
+        await expect(row).toHaveCSS('cursor', 'pointer')
+        await row.click()
+        await expect(page).toHaveURL(/\/teams\//)
+        await page.goto('/standings')
+      }
+      await noSideScroll(page)
+
+      await page.goto('/leaders')
+      await expect(page.getByTestId('sealed')).toContainText(
+        "This season's leaders are sealed until the Audit.",
+      )
+      await expect(page.getByTestId('cards')).toHaveCount(0)
+      await noSideScroll(page)
+      expect(leaders).toEqual([])
+    })
+  })
+}

@@ -20,6 +20,7 @@ import type { Side } from '@/components/game/gameSummary'
 import { ApiError } from '@/api/client'
 import { useGameQuery } from '@/composables/useGameQueries'
 import { gamePlayers, usePlayerDetail } from '@/composables/useGamePlayers'
+import { lastSeasonLine } from '@/game/lastSeason'
 import { useTodayLines } from '@/composables/useGameDetailData'
 import { useQueryParams } from '@/composables/useSeason'
 import { loadEvents } from '@/replay/loadEvents'
@@ -124,6 +125,11 @@ const batter = computed(() => (batterId.value ? players.value.get(batterId.value
 const pitcher = computed(() => (pitcherId.value ? players.value.get(pitcherId.value) : undefined))
 const batterDetail = usePlayerDetail(batterId)
 const pitcherDetail = usePlayerDetail(pitcherId)
+// last season relative to this game's season (E17.3); undefined until loaded
+const lastOf = (d: typeof batterDetail.value) =>
+  d ? lastSeasonLine(d.career, g.value?.seasonId) : undefined
+const batterLast = computed(() => lastOf(batterDetail.value))
+const pitcherLast = computed(() => lastOf(pitcherDetail.value))
 const teamOf = (side?: Side) => (side ? g.value?.[side] : undefined)
 
 const abbrevs = computed(() => ({
@@ -412,7 +418,7 @@ const glossary = [
             :player="batter"
             :team="teamOf(batter?.side)"
             :today="batterLine(today.batter(batterId))"
-            :season="batterDetail?.season"
+            :last="batterLast"
             :abilities="batterDetail?.abilities"
           />
           <MatchupCard
@@ -420,7 +426,7 @@ const glossary = [
             :player="pitcher"
             :team="teamOf(pitcher?.side)"
             :today="pitcherLine(today.pitcher(pitcherId))"
-            :season="pitcherDetail?.season"
+            :last="pitcherLast"
             :abilities="pitcherDetail?.abilities"
             :pitches="store.state?.pitchCount"
           />

@@ -41,3 +41,18 @@ export function avg(value: number): string {
 export function ip(outs: number): string {
   return `${Math.floor(outs / 3)}.${outs % 3}`
 }
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+/**
+ * auditTime('2026-12-19T00:00:00Z') → "Saturday at 00:00 UTC": the weekday
+ * and time of an instant in UTC, for the sealed notice (E17.3). "" for an
+ * unreadable time.
+ */
+export function auditTime(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const hh = String(d.getUTCHours()).padStart(2, '0')
+  const mm = String(d.getUTCMinutes()).padStart(2, '0')
+  return `${WEEKDAYS[d.getUTCDay()]} at ${hh}:${mm} UTC`
+}

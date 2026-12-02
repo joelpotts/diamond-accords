@@ -17,6 +17,7 @@ import PitcherCard from '@/components/team/PitcherCard.vue'
 import LineupCard from '@/components/team/LineupCard.vue'
 import LineupList from '@/components/team/LineupList.vue'
 import TeamBattingTable from '@/components/team/TeamBattingTable.vue'
+import SealedNotice from '@/components/league/SealedNotice.vue'
 import { sortLineup } from '@/components/team/lineupSort'
 import { GLOSSARY_LINEUP, GLOSSARY_STATS, LINEUP_SORTS, two } from '@/components/team/teamSummary'
 import { useQueryParams } from '@/composables/useSeason'
@@ -145,7 +146,7 @@ const glossary = computed(() => (tab.value === 'lineup' ? GLOSSARY_LINEUP : GLOS
       <template v-if="tab === 'lineup'">
         <section v-if="pitcher" aria-labelledby="mound" class="flex flex-col gap-3.5">
           <SectionTitle id="mound" alt>On the mound</SectionTitle>
-          <PitcherCard :entry="pitcher" />
+          <PitcherCard :entry="pitcher" :sealed="t.sealed" />
         </section>
 
         <section aria-labelledby="order" class="flex flex-col gap-3.5" data-test="lineup">
@@ -186,14 +187,15 @@ const glossary = computed(() => (tab.value === 'lineup' ? GLOSSARY_LINEUP : GLOS
           <SectionTitle id="bat-stats">
             Batting
             <template #aside>
-              <span class="text-sm font-medium text-muted" data-test="bat-meta"
+              <span v-if="!t.sealed" class="text-sm font-medium text-muted" data-test="bat-meta"
                 >In batting order · {{ t.stats?.games ?? 0 }} game{{
                   (t.stats?.games ?? 0) === 1 ? '' : 's'
                 }}</span
               >
             </template>
           </SectionTitle>
-          <TeamBattingTable :lineup="t.lineup" :totals="t.stats?.batting" />
+          <SealedNotice v-if="t.sealed" :unseals-at="t.unsealsAt" />
+          <TeamBattingTable v-else :lineup="t.lineup" :totals="t.stats?.batting" />
         </section>
 
         <section v-if="pitcher" aria-labelledby="pit-stats" class="flex flex-col gap-3.5">
@@ -203,8 +205,13 @@ const glossary = computed(() => (tab.value === 'lineup' ? GLOSSARY_LINEUP : GLOS
               <span class="text-sm font-medium text-muted">{{ pitcher.player.displayName }}</span>
             </template>
           </SectionTitle>
+          <SealedNotice
+            v-if="t.sealed"
+            what="This season's pitching numbers"
+            :unseals-at="t.unsealsAt"
+          />
           <dl
-            v-if="pitching.length"
+            v-else-if="pitching.length"
             class="m-0 grid grid-cols-3 gap-2 md:grid-cols-[repeat(auto-fill,minmax(130px,1fr))] md:gap-3"
             data-test="team-pitching"
           >

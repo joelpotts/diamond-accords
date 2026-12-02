@@ -17,6 +17,9 @@ import AbilityItem from '@/components/ds/AbilityItem.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import PlayerHero from '@/components/player/PlayerHero.vue'
 import PlayerLogCard from '@/components/player/PlayerLogCard.vue'
+import CareerTable from '@/components/player/CareerTable.vue'
+import SealedNotice from '@/components/league/SealedNotice.vue'
+import { careerTables } from '@/components/player/careerRows'
 import {
   battingBlock,
   formLine,
@@ -39,6 +42,9 @@ defineOptions({ name: 'PlayerView' })
 // the season lines, the game log as cards (a pitcher's in ?log=, pitching
 // or batting), 20 games at a time, and the glossary. ?season= picks the
 // season. Visible ratings only: never hidden attributes, never /admin/.
+// E17.3: a sealed season's lines and game log give way to the sealed
+// notice, and the career by season and team (unsealed seasons only, from
+// the same response) follows the season.
 const props = defineProps<{ id: string }>()
 
 const PAGE = 20
@@ -86,9 +92,14 @@ const abilities = computed(() => p.value?.abilities ?? [])
 // beside a pitcher's longer column) get a row of their own.
 const wide = computed(() => abilities.value.length > (pitcher.value ? 7 : 4))
 
+/** the season's stats are sealed until its Audit: the API's answer */
+const sealed = computed(() => p.value?.season.sealed === true)
+const unsealsAt = computed(() => p.value?.season.unsealsAt)
+const career = computed(() => careerTables(p.value?.career))
+
 const seasons = computed(() => {
   const s = p.value?.season
-  if (!s) return []
+  if (!s || s.sealed) return []
   const blocks = []
   if (s.pitching && pitcher.value) blocks.push(pitchingBlock(s.pitching))
   if (s.batting) blocks.push(battingBlock(s.batting))
@@ -307,11 +318,49 @@ const canGoBack = computed(() => typeof window !== 'undefined' && !!window.histo
           />
         </dl>
       </section>
-      <p v-if="!seasons.length" class="m-0 text-muted" data-test="no-season">
+      <section
+        v-if="sealed"
+        aria-labelledby="season-sealed"
+        class="flex flex-col gap-3.5"
+        data-test="season-sealed"
+      >
+        <SectionTitle id="season-sealed">This season</SectionTitle>
+        <SealedNotice :unseals-at="unsealsAt" />
+      </section>
+      <p v-else-if="!seasons.length" class="m-0 text-muted" data-test="no-season">
         No games yet this season.
       </p>
 
-      <section v-if="log.length" aria-labelledby="log-heading" class="flex flex-col gap-3.5">
+      <section aria-labelledby="career-heading" class="flex flex-col gap-3.5" data-test="career">
+        <SectionTitle id="career-heading">
+          Career
+          <template #aside>
+            <span class="text-sm font-medium text-muted">By season and team</span>
+          </template>
+        </SectionTitle>
+        <CareerTable
+          v-for="c in career"
+          :key="c.kind"
+          :table="c"
+          :player-id="p.id"
+          :caption="`Career ${c.kind}, by season and team`"
+        />
+        <p v-if="!career.length" class="m-0 text-muted" data-test="no-career">
+          No finished seasons yet.
+        </p>
+      </section>
+
+      <section
+        v-if="sealed"
+        aria-labelledby="log-sealed"
+        class="flex flex-col gap-3.5"
+        data-test="log-sealed"
+      >
+        <SectionTitle id="log-sealed" alt>Game log</SectionTitle>
+        <SealedNotice what="This season's game log" singular :unseals-at="unsealsAt" />
+      </section>
+
+      <section v-else-if="log.length" aria-labelledby="log-heading" class="flex flex-col gap-3.5">
         <SectionTitle id="log-heading" alt>
           Game log
           <template #aside>

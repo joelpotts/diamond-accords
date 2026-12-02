@@ -214,3 +214,49 @@ describe('ReplayView', () => {
     w.unmount()
   })
 })
+
+describe("ReplayView: the cards' last season (E17.3)", () => {
+  it("a replay of an old game shows the season before that game's", async () => {
+    const base = fetch
+    const row = (id: string, h: number, hr: number) => ({
+      season: { id, name: `Season ${id.slice(1)}` },
+      team: team('t_1', 'AWY'),
+      batting: {
+        g: 1,
+        pa: 4,
+        ab: 4,
+        r: 0,
+        h,
+        d2b: 0,
+        d3b: 0,
+        hr,
+        rbi: 0,
+        bb: 0,
+        so: 0,
+        hbp: 0,
+        sb: 0,
+        cs: 0,
+        avg: h / 4,
+      },
+    })
+    vi.stubGlobal('fetch', async (u: string) => {
+      const url = new URL(u, 'http://x')
+      if (url.pathname.endsWith('/games/FIXTURE-1'))
+        return new Response(JSON.stringify({ ...gameDTO, kind: 'season', seasonId: 'S2' }))
+      if (url.pathname.includes('/players/'))
+        return new Response(
+          JSON.stringify({
+            abilities: [],
+            career: { seasons: [row('S1', 1, 1), row('S2', 2, 2), row('S3', 3, 3)] },
+          }),
+        )
+      return base(u)
+    })
+    const { w } = await open()
+    const card = w.get('[data-test=card-batter]')
+    await vi.waitFor(() => expect(card.get('[data-test=season]').text()).toBe('.250 AVG · 1 HR'))
+    expect(card.get('[data-test=last-label]').text()).toBe('Last season')
+    expect(card.get('[data-test=last-label]').attributes('title')).toBe('Season 1')
+    w.unmount()
+  })
+})

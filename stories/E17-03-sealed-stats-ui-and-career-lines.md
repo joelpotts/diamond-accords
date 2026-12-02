@@ -9,7 +9,18 @@
 | **Blocks** | — |
 | **Plan refs** | M5 plan §5, §13, §14 |
 | **Area** | frontend + backend (one response field) |
-| **Status** | To do |
+| **Status** | Done |
+
+> **Revised 2026-12-02 (implemented):** differences from the text below.
+> - **Copy module:** E23.4's `web/src/offseason/copy.ts` doesn't exist yet, so the strings live in `web/src/components/league/sealedCopy.ts` (`SEALED_LABEL`, `SEALED_SHORT`, `sealedLine(what, opens, singular)`), for E23.4 to take over.
+> - **Grammar:** `SealedNotice` has a `singular` prop, so the game log reads "This season's game log **is** sealed…". The Team page's pitching notice says "This season's pitching numbers" (not "pitching", which needed "is" too). It also takes a `now` prop for tests.
+> - **No `aria-label` on the run-differential tile:** an `aria-label` on the tile's plain `div` inside a `dl` is prohibited ARIA; the tile reads "Run differential" / "Sealed" as it is. The Stats tab also hides its "In batting order · N games" meta while sealed (it would say 0 games).
+> - **Store order:** `COALESCE(starts_at, ''), COALESCE(number, 0), id, team id` (the season number exists since E16.3, so it breaks start-time ties rather than replacing them). Rows with `g = 0` are filtered in SQL. The handler reads the career before the seal check, so it is the same sealed or not.
+> - **Player page layout:** the sealed season is its own "This season" section with the notice, then **Career**, then the "Game log" section with its notice. The career is one table at every width in an `overflow-x-auto` wrapper (no phone rows).
+> - **Last season:** when the season before the game's has two rows (a team change), the card combines them (AVG from summed H/AB, ERA from summed ER/outs) instead of showing only the newest row. `MatchupCard`'s `season` prop became `last: LastSeason`; it reads "Last season" / "—" until the player's detail loads. `usePlayerSeason` had no callers left and was removed.
+> - **Leaders:** the feature, chips and cards mount only once the season detail has loaded (`isPending`, which also covers the moment before `/seasons` answers), so there is no request or flicker before the seal is known. The Stat type toggle and the glossary stay.
+> - **Standings while sealed: wins and losses only** (product decision 2026-12-02, replacing "W, L, PCT, GB, streak and last 10" from M5 plan §5): rank, team, W and L; no PCT, GB, streak, last 10 or runs, no division summary ("… lead by 1 game") or leader highlight; the phone rows link to the team page instead of opening; the glossary keeps W · L and H2H. The head-to-head matrix stays (it is wins and losses). The notice reads "Everything but wins and losses is sealed until the Audit." The API is unchanged: it still sends PCT, GB, streak and last 10.
+> - **Fixtures:** `web/src/test/sealedFixtures.ts` (`sealedFetch`, moved out of E17.1's spec) seals S1 in any fixture fetch, including `statsSealed` on `/seasons`; `teamFixtures.ts` gives every player an `S0` career (the shortstop with two teams).
 
 > **Revised 2026-11-26 (planned):** The sealed-block wording comes from E23.4's copy module (`web/src/offseason/copy.ts`) once it exists; until then use the same text as a local constant.
 
@@ -42,7 +53,7 @@ As a fan, I want the Team, Player, Leaders and Standings pages to say plainly th
 
 ## Scope
 
-- [ ] **API: career lines** (`internal/store/league.go`, `internal/api/league.go`, `internal/api/dto/league.go`):
+- [x] **API: career lines** (`internal/store/league.go`, `internal/api/league.go`, `internal/api/dto/league.go`):
   - Store: `type CareerRow struct { SeasonID, SeasonName string; Team TeamRef; Batting *BattingTotals; Pitching *PitchingTotals }` and `func (s *Store) PlayerCareer(ctx context.Context, player string) ([]CareerRow, error)`: the player's `season_batting` and `season_pitching` rows joined to `seasons` and `teams`, **only seasons with `stats_sealed = 0`**, one row per season and team, oldest first (`COALESCE(s.starts_at, ''), s.id, team id`; E16.3's season number may replace `starts_at` once it exists). Two queries (batting, pitching) merged by (season, team) in Go; a row with `g = 0` is nil.
   - DTO: `PlayerDetail` gains `Career Career \`json:"career"\`` with
     ```go
@@ -60,26 +71,26 @@ As a fan, I want the Team, Player, Leaders and Standings pages to say plainly th
     ```
     Totals are summed `BattingTotals`/`PitchingTotals` through `NewSeasonBatting`/`NewSeasonPitching`, so the rates are recomputed from the sums (never averaged).
   - Add `PlayerCareer` to `api.LeagueReader`; extend `TestLeagueResponseKeys` (`career`) and `docs/api.md`.
-- [ ] **A sealed notice** `web/src/components/league/SealedNotice.vue` (`defineOptions({ name: 'SealedNotice' })`), static text in a bordered block:
+- [x] **A sealed notice** `web/src/components/league/SealedNotice.vue` (`defineOptions({ name: 'SealedNotice' })`), static text in a bordered block:
   - a mono label **THE LEDGER IS SEALED.**;
   - a line, by prop `what` (default "This season's numbers"): "*{what}* are sealed until the Audit." plus, when `unsealsAt` is in the future, " It opens Saturday at 00:00 UTC." (the weekday and time of `unsealsAt` in UTC, through a new `utils/format.ts` helper `auditTime(iso): string`, e.g. `"Saturday at 00:00 UTC"`; a dev cycle's Audit gives another day and time. A past or missing `unsealsAt` drops that sentence);
   - `role="note"`, no icon animation, `data-test="sealed"`.
-- [ ] **Standings** (`StandingsView.vue`, `StandingsTable.vue`): when `standings.sealed`, no RS, RA or DIFF columns, header sorts or phone detail rows, no diff bar, and the glossary drops those three items; one `SealedNotice` with `what="Runs scored and allowed"` under the page title. `maxAbsDiff` isn't computed.
-- [ ] **Team page:**
+- [x] **Standings** (`StandingsView.vue`, `StandingsTable.vue`): when `standings.sealed`, no RS, RA or DIFF columns, header sorts or phone detail rows, no diff bar, and the glossary drops those three items; one `SealedNotice` with `what="Runs scored and allowed"` under the page title. `maxAbsDiff` isn't computed.
+- [x] **Team page:**
   - `TeamHero.vue`: when `team.sealed`, the run-differential tile reads "Sealed" (`aria-label` "Run differential: sealed until the Audit").
   - Stats tab: when sealed, a `SealedNotice` replaces the batting table and the pitching tiles (the section titles stay).
   - `PitcherCard.vue`: when the team is sealed, the season tiles give way to "Sealed until the Audit." (not "No games yet this season."). Pass `sealed` from `TeamView`.
-- [ ] **Player page:**
+- [x] **Player page:**
   - `PlayerHero.vue`: when `player.season.sealed`, the four season tiles are replaced by one "This season: sealed" tile (keep the layout height).
   - The season blocks give way to a `SealedNotice`; the game log section shows `SealedNotice what="This season's game log"` and no "Load more". Box scores of single games stay reachable from the schedule.
   - A new **Career** section after the season section (`web/src/components/player/CareerTable.vue` + pure `careerRows.ts`): a batting table for everyone (the pitcher bats) and a pitching table for anyone with pitching rows. Columns: Season, Team (`TeamBadge`, links to `/teams/:id?season=`), then batting G, PA, AVG, OBP, SLG, OPS, H, HR, RBI, BB, SO, SB; pitching G, W-L, ERA, IP, SO, BB, HR, WHIP. A totals row ("Career") when there are two or more rows. `<th scope="col">`/`scope="row"`, inside `overflow-x-auto`. Empty career: "No finished seasons yet." Seasons in the table link to the player's page for that season (`?season=`).
-- [ ] **Leaders** (`LeadersView.vue`): when the season detail has `statsSealed`, render a `SealedNotice what="This season's leaders"` instead of the chips, `LeaderFeature` and the cards, and fire **no** `/leaders` requests (`enabled: false`). Picking an unsealed season in the `SeasonPicker` shows leaders as today.
-- [ ] **Live and Replay cards:**
+- [x] **Leaders** (`LeadersView.vue`): when the season detail has `statsSealed`, render a `SealedNotice what="This season's leaders"` instead of the chips, `LeaderFeature` and the cards, and fire **no** `/leaders` requests (`enabled: false`). Picking an unsealed season in the `SeasonPicker` shows leaders as today.
+- [x] **Live and Replay cards:**
   - `useGamePlayers.ts`: `PlayerDetailLite` gains `career?: CareerDTO`; a pure `lastSeasonLine(career, gameSeasonId?): { label: string; title?: string; line?: SeasonLine }` in a new `web/src/game/lastSeason.ts`: the newest `career.seasons` entry strictly before the one with `season.id === gameSeasonId` when that is in the list, else the newest entry; `label` is "Last season" (with the season's name in a `title`), or "First season" when there is none. `SeasonLine` takes `avg`/`hr` from `batting`, `era` from `pitching`.
   - `MatchupCard.vue`: the second box's `dt` is the label ("Last season"); the value as today ("—" without a line). `LiveGameView.vue` and `ReplayView.vue` pass the game's `seasonId`.
-- [ ] **Types and fixtures:** `web/src/types/api.ts` (`CareerDTO`, `CareerSeasonDTO`, `PlayerDetailDTO.career`); sealed and career fixtures in `web/src/test/leagueFixtures.ts`/`teamFixtures.ts` (relative imports).
-- [ ] **E2E:** `web/e2e/team-player.spec.ts` and `league.spec.ts` gain sealed cases (mocked with `page.route()`); `smoke.spec.ts` headings are unchanged.
-- [ ] **Docs:** `docs/api.md` (`career`); a line in `docs/league.md`'s "Sealed stats" section about what the UI shows.
+- [x] **Types and fixtures:** `web/src/types/api.ts` (`CareerDTO`, `CareerSeasonDTO`, `PlayerDetailDTO.career`); sealed and career fixtures in `web/src/test/leagueFixtures.ts`/`teamFixtures.ts` (relative imports).
+- [x] **E2E:** `web/e2e/team-player.spec.ts` and `league.spec.ts` gain sealed cases (mocked with `page.route()`); `smoke.spec.ts` headings are unchanged.
+- [x] **Docs:** `docs/api.md` (`career`); a line in `docs/league.md`'s "Sealed stats" section about what the UI shows.
 
 ## Out of scope
 
@@ -99,13 +110,13 @@ As a fan, I want the Team, Player, Leaders and Standings pages to say plainly th
 
 ## Acceptance criteria
 
-- [ ] With a sealed season: the Standings page has no RS, RA or DIFF anywhere (table, phone rows, glossary) and shows the notice; the Team page's hero says "Sealed" for the run differential and its Stats tab shows the notice; the Player page shows the notice instead of the season blocks and the game log; the Leaders page shows the notice and makes no `/leaders` request.
-- [ ] With an unsealed season every page looks exactly as before this story (snapshot or DOM assertions on the existing specs still pass unchanged).
-- [ ] `GET /players/{id}` has `career.seasons` for unsealed seasons only, oldest first, with summed totals whose AVG is total H / total AB; a test proves a sealed season's line never appears.
-- [ ] The Player page's Career tables show one row per season and team, a "Career" totals row with two or more, and link each season and team.
-- [ ] On the Live Game and Replay pages the second box reads "Last season" with the previous season's AVG · HR (batter) or ERA (pitcher), or "First season" with "—"; a replay of an old game uses the season before that game's.
-- [ ] No transition or animation classes in the new components (a spec checks); clickable elements have a pointer cursor; at 375 px the career tables scroll inside their wrapper and the page doesn't scroll sideways.
-- [ ] No request goes to `/admin/`.
+- [x] With a sealed season: the Standings page has no RS, RA or DIFF anywhere (table, phone rows, glossary) and shows the notice; the Team page's hero says "Sealed" for the run differential and its Stats tab shows the notice; the Player page shows the notice instead of the season blocks and the game log; the Leaders page shows the notice and makes no `/leaders` request.
+- [x] With an unsealed season every page looks exactly as before this story (snapshot or DOM assertions on the existing specs still pass unchanged).
+- [x] `GET /players/{id}` has `career.seasons` for unsealed seasons only, oldest first, with summed totals whose AVG is total H / total AB; a test proves a sealed season's line never appears.
+- [x] The Player page's Career tables show one row per season and team, a "Career" totals row with two or more, and link each season and team.
+- [x] On the Live Game and Replay pages the second box reads "Last season" with the previous season's AVG · HR (batter) or ERA (pitcher), or "First season" with "—"; a replay of an old game uses the season before that game's.
+- [x] No transition or animation classes in the new components (a spec checks); clickable elements have a pointer cursor; at 375 px the career tables scroll inside their wrapper and the page doesn't scroll sideways.
+- [x] No request goes to `/admin/`.
 
 ## Test plan
 

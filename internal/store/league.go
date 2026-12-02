@@ -649,6 +649,111 @@ WHERE season_id = ? AND team_id = ?`, season, team))
 	return b, p, nil
 }
 
+// CareerRow is a player's line for one season and team (E17.3): one row of
+// the summary tables. A nil line means none of that kind.
+type CareerRow struct {
+	SeasonID, SeasonName string
+	Team                 TeamRef
+	Batting              *BattingTotals
+	Pitching             *PitchingTotals
+}
+
+// careerCols are the sort keys, season and team columns before the stats,
+// in the order PlayerCareer scans them.
+const careerCols = `COALESCE(s.starts_at, ''), COALESCE(s.number, 0), s.id, s.name, t.id, t.abbrev, t.city, t.name, t.colors`
+
+// careerFrom joins a summary table (alias x) to its season and team: only
+// unsealed seasons (E17.1), so a sealed season's line never leaves the store
+// through here.
+const careerFrom = ` x JOIN seasons s ON s.id = x.season_id JOIN teams t ON t.id = x.team_id
+WHERE x.player_id = ? AND s.stats_sealed = 0 AND x.g > 0`
+
+// PlayerCareer is a player's lines by season and team over the unsealed
+// seasons, oldest first (start time, season number, season id, team id).
+// The batting and pitching rows of a season and team make one row. A player
+// with no finished games has none.
+func (s *Store) PlayerCareer(ctx context.Context, player string) ([]CareerRow, error) {
+	type sortKey struct {
+		startsAt string
+		number   int64
+	}
+	type keyed struct {
+		CareerRow
+		sortKey
+	}
+	var out []keyed
+	idx := map[[2]string]int{}
+	// scan reads one row's season and team and returns the merged row.
+	scan := func(rows *sql.Rows, stats ...any) (*keyed, error) {
+		var r keyed
+		var colors string
+		dest := append([]any{&r.startsAt, &r.number, &r.SeasonID, &r.SeasonName,
+			&r.Team.ID, &r.Team.Abbrev, &r.Team.City, &r.Team.Name, &colors}, stats...)
+		if err := rows.Scan(dest...); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(colors), &r.Team.Colors); err != nil {
+			return nil, fmt.Errorf("team %s colors: %w", r.Team.ID, err)
+		}
+		k := [2]string{r.SeasonID, r.Team.ID}
+		if i, ok := idx[k]; ok {
+			return &out[i], nil
+		}
+		idx[k] = len(out)
+		out = append(out, r)
+		return &out[len(out)-1], nil
+	}
+	read := func(what, query string, each func(*sql.Rows) error) error {
+		rows, err := s.reader.QueryContext(ctx, query, player)
+		if err != nil {
+			return fmt.Errorf("store: career %s of %s: %w", what, player, err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			if err := each(rows); err != nil {
+				return fmt.Errorf("store: career %s of %s: %w", what, player, err)
+			}
+		}
+		if err := rows.Err(); err != nil {
+			return fmt.Errorf("store: career %s of %s: %w", what, player, err)
+		}
+		return nil
+	}
+	err := read("batting", `SELECT `+careerCols+`, x.g, x.pa, x.ab, x.r, x.h, x.d2b, x.d3b, x.hr, x.rbi,
+ x.bb, x.so, x.hbp, x.sb, x.cs, x.sf FROM season_batting`+careerFrom, func(rows *sql.Rows) error {
+		var b BattingTotals
+		r, err := scan(rows, &b.G, &b.PA, &b.AB, &b.R, &b.H, &b.D2B, &b.D3B, &b.HR, &b.RBI, &b.BB, &b.SO, &b.HBP, &b.SB, &b.CS, &b.SF)
+		if err == nil {
+			r.Batting = &b
+		}
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	err = read("pitching", `SELECT `+careerCols+`, x.g, x.outs, x.bf, x.h, x.r, x.er, x.bb, x.so, x.hbp,
+ x.hr, x.w, x.l FROM season_pitching`+careerFrom, func(rows *sql.Rows) error {
+		var p PitchingTotals
+		r, err := scan(rows, &p.G, &p.Outs, &p.BF, &p.H, &p.R, &p.ER, &p.BB, &p.SO, &p.HBP, &p.HR, &p.W, &p.L)
+		if err == nil {
+			r.Pitching = &p
+		}
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	slices.SortFunc(out, func(a, b keyed) int {
+		return cmp.Or(cmp.Compare(a.startsAt, b.startsAt), cmp.Compare(a.number, b.number),
+			cmp.Compare(a.SeasonID, b.SeasonID), cmp.Compare(a.Team.ID, b.Team.ID))
+	})
+	rows := make([]CareerRow, len(out))
+	for i, r := range out {
+		rows[i] = r.CareerRow
+	}
+	return rows, nil
+}
+
 // GameLogRow is one game of a player's log: the opponent and the lines.
 type GameLogRow struct {
 	GameID    string

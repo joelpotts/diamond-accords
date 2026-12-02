@@ -7,7 +7,8 @@ import RatingRow from '@/components/ds/RatingRow.vue'
 import { positionName } from '@/components/player/playerSummary'
 import { hand } from '@/components/team/teamSummary'
 import type { AbilitySummary } from '@/types/abilities'
-import type { PlayerMeta, SeasonLine } from '@/composables/useGamePlayers'
+import type { PlayerMeta } from '@/composables/useGamePlayers'
+import type { LastSeason } from '@/game/lastSeason'
 import type { TeamRef } from '@/types/api'
 import { avg, ordinal } from '@/utils/format'
 
@@ -16,7 +17,8 @@ defineOptions({ name: 'MatchupCard' })
 // The batter or the pitcher of a game in progress (the Replay design's
 // matchup card): the role and team badge, the name (to the player page),
 // position, hand and batting order or pitch count, the abilities, today's
-// and the season's line, and the visible ratings against the league
+// line and last season's (E17.3: the season before the game's, in every
+// game, sealed or not), and the visible ratings against the league
 // average. Fixed text lines, so a new batter never moves the page.
 const props = defineProps<{
   role: 'batter' | 'pitcher'
@@ -24,7 +26,8 @@ const props = defineProps<{
   team?: TeamRef
   /** today's line, already formatted ("1-for-2, 2B, BB") */
   today: string
-  season?: SeasonLine
+  /** last season's line (game/lastSeason.ts); "Last season", "—" until it loads */
+  last?: LastSeason
   abilities?: readonly AbilitySummary[]
   pitches?: number
 }>()
@@ -36,8 +39,9 @@ const meta = computed(() => {
     ? `${positionName(p.pos)} · Bats ${hand(p.bats)} · ${ordinal(p.order)} in the order`
     : `Pitcher · Throws ${hand(p.throws)}${props.pitches !== undefined ? ` · ${props.pitches} pitches` : ''}`
 })
+const lastLabel = computed(() => props.last?.label ?? 'Last season')
 const season = computed(() => {
-  const s = props.season
+  const s = props.last?.line
   if (!s) return '—'
   if (props.role === 'pitcher') return s.era !== undefined ? `${s.era.toFixed(2)} ERA` : '—'
   const parts = [
@@ -114,8 +118,12 @@ const bars = computed(() => {
             </dd>
           </div>
           <div class="flex flex-col gap-1 border-2 border-line px-2.5 py-2">
-            <dt class="font-mono text-[10px] font-bold tracking-[0.1em] text-muted uppercase">
-              Season
+            <dt
+              class="font-mono text-[10px] font-bold tracking-[0.1em] text-muted uppercase"
+              :title="last?.title"
+              data-test="last-label"
+            >
+              {{ lastLabel }}
             </dt>
             <dd
               class="m-0 line-clamp-3 h-[4.125em] text-[15px] leading-snug font-semibold"

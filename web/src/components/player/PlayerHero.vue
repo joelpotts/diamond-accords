@@ -14,7 +14,9 @@ defineOptions({ name: 'PlayerHero' })
 // The Player page's header panel (redesign): the main position and Overall
 // on the team's colour (TeamRef.colors, generated per team), the name as
 // the page's H1, the team (to its page), positions and hands, then four
-// tiles of the season at a glance (a pitcher's or a batter's).
+// tiles of the season at a glance (a pitcher's or a batter's). While the
+// season is sealed (E17.3) one "This season: sealed" tile takes their place,
+// at the same height.
 const props = defineProps<{ player: PlayerDetailDTO; season?: string }>()
 
 const pos = computed(() => props.player.positions[0] ?? '')
@@ -28,6 +30,7 @@ const ovr = computed(() =>
   color.value ? { backgroundColor: ink.value, color: color.value } : undefined,
 )
 const tiles = computed(() => keyStats(props.player))
+const sealed = computed(() => props.player.season.sealed === true)
 </script>
 
 <template>
@@ -89,6 +92,21 @@ const tiles = computed(() => keyStats(props.player))
     </div>
 
     <dl
+      v-if="sealed"
+      class="m-0 flex flex-[1_1_100%] self-center md:flex-[0_1_360px]"
+      data-test="player-key"
+    >
+      <!-- the height of the four tiles: two rows and their gap -->
+      <div
+        class="flex min-h-[150px] flex-1 flex-col justify-center gap-1 border-2 border-line bg-raised px-3.5 py-3"
+        data-test="player-sealed"
+      >
+        <dt class="text-[13px] leading-[1.2] font-semibold text-muted">This season</dt>
+        <dd class="m-0 font-display text-[30px] leading-none text-link">Sealed</dd>
+      </div>
+    </dl>
+    <dl
+      v-else
       class="m-0 grid flex-[1_1_100%] grid-cols-2 gap-2.5 self-center md:flex-[0_1_360px]"
       data-test="player-key"
     >
