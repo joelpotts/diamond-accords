@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
 import { leagueFetch } from '../src/test/leagueFixtures'
 import { playerDetail, teamFetch } from '../src/test/teamFixtures'
+import { sealedFetch } from '../src/test/sealedFixtures'
 
 // The team and player pages (E12.4), reached from the Leaders page: the home
 // run leader → the player page → the team link → the team page →
 // a player in the lineup. The API is mocked.
-async function mock(page: Page) {
+async function mock(page: Page, sealed = false) {
   await page.route('**/api/v1/stream/live', (route) =>
     route.fulfill({
       status: 200,
@@ -13,8 +14,9 @@ async function mock(page: Page) {
       body: `retry: 3000\n\nevent: snapshot\ndata: ${JSON.stringify({ games: [], slot: null })}\n\n`,
     }),
   )
-  const league = leagueFetch()
-  const team = teamFetch()
+  // sealed (E17.3): season S1's stats are sealed until the Audit
+  const league = sealed ? sealedFetch(leagueFetch()) : leagueFetch()
+  const team = sealed ? sealedFetch(teamFetch()) : teamFetch()
   const admin: string[] = []
   await page.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url())
@@ -124,6 +126,44 @@ for (const { name, width, phone } of [
       await expect(page.getByTestId('ratings')).toContainText('Catching')
       await expect(page.getByTestId('ability-empty')).toHaveText('No special abilities')
 
+      expect(admin).toEqual([])
+    })
+
+    // E17.3: a sealed season shows the notice, never its numbers; the career
+    // table scrolls inside its wrapper.
+    test('a sealed season: Team and Player pages', async ({ page }) => {
+      const admin = await mock(page, true)
+      await page.goto('/teams/t_1')
+      await expect(page.getByTestId('team-diff')).toContainText('Sealed')
+      await expect(page.getByTestId('pitcher-season')).toHaveText('Sealed until the Audit.')
+      await noPageScroll(page)
+      await page.goto('/teams/t_1?tab=stats')
+      await expect(page.getByTestId('sealed')).toHaveCount(2)
+      await expect(page.getByTestId('sealed').first()).toContainText('THE LEDGER IS SEALED.')
+      await expect(page.getByTestId('team-batting')).toHaveCount(0)
+      await noPageScroll(page)
+
+      await page.goto('/players/p_ss')
+      await expect(page.getByTestId('player-sealed')).toContainText('Sealed')
+      await expect(page.getByTestId('season-sealed')).toContainText('sealed until the Audit')
+      await expect(page.getByTestId('log-sealed')).toContainText(
+        "This season's game log is sealed until the Audit.",
+      )
+      await expect(page.getByTestId('game-log-row')).toHaveCount(0)
+      await expect(page.getByTestId('load-more')).toHaveCount(0)
+      const career = page.getByTestId('career-batting')
+      await expect(career.getByTestId('career-row')).toHaveCount(2)
+      await expect(career.getByTestId('career-total')).toContainText('Career')
+      await expect(career.getByTestId('career-season').first()).toHaveCSS('cursor', 'pointer')
+      await noPageScroll(page)
+      if (phone) {
+        // the table is wider than the phone: its wrapper scrolls, not the page
+        const scrolls = await career.evaluate((t) => {
+          const wrap = t.parentElement!
+          return wrap.scrollWidth > wrap.clientWidth
+        })
+        expect(scrolls).toBe(true)
+      }
       expect(admin).toEqual([])
     })
   })

@@ -11,6 +11,7 @@ import AbilityTag from '@/components/ds/AbilityTag.vue'
 import StatBar from '@/components/ds/StatBar.vue'
 import StatTile from '@/components/ds/StatTile.vue'
 import { pitchLabel } from '@/game/ratings'
+import { SEALED_SHORT } from '@/components/league/sealedCopy'
 import { pitcherLine, two } from './teamSummary'
 
 defineOptions({ name: 'PitcherCard' })
@@ -19,7 +20,8 @@ defineOptions({ name: 'PitcherCard' })
 // position, name (to the player page), hands and place in the order,
 // Overall; the Pitching and Batting ratings (pitchers bat) and abilities;
 // the repertoire with each pitch's grade; the season line as tiles.
-const props = defineProps<{ entry: LineupEntryDTO }>()
+// While the team's season is sealed (E17.3) the tiles say so instead.
+const props = defineProps<{ entry: LineupEntryDTO; sealed?: boolean }>()
 
 const p = computed(() => props.entry.player)
 const line = computed(() => props.entry.pitching)
@@ -100,7 +102,7 @@ const season = computed(() => {
       </dl>
     </div>
     <p v-else class="m-0 flex-[0_1_280px] self-center text-muted" data-test="pitcher-season">
-      No games yet this season.
+      {{ sealed ? SEALED_SHORT : 'No games yet this season.' }}
     </p>
   </Frame>
 </template>

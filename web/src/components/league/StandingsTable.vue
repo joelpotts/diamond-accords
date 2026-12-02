@@ -27,15 +27,20 @@ defineOptions({ name: 'StandingsTable' })
 // rows and order. Large screens get the full table, whose headers sort the
 // division on the client (clicking again flips it); phones get one row per
 // team that opens to show the rest. Rank is always the server's standing.
+// A sealed season (E17.3) has no runs: no RS, RA or DIFF columns, sorts or
+// phone details.
 const props = defineProps<{
   league: string
   division: string
   rows: StandingsRowDTO[]
   /** the biggest |run differential| on the page, so every bar shares a scale */
   maxDiff: number
+  sealed?: boolean
 }>()
 
-const columns: { key: StandingsKey; full: string; abbr: string }[] = [
+/** the run columns, absent while the season is sealed */
+const RUNS: StandingsKey[] = ['rs', 'ra', 'diff']
+const allColumns: { key: StandingsKey; full: string; abbr: string }[] = [
   { key: 'w', full: 'Wins', abbr: 'W' },
   { key: 'l', full: 'Losses', abbr: 'L' },
   { key: 'pct', full: 'Win %', abbr: 'PCT' },
@@ -46,8 +51,12 @@ const columns: { key: StandingsKey; full: string; abbr: string }[] = [
   { key: 'streak', full: 'Streak', abbr: 'STRK' },
   { key: 'last10', full: 'Last 10', abbr: 'L10' },
 ]
+const columns = computed(() =>
+  props.sealed ? allColumns.filter((c) => !RUNS.includes(c.key)) : allColumns,
+)
+const shows = (key: StandingsKey) => columns.value.some((c) => c.key === key)
 /** the sortable headers: Team, then the stats */
-const headers = [{ key: 'team' as const, full: 'Team', abbr: '' }, ...columns]
+const headers = computed(() => [{ key: 'team' as const, full: 'Team', abbr: '' }, ...columns.value])
 /** column widths after Rank and Team, from the design's grid */
 const widths: Partial<Record<StandingsKey, string>> = {
   w: 'w-[60px]',
@@ -94,9 +103,13 @@ const details = (r: StandingsRowDTO) => [
   { label: 'Win %', value: r.pct },
   { label: 'Games back', value: gbText(r.gb) },
   { label: 'Streak', value: r.streak || '–' },
-  { label: 'Runs scored', value: r.rs ?? '—' },
-  { label: 'Runs allowed', value: r.ra ?? '—' },
-  { label: 'Run diff.', value: diffText(r.diff) },
+  ...(props.sealed
+    ? []
+    : [
+        { label: 'Runs scored', value: r.rs ?? '—' },
+        { label: 'Runs allowed', value: r.ra ?? '—' },
+        { label: 'Run diff.', value: diffText(r.diff) },
+      ]),
 ]
 const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, '-'))
 </script>
@@ -122,7 +135,10 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
 
     <!-- Large screens: the table (it scrolls inside the panel if it must) -->
     <div class="hidden overflow-x-auto lg:block">
-      <table class="w-full min-w-[1120px] table-fixed border-collapse" :data-division="division">
+      <table
+        :class="['w-full table-fixed border-collapse', sealed ? 'min-w-[848px]' : 'min-w-[1120px]']"
+        :data-division="division"
+      >
         <caption class="sr-only">
           {{
             division
@@ -202,9 +218,13 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
               </span>
             </td>
             <td class="text-center text-lg font-semibold" data-col="gb">{{ gbText(r.gb) }}</td>
-            <td class="text-center text-lg font-semibold" data-col="rs">{{ r.rs ?? '—' }}</td>
-            <td class="text-center text-lg font-semibold" data-col="ra">{{ r.ra ?? '—' }}</td>
-            <td class="text-center">
+            <td v-if="shows('rs')" class="text-center text-lg font-semibold" data-col="rs">
+              {{ r.rs ?? '—' }}
+            </td>
+            <td v-if="shows('ra')" class="text-center text-lg font-semibold" data-col="ra">
+              {{ r.ra ?? '—' }}
+            </td>
+            <td v-if="shows('diff')" class="text-center">
               <span class="flex flex-col items-center gap-1.5">
                 <span
                   :class="['font-display text-lg', (r.diff ?? 0) >= 0 ? 'text-text' : 'text-muted']"

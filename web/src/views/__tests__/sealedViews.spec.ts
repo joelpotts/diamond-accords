@@ -9,48 +9,22 @@ import LeadersView from '../LeadersView.vue'
 import { queryPlugin } from '@/test/queryPlugin'
 import { teamFetch } from '@/test/teamFixtures'
 import { leagueFetch } from '@/test/leagueFixtures'
+import { sealedFetch } from '@/test/sealedFixtures'
 
-// E17.1: while a season's stats are sealed the API leaves out leaders,
-// season lines, RS/RA and game logs. Until E17.3 designs the sealed UI,
-// the pages must still render, with "—" where a number is missing.
+// E17.1 seals a season's cumulative stats in the API; E17.3 shows it: the
+// sealed notice where the numbers would be, no RS/RA/DIFF on the Standings
+// page, and no /leaders requests at all.
 
 type Fetch = (u: string) => Promise<Response>
-const UNSEALS = '2026-12-19T00:00:00Z'
-
-/** sealed answers like the base fixtures, then removes what the server seals. */
-function sealed(base: Fetch): Fetch {
-  return async (u) => {
-    const res = await base(u)
-    if (!res.ok) return res
-    const path = new URL(u, 'http://x').pathname.replace(/^\/api\/v1/, '')
-    const body = await res.json()
-    if (/^\/teams\/[^/]+$/.test(path)) {
-      delete body.stats
-      for (const e of body.lineup) {
-        delete e.batting
-        delete e.pitching
-      }
-      Object.assign(body, { sealed: true, unsealsAt: UNSEALS })
-    } else if (/^\/players\/[^/]+$/.test(path)) {
-      body.season = { id: body.season.id, sealed: true, unsealsAt: UNSEALS }
-      body.gameLog = { ...body.gameLog, items: [], total: 0 }
-    } else if (path.endsWith('/standings')) {
-      for (const l of body.leagues)
-        for (const d of l.divisions)
-          for (const r of d.teams) {
-            delete r.rs
-            delete r.ra
-            delete r.diff
-          }
-      Object.assign(body, { sealed: true, unsealsAt: UNSEALS })
-    } else if (path.endsWith('/leaders')) {
-      Object.assign(body, { rows: [], sealed: true, unsealsAt: UNSEALS })
-    }
-    return new Response(JSON.stringify(body), { status: 200 })
-  }
-}
 
 afterEach(() => vi.unstubAllGlobals())
+
+/** stub fetch with a sealed fixture, recording every URL */
+function stub(base: (calls: string[]) => unknown): string[] {
+  const calls: string[] = []
+  vi.stubGlobal('fetch', sealedFetch(base(calls) as Fetch))
+  return calls
+}
 
 async function render(component: object, path: string, props: Record<string, unknown> = {}) {
   const errors: unknown[] = []
@@ -66,51 +40,105 @@ async function render(component: object, path: string, props: Record<string, unk
     attachTo: document.body,
   })
   for (let i = 0; i < 6; i++) await flushPromises()
-  return { w, errors }
+  return { w, errors, router }
 }
 
-describe('pages with sealed stats (E17.1)', () => {
-  it('Team: no run differential, no totals, no error', async () => {
-    vi.stubGlobal('fetch', sealed(teamFetch([]) as Fetch))
+describe('pages with sealed stats (E17.3)', () => {
+  it('Team: the run differential reads "Sealed", the pitcher card says so', async () => {
+    const calls = stub(teamFetch)
     const { w, errors } = await render(TeamView, '/teams/t_1', { id: 't_1' })
     expect(errors).toEqual([])
-    expect(w.get('[data-test="team-diff"] dd').text()).toBe('—')
+    expect(w.get('[data-test="team-diff"] dd').text()).toBe('Sealed')
     expect(w.get('[data-test="team-record"] dd').text()).toBe('7-3')
+    expect(w.get('[data-test="pitcher-season"]').text()).toBe('Sealed until the Audit.')
+    expect(calls.some((u) => u.includes('/admin/'))).toBe(false)
     w.unmount()
   })
 
-  it('Team stats tab: renders without the season lines', async () => {
-    vi.stubGlobal('fetch', sealed(teamFetch([]) as Fetch))
+  it('Team stats tab: notices instead of the batting table and pitching tiles', async () => {
+    stub(teamFetch)
     const { w, errors } = await render(TeamView, '/teams/t_1?tab=stats', { id: 't_1' })
     expect(errors).toEqual([])
-    expect(w.text()).toContain('0 games')
+    const notes = w.findAll('[data-test="sealed"]')
+    expect(notes.map((n) => n.text())).toEqual([
+      "THE LEDGER IS SEALED.This season's numbers are sealed until the Audit. It opens Saturday at 00:00 UTC.",
+      "THE LEDGER IS SEALED.This season's pitching numbers are sealed until the Audit. It opens Saturday at 00:00 UTC.",
+    ])
+    expect(w.find('[data-test="team-batting"]').exists()).toBe(false)
+    expect(w.find('[data-test="team-pitching"]').exists()).toBe(false)
+    expect(w.find('[data-test="bat-meta"]').exists()).toBe(false)
+    // the section titles stay
+    expect(w.get('#bat-stats').text()).toContain('Batting')
+    expect(w.get('#pit-stats').text()).toContain('Pitching')
     w.unmount()
   })
 
-  it('Player: no season line or game log, no error', async () => {
-    vi.stubGlobal('fetch', sealed(teamFetch([]) as Fetch))
+  it('Player: notices for the season and the game log, the career stays', async () => {
+    const calls = stub(teamFetch)
     const { w, errors } = await render(PlayerView, '/players/p_ss', { id: 'p_ss' })
     expect(errors).toEqual([])
-    expect(w.find('h1').exists()).toBe(true)
+    expect(w.get('[data-test="player-sealed"]').text()).toBe('This seasonSealed')
+    expect(w.find('[data-test="season-batting"]').exists()).toBe(false)
+    expect(w.get('[data-test="season-sealed"] [data-test="sealed"]').text()).toContain(
+      "This season's numbers are sealed until the Audit.",
+    )
+    expect(w.get('[data-test="log-sealed"] [data-test="sealed"]').text()).toContain(
+      "This season's game log is sealed until the Audit.",
+    )
+    expect(w.find('[data-test="no-season"]').exists()).toBe(false)
+    expect(w.find('[data-test="game-log"]').exists()).toBe(false)
+    expect(w.find('[data-test="load-more"]').exists()).toBe(false)
+    expect(w.findAll('[data-test="career-batting"] [data-test="career-row"]')).toHaveLength(2)
+    expect(calls.filter((u) => u.includes('/players/'))).toEqual([
+      '/api/v1/players/p_ss?gameLogLimit=20&gameLogOffset=0',
+    ])
+    expect(calls.some((u) => u.includes('/admin/'))).toBe(false)
     w.unmount()
   })
 
-  it('Standings: "—" for runs, no error', async () => {
-    vi.stubGlobal('fetch', sealed(leagueFetch([]) as Fetch))
+  it('Standings: no RS, RA or DIFF anywhere, and the notice', async () => {
+    const calls = stub(leagueFetch)
     const { w, errors } = await render(StandingsView, '/standings')
     expect(errors).toEqual([])
-    const rs = w.findAll('[data-col="rs"]')
-    expect(rs.length).toBeGreaterThan(0)
-    expect(rs.every((c) => c.text() === '—')).toBe(true)
-    expect(w.findAll('[data-col="diff"]').every((c) => c.text() === '—')).toBe(true)
+    expect(w.get('[data-test="sealed"]').text()).toContain(
+      'Runs scored and allowed are sealed until the Audit.',
+    )
+    for (const k of ['rs', 'ra', 'diff']) {
+      expect(w.findAll(`[data-col="${k}"]`)).toHaveLength(0)
+      expect(w.findAll(`[data-sort="${k}"]`)).toHaveLength(0)
+    }
+    // the phone rows' details
+    await w.get('[data-team-row] button').trigger('click')
+    const details = w.get('[data-test="row-details"]').text()
+    expect(details).not.toContain('Runs')
+    expect(details).not.toContain('Run diff')
+    const glossary = w.text().slice(w.text().indexOf('Reading the standings'))
+    expect(glossary).toContain('Games back')
+    for (const t of ['Runs scored', 'Runs allowed', 'Run differential']) {
+      expect(glossary).not.toContain(t)
+    }
+    expect(calls.some((u) => u.includes('/admin/'))).toBe(false)
     w.unmount()
   })
 
-  it('Leaders: no rows, no error', async () => {
-    vi.stubGlobal('fetch', sealed(leagueFetch([]) as Fetch))
-    const { w, errors } = await render(LeadersView, '/leaders')
+  it('Leaders: the notice and no /leaders request; an open season shows them', async () => {
+    const calls = stub(leagueFetch)
+    const { w, errors, router } = await render(LeadersView, '/leaders')
     expect(errors).toEqual([])
-    expect(w.find('h1').exists()).toBe(true)
+    expect(w.get('[data-test="sealed"]').text()).toContain(
+      "This season's leaders are sealed until the Audit.",
+    )
+    expect(w.find('[data-test="cards"]').exists()).toBe(false)
+    expect(w.find('[data-test="chips"]').exists()).toBe(false)
+    expect(calls.filter((u) => u.includes('/leaders'))).toEqual([])
+
+    await router.push('/leaders?season=S0')
+    for (let i = 0; i < 6; i++) await flushPromises()
+    expect(w.find('[data-test="sealed"]').exists()).toBe(false)
+    expect(w.find('[data-test="cards"]').exists()).toBe(true)
+    expect(calls.filter((u) => u.includes('/leaders')).every((u) => u.includes('/S0/'))).toBe(true)
+    expect(calls.some((u) => u.includes('/S0/leaders'))).toBe(true)
+    expect(calls.some((u) => u.includes('/admin/'))).toBe(false)
     w.unmount()
   })
 })

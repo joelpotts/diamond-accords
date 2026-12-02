@@ -15,6 +15,7 @@ import CategoryTab from '@/components/ds/CategoryTab.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import LeaderCard from '@/components/league/LeaderCard.vue'
 import LeaderFeature from '@/components/league/LeaderFeature.vue'
+import SealedNotice from '@/components/league/SealedNotice.vue'
 import {
   CATEGORIES,
   DEFAULT_STAT,
@@ -46,7 +47,8 @@ const featured = computed(
 const full = computed(() => param('full').value === '1')
 const pick = (stat: string) => set({ tab: tab.value, stat, full: undefined })
 
-// Only to tell an unknown season (404) from an empty one.
+// To tell an unknown season (404) from an empty one, and a sealed season
+// (E17.3): its leaders stay unmounted, so no /leaders request is made.
 const detail = useQuery({
   queryKey: computed(() => qk.season(season.value)),
   queryFn: () => getSeason(season.value),
@@ -56,6 +58,7 @@ const detail = useQuery({
 const notFound = computed(
   () => detail.error.value instanceof ApiError && detail.error.value.status === 404,
 )
+const sealed = computed(() => detail.data.value?.statsSealed === true)
 
 // Games played, for the summary: the most any team has played (shared with
 // the Standings page's read).
@@ -113,57 +116,67 @@ const glossary = computed(() => [
     <template v-else>
       <ToggleGroup v-model="tab" label="Stat type" :options="tabs" />
 
-      <!-- Phones: the categories as chips that wrap (never a sideways scroller) -->
-      <div
-        role="group"
-        aria-label="Category"
-        class="flex flex-wrap gap-2 md:hidden"
-        data-test="chips"
-      >
-        <CategoryTab
-          v-for="c in cats"
-          :key="c.stat"
-          :pressed="c.stat === featured.stat"
-          :aria-label="c.label"
-          :title="c.label"
-          :data-chip="c.stat"
-          @click="pick(c.stat)"
-          >{{ c.abbr }}</CategoryTab
-        >
-      </div>
-
-      <LeaderFeature
-        :key="featured.stat"
-        :season="season"
-        :category="featured"
-        :full="full"
-        :teams="byAbbrev"
+      <p v-if="detail.isPending.value" class="m-0 text-muted" data-test="loading">
+        Loading the leaders…
+      </p>
+      <SealedNotice
+        v-else-if="sealed"
+        what="This season's leaders"
+        :unseals-at="detail.data.value?.unsealsAt"
       />
-
-      <section aria-labelledby="all-cats" class="hidden flex-col gap-4 md:flex">
-        <SectionTitle id="all-cats">
-          All {{ tab }} categories
-          <template #aside>
-            <span class="text-[15px] font-medium text-muted"
-              >Pick a category to see its top 10 above</span
-            >
-          </template>
-        </SectionTitle>
+      <template v-else>
+        <!-- Phones: the categories as chips that wrap (never a sideways scroller) -->
         <div
-          class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-x-5 gap-y-6"
-          data-test="cards"
+          role="group"
+          aria-label="Category"
+          class="flex flex-wrap gap-2 md:hidden"
+          data-test="chips"
         >
-          <LeaderCard
+          <CategoryTab
             v-for="c in cats"
             :key="c.stat"
-            :season="season"
-            :category="c"
-            :selected="c.stat === featured.stat"
-            :color-of="colorOf"
-            @pick="pick"
-          />
+            :pressed="c.stat === featured.stat"
+            :aria-label="c.label"
+            :title="c.label"
+            :data-chip="c.stat"
+            @click="pick(c.stat)"
+            >{{ c.abbr }}</CategoryTab
+          >
         </div>
-      </section>
+
+        <LeaderFeature
+          :key="featured.stat"
+          :season="season"
+          :category="featured"
+          :full="full"
+          :teams="byAbbrev"
+        />
+
+        <section aria-labelledby="all-cats" class="hidden flex-col gap-4 md:flex">
+          <SectionTitle id="all-cats">
+            All {{ tab }} categories
+            <template #aside>
+              <span class="text-[15px] font-medium text-muted"
+                >Pick a category to see its top 10 above</span
+              >
+            </template>
+          </SectionTitle>
+          <div
+            class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-x-5 gap-y-6"
+            data-test="cards"
+          >
+            <LeaderCard
+              v-for="c in cats"
+              :key="c.stat"
+              :season="season"
+              :category="c"
+              :selected="c.stat === featured.stat"
+              :color-of="colorOf"
+              @pick="pick"
+            />
+          </div>
+        </section>
+      </template>
 
       <GlossarySection title="Reading the leaderboard" :items="glossary" :current="featured.abbr" />
     </template>

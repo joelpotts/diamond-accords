@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avg, inningLabel, ip, ordinal } from '../format'
+import { auditTime, avg, inningLabel, ip, ordinal } from '../format'
 
 describe('format', () => {
   it('ordinal', () => {
@@ -43,5 +43,15 @@ describe('format', () => {
     expect(ip(27)).toBe('9.0')
     expect(ip(2)).toBe('0.2')
     expect(ip(0)).toBe('0.0')
+  })
+})
+
+describe('auditTime (E17.3)', () => {
+  it('the weekday and time in UTC', () => {
+    expect(auditTime('2026-12-19T00:00:00Z')).toBe('Saturday at 00:00 UTC')
+    expect(auditTime('2026-12-17T14:30:00+02:00')).toBe('Thursday at 12:30 UTC')
+  })
+  it('an unreadable time: empty', () => {
+    expect(auditTime('soon')).toBe('')
   })
 })

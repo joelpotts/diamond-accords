@@ -21,6 +21,7 @@ import {
 import { ApiError } from '@/api/client'
 import { useBoxScoreQuery, useGameQuery } from '@/composables/useGameQueries'
 import { gamePlayers, usePlayerDetail } from '@/composables/useGamePlayers'
+import { lastSeasonLine } from '@/game/lastSeason'
 import { refreshOnHalfEnd, useTodayLines } from '@/composables/useGameDetailData'
 import { useFullEventLog } from '@/composables/useFullEventLog'
 import { refetchGameOnGap, useLineScore } from '@/composables/useLineScore'
@@ -94,6 +95,11 @@ const batter = computed(() => (batterId.value ? players.value.get(batterId.value
 const pitcher = computed(() => (pitcherId.value ? players.value.get(pitcherId.value) : undefined))
 const batterDetail = usePlayerDetail(batterId)
 const pitcherDetail = usePlayerDetail(pitcherId)
+// last season relative to this game's season (E17.3); undefined until loaded
+const lastOf = (d: typeof batterDetail.value) =>
+  d ? lastSeasonLine(d.career, g.value?.seasonId) : undefined
+const batterLast = computed(() => lastOf(batterDetail.value))
+const pitcherLast = computed(() => lastOf(pitcherDetail.value))
 const teamOf = (side?: Side) => (side ? g.value?.[side] : undefined)
 
 // The line score: the REST seed plus live events. The play-by-play and the
@@ -290,7 +296,7 @@ watchEffect(() => {
               :player="batter"
               :team="teamOf(batter?.side)"
               :today="batterLine(today.batter(batterId))"
-              :season="batterDetail?.season"
+              :last="batterLast"
               :abilities="batterDetail?.abilities"
             />
             <MatchupCard
@@ -298,7 +304,7 @@ watchEffect(() => {
               :player="pitcher"
               :team="teamOf(pitcher?.side)"
               :today="pitcherLine(today.pitcher(pitcherId))"
-              :season="pitcherDetail?.season"
+              :last="pitcherLast"
               :abilities="pitcherDetail?.abilities"
               :pitches="store.state?.pitchCount"
             />

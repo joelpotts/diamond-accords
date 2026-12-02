@@ -4,7 +4,7 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { apiGet } from '@/api/client'
-import type { GameDTO, LineupPlayerDTO } from '@/types/api'
+import type { CareerDTO, GameDTO, LineupPlayerDTO } from '@/types/api'
 import type { AbilitySummary } from '@/types/abilities'
 
 export interface PlayerMeta extends LineupPlayerDTO {
@@ -34,10 +34,15 @@ export interface SeasonLine {
  */
 export const SEASON_STATS_ENABLED = true
 
-/** What GET /players/{id} gives a game page's card: the season line and the abilities. */
+/**
+ * What GET /players/{id} gives a game page's card: the season line, the
+ * abilities, and the career the "Last season" box reads (E17.3,
+ * game/lastSeason.ts).
+ */
 export interface PlayerDetailLite {
   season?: SeasonLine
   abilities?: AbilitySummary[]
+  career?: CareerDTO
 }
 
 /**
@@ -55,10 +60,4 @@ export function usePlayerDetail(playerId: MaybeRefOrGetter<string | undefined>) 
     staleTime: 5 * 60_000,
   })
   return computed(() => (q.isError.value ? undefined : q.data.value))
-}
-
-/** usePlayerSeason is usePlayerDetail's season line alone. */
-export function usePlayerSeason(playerId: MaybeRefOrGetter<string | undefined>) {
-  const d = usePlayerDetail(playerId)
-  return computed(() => d.value?.season)
 }

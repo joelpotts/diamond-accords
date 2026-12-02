@@ -11,6 +11,7 @@ import Button from '@/components/ds/Button.vue'
 import ToggleGroup from '@/components/ds/ToggleGroup.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import StandingsTable from '@/components/league/StandingsTable.vue'
+import SealedNotice from '@/components/league/SealedNotice.vue'
 import HeadToHeadMatrix from '@/components/league/HeadToHeadMatrix.vue'
 import Frame from '@/components/ds/Frame.vue'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
@@ -60,9 +61,19 @@ const h2hOthers = computed(() =>
 const tabs = computed(() => leagues.value.map((l) => ({ value: l.name, label: l.name })))
 
 const subtitle = computed(() => (standings.data.value ? pageSummary(standings.data.value) : ''))
-const maxDiff = computed(() => (standings.data.value ? maxAbsDiff(standings.data.value) : 1))
+/** a sealed season (E17.3): no runs anywhere on the page */
+const sealed = computed(() => standings.data.value?.sealed === true)
+const maxDiff = computed(() =>
+  standings.data.value && !sealed.value ? maxAbsDiff(standings.data.value) : 1,
+)
 
-const glossary = [
+/** the glossary's run terms, dropped while sealed */
+const RUN_TERMS = ['RS', 'RA', 'DIFF']
+const glossary = computed(() =>
+  sealed.value ? GLOSSARY.filter((g) => !RUN_TERMS.includes(g.abbr)) : GLOSSARY,
+)
+
+const GLOSSARY = [
   {
     term: 'Wins and losses',
     abbr: 'W · L',
@@ -140,6 +151,11 @@ const glossary = [
     </p>
     <p v-else-if="!leagues.length" class="m-0 text-muted" data-test="empty">No standings yet.</p>
     <template v-else>
+      <SealedNotice
+        v-if="sealed"
+        what="Runs scored and allowed"
+        :unseals-at="standings.data.value?.unsealsAt"
+      />
       <ToggleGroup v-if="tabs.length > 1" v-model="league" label="League" :options="tabs" />
       <div v-if="shown" class="flex flex-col gap-6 md:gap-8" :data-league="shown.name">
         <StandingsTable
@@ -149,6 +165,7 @@ const glossary = [
           :division="d.name"
           :rows="d.teams"
           :max-diff="maxDiff"
+          :sealed="sealed"
         />
       </div>
 

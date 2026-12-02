@@ -4,6 +4,8 @@
 // the e2e tests use it too.
 
 import type {
+  CareerDTO,
+  CareerSeasonDTO,
   GameLogRowDTO,
   LineupEntryDTO,
   PlayerDetailDTO,
@@ -172,6 +174,68 @@ function logRow(i: number, pitcher: boolean): GameLogRowDTO {
   }
 }
 
+/** the team the shortstop played for too, last season */
+export const OTHER_TEAM = {
+  id: 't_2',
+  abbrev: 'POR',
+  city: 'Porto',
+  name: 'Pilots',
+  colors: ['#5B2C83', '#F2F2F2'] as [string, string],
+}
+
+/** LAST_SEASON is the season before S1, the one careers have. */
+export const LAST_SEASON = { id: 'S0', name: 'Old' }
+
+/** sumBatting adds lines and recomputes AVG from the sums, as the server does. */
+function sumBatting(lines: SeasonBattingDTO[]): SeasonBattingDTO {
+  const keys = [
+    'g',
+    'pa',
+    'ab',
+    'r',
+    'h',
+    'd2b',
+    'd3b',
+    'hr',
+    'rbi',
+    'bb',
+    'so',
+    'hbp',
+    'sb',
+    'cs',
+  ] as const
+  const out = Object.fromEntries(
+    keys.map((k) => [k, lines.reduce((n, l) => n + l[k], 0)]),
+  ) as unknown as SeasonBattingDTO
+  return { ...out, avg: out.h / out.ab, obp: 0.36, slg: 0.44, ops: 0.8 }
+}
+
+/**
+ * career is a lineup entry's career: last season (S0) with this team, and
+ * for the shortstop a second S0 row with another team (two rows, so a
+ * totals row). The pitcher has pitching rows too.
+ */
+export function career(entry: LineupEntryDTO): CareerDTO {
+  const pitcher = entry.position === 'P'
+  const seasons: CareerSeasonDTO[] = [
+    {
+      season: LAST_SEASON,
+      team: TEAM_REF,
+      batting: batting(20, entry.slot),
+      pitching: pitcher
+        ? { ...PITCHING_LINE, g: 20, ip: '170.1', era: 3.12, w: 11, l: 9 }
+        : undefined,
+    },
+  ]
+  if (entry.position === 'SS')
+    seasons.push({ season: LAST_SEASON, team: OTHER_TEAM, batting: batting(5, 1) })
+  return {
+    seasons,
+    batting: sumBatting(seasons.flatMap((r) => (r.batting ? [r.batting] : []))),
+    pitching: seasons[0]!.pitching,
+  }
+}
+
 /** playerDetail is GET /players/{id} for one of the 9, with a page of the log. */
 export function playerDetail(id: string, offset = 0, limit = 20): PlayerDetailDTO | undefined {
   const entry = lineup().find((e) => e.player.id === id)
@@ -193,6 +257,7 @@ export function playerDetail(id: string, offset = 0, limit = 20): PlayerDetailDT
       pitching: entry.pitching,
     },
     gameLog: { items, limit, offset, total: LOG_TOTAL },
+    career: career(entry),
   }
 }
 
