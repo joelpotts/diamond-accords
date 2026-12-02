@@ -27,8 +27,9 @@ defineOptions({ name: 'StandingsTable' })
 // rows and order. Large screens get the full table, whose headers sort the
 // division on the client (clicking again flips it); phones get one row per
 // team that opens to show the rest. Rank is always the server's standing.
-// A sealed season (E17.3) has no runs: no RS, RA or DIFF columns, sorts or
-// phone details.
+// A sealed season (E17.3) shows wins and losses only: no other columns,
+// sorts or phone details, no division summary or leader highlight; the
+// phone rows are links to the team page.
 const props = defineProps<{
   league: string
   division: string
@@ -38,8 +39,8 @@ const props = defineProps<{
   sealed?: boolean
 }>()
 
-/** the run columns, absent while the season is sealed */
-const RUNS: StandingsKey[] = ['rs', 'ra', 'diff']
+/** the only columns while the season is sealed */
+const SEALED_COLUMNS: StandingsKey[] = ['w', 'l']
 const allColumns: { key: StandingsKey; full: string; abbr: string }[] = [
   { key: 'w', full: 'Wins', abbr: 'W' },
   { key: 'l', full: 'Losses', abbr: 'L' },
@@ -52,7 +53,7 @@ const allColumns: { key: StandingsKey; full: string; abbr: string }[] = [
   { key: 'last10', full: 'Last 10', abbr: 'L10' },
 ]
 const columns = computed(() =>
-  props.sealed ? allColumns.filter((c) => !RUNS.includes(c.key)) : allColumns,
+  props.sealed ? allColumns.filter((c) => SEALED_COLUMNS.includes(c.key)) : allColumns,
 )
 const shows = (key: StandingsKey) => columns.value.some((c) => c.key === key)
 /** the sortable headers: Team, then the stats */
@@ -75,7 +76,7 @@ const sortKey = ref<StandingsKey | null>(null)
 const sortDir = ref<SortDir>('desc')
 const sorted = computed(() => sortStandings(props.rows, sortKey.value, sortDir.value))
 const rank = computed(() => new Map(props.rows.map((r, i) => [r.team.id, i + 1])))
-const summary = computed(() => divisionSummary(props.rows))
+const summary = computed(() => (props.sealed ? '' : divisionSummary(props.rows)))
 
 function sortBy(key: StandingsKey): void {
   if (sortKey.value === key) sortDir.value = sortDir.value === 'desc' ? 'asc' : 'desc'
@@ -89,12 +90,15 @@ function ariaSort(key: StandingsKey): 'ascending' | 'descending' | 'none' {
   return sortDir.value === 'asc' ? 'ascending' : 'descending'
 }
 
-const leader = (r: StandingsRowDTO) => gbNumber(r.gb) === 0
+const leader = (r: StandingsRowDTO) => !props.sealed && gbNumber(r.gb) === 0
 /** the run differential against the page's biggest, for the diverging bar */
 const diffShare = (r: StandingsRowDTO) => (props.maxDiff ? (r.diff ?? 0) / props.maxDiff : 0)
 const streakWin = (r: StandingsRowDTO) => r.streak.startsWith('W')
-const rowLabel = (r: StandingsRowDTO) =>
-  `${rank.value.get(r.team.id)}. ${teamName(r)}, ${r.w} wins, ${r.l} losses, ${leader(r) ? 'division leader' : gbLine(r)}`
+const rowLabel = (r: StandingsRowDTO) => {
+  const base = `${rank.value.get(r.team.id)}. ${teamName(r)}, ${r.w} wins, ${r.l} losses`
+  if (props.sealed) return base
+  return `${base}, ${leader(r) ? 'division leader' : gbLine(r)}`
+}
 
 // Phones: one row open at a time.
 const open = ref<string | null>(null)
@@ -103,13 +107,9 @@ const details = (r: StandingsRowDTO) => [
   { label: 'Win %', value: r.pct },
   { label: 'Games back', value: gbText(r.gb) },
   { label: 'Streak', value: r.streak || '–' },
-  ...(props.sealed
-    ? []
-    : [
-        { label: 'Runs scored', value: r.rs ?? '—' },
-        { label: 'Runs allowed', value: r.ra ?? '—' },
-        { label: 'Run diff.', value: diffText(r.diff) },
-      ]),
+  { label: 'Runs scored', value: r.rs ?? '—' },
+  { label: 'Runs allowed', value: r.ra ?? '—' },
+  { label: 'Run diff.', value: diffText(r.diff) },
 ]
 const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, '-'))
 </script>
@@ -136,7 +136,7 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
     <!-- Large screens: the table (it scrolls inside the panel if it must) -->
     <div class="hidden overflow-x-auto lg:block">
       <table
-        :class="['w-full table-fixed border-collapse', sealed ? 'min-w-[848px]' : 'min-w-[1120px]']"
+        :class="['w-full table-fixed border-collapse', sealed ? 'min-w-[480px]' : 'min-w-[1120px]']"
         :data-division="division"
       >
         <caption class="sr-only">
@@ -211,13 +211,15 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
             </th>
             <td class="text-center font-display text-xl" data-col="w">{{ r.w }}</td>
             <td class="text-center font-display text-xl text-muted" data-col="l">{{ r.l }}</td>
-            <td class="text-center">
+            <td v-if="shows('pct')" class="text-center">
               <span class="flex flex-col items-center gap-1.5">
                 <span class="font-display text-lg" data-col="pct">{{ r.pct }}</span>
                 <StatBar :value="Number(r.pct)" class="w-[72px]" />
               </span>
             </td>
-            <td class="text-center text-lg font-semibold" data-col="gb">{{ gbText(r.gb) }}</td>
+            <td v-if="shows('gb')" class="text-center text-lg font-semibold" data-col="gb">
+              {{ gbText(r.gb) }}
+            </td>
             <td v-if="shows('rs')" class="text-center text-lg font-semibold" data-col="rs">
               {{ r.rs ?? '—' }}
             </td>
@@ -234,13 +236,13 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
                 <StatBar :value="diffShare(r)" diverging class="w-[88px]" />
               </span>
             </td>
-            <td class="text-center">
+            <td v-if="shows('streak')" class="text-center">
               <!-- a win streak is filled; any other is the outlined, muted pill -->
               <Pill :tone="streakWin(r) ? 'accent-2' : 'muted'" data-col="streak">{{
                 r.streak || '–'
               }}</Pill>
             </td>
-            <td class="pr-5">
+            <td v-if="shows('last10')" class="pr-5">
               <span class="flex items-center gap-2">
                 <LastTenPips :row="r" />
                 <span class="text-sm font-bold whitespace-nowrap text-muted" data-col="last10">{{
@@ -261,7 +263,29 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
         class="border-t-2 border-line"
         :data-team-row="r.team.id"
       >
+        <!-- sealed: wins and losses only, nothing to open; the row goes to the team -->
+        <RouterLink
+          v-if="sealed"
+          :to="{ name: 'team', params: { id: r.team.id } }"
+          :aria-label="rowLabel(r)"
+          class="focus-ring flex min-h-16 w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-text no-underline"
+          data-test="sealed-row"
+        >
+          <NumberChip :size="26" tone="plain">{{ rank.get(r.team.id) }}</NumberChip>
+          <TeamBadge :abbrev="r.team.abbrev" :color="r.team.colors[0]" size="sm" />
+          <span class="min-w-0 flex-1 truncate text-base leading-tight font-bold">{{
+            teamName(r)
+          }}</span>
+          <span class="flex flex-col items-end gap-0.5">
+            <span class="font-display text-[19px] leading-none">{{ r.w }}-{{ r.l }}</span>
+            <span class="font-mono text-[10px] font-bold tracking-[0.08em] text-muted">W-L</span>
+          </span>
+          <span aria-hidden="true" class="w-3.5 text-center font-display text-xl text-muted"
+            >›</span
+          >
+        </RouterLink>
         <button
+          v-else
           type="button"
           :aria-expanded="open === r.team.id"
           :aria-controls="`${slug}-${r.team.id}`"
@@ -290,7 +314,7 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
           >
         </button>
         <div
-          v-if="open === r.team.id"
+          v-if="!sealed && open === r.team.id"
           :id="`${slug}-${r.team.id}`"
           class="flex flex-col gap-3.5 border-t-2 border-dashed border-line bg-raised px-3.5 pt-3.5 pb-[18px]"
           data-test="row-details"

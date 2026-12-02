@@ -61,16 +61,16 @@ const h2hOthers = computed(() =>
 const tabs = computed(() => leagues.value.map((l) => ({ value: l.name, label: l.name })))
 
 const subtitle = computed(() => (standings.data.value ? pageSummary(standings.data.value) : ''))
-/** a sealed season (E17.3): no runs anywhere on the page */
+/** a sealed season (E17.3): wins and losses only (and head-to-head) */
 const sealed = computed(() => standings.data.value?.sealed === true)
 const maxDiff = computed(() =>
   standings.data.value && !sealed.value ? maxAbsDiff(standings.data.value) : 1,
 )
 
-/** the glossary's run terms, dropped while sealed */
-const RUN_TERMS = ['RS', 'RA', 'DIFF']
+/** the glossary while sealed: wins and losses, and head-to-head */
+const SEALED_TERMS = ['W · L', 'H2H']
 const glossary = computed(() =>
-  sealed.value ? GLOSSARY.filter((g) => !RUN_TERMS.includes(g.abbr)) : GLOSSARY,
+  sealed.value ? GLOSSARY.filter((g) => SEALED_TERMS.includes(g.abbr)) : GLOSSARY,
 )
 
 const GLOSSARY = [
@@ -153,7 +153,8 @@ const GLOSSARY = [
     <template v-else>
       <SealedNotice
         v-if="sealed"
-        what="Runs scored and allowed"
+        what="Everything but wins and losses"
+        singular
         :unseals-at="standings.data.value?.unsealsAt"
       />
       <ToggleGroup v-if="tabs.length > 1" v-model="league" label="League" :options="tabs" />

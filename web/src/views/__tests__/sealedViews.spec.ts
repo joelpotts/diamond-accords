@@ -96,25 +96,42 @@ describe('pages with sealed stats (E17.3)', () => {
     w.unmount()
   })
 
-  it('Standings: no RS, RA or DIFF anywhere, and the notice', async () => {
+  it('Standings: wins and losses only, and the notice', async () => {
     const calls = stub(leagueFetch)
     const { w, errors } = await render(StandingsView, '/standings')
     expect(errors).toEqual([])
     expect(w.get('[data-test="sealed"]').text()).toContain(
-      'Runs scored and allowed are sealed until the Audit.',
+      'Everything but wins and losses is sealed until the Audit.',
     )
-    for (const k of ['rs', 'ra', 'diff']) {
+    const table = w.get('table[data-division]')
+    expect(table.findAll('[data-sort]').map((b) => b.attributes('data-sort'))).toEqual([
+      'team',
+      'w',
+      'l',
+    ])
+    for (const k of ['pct', 'gb', 'rs', 'ra', 'diff', 'streak', 'last10']) {
       expect(w.findAll(`[data-col="${k}"]`)).toHaveLength(0)
-      expect(w.findAll(`[data-sort="${k}"]`)).toHaveLength(0)
     }
-    // the phone rows' details
-    await w.get('[data-team-row] button').trigger('click')
-    const details = w.get('[data-test="row-details"]').text()
-    expect(details).not.toContain('Runs')
-    expect(details).not.toContain('Run diff')
+    expect(w.findAll('[data-col="w"]').length).toBeGreaterThan(0)
+    expect(w.find('[data-test="division-summary"]').exists()).toBe(false)
+    // the phone rows: W-L and a link to the team, nothing to open
+    const row = w.get('[data-team-row] [data-test="sealed-row"]')
+    expect(row.attributes('href')).toMatch(/^\/teams\//)
+    expect(row.text()).not.toMatch(/back|leader/i)
+    expect(w.find('[data-team-row] button').exists()).toBe(false)
+    expect(w.find('[data-test="row-details"]').exists()).toBe(false)
+    // the head-to-head matrix stays: wins and losses
+    expect(w.find('[data-test="h2h-panel"]').exists()).toBe(true)
     const glossary = w.text().slice(w.text().indexOf('Reading the standings'))
-    expect(glossary).toContain('Games back')
-    for (const t of ['Runs scored', 'Runs allowed', 'Run differential']) {
+    expect(glossary).toContain('Wins and losses')
+    for (const t of [
+      'Win %',
+      'Games back',
+      'Runs scored',
+      'Run differential',
+      'Streak',
+      'Last 10',
+    ]) {
       expect(glossary).not.toContain(t)
     }
     expect(calls.some((u) => u.includes('/admin/'))).toBe(false)

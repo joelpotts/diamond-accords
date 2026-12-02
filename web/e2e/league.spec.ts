@@ -282,7 +282,7 @@ for (const width of [375, 1280]) {
   test.describe(`a sealed season at ${width}px`, () => {
     test.use({ viewport: { width, height: 800 } })
 
-    test('Standings: no runs, the notice; Leaders: the notice, no requests', async ({ page }) => {
+    test('Standings: wins and losses only; Leaders: the notice, no requests', async ({ page }) => {
       const answer = sealedFetch(leagueFetch())
       const leaders: string[] = []
       // registered after the beforeEach mock, so this one answers first
@@ -298,12 +298,24 @@ for (const width of [375, 1280]) {
       })
       await page.goto('/standings')
       await expect(page.getByTestId('sealed')).toContainText(
-        'Runs scored and allowed are sealed until the Audit.',
+        'Everything but wins and losses is sealed until the Audit.',
       )
-      await expect(page.locator('[data-col="rs"], [data-col="ra"], [data-col="diff"]')).toHaveCount(
-        0,
-      )
-      await expect(page.locator('[data-sort="rs"]')).toHaveCount(0)
+      await expect(
+        page.locator(
+          ['pct', 'gb', 'rs', 'ra', 'diff', 'streak', 'last10']
+            .map((k) => `[data-col="${k}"]`)
+            .join(', '),
+        ),
+      ).toHaveCount(0)
+      await expect(page.locator('[data-test="division-summary"]')).toHaveCount(0)
+      if (width < 1024) {
+        // phone rows are links to the team: W-L, nothing to open
+        const row = page.getByTestId('sealed-row').first()
+        await expect(row).toHaveCSS('cursor', 'pointer')
+        await row.click()
+        await expect(page).toHaveURL(/\/teams\//)
+        await page.goto('/standings')
+      }
       await noSideScroll(page)
 
       await page.goto('/leaders')
