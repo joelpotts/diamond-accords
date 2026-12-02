@@ -11,6 +11,8 @@
 | **Area** | content / backend / frontend |
 | **Status** | To do |
 
+> **Revised 2026-12-02 (planned):** E17.3 shipped the sealed strings in `web/src/components/league/sealedCopy.ts` (`SEALED_LABEL`, `SEALED_SHORT`, `sealedLine`), used by `SealedNotice.vue`, `PitcherCard.vue` and the Player page. Move them into `copy.ts` (`LEDGER_SEALED`, `SEALED_UNTIL_AUDIT`) and delete `sealedCopy.ts`; note that `SealedNotice` needs "is" for a singular subject (`singular`).
+
 ## User story
 
 As a fan, I want the broadcast to know who the champions are, notice when a team comes back from the Hopper with nine new faces or when an old face returns, and I want the offseason pages to speak in the same voice, so that the league's history is heard in the games and read on the site.
