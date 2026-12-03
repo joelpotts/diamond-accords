@@ -1,0 +1,296 @@
+# The Audit's stat categories (E18.3). The format, the metric keys and the
+# ranking are in docs/offseason.md. Names and awards are public: an award
+# references the lore and never explains it (lore.md §0.3). Ids are stored
+# with every Audit, so never rename one.
+
+# Serious: good play.
+- id: most_home_runs
+  name: "Most home runs"
+  award: "The Moonshot Medal"
+  kind: serious
+  scope: team
+  stat: hr
+  order: most
+  tags: [power]
+- id: best_batting_average
+  name: "Highest team batting average"
+  award: "The Contact Lens"
+  kind: serious
+  scope: team
+  stat: avg
+  order: most
+  tags: [contact]
+- id: most_doubles
+  name: "Most doubles"
+  award: "The Gap Finder"
+  kind: serious
+  scope: team
+  stat: d2b
+  order: most
+  tags: [power, contact]
+- id: most_triples
+  name: "Most triples"
+  award: "The Three-Bagger Bauble"
+  kind: serious
+  scope: team
+  stat: d3b
+  order: most
+  tags: [speed]
+- id: most_stolen_bases
+  name: "Most stolen bases"
+  award: "The Getaway Car"
+  kind: serious
+  scope: team
+  stat: sb
+  order: most
+  tags: [speed, gear]
+- id: most_walks
+  name: "Most walks drawn"
+  award: "The Patience Plaque"
+  kind: serious
+  scope: team
+  stat: bb
+  order: most
+  tags: [eye]
+- id: fewest_strikeouts
+  name: "Fewest batter strikeouts"
+  award: "The Bat-on-Ball Bell"
+  kind: serious
+  scope: team
+  stat: so
+  order: fewest
+  tags: [contact]
+- id: most_runs
+  name: "Most runs scored"
+  award: "The Scoreboard Operator's Grudge"
+  kind: serious
+  scope: team
+  stat: rs
+  order: most
+  tags: [contact, power]
+- id: most_strikeouts_thrown
+  name: "Most strikeouts thrown"
+  award: "The Whiff Wreath"
+  kind: serious
+  scope: team
+  stat: pitch_so
+  order: most
+  tags: [pitching]
+- id: fewest_walks_allowed
+  name: "Fewest walks allowed"
+  award: "The Strike Zone Deed"
+  kind: serious
+  scope: team
+  stat: pitch_bb
+  order: fewest
+  tags: [control]
+- id: fewest_runs_allowed
+  name: "Fewest runs allowed"
+  award: "The Padlock"
+  kind: serious
+  scope: team
+  stat: ra
+  order: fewest
+  tags: [pitching, defense]
+- id: fewest_errors
+  name: "Fewest errors"
+  award: "The Clean Glove"
+  kind: serious
+  scope: team
+  stat: errors
+  order: fewest
+  tags: [defense]
+- id: most_double_plays
+  name: "Most double plays turned"
+  award: "The Two-for-One Coupon"
+  kind: serious
+  scope: team
+  stat: dp_turned
+  order: most
+  tags: [defense]
+- id: most_one_run_wins
+  name: "Most one-run wins"
+  award: "The Nail-Biter Trophy"
+  kind: serious
+  scope: team
+  stat: one_run_wins
+  order: most
+  tags: [clutch]
+- id: longest_win_streak
+  name: "Longest win streak"
+  award: "The Hot Streak Lamp"
+  kind: serious
+  scope: team
+  stat: win_streak
+  order: most
+  tags: [team]
+- id: longest_home_run
+  name: "Longest single home run"
+  award: "The Orbital Delivery Award"
+  kind: serious
+  scope: player
+  stat: longest_hr
+  order: most
+  tags: [power, gear]
+
+# Goofy: odd, bad or unlucky play.
+- id: most_errors
+  name: "Most errors"
+  award: "The Butterfingers Bucket"
+  kind: goofy
+  scope: team
+  stat: errors
+  order: most
+  tags: [defense, gear]
+- id: most_strikeouts
+  name: "Most batter strikeouts"
+  award: "The Air Conditioner"
+  kind: goofy
+  scope: team
+  stat: so
+  order: most
+  tags: [contact, eye]
+- id: most_left_on_base
+  name: "Most runners left on base"
+  award: "The Stranded Motorist"
+  kind: goofy
+  scope: player
+  stat: lob
+  order: most
+  tags: [clutch]
+- id: most_hit_by_pitch
+  name: "Most hit-by-pitches taken"
+  award: "The Human Target"
+  kind: goofy
+  scope: player
+  stat: hbp
+  order: most
+  tags: [toughness]
+- id: most_wild_pitches
+  name: "Most wild pitches and hit batters"
+  award: "The Loose Cannon"
+  kind: goofy
+  scope: team
+  stat: wild_hbp
+  order: most
+  tags: [control]
+- id: most_home_runs_allowed
+  name: "Most home runs allowed"
+  award: "The Souvenir Stand"
+  kind: goofy
+  scope: team
+  stat: pitch_hr
+  order: most
+  tags: [pitching]
+- id: most_caught_stealing
+  name: "Most times caught stealing"
+  award: "The Brave Attempt"
+  kind: goofy
+  scope: team
+  stat: cs
+  order: most
+  tags: [speed, gear]
+- id: longest_losing_streak
+  name: "Longest losing streak"
+  award: "The Rain Cloud"
+  kind: goofy
+  scope: team
+  stat: loss_streak
+  order: most
+  tags: [underdog]
+- id: most_extra_inning_games
+  name: "Most extra-inning games"
+  award: "The Infinite Inning Commendation"
+  kind: goofy
+  scope: team
+  stat: extra_inning_games
+  order: most
+  tags: [stamina, clutch]
+- id: most_walk_off_losses
+  name: "Most walk-off losses"
+  award: "The Heartbreak Hotel Keycard"
+  kind: goofy
+  scope: team
+  stat: walk_off_losses
+  order: most
+  tags: [clutch, composure]
+- id: biggest_blowout_loss
+  name: "Biggest blowout loss"
+  award: "The Participation Trophy"
+  kind: goofy
+  scope: team
+  stat: blowout_margin
+  order: most
+  tags: [team]
+- id: most_comeback_wins
+  name: "Most comeback wins"
+  award: "The Lazarus Cup"
+  kind: goofy
+  scope: team
+  stat: comeback_wins
+  order: most
+  tags: [clutch]
+- id: most_foul_balls
+  name: "Most foul balls"
+  award: "The Almost"
+  kind: goofy
+  scope: team
+  stat: foul_balls
+  order: most
+  tags: [contact, eye, gear]
+- id: most_pitches_seen
+  name: "Most pitches seen"
+  award: "The Long Day at the Office"
+  kind: goofy
+  scope: player
+  stat: pitches_seen
+  order: most
+  tags: [eye]
+- id: most_warning_track_flyouts
+  name: "Most flyouts to the warning track"
+  award: "The So-Close Plaque"
+  kind: goofy
+  scope: player
+  stat: warning_track_flyouts
+  order: most
+  tags: [power]
+- id: most_bunts
+  name: "Most bunts"
+  award: "The Small Ball Society"
+  kind: goofy
+  scope: team
+  stat: bunts
+  order: most
+  tags: [contact]
+- id: most_sacrifice_flies
+  name: "Most sacrifice flies"
+  award: "The Selfless Sky Award"
+  kind: goofy
+  scope: team
+  stat: sf
+  order: most
+  tags: [team]
+- id: most_one_run_games
+  name: "Most games decided by exactly 1 run"
+  award: "The Photo Finish"
+  kind: goofy
+  scope: team
+  stat: one_run_games
+  order: most
+  tags: [clutch]
+- id: fewest_home_runs
+  name: "Fewest home runs"
+  award: "The Ground Floor Award"
+  kind: goofy
+  scope: team
+  stat: hr
+  order: fewest
+  tags: [power]
+- id: most_ability_triggers
+  name: "Most ability triggers"
+  award: "The Special Effects Budget"
+  kind: goofy
+  scope: team
+  stat: ability_triggers
+  order: most
+  tags: [oddity, gear]
