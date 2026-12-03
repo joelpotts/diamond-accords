@@ -9,13 +9,26 @@
 | **Blocks** | E19.1, E19.2, E19.3, E24.5 |
 | **Plan refs** | M5 plan §1 (Unread attributes), §8.1, §8.4, §8.7, §15 |
 | **Area** | engine / content |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As a fan, I want a captain's Leadership, a workhorse's Stamina and a tough player's Durability to show up in what their abilities do, so that those attributes mean something without the engine pretending to model fatigue or morale.
 
 ## Context
+
+**Revised 2026-12-03 (implemented):** differences from the text below.
+- **Built as specified:** `AttrDef.AbilityOnly` and `domain.AbilityOnlyAttrs()`, the engine guard test, the modifier rejection in `mods.Table` and `effects` (shared message, `mods.AbilityOnlyError`), `RunnerOnFirst/Second/Third`, `hooks.BuildEnv.Attrs` (filled from the setup in `games.Builder.Prepare` and `Registry.BuildRoster` through `abilities.RosterAttrs`), `kit/scale.go`, `amount_from`, `limit`, `limit_from`, `arm`, `Def.ScalesWith`, `Registry.ScalesWith`, `Meta.ScalesWith`, the new `Factory` signature, the four abilities and their narration (copied from this file), `--holder-attr`, the docs and `lore.md`.
+- **`amount: 0` stays valid without `amount_from`:** the rule is "not both", not "a non-zero amount". `simcli`'s no-op test fixture (`noop_test`, `amount: 0`) depends on a modifier that changes nothing.
+- **The payload hides scaled amounts with a `MarshalJSON` on `events.AbilityEffect`:** `amount` is written for every fixed amount (0 included, in the same key order as before) and left out only when `scaled: true`. Existing payloads are byte-for-byte the same (`TestAbilityEffectJSON`). The struct tag is `amount,omitempty`, so `make generate` marks `amount` optional and adds `scaled` in `docs/events.md` and `web/src/types/events.ts`; the web reads neither.
+- **A used-up ability also stops arming**, and the limiter is counted before the effects go on (a fire is the condition held and the proc passed).
+- **The engine guard test** lives in `internal/engine/abilityonly_test.go` as specified; its self-test writes a throwaway file to a temp directory to prove the check names the file and line. The `mods` rejection test is `internal/engine/mods/abilityonly_test.go`.
+- **The test-only code ability** is `test_scaled` (in `internal/abilities/scaled_test.go`): Control scaled by Leadership, at most Stamina/20 times a game.
+- **The stored-game test** (`internal/games/scaled_test.go`) gives a Captain Leadership 83, plays seed 2 (seed 77, the other ability test's, never puts the leadoff hitter on base with a teammate up), checks the payload has no `amount`, searches `games.hooks` for the value 83 anywhere, and replays from a crash to the same log.
+- **Narration golden unchanged:** `go test ./internal/narration` passes without `-update` (its golden doesn't sample the new keys).
+- **A/B results** (4,000 games, `docs/abilities.md`, "Scaled abilities (E24.4)"): none `strong` or `unexpected_sign`; Captain +2.0±0.8 win% at 90 and too small to measure at 50 and 10 (both +2 Contact, identical runs); Workhorse fires 0.88/1.61/2.58 a game at 10/50/90 but moves win% by noise; Second Wind is limited by strikeouts (about 0.75 a game at any Durability); Huddle Up is `weak`. **"Larger at 90 than at 10" holds only for the fire counts and Captain's win%**; the other three are within noise at every level. Numbers left as shipped; E24.5/E22.2 can raise them.
+- **Huddle Up's negative WPA/g is a report artifact:** it announces inside the home run's plate appearance, so `simcli abilities-report` counts that plate appearance (the home run against the holder) as active. Its paired win% delta doesn't grow with Leadership. Not fixed here (it's the report's rule for every ability that announces mid-PA).
+- **No `placements` entry** was needed: Captain fires 0.79 times a game on the leadoff hitter.
 
 Leadership, Stamina and Durability are hidden attributes the engine never reads. M5's offseason items raise them, but only for players whose abilities use them (E19.2's `requires_scaled`), and gear may carry them on a Prototype whose ability scales with them (E20.1). This story gives abilities a way to scale with these three, ships four abilities that do, and makes "the engine never reads them" a tested rule.
 
@@ -69,19 +82,19 @@ Leadership, Stamina and Durability are hidden attributes the engine never reads.
 
 ### 1. The rule: ability-only attributes
 
-- [ ] `internal/domain/attributes.go`: add `AbilityOnly bool` to `AttrDef` (comment: "never read by the engine; only abilities scale with it, from its game-start value (E24.4)"). Set it for Stamina, Durability and Leadership, and change their descriptions:
+- [x] `internal/domain/attributes.go`: add `AbilityOnly bool` to `AttrDef` (comment: "never read by the engine; only abilities scale with it, from its game-start value (E24.4)"). Set it for Stamina, Durability and Leadership, and change their descriptions:
   - Stamina: `"Ability-only: how many times a game some pitcher abilities fire (Workhorse)"`, group Pitching unchanged.
   - Durability: `"Ability-only: how often some abilities bounce back (Second Wind)"`.
   - Leadership: `"Ability-only: how much some abilities help teammates (Captain, Huddle Up)"`.
 
   Add `func AbilityOnlyAttrs() []AttrDef` (registry order). E19.1, E19.2 and E20.1 use it instead of hard-coding the three.
-- [ ] `internal/engine/abilityonly_test.go` (new): parse every non-test `.go` file under `internal/engine` (skipping the `tools` generators, like `purity_test.go`) and fail on any selector `domain.Leadership`, `domain.Stamina`, `domain.Durability`, and on any string literal `"Leadership"`, `"Stamina"` or `"Durability"`, naming the file and line. A second case checks that every attribute with `AbilityOnly` is one the test bans, so a fourth one can't slip through.
-- [ ] `mods.Table.resolve` (`table.go:154`): a modifier on an `AbilityOnly` attribute is an error, `"<attr> is read only by abilities, at game start (E24.4): a modifier on it would do nothing"`. It uses `def.AbilityOnly`, so the engine still never names the three.
-- [ ] `effects.ModifierEffect.validate`: the same error at load time.
+- [x] `internal/engine/abilityonly_test.go` (new): parse every non-test `.go` file under `internal/engine` (skipping the `tools` generators, like `purity_test.go`) and fail on any selector `domain.Leadership`, `domain.Stamina`, `domain.Durability`, and on any string literal `"Leadership"`, `"Stamina"` or `"Durability"`, naming the file and line. A second case checks that every attribute with `AbilityOnly` is one the test bans, so a fourth one can't slip through.
+- [x] `mods.Table.resolve` (`table.go:154`): a modifier on an `AbilityOnly` attribute is an error, `"<attr> is read only by abilities, at game start (E24.4): a modifier on it would do nothing"`. It uses `def.AbilityOnly`, so the engine still never names the three.
+- [x] `effects.ModifierEffect.validate`: the same error at load time.
 
 ### 2. Getting the values to abilities
 
-- [ ] `internal/hooks/factory.go`: `BuildEnv` gains
+- [x] `internal/hooks/factory.go`: `BuildEnv` gains
 
   ```go
   // Attrs are the game's players' attributes from the setup (E24.4), for
@@ -90,8 +103,8 @@ Leadership, Stamina and Durability are hidden attributes the engine never reads.
   Attrs map[domain.PlayerID]domain.Attributes
   ```
 
-- [ ] `abilities.RosterAttrs(away, home engine.TeamSnapshot) map[domain.PlayerID]domain.Attributes`. Fill `Attrs` in `games.Builder.Prepare` (`setup.go:106`, from `snap.Away`/`snap.Home`) and `Registry.BuildRoster` (`registry.go:316`). `cmd/simcli/league.go:130` builds global hooks only and leaves it nil.
-- [ ] `internal/abilities/kit/scale.go` (new):
+- [x] `abilities.RosterAttrs(away, home engine.TeamSnapshot) map[domain.PlayerID]domain.Attributes`. Fill `Attrs` in `games.Builder.Prepare` (`setup.go:106`, from `snap.Away`/`snap.Home`) and `Registry.BuildRoster` (`registry.go:316`). `cmd/simcli/league.go:130` builds global hooks only and leaves it nil.
+- [x] `internal/abilities/kit/scale.go` (new):
 
   ```go
   // ScalingAttrs are the attributes abilities may scale with.
@@ -131,25 +144,25 @@ Leadership, Stamina and Durability are hidden attributes the engine never reads.
 
 ### 3. Data abilities
 
-- [ ] `effects.ModifierEffect`: `AmountFrom *kit.AmountFrom \`yaml:"amount_from,omitempty" json:"amountFrom,omitempty"\``. `validate`: exactly one of `amount` (non-zero) and `amount_from`; `amount_from` only with `op: add`; `AmountFrom.Validate()`. (`effects` importing `kit` is fine: `kit` doesn't import `effects`.)
-- [ ] `abilities.Def`: `Limit int \`yaml:"limit" json:"limit,omitempty"\``, `LimitFrom *kit.LimitFrom \`yaml:"limit_from" json:"limitFrom,omitempty"\``, `Arm *Arm \`yaml:"arm" json:"arm,omitempty"\`` with `type Arm struct { On string; When string }` (YAML `{on, when}`, like `announce`). Validation: `limit >= 0`; not both `limit` and `limit_from`; `arm.on` a valid event key (`hooks.ValidEventKey`), `arm.when` compiles.
-- [ ] Keys: `defKeys` gains `limit`, `limit_from`, `arm`; `modifierKeys` gains `amount_from`; new key sets for `amount_from` (`attr, above, per, min, max`), `limit_from` (`attr, per, min, max`) and `arm` (`on, when`), checked by `unknownKeys`.
-- [ ] **Flavor rejects them.** `internal/flavor/def.go:257-262` has its own key lists, which don't get the new keys, so a flavor file with `amount_from` fails with "unknown key". Add a test. (Flavor events have no owner to scale with.)
-- [ ] `func (d *Def) ScalesWith() []string`: the attributes named by `limit_from` and every `amount_from`, sorted and unique.
-- [ ] **The hook** (`datahook.go`):
+- [x] `effects.ModifierEffect`: `AmountFrom *kit.AmountFrom \`yaml:"amount_from,omitempty" json:"amountFrom,omitempty"\``. `validate`: exactly one of `amount` (non-zero) and `amount_from`; `amount_from` only with `op: add`; `AmountFrom.Validate()`. (`effects` importing `kit` is fine: `kit` doesn't import `effects`.)
+- [x] `abilities.Def`: `Limit int \`yaml:"limit" json:"limit,omitempty"\``, `LimitFrom *kit.LimitFrom \`yaml:"limit_from" json:"limitFrom,omitempty"\``, `Arm *Arm \`yaml:"arm" json:"arm,omitempty"\`` with `type Arm struct { On string; When string }` (YAML `{on, when}`, like `announce`). Validation: `limit >= 0`; not both `limit` and `limit_from`; `arm.on` a valid event key (`hooks.ValidEventKey`), `arm.when` compiles.
+- [x] Keys: `defKeys` gains `limit`, `limit_from`, `arm`; `modifierKeys` gains `amount_from`; new key sets for `amount_from` (`attr, above, per, min, max`), `limit_from` (`attr, per, min, max`) and `arm` (`on, when`), checked by `unknownKeys`.
+- [x] **Flavor rejects them.** `internal/flavor/def.go:257-262` has its own key lists, which don't get the new keys, so a flavor file with `amount_from` fails with "unknown key". Add a test. (Flavor events have no owner to scale with.)
+- [x] `func (d *Def) ScalesWith() []string`: the attributes named by `limit_from` and every `amount_from`, sorted and unique.
+- [x] **The hook** (`datahook.go`):
   - `buildDataHook` reads the owner's attributes from `env.Attrs`. If the definition scales and the owner isn't there, it fails: `"<id>: no setup attributes for <owner>"`.
   - `newDataHook` **resolves once**: it keeps a private copy of the definition's effects with each `amount_from` replaced by its integer amount (`Amount` set, `AmountFrom` nil), and a `kit.Limiter` with `Max` from `limit` or `limit_from` (0 when neither). `fire` and `announce` then work unchanged on the copy, so the payload shows the resolved amount.
   - `fire`: after the owner pre-filter, return if the limiter is done, or if `arm` is set and the hook isn't armed. Then the condition, the proc, the effects. On success: `Take()`, and disarm.
   - Arming: `Phases()` adds `PhaseOnEvent` and `EventTypes()` adds `arm.on` when `arm` is set. In `Handle`, an event matching `arm.on` whose `when` holds (evaluated with the owner's env, like `announce.when`) sets `armed`. Arming happens after the trigger check in the same call, so an event can't arm and fire at once.
   - `armed`, the limiter and the existing `announced`/`pending` are per-game state; a recovery rebuilds the hook and replays from the start, so they come back the same.
-- [ ] `mods.CondState`: `RunnerOnFirst`, `RunnerOnSecond`, `RunnerOnThird bool`, filled in `NewCondEnv`. Add them to the tables in `docs/abilities.md`.
+- [x] `mods.CondState`: `RunnerOnFirst`, `RunnerOnSecond`, `RunnerOnThird bool`, filled in `NewCondEnv`. Add them to the tables in `docs/abilities.md`.
 
 ### 4. Code abilities
 
-- [ ] `Factory` becomes `func(owner domain.PlayerID, side int, params map[string]any, scaled kit.Scaled) (CodeHook, error)`. `codeAbility.build` fills `scaled` from `env.Attrs[owner]` (zero `Scaled` if absent and `Meta.ScalesWith` is empty; an error if it isn't). Update `cannonarm.go` and `grudge_holder.go` (they ignore it) and the example in `docs/abilities.md`.
-- [ ] `Meta.ScalesWith []string`, validated as a subset of `kit.ScalingAttrs`.
-- [ ] `func (r *Registry) ScalesWith(id string) []string`: data from `Def.ScalesWith()`, code from `Meta.ScalesWith`. This is what E19.2's `requires_scaled` and E20.1's Prototype check call.
-- [ ] A test-only code ability (registered in a `_test.go` file under a test ID, not shipped) that uses `kit.AmountFrom`, `kit.LimitFrom` and `kit.Limiter` and fires at most `Stamina/20` times: proves the helpers and the build path.
+- [x] `Factory` becomes `func(owner domain.PlayerID, side int, params map[string]any, scaled kit.Scaled) (CodeHook, error)`. `codeAbility.build` fills `scaled` from `env.Attrs[owner]` (zero `Scaled` if absent and `Meta.ScalesWith` is empty; an error if it isn't). Update `cannonarm.go` and `grudge_holder.go` (they ignore it) and the example in `docs/abilities.md`.
+- [x] `Meta.ScalesWith []string`, validated as a subset of `kit.ScalingAttrs`.
+- [x] `func (r *Registry) ScalesWith(id string) []string`: data from `Def.ScalesWith()`, code from `Meta.ScalesWith`. This is what E19.2's `requires_scaled` and E20.1's Prototype check call.
+- [x] A test-only code ability (registered in a `_test.go` file under a test ID, not shipped) that uses `kit.AmountFrom`, `kit.LimitFrom` and `kit.Limiter` and fires at most `Stamina/20` times: proves the helpers and the build path.
 
 ### 5. The four abilities
 
@@ -308,19 +321,19 @@ Add to `content/narration/abilities.yaml` (they/them for players; no factions or
 
 ### 7. Balance numbers
 
-- [ ] `simcli abilities-report` gains `--holder-attr Key=Value` (repeatable; only `Leadership`, `Stamina`, `Durability`): the holder's attribute in both games of every pair. Without it the holder is all-50 like today. Document it in `cmd/simcli/README.md`.
-- [ ] Run `go run ./cmd/simcli abilities-report --abilities captain,workhorse,second_wind,huddle_up --games 4000` three times: default (50), `--holder-attr Leadership=90 --holder-attr Stamina=90 --holder-attr Durability=90`, and the same at 10. Record the table (procs/g, active/g, key rate, win% delta, WPA/g) for each in `docs/abilities.md`, in a new "Scaled abilities (E24.4)" section. Expected: every delta ≥ 0 within its CI, larger at 90 than at 10, and no ability flagged `strong` at the default (50) or at 90 (the strongest starters, Two-Way Threat and Strikeout Artist, add +2.5 and +2.1 win% points at 4,000 games, `docs/abilities.md`). If one is flagged, lower its `max` or amount and rerun.
-- [ ] `go run ./cmd/simcli abilities --n 1000`: the four fire in a generated league; record their rows.
-- [ ] Placement: Captain's owner is `runner`, so the A/B puts it on the leadoff hitter; the team runs/game and win% are its measure. Add a `placements` entry in `config/ability_balance.yaml` only if the default placement gives it no chance to fire.
+- [x] `simcli abilities-report` gains `--holder-attr Key=Value` (repeatable; only `Leadership`, `Stamina`, `Durability`): the holder's attribute in both games of every pair. Without it the holder is all-50 like today. Document it in `cmd/simcli/README.md`.
+- [x] Run `go run ./cmd/simcli abilities-report --abilities captain,workhorse,second_wind,huddle_up --games 4000` three times: default (50), `--holder-attr Leadership=90 --holder-attr Stamina=90 --holder-attr Durability=90`, and the same at 10. Record the table (procs/g, active/g, key rate, win% delta, WPA/g) for each in `docs/abilities.md`, in a new "Scaled abilities (E24.4)" section. Expected: every delta ≥ 0 within its CI, larger at 90 than at 10, and no ability flagged `strong` at the default (50) or at 90 (the strongest starters, Two-Way Threat and Strikeout Artist, add +2.5 and +2.1 win% points at 4,000 games, `docs/abilities.md`). If one is flagged, lower its `max` or amount and rerun.
+- [x] `go run ./cmd/simcli abilities --n 1000`: the four fire in a generated league; record their rows.
+- [x] Placement: Captain's owner is `runner`, so the A/B puts it on the leadoff hitter; the team runs/game and win% are its measure. Add a `placements` entry in `config/ability_balance.yaml` only if the default placement gives it no chance to fire.
 
 ### 8. Docs
 
-- [ ] `docs/abilities.md`:
+- [x] `docs/abilities.md`:
   - a section "Scaling with an attribute (E24.4)": the rule (Leadership, Stamina, Durability are ability-only and read at game start; the engine never reads them, and a test enforces it; modifiers on them are rejected), the `amount_from`, `limit_from`, `limit` and `arm` fields with their formulas and defaults, a table of values for the shipped four, and the kit helpers;
   - the field table gains `limit`, `limit_from`, `arm`; the effects paragraph gains `amount_from`;
   - the condition tables gain `RunnerOnFirst`, `RunnerOnSecond`, `RunnerOnThird`;
   - "Code abilities": the new `Factory` signature, `Meta.ScalesWith`, `kit.ScaledOf`, `kit.AmountFrom`, `kit.LimitFrom`, `kit.Limiter`.
-- [ ] `lore.md` §8.3 already lists Workhorse; add Captain, Second Wind and Huddle Up with their in-world origins (the same sentences as the YAML).
+- [x] `lore.md` §8.3 already lists Workhorse; add Captain, Second Wind and Huddle Up with their in-world origins (the same sentences as the YAML).
 
 ## Out of scope
 
@@ -340,16 +353,16 @@ Add to `content/narration/abilities.yaml` (they/them for players; no factions or
 
 ## Acceptance criteria
 
-- [ ] `internal/engine/abilityonly_test.go` passes on the current engine, and fails (naming file and line) when a line like `_ = domain.Stamina` or `AttrByKey("Leadership")` is added to any engine file.
-- [ ] A modifier on Leadership, Stamina or Durability fails `mods.Table.Add` and `effects` validation with the message above.
-- [ ] `kit.AmountFrom{Attr: "Leadership", Per: 5, Min: 2, Max: 8}` (above 50) gives 2, 2, 3, 4, 6, 8, 8 for Leadership 1, 50, 65, 70, 80, 90, 100; `kit.LimitFrom{Attr: "Stamina", Per: 20, Min: 1}` gives 1, 1, 2, 3, 5 for Stamina 1, 39, 40, 60, 100. Table-driven tests, including negative `value − above` (floor, not truncation).
-- [ ] Loading rejects, each with a clear message and line: `amount_from.attr: Contact`, `limit_from.attr: Clutch`, both `amount` and `amount_from`, `amount_from` with `op: multiply`, `min: 0`, `per: 0`, both `limit` and `limit_from`, an unknown key inside `amount_from`, an invalid `arm.on`. A flavor event with `amount_from` fails as an unknown key.
-- [ ] `make abilities-check` passes with `scaled.yaml`; `Registry.ScalesWith` returns `[Leadership]` for captain and huddle_up, `[Stamina]` for workhorse, `[Durability]` for second_wind, nothing for every other shipped ability.
-- [ ] In engine tests with fixture rosters: a Stamina-45 Workhorse pitcher fires exactly twice in a game with five PAs starting with a runner on third, and the third such PA has no Control modifier. A Second Wind batter with Durability 30 gets Contact +8 only in the PA right after their first strikeout, never after their second. A Captain with Leadership 80 on second gives the batter Contact +6 for that PA (read through the engine's modifier table), and the `ability_triggered` payload lists that modifier with `scaled: true` and **no** `amount`; a fixed-amount ability's payload is unchanged. Huddle Up's modifiers last until the half-inning ends.
-- [ ] Replaying a stored game (from `setup_snapshot` and `hooks`) gives identical events; `games.hooks` contains no attribute values (a test searches the stored JSON for the owner's Leadership value under any key).
-- [ ] `go test ./internal/narration -count=1` passes with the new keys (golden updated on purpose).
-- [ ] `make calibrate-smoke` output is unchanged (calibration plays no abilities), and the engine goldens are unchanged.
-- [ ] The A/B tables at 10, 50 and 90 are in `docs/abilities.md` and meet the expectations in Scope §7.
+- [x] `internal/engine/abilityonly_test.go` passes on the current engine, and fails (naming file and line) when a line like `_ = domain.Stamina` or `AttrByKey("Leadership")` is added to any engine file.
+- [x] A modifier on Leadership, Stamina or Durability fails `mods.Table.Add` and `effects` validation with the message above.
+- [x] `kit.AmountFrom{Attr: "Leadership", Per: 5, Min: 2, Max: 8}` (above 50) gives 2, 2, 3, 4, 6, 8, 8 for Leadership 1, 50, 65, 70, 80, 90, 100; `kit.LimitFrom{Attr: "Stamina", Per: 20, Min: 1}` gives 1, 1, 2, 3, 5 for Stamina 1, 39, 40, 60, 100. Table-driven tests, including negative `value − above` (floor, not truncation).
+- [x] Loading rejects, each with a clear message and line: `amount_from.attr: Contact`, `limit_from.attr: Clutch`, both `amount` and `amount_from`, `amount_from` with `op: multiply`, `min: 0`, `per: 0`, both `limit` and `limit_from`, an unknown key inside `amount_from`, an invalid `arm.on`. A flavor event with `amount_from` fails as an unknown key.
+- [x] `make abilities-check` passes with `scaled.yaml`; `Registry.ScalesWith` returns `[Leadership]` for captain and huddle_up, `[Stamina]` for workhorse, `[Durability]` for second_wind, nothing for every other shipped ability.
+- [x] In engine tests with fixture rosters: a Stamina-45 Workhorse pitcher fires exactly twice in a game with five PAs starting with a runner on third, and the third such PA has no Control modifier. A Second Wind batter with Durability 30 gets Contact +8 only in the PA right after their first strikeout, never after their second. A Captain with Leadership 80 on second gives the batter Contact +6 for that PA (read through the engine's modifier table), and the `ability_triggered` payload lists that modifier with `scaled: true` and **no** `amount`; a fixed-amount ability's payload is unchanged. Huddle Up's modifiers last until the half-inning ends.
+- [x] Replaying a stored game (from `setup_snapshot` and `hooks`) gives identical events; `games.hooks` contains no attribute values (a test searches the stored JSON for the owner's Leadership value under any key).
+- [x] `go test ./internal/narration -count=1` passes with the new keys (golden updated on purpose).
+- [x] `make calibrate-smoke` output is unchanged (calibration plays no abilities), and the engine goldens are unchanged.
+- [ ] The A/B tables at 10, 50 and 90 are in `docs/abilities.md` and meet the expectations in Scope §7. *(In the docs; partly met: nothing is `strong` and no delta is negative beyond its CI, but only Captain and the fire counts grow from 10 to 90. See the Revised note.)*
 
 ## Test plan
 
