@@ -44,9 +44,9 @@ func LoadOffseasonStats(ctx context.Context, q *db.Queries, season string) (*off
 	if err != nil {
 		return nil, wrap(err)
 	}
-	fieldErrs := map[key]int{}
+	fieldErrs, chances := map[key]int{}, map[key]int{}
 	for _, r := range errs {
-		fieldErrs[key{r.PlayerID, r.TeamID}] = int(r.E)
+		fieldErrs[key{r.PlayerID, r.TeamID}], chances[key{r.PlayerID, r.TeamID}] = int(r.E), int(r.Chances)
 	}
 	oneRun, err := q.OffseasonRBIOneRun(ctx, &season)
 	if err != nil {
@@ -69,7 +69,7 @@ func LoadOffseasonStats(ctx context.Context, q *db.Queries, season string) (*off
 			HR: int(r.Hr), RBI: int(r.Rbi), BB: int(r.Bb), SO: int(r.So), HBP: int(r.Hbp), SB: int(r.Sb), CS: int(r.Cs),
 			SF: int(r.Sf), SH: int(r.Sh), LOB: int(r.Lob), PitchesSeen: int(r.PitchesSeen), Fouls: int(r.Fouls),
 			Bunts: int(r.Bunts), WTFlyouts: int(r.WtFlyouts), HRLongFt: int(r.HrLongFt), AbilityTriggers: int(r.AbilityTriggers),
-			Errors: fieldErrs[k], RBIOneRun: rbiOneRun[k],
+			Errors: fieldErrs[k], Chances: chances[k], RBIOneRun: rbiOneRun[k],
 			Outs: int(r.Outs), PitchSO: int(r.PitchSo), PitchBB: int(r.PitchBb), PitchHR: int(r.PitchHr),
 			PitchHBP: int(r.PitchHbp), WP: int(r.Wp), Pitches: int(r.Pitches),
 		}

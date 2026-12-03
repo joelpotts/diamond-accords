@@ -67,6 +67,8 @@ func Stats(l *offseason.League, seed uint64) *offseason.SeasonStats {
 				D2B: h / 5, D3B: r.IntN(5), HR: r.IntN(30), RBI: r.IntN(90), R: r.IntN(90), BB: bb, SO: r.IntN(130),
 				HBP: hbp, SB: r.IntN(20), CS: r.IntN(8), SF: sf, LOB: r.IntN(200), PitchesSeen: pa * 4, Fouls: r.IntN(300),
 				WTFlyouts: r.IntN(10), HRLongFt: 330 + r.IntN(120), Errors: r.IntN(15), RBIOneRun: r.IntN(20)}
+			// A hash, not the stream: an extra draw would move every later stat.
+			p.Chances = 100 + int(rng.Hash64(seed, "offseasontest.chances", string(slot.PlayerID))%300)
 			if slot.Position == domain.PosP {
 				p.Outs, p.PitchSO, p.PitchBB, p.PitchHR, p.Pitches = 2700+r.IntN(300), 500+r.IntN(300), 200+r.IntN(100), 80+r.IntN(60), 15000
 			}
