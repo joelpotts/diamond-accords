@@ -39,7 +39,7 @@ func TestRepoItems(t *testing.T) {
 	if r.Impl("gene_polish") != offseason.ImplCode || r.Impl("remedial_batting_clinic") != offseason.ImplData {
 		t.Error("impls")
 	}
-	if got := r.WithAnyTag(offseason.PoolCandidate, []string{"underdog"}); !slices.Equal(got, []string{"gene_polish", "remedial_batting_clinic"}) {
+	if got := r.WithAnyTag(offseason.PoolCandidate, []string{"underdog"}); !slices.Equal(got, []string{"gene_polish", "hover_hog_tune_up", "remedial_batting_clinic"}) {
 		t.Errorf("underdog items %v", got)
 	}
 	if v := r.Version(); len(v) != 64 {
@@ -82,10 +82,18 @@ func slot(c *offseason.Context, team domain.TeamID, pos domain.Position) domain.
 	panic(pos)
 }
 
-// The story's Remedial Batting Clinic example: the catcher (Plunk) has the
-// worst OPS; generated Contact 38, Eye 41, now Contact 50 after an earlier
-// +12. Contact rises only +3 (the cap, 38+15 = 53), Eye +3.
+// The Remedial Batting Clinic examples (E19.1, revised by E19.2's cap
+// rule 1.4): the catcher (Plunk) has the worst OPS but Contact room 3
+// (generated 38, now 50), so they don't get the full +5. Pass 1 picks the
+// next by OPS who does (Dot). With everyone else capped on both
+// attributes, pass 2 picks Plunk with the clamped Contact +3, Eye +3.
 func TestRemedialBattingClinicWorkedExample(t *testing.T) {
+	for _, othersCapped := range []bool{false, true} {
+		t.Run(map[bool]string{false: "pass 1", true: "pass 2"}[othersCapped], func(t *testing.T) { remedialExample(t, othersCapped) })
+	}
+}
+
+func remedialExample(t *testing.T, othersCapped bool) {
 	r := repoRegistry(t)
 	it, _ := r.Get("remedial_batting_clinic")
 	c := offseasontest.Context(t, 3, 6)
@@ -112,25 +120,41 @@ func TestRemedialBattingClinicWorkedExample(t *testing.T) {
 	p.Generated.Set(domain.Eye, 41)
 	p.Attrs.Set(domain.Contact, 50)
 	p.Attrs.Set(domain.Eye, 41)
+	for _, id := range c.Members(team, offseason.AmongAll) {
+		if q := c.League.Player(id); id != plunk {
+			q.Generated.Set(domain.Contact, 40)
+			q.Generated.Set(domain.Eye, 40)
+			v := 40 // room 15 on both
+			if othersCapped {
+				v = 55
+			}
+			q.Attrs.Set(domain.Contact, v)
+			q.Attrs.Set(domain.Eye, v)
+		}
+	}
+	want, contact, eye := dot, [2]int{40, 45}, [2]int{40, 43}
+	if othersCapped {
+		want, contact, eye = plunk, [2]int{50, 53}, [2]int{41, 44}
+	}
 
 	targets, err := it.ChooseTargets(c, team, offseasontest.Stream(c, team, "remedial_batting_clinic"))
-	if err != nil || !slices.Equal(targets.Players, []domain.PlayerID{plunk}) {
-		t.Fatalf("targets %+v %v", targets, err)
+	if err != nil || !slices.Equal(targets.Players, []domain.PlayerID{want}) {
+		t.Fatalf("targets %+v %v, want %s", targets, err, want)
 	}
 	changes, err := it.Apply(c, team, targets)
 	if err != nil || len(changes) != 1 {
 		t.Fatalf("changes %+v %v", changes, err)
 	}
 	ch := changes[0]
-	if ch.Kind != offseason.ChangeAttributes || ch.PlayerID != plunk ||
-		ch.Before.Attrs["Contact"] != 50 || ch.Before.Attrs["Eye"] != 41 ||
-		ch.After.Attrs["Contact"] != 53 || ch.After.Attrs["Eye"] != 44 || len(ch.After.Attrs) != 2 {
+	if ch.Kind != offseason.ChangeAttributes || ch.PlayerID != want ||
+		ch.Before.Attrs["Contact"] != contact[0] || ch.Before.Attrs["Eye"] != eye[0] ||
+		ch.After.Attrs["Contact"] != contact[1] || ch.After.Attrs["Eye"] != eye[1] || len(ch.After.Attrs) != 2 {
 		t.Errorf("change %+v", ch)
 	}
 	if ch.Before.Visible == nil || ch.After.Visible == nil || ch.After.Visible.Batting < ch.Before.Visible.Batting {
 		t.Errorf("visible %+v -> %+v", ch.Before.Visible, ch.After.Visible)
 	}
-	if !p.Dirty {
+	if !c.League.Player(want).Dirty {
 		t.Error("not dirty")
 	}
 }

@@ -136,6 +136,9 @@ type Targets struct {
 	Pitch   string            `json:"pitch,omitempty"`   // a PitchKind the item picked
 	Gear    []string          `json:"gear,omitempty"`    // gear serials (E20.2)
 	Params  map[string]any    `json:"params,omitempty"`  // anything else: JSON scalars only
+	// Changes are a multi-change data item's targets, one list per change
+	// in order (E19.2); Players lists every one of them once.
+	Changes [][]domain.PlayerID `json:"changes,omitempty"`
 }
 
 // Errors items and helpers return.

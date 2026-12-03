@@ -22,6 +22,19 @@ type Context struct {
 	Defendant    domain.TeamID // set only while applying a Settlement (E21.2)
 }
 
+// ScalesWith reports whether player p holds an ability that scales with
+// attr (E24.4's amount_from/limit_from, or a code ability's ScalesWith):
+// only then does an item raise Leadership, Stamina or Durability for them.
+func (c *Context) ScalesWith(p domain.PlayerID, attr domain.AttrID) bool {
+	pl := c.League.Player(p)
+	if pl == nil || c.Abilities == nil {
+		return false
+	}
+	return slices.ContainsFunc(pl.Abilities, func(a domain.AbilityRef) bool {
+		return slices.Contains(c.Abilities.ScalesWith(a.ID), attr.String())
+	})
+}
+
 // Above lists the teams that finished above team, best first (FinalRank).
 // Teams without a rank, and team itself without one, give none.
 func (c *Context) Above(team domain.TeamID) []domain.TeamID {

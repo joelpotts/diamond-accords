@@ -295,3 +295,47 @@ func TestByStatTies(t *testing.T) {
 		t.Error("StatAllZero")
 	}
 }
+
+const multiItem = `
+- id: m
+  name: "M"
+  description: "A test item."
+  kind: team
+  tags: [team]
+  faction: Gulp
+  origin: "A test."
+  changes:
+    - target: { pick: everyone }
+      effects:
+        - { attr: Clutch, add: 2 }
+    - target: { pick: role, among: pitcher, requires_scaled: Stamina }
+      effects:
+        - { attr: Stamina, add: 5 }
+`
+
+// The E19.2 rules for multi-change items, requires_scaled and rest.
+func TestLoadItemsChangesValidation(t *testing.T) {
+	if _, err := loadItems(multiItem); err != nil {
+		t.Fatalf("valid: %v", err)
+	}
+	for name, c := range map[string]struct{ old, new, want string }{
+		"requires_scaled Contact": {"requires_scaled: Stamina", "requires_scaled: Contact", `target.requires_scaled "Contact": want Leadership, Stamina or Durability`},
+		"bare Stamina":            {", requires_scaled: Stamina }", " }", "Stamina only matters to a player whose abilities scale with it"},
+		"rest first":              {"pick: everyone }", "pick: rest }", "target.pick rest: not in an item's first change"},
+		"requires_scaled first":   {"pick: everyone }", "pick: everyone, requires_scaled: Leadership }", "requires_scaled: not in an item's first change"},
+		"rest with count":         {"pick: role, among: pitcher, requires_scaled: Stamina }", "pick: rest, count: 2, requires_scaled: Stamina }", "target.count: not with pick rest"},
+		"unknown change key":      {"    - target: { pick: everyone }\n", "    - target: { pick: everyone }\n      when: later\n", "unknown key changes[1].when"},
+		"unknown key in change":   {"requires_scaled: Stamina }", "requires_scaled: Stamina, nope: 1 }", "unknown key changes[2].target.nope"},
+		"both forms":              {"  changes:", "  target: { pick: everyone }\n  effects:\n    - { attr: Clutch, add: 1 }\n  changes:", "both target/effects and changes"},
+		"change numbered":         {"add: 5 }", "add: 11 }", "change 2: effect 1: add 11"},
+	} {
+		y := strings.Replace(multiItem, c.old, c.new, 1)
+		if y == multiItem {
+			t.Fatalf("%s: the replacement didn't apply", name)
+		}
+		_, err := loadItems(y)
+		if err == nil || !strings.Contains(err.Error(), "a.yaml:2 m:") || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v (want %q)", name, err, c.want)
+		}
+	}
+}

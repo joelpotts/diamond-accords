@@ -143,7 +143,7 @@ func TestAudit(t *testing.T) {
 	}
 	cats, known, cands := e.count(t, "offseason_categories"), e.count(t, "offseason_known_for"), e.count(t, "offseason_candidates")
 	if e.count(t, "offseason_audits") != 1 || cats < offseason.KnownForSize || cats > offseason.DrawSize || known != 4*3 ||
-		cands < 4 || cands > 4*2 { // two items in the repo pool (before E19.2): 1-2 each
+		cands != 4*3 { // E19.2's pool: every team gets three
 		t.Errorf("rows: %d categories, %d known-for, %d candidates", cats, known, cands)
 	}
 	if e.sealed(t) {
