@@ -73,7 +73,7 @@ func abReport(t *testing.T, e env, ids []string, n, workers int) balance.Report 
 		t.Fatal(err)
 	}
 	r := balance.Report{Mode: balance.ModeAB, EngineVersion: e.version, Config: cfg}
-	if err := e.abilityExperiments(context.Background(), &r, ids, n, 1, workers, 8, cfg, we); err != nil {
+	if err := e.abilityExperiments(context.Background(), &r, ids, n, 1, workers, 8, cfg, we, nil); err != nil {
 		t.Fatal(err)
 	}
 	return r
@@ -387,5 +387,18 @@ func TestAbilitiesReportCommand(t *testing.T) {
 	}
 	if _, stderr, _ := simcli(t, "abilities-report", "--we", filepath.Join(dir, "nope.json"), "--balance", "../../config/ability_balance.yaml"); !strings.Contains(stderr, "--build-we") {
 		t.Errorf("a missing table should say how to build it: %q", stderr)
+	}
+}
+
+// --holder-attr takes only the ability-only attributes, in range.
+func TestHolderAttrFlag(t *testing.T) {
+	f := holderAttrFlag{}
+	for _, bad := range []string{"Contact=60", "Stamina", "Stamina=x", "Stamina=0", "Leadership=101"} {
+		if err := f.Set(bad); err == nil {
+			t.Errorf("%s accepted", bad)
+		}
+	}
+	if err := f.Set("Stamina=90"); err != nil || f.String() != "Stamina=90" {
+		t.Errorf("%v %s", err, f)
 	}
 }
