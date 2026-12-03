@@ -441,12 +441,9 @@ simcli items [--item ID] [--seed 7] [--teams 6]
 | `--teams` | `6` | Teams in the fixture league. |
 
 ```
-$ simcli items --seed 7
-items: 2 items on the last-place team of a 6-team fixture league (seed 7)
+$ simcli items --item altitude_training --seed 7
+items: 1 item on the last-place team of a 6-team fixture league (seed 7)
 
-Gene Polish (gene_polish, code, upgrade): A random player: +3 to their three lowest attributes.
-  attributes t06p8 (t06p8) BaseRunning +3, Bunting +3, Contact +3
-
-Remedial Batting Clinic (remedial_batting_clinic, data, upgrade): The team's worst batter by OPS: Contact +5, Eye +3.
-  attributes t06p3 (t06p3) Contact +5, Eye +3
+Altitude Training (altitude_training, data, upgrade): The pitcher: Velocity +4, Composure +2. If the pitcher has a Stamina ability: Stamina +5.
+  attributes t06p9 (t06p9) Composure +2, Velocity +4
 ```
