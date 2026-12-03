@@ -46,6 +46,7 @@ commands:
   flavor            play many games with and without the flavor events and compare
   calibrate         simulate an average league and compare its rates with targets
   schedule          generate a season schedule and report on it
+  items             apply offseason items to a fixture league's last-place team
   version           print the engine version and sim config hash
 
 run "simcli <command> -h" for a command's flags`
@@ -77,6 +78,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		cmd = cmdCalibrate
 	case "schedule":
 		cmd = cmdSchedule
+	case "items":
+		cmd = cmdItems
 	case "version":
 		cmd = cmdVersion
 	case "-h", "--help", "help":

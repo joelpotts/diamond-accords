@@ -13,6 +13,7 @@ Use it to watch the engine play, to reproduce and debug a game from its seed, to
 - [simcli flavor](#simcli-flavor)
 - [simcli calibrate](#simcli-calibrate)
 - [simcli schedule](#simcli-schedule)
+- [simcli items](#simcli-items)
 - [simcli version](#simcli-version)
 - [Reproducibility](#reproducibility)
 - [Recipes](#recipes)
@@ -424,3 +425,28 @@ SIM_CONFIG_PATH=$HOME/go-project/config/sim.yaml CONTENT_DIR=$HOME/go-project/co
 ```
 
 simcli never opens a database and ignores `DATABASE_PATH`.
+
+## simcli items
+
+Applies offseason items (E19.1) to the last-place team of a seeded fixture league (`offseasontest`, no database) and prints what each would change: the targets the item picks with its Reveal stream, and the attribute deltas. For writing and checking item content; `make items-check` runs every item through the harness's invariants.
+
+```sh
+simcli items [--item ID] [--seed 7] [--teams 6]
+```
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--item` | every item | Only this item ID. |
+| `--seed` | `7` | The fixture league's seed, also used as the season seed for streams and ties. |
+| `--teams` | `6` | Teams in the fixture league. |
+
+```
+$ simcli items --seed 7
+items: 2 items on the last-place team of a 6-team fixture league (seed 7)
+
+Gene Polish (gene_polish, code, upgrade): A random player: +3 to their three lowest attributes.
+  attributes t06p8 (t06p8) BaseRunning +3, Bunting +3, Contact +3
+
+Remedial Batting Clinic (remedial_batting_clinic, data, upgrade): The team's worst batter by OPS: Contact +5, Eye +3.
+  attributes t06p3 (t06p3) Contact +5, Eye +3
+```
