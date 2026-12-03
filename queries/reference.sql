@@ -44,7 +44,9 @@ VALUES (?, ?, ?, ?, ?, ?);
 DELETE FROM player_abilities WHERE player_id = ?;
 
 -- name: InsertPlayerAbility :exec
-INSERT INTO player_abilities (player_id, ability_id, slot, params) VALUES (?, ?, ?, ?);
+-- acquired_season and source (E19.1): 0 and 'generated' for seeded
+-- abilities, the season number and item ID for offseason ones.
+INSERT INTO player_abilities (player_id, ability_id, slot, params, acquired_season, source) VALUES (?, ?, ?, ?, ?, ?);
 
 -- name: DeleteRoster :exec
 DELETE FROM roster_entries WHERE team_id = ? AND season_id = ?;
@@ -75,8 +77,15 @@ SELECT kind, grade, usage, velo_off FROM player_pitches
 WHERE player_id = ? ORDER BY slot;
 
 -- name: ListPlayerAbilities :many
-SELECT ability_id, params FROM player_abilities
+SELECT ability_id, params, acquired_season, source FROM player_abilities
 WHERE player_id = ? ORDER BY slot;
+
+-- name: GetGeneratedAttributes :one
+-- A player's first attributes version: as generated, the base of the
+-- offseason growth cap (E19.1).
+SELECT version, attrs, visible, valid_from
+FROM player_attributes WHERE player_id = ?
+ORDER BY version LIMIT 1;
 
 -- name: GetTeam :one
 SELECT t.id, t.city, t.name, t.abbrev, t.colors, t.division_id, d.league_id, t.park

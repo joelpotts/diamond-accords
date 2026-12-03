@@ -78,6 +78,15 @@ A failed flush (the writer connection busy past the 2 s `FlushTimeout`, a full d
 
 Throughput: about 21,000 events/sec for ~1.1 KB envelopes on the development machine, darwin/arm64 (`go test -bench=EventWriter -benchtime=100000x ./internal/store`); the target is 5,000.
 
+## Offseason items and the ledger (E19.1)
+
+| Table | Key | Contents |
+|---|---|---|
+| `offseason_items` | `id` | every item, data and code (`store.UpsertOffseasonItems`): `name`, `description`, `kind`, `impl` (`data`/`code`), `version`. Never the faction or origin |
+| `offseason_changes` | `(season_id, seq)` | one row per applied change, in Reveal order: `reveal_order`, `team_id`, `source`, `item_id`, `kind`, `player_id`, `other_team_id`, `targets`, `before`, `after` (JSON), `revealed_at`. `before`/`after` hold hidden attribute values: public reads serve deltas ([offseason.md](offseason.md#the-ledger)) |
+
+`player_abilities` gained `acquired_season` (the season number whose offseason gave it; 0 = generated) and `source` (`generated` or the item ID), migration 00014.
+
 ## Season results (E18.2)
 
 | Table | Key | Contents |
