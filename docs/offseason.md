@@ -230,6 +230,17 @@ Six code items (kind `role`) change who does what. Their changes go to the curre
 
 Ledger kinds: `positions` (with the repertoire when a player takes the mound), `lineup`, `bats`, `pitch`. Each item re-checks its choice when applied and returns `ErrNoTarget` (the Reveal falls back) if an earlier change in the Reveal moved it.
 
+### Cross-team perks (E19.5)
+
+Two code items (kind `cross_team`, tag `underdog`) take from a team that **finished above** the receiver (`Context.Above`: a better final rank league-wide, from E18.2's `season_results`). Never eligible for the champion.
+
+- **The source** on a team above is its best batter by OPS in the audited season (seeded ties). Attributes are read when the item applies, so an earlier change in the Reveal counts.
+- **A group's gain:** over the group's attributes in registry order, `max(0, min(source − receiver, the receiver's room))`. A group **helps** when its gain is at least 1. Groups: Hitting, Running, Fielding, Pitching (never General).
+- **The search**, from the item's stream in this order: shuffle the receiving team's nine; shuffle the teams above; the first (receiver, team) with a helping group wins; the group is drawn uniformly among the helping ones. Eligible when any pair has one.
+- **Talent Subpoena** copies: the receiver gains each attribute's gain; the source keeps theirs. One ledger row.
+- **Hostile Takeover (of Stats) ⚖** swaps only where the source is better: the receiver gains, the source loses exactly as much, attribute by attribute (a partial swap when the receiver's cap is in the way). Two ledger rows in the receiver's block: the receiver's, and the source's on **the source's team**. `store.OffseasonReveal` groups ledger rows by block (reveal order), so the loss shows in the receiver's item, as the source player's negative deltas with `from` naming the receiver.
+- Both rows carry `other_team_id`, `targets.team`, `targets.others` and `targets.group`, and `after.extra` names the group and the other player and team.
+
 ### Code items
 
 One file per item in `internal/offseason/items`, registering from `init` with `offseason.Register(...)`; embed `offseason.Base{M: Meta{...}}`. An invalid Meta or a duplicate ID panics. `items.Shipped` lists them (a test checks the registry has exactly those). Commands that run the offseason import the package for that side effect.

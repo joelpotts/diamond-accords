@@ -37,7 +37,7 @@ func TestE192ItemsShip(t *testing.T) {
 			t.Errorf("%s: %+v", id, m)
 		}
 	}
-	if got, want := len(r.IDs()), len(e192)+len(e193)+len(e194); got != want {
+	if got, want := len(r.IDs()), len(e192)+len(e193)+len(e194)+len(e195); got != want {
 		t.Errorf("%d items in the registry, want %d", got, want)
 	}
 }

@@ -153,7 +153,7 @@ func (s *Store) OffseasonReveal(ctx context.Context, season string) (*RevealView
 		if err != nil {
 			return err
 		}
-		index := map[string]int{}
+		index := map[int64]int{} // reveal order -> team view
 		for _, d := range draws {
 			tv := RevealTeamView{Team: teams[d.TeamID], Rank: int(d.FinalRank), Hoppered: d.Hoppered == 1, DrawnFrom: drawnFrom[d.TeamID]}
 			switch {
@@ -165,7 +165,7 @@ func (s *Store) OffseasonReveal(ctx context.Context, season string) (*RevealView
 			case d.ItemID != nil:
 				tv.ItemID, tv.Name, tv.Description = *d.ItemID, deref(d.DrawnName), deref(d.DrawnDescription)
 			}
-			index[d.TeamID] = len(v.Teams)
+			index[d.RevealOrder] = len(v.Teams)
 			v.Teams = append(v.Teams, tv)
 		}
 		ledger, err := q.ListOffseasonLedger(ctx, season)
@@ -176,7 +176,9 @@ func (s *Store) OffseasonReveal(ctx context.Context, season string) (*RevealView
 			if r.Source != string(offseason.SourceItem) {
 				continue
 			}
-			i, ok := index[r.TeamID]
+			// By block, not team: a takeover's loss (E19.5) is on the
+			// source's team, in the receiver's block.
+			i, ok := index[r.RevealOrder]
 			if !ok {
 				continue
 			}
