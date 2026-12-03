@@ -30,11 +30,13 @@ import (
 	"baseball-sim/internal/logging"
 	"baseball-sim/internal/narration"
 	"baseball-sim/internal/offseason"
+	"baseball-sim/internal/offseason/weekend"
 	"baseball-sim/internal/realtime"
 	"baseball-sim/internal/runner"
 	"baseball-sim/internal/store"
 
-	_ "baseball-sim/internal/abilities/code" // registers the code abilities (E9.2)
+	_ "baseball-sim/internal/abilities/code"  // registers the code abilities (E9.2)
+	_ "baseball-sim/internal/offseason/items" // registers the code items (E19.1)
 )
 
 // app is what setup loads before the server starts serving.
@@ -48,6 +50,7 @@ type app struct {
 	flavor        *flavor.Catalog         // content/flavor, validated at start (E10.4)
 	categories    *offseason.CategoryPool // content/categories, validated at start (E18.3); the Audit (E18.4) draws from it
 	sky           []league.SkyColor       // content/sky/colors.yaml, validated at start (E18.2); the close picks next season's sky
+	items         *offseason.Registry     // content/items and the code items, validated at start (E19.1); the Audit draws from them
 
 	// The persistent league (E16.2): the league file, validated at start,
 	// its hash, and what seeding it needs.
@@ -66,7 +69,7 @@ type app struct {
 func newHandler(a app, st *store.Store, gs gameServices) http.Handler {
 	d := api.Deps{Logger: a.logger, Config: a.cfg, EngineVersion: a.engineVersion}
 	if st != nil {
-		d.Store, d.Events, d.GameReader, d.Teams, d.League, d.Seals = st, st, st, st, st, st
+		d.Store, d.Events, d.GameReader, d.Teams, d.League, d.Seals, d.Offseason = st, st, st, st, st, st, st
 	}
 	if gs.games != nil {
 		d.Games = gs.games
@@ -147,6 +150,10 @@ func newGameServices(a app, st *store.Store) gameServices {
 			Store: st, Scheduler: scheduler, Generate: schedule.Games, Config: a.cycle,
 			Steps: league.CycleSteps{
 				Close: league.CloseDeps{Sky: a.sky, Log: a.logger}.Step(), // E18.2
+				Audit: (&weekend.Auditor{ // E18.4
+					Categories: a.categories, Items: a.items, Abilities: a.abilities, Weights: a.weights,
+					RosterSeason: league.CurrentRosterSeason, Log: a.logger,
+				}).Step(),
 			},
 			Poll: cfg.SchedulerPollInterval, Logger: a.logger,
 			Dev: cfg.Env == config.EnvDev, // advance is dev only (E16.5)
@@ -201,13 +208,22 @@ func setup(logOut io.Writer) (app, error) {
 	if err != nil {
 		return app{}, fmt.Errorf("startup: %w", err)
 	}
+	// Offseason items (E19.1): a broken file stops the server too.
+	itemCatalog, err := offseason.LoadItems(os.DirFS(filepath.Join(cfg.ContentDir, "items")))
+	if err != nil {
+		return app{}, fmt.Errorf("startup: %w", err)
+	}
+	items, err := offseason.NewRegistry(itemCatalog)
+	if err != nil {
+		return app{}, fmt.Errorf("startup: %w", err)
+	}
 	// Next season's sky colours (E18.2): a broken list stops the server too.
 	sky, err := league.LoadSkyColors(os.DirFS(cfg.ContentDir))
 	if err != nil {
 		return app{}, fmt.Errorf("startup: %w", err)
 	}
 	a := app{cfg: cfg, logger: logger, constants: constants, engineVersion: engine.Version(constants),
-		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog, categories: categories, sky: sky, weights: weights}
+		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog, categories: categories, sky: sky, items: items, weights: weights}
 
 	// The persistent league (E16.2): names and the league file, validated
 	// here so a broken file stops the server before it touches the database.

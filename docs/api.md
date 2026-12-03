@@ -248,6 +248,17 @@ E17.2. `{season, records: [{team, opponent, w, l}]}`: every ordered pair of team
 
 `{season, stat, qualified, rows: [{rank, playerId, name, teamAbbrev, value}]}` over final games, `limit` default 10, at most 100; ties share a rank. Batting: `hr`, `rbi`, `h`, `r`, `sb`, `bb`, `so`, `d2b`, `d3b`, and the rates `avg`, `obp`, `slg`, `ops`. Pitching: `k` (strikeouts; `so` is the batters'), `w`, `l`, `pitches`, and the rates `era` and `whip` (lowest first) and `k9`. Rate stats rank qualified players only (`qualified: true`): `qualifyPAPerGame` (3.1) plate appearances, or `qualifyOutsPerGame` (3) outs, per game the player's team has played, from the season config (E12.1). Read from the season summary tables, so current as soon as a game is final. A missing or unknown `stat` is a 400. **Sealed season** (E17.1): `200 {season, stat, qualified, rows: [], sealed: true, unsealsAt?}` (an unknown `stat` is still a 400).
 
+### `GET /seasons/{id}/offseason`
+
+The offseason page (E18.4's Audit; E19.6 adds the Reveal). `{season: {id, number}, audit, reveal}`: `audit` is `null` until the season's Audit has run (Saturday 00:00 UTC on the persistent league), `reveal` is `null` until E19.6. An unknown season is 404 `not_found`. Cached 60 s.
+
+- `audit.publishedAt`: when the Audit ran (RFC3339 UTC).
+- `audit.results`: `champion`, `runnerUp` and `last` from the season's close (E18.2), each `{team, w, l, crowns}` with the team's crowns after that season; `null` when missing.
+- `audit.categories`: the week's drawn categories in draw order, `{id, label, awardName, kind, scope, winner: {team, player?}, value}`. `label` is the category's name, `awardName` its award, `value` the winner's value as shown (`"41"`, `".287"`, `"463 ft"`); `winner.player` only for player categories.
+- `audit.verdicts`: `[]` until E21.2 adds Grievance verdicts.
+- `audit.teams`: every team in final-rank order, champion first: `{team, rank, crowns, knownFor, candidates}`. `knownFor` are its three drawn categories with its best ranks (`{categoryId, label, rank}`), `candidates` the items it may get on Sunday (`{slot, itemId, name, description, categoryId}`), one per known-for slot: up to 3, fewer while the item pool is small, `[]` for a team the Hopper calls.
+- Never served: factions, origins, tags, metric keys, every team's ranks, the candidates' preview targets, or attribute values.
+
 ### `GET /admin/players/{id}/attributes`
 
 Admin only (`Authorization: Bearer <ADMIN_TOKEN>`), `Cache-Control: no-store`: `{playerId, version, validFrom, attrs}`, the current hidden attributes. 401 without the token.

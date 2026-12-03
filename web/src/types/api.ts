@@ -723,3 +723,57 @@ export interface CycleRetriedDTO {
   step: CycleStep
   state: CycleState
 }
+
+/** GET /seasons/{id}/offseason (E18.4's Audit; E19.6 fills reveal). Null parts until that step has run. */
+export interface OffseasonDTO {
+  season: { id: string; number: number | null }
+  audit: AuditDTO | null
+  /** the Reveal (E19.6); null until then */
+  reveal: unknown | null
+}
+
+/** One of the close's places (E18.2): crowns after the close. */
+export interface AuditResultDTO {
+  team: TeamRef
+  w: number
+  l: number
+  crowns: number
+}
+
+/** Saturday's published Audit (E18.4). */
+export interface AuditDTO {
+  publishedAt: string
+  results: {
+    champion: AuditResultDTO | null
+    runnerUp: AuditResultDTO | null
+    last: AuditResultDTO | null
+  }
+  /** the drawn categories, in draw order */
+  categories: {
+    id: string
+    label: string
+    awardName: string
+    kind: 'serious' | 'goofy'
+    scope: 'team' | 'player'
+    winner: { team: TeamRef; player?: PlayerRef }
+    /** "41", ".287", "463 ft" */
+    value: string
+  }[]
+  /** Grievance verdicts: [] until E21.2 */
+  verdicts: unknown[]
+  /** standings order, champion first */
+  teams: {
+    team: TeamRef
+    rank: number
+    crowns: number
+    knownFor: { categoryId: string; label: string; rank: number }[]
+    /** up to 3 (fewer while the item pool is small); [] for a team the Hopper calls */
+    candidates: {
+      slot: 1 | 2 | 3
+      itemId: string
+      name: string
+      description: string
+      categoryId: string
+    }[]
+  }[]
+}

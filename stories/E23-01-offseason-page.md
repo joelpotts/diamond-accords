@@ -13,6 +13,8 @@
 
 > **Revised 2026-11-26 (planned):** From E19.6: add `RevealChangeDTO.fallbackFrom?` (present only when the Reveal applied a different candidate than the one drawn) and the change kinds `bats`, `position`, `lineup` and `none`. `audit.teams[].candidates` is `[]` for a team being Hoppered.
 
+> **Revised 2026-12-03 (planned):** From E18.4 (implemented): the audit part of `GET /seasons/{id}/offseason` is live, and its TypeScript types (`OffseasonDTO`, `AuditDTO`, `AuditResultDTO`) are already in `web/src/types/api.ts`: extend them rather than redeclare. A team may have 1 or 2 candidates while the item pool is small (before E19.2); `season.number` is `null` for a season without a number.
+
 ## User story
 
 As a fan, I want an Offseason page that shows Saturday's Audit and Sunday's Reveal for the whole league at once, so that I can see who won what, what each team was up for, and what every team got, with the champion's crowning (and the Hopper) last.

@@ -51,6 +51,9 @@ func (s *server) leagueRoutes() {
 	s.handle("GET /api/v1/seasons/{id}/standings", s.getStandings)
 	s.handle("GET /api/v1/seasons/{id}/head-to-head", s.getHeadToHead)
 	s.handle("GET /api/v1/seasons/{id}/leaders", s.getLeaders)
+	if s.deps.Offseason != nil {
+		s.handle("GET /api/v1/seasons/{id}/offseason", s.getOffseason)
+	}
 	s.admin("GET /api/v1/admin/players/{id}/attributes", s.adminPlayerAttributes)
 }
 

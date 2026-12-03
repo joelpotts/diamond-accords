@@ -136,6 +136,37 @@ type Lineup struct {
 	Slots    string `json:"slots"`
 }
 
+type OffseasonAudit struct {
+	SeasonID          string `json:"season_id"`
+	AuditedAt         string `json:"audited_at"`
+	CategoriesVersion string `json:"categories_version"`
+	ItemsVersion      string `json:"items_version"`
+}
+
+type OffseasonCandidate struct {
+	SeasonID string `json:"season_id"`
+	TeamID   string `json:"team_id"`
+	Slot     int64  `json:"slot"`
+	ItemID   string `json:"item_id"`
+	Targets  string `json:"targets"`
+}
+
+type OffseasonCategory struct {
+	SeasonID       string  `json:"season_id"`
+	CategoryID     string  `json:"category_id"`
+	DrawOrder      int64   `json:"draw_order"`
+	Name           string  `json:"name"`
+	Award          string  `json:"award"`
+	Kind           string  `json:"kind"`
+	Scope          string  `json:"scope"`
+	WinnerTeamID   string  `json:"winner_team_id"`
+	WinnerPlayerID *string `json:"winner_player_id"`
+	Value          float64 `json:"value"`
+	Display        string  `json:"display"`
+	Tied           int64   `json:"tied"`
+	Ranks          string  `json:"ranks"`
+}
+
 type OffseasonChange struct {
 	SeasonID    string  `json:"season_id"`
 	Seq         int64   `json:"seq"`
@@ -159,6 +190,14 @@ type OffseasonItem struct {
 	Kind        string `json:"kind"`
 	Impl        string `json:"impl"`
 	Version     int64  `json:"version"`
+}
+
+type OffseasonKnownFor struct {
+	SeasonID   string `json:"season_id"`
+	TeamID     string `json:"team_id"`
+	Slot       int64  `json:"slot"`
+	CategoryID string `json:"category_id"`
+	Rank       int64  `json:"rank"`
 }
 
 type PitchingLine struct {

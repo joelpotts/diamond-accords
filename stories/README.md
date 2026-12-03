@@ -299,7 +299,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 | E18.1 | New end-of-game counters *(added)* | 3 | Done | [E18-01-new-end-of-game-counters.md](E18-01-new-end-of-game-counters.md) |
 | E18.2 | Close the season *(added)* | 5 | Done | [E18-02-close-the-season.md](E18-02-close-the-season.md) |
 | E18.3 | The category pool *(added)* | 5 | Done | [E18-03-category-pool.md](E18-03-category-pool.md) |
-| E18.4 | The Audit: awards and candidates *(added)* | 5 | To do | [E18-04-audit-awards-candidates.md](E18-04-audit-awards-candidates.md) |
+| E18.4 | The Audit: awards and candidates *(added)* | 5 | Done | [E18-04-audit-awards-candidates.md](E18-04-audit-awards-candidates.md) |
 
 ### E19 — Offseason Items (M5)
 | ID | Story | Pts | Status | File |

@@ -146,3 +146,31 @@ func FinishedGame(t testing.TB, s *store.Store, gameID, away, home string, seed 
 	}
 	return evts
 }
+
+// SeasonGame plays and finishes a season game of season (a real engine
+// game between two saved teams, its lines, standings and totals written
+// by FinishGame).
+func SeasonGame(t testing.TB, s *store.Store, gameID, season, away, home string, seed uint64, day int64) []events.Envelope {
+	t.Helper()
+	ctx := context.Background()
+	if err := s.W.CreateGame(ctx, db.CreateGameParams{
+		ID: gameID, SeasonID: &season, Kind: "season", GameDay: &day, AwayTeamID: away, HomeTeamID: home, Seed: int64(seed),
+		EngineVersion: "test", SchemaVersion: events.SchemaVersion, Hooks: "[]", SetupSnapshot: "{}",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.MarkInProgress(ctx, gameID, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	evts := enginetest.RunGame(t, Setup(t, s, gameID, away, home, seed))
+	w := store.NewEventWriter(s, gameID, store.WriterOptions{FlushEvery: 1 << 20})
+	for _, ev := range evts {
+		if err := w.Append(ctx, ev); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.FinishGame(ctx, store.FinishGameInput{GameID: gameID, Writer: w}); err != nil {
+		t.Fatal(err)
+	}
+	return evts
+}

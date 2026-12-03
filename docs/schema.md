@@ -87,6 +87,15 @@ Throughput: about 21,000 events/sec for ~1.1 KB envelopes on the development mac
 
 `player_abilities` gained `acquired_season` (the season number whose offseason gave it; 0 = generated) and `source` (`generated` or the item ID), migration 00014.
 
+## The Audit (E18.4)
+
+| Table | Key | Contents |
+|---|---|---|
+| `offseason_audits` | `season_id` | the season's Audit ran: `audited_at`, `categories_version`, `items_version`. Its stats are unsealed and the Audit never runs again |
+| `offseason_categories` | `(season_id, category_id)`, unique `(season_id, draw_order)` | the drawn categories with names and awards copied, the winner (`winner_team_id`, `winner_player_id` for player scope), `value`, `display`, `tied`, and `ranks` (every team, JSON; never served) |
+| `offseason_known_for` | `(season_id, team_id, slot)` | each team's three categories, best first, with its rank |
+| `offseason_candidates` | `(season_id, team_id, slot)` | one item per known-for slot (fewer while the item pool is small, none for a Hoppered team) and Saturday's preview `targets` (never served) |
+
 ## Season results (E18.2)
 
 | Table | Key | Contents |

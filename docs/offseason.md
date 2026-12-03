@@ -92,6 +92,20 @@ Example (`most_triples`, six teams): 31, 27, 27, 27, 19, 12 rank 1 to 6; the thr
 
 Same pool, stats, last week and seed: the same draw. Over 200 seeds every category is drawn, and no week repeats one from the week before.
 
+## The Audit (E18.4)
+
+Saturday 00:00 UTC, in one write transaction (`weekend.Auditor`, the weekly cycle's audit step; `Run` for tools, `RunTx` on a caller's transaction, `Step()` for the cycle):
+
+1. **Only once, only closed.** A season that already has an `offseason_audits` row returns nil and changes nothing, so a retried step is harmless. A season the close (E18.2) hasn't closed is `weekend.ErrNotClosed`.
+2. **Read:** the season's seed and number, its stats (`store.LoadOffseasonStats`), the league (`store.LoadOffseasonLeague` from the current roster season) with each team's final rank from `season_results`, and the previous season's drawn categories (none for a first season).
+3. **Compute** (`offseason.RunAudit`, pure): draw the week's categories (`DrawCategories`, never last week's), rank every team in each (`Rank`), then for each team in final-rank order:
+   - **Known for** (`PickKnownFor`): its three drawn categories with its best ranks; equal ranks ordered by `rng.Hash64(seed, "offseason.knownfor", team, category)`, lower first. Every team, even the last, is relatively good at something.
+   - **Candidates** (`PickCandidates`), one per known-for slot, from the team's own stream `offseason.candidates:<team>` (one draw per slot): the eligible candidate-pool items with any of the category's tags, not already picked; if none, every eligible candidate-pool item not yet picked (a fallback). **While the item pool is small** (before E19.2) a slot with nothing left gets no candidate, so a team may have 1 or 2; a team with none at all fails the Audit (a content bug). Each candidate's targets are previewed with `offseason.ItemStream(seed, team, item)` (`offseason.item:<team>:<item>`), the stream Sunday's Reveal uses, and stored, never served.
+   - **The Hopper:** a team the Hopper calls (E22.1 sets `Auditor.HopperCalls`; nil until then) keeps its known-for categories and gets no candidates.
+4. **Write:** the item registry (`offseason_items`), the Audit (`store.SaveAudit`: `offseason_audits` with the content versions, `offseason_categories` with each winner, its displayed value and every team's ranks, `offseason_known_for`, `offseason_candidates`), then unseal the season's stats (E17.1). A failure anywhere rolls all of it back, and the season stays sealed.
+
+Same season, same seed: the same rows (`audited_at` aside). `GET /seasons/{id}/offseason` publishes the Audit ([api.md](api.md)).
+
 ## Items (E19.1)
 
 An **item** is one offseason change: registered with metadata and either **data** (YAML attribute raises, `content/items/*.yaml`) or **code** (Go in `internal/offseason/items`, for anything that moves players, picks attributes or reads stats). `offseason.Registry` holds both under one set of IDs; an ID used by both stops the server. The core is pure (`internal/offseason`, the `offseason-purity` rule): store reads and writes are in `internal/store/offseason.go`.
