@@ -158,6 +158,9 @@ func (t *Table) resolve(m Modifier) (attr domain.AttrID, isParam bool, prog *vm.
 	}
 	if def, ok := domain.AttrByKey(m.Target.Attr); ok {
 		attr = def.ID
+		if def.AbilityOnly {
+			errs = append(errs, AbilityOnlyError(def.Key))
+		}
 	} else if _, ok := t.params[m.Target.Attr]; ok {
 		isParam = true
 	} else {
@@ -433,3 +436,9 @@ func (t *Table) TakeApplied() []Applied {
 }
 
 func clamp(v, lo, hi float64) float64 { return math.Min(math.Max(v, lo), hi) }
+
+// AbilityOnlyError is the error for a modifier on an attribute only
+// abilities read, at game start (E24.4): the modifier would do nothing.
+func AbilityOnlyError(attr string) error {
+	return fmt.Errorf("%s is read only by abilities, at game start (E24.4): a modifier on it would do nothing", attr)
+}
