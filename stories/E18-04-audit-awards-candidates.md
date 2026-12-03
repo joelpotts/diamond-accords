@@ -9,7 +9,7 @@
 | **Blocks** | E19.6, E21.2, E22.1, E23.1 |
 | **Plan refs** | M5 plan §2 (Saturday), §3.3, §6.1, §6.2, §7, §12 |
 | **Area** | backend |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-11-26 (planned):** From E21.2: the Audit transaction also calls `DecideGrievances` and publishes the verdicts (`upheld` / `dismissed`). Candidate picking must skip items of kind `settlement`, and should pass the candidate's reason tag to the item (E20.2's Equipment Grant uses it as a slot hint). From E18.2/E16.4: run the close through `CloseSeasonTx`, never `CloseSeason`, inside the cycle's transaction.
 
@@ -24,6 +24,20 @@
 As a fan, I want Saturday's Audit to unseal the season's numbers, hand out this week's awards and tell me what each team is known for and which three changes it might get, so that I have something to argue about before Sunday's Reveal.
 
 ## Context
+
+**Revised 2026-12-03 (implemented):** differences from the text below.
+- **Fewer candidates while the item pool is small (product owner, 2026-12-03).** Only two items exist until E19.2, so a team can't always get three distinct candidates. A slot with no eligible item left gets no candidate, and a team may have 1 or 2. The Audit fails (`offseason.ErrNoCandidates`, naming the team) only when a team has none at all. A warning is logged with the count of short teams. Without this the failing step would have stalled the weekly cycle on a persistent league. Once E19.2 adds items every team gets 3.
+- **The Auditor runs on the cycle's transaction:** `Auditor.RunTx(ctx, q, season)` does the work, `Run` wraps it in its own `WriteTx` (tools and tests), and `Auditor.Step()` adapts it to `league.StepFunc` with `audited_at` = the step's due time. It is plugged into `league.CycleSteps.Audit` in `cmd/server/main.go`, which also loads `content/items` at startup (a broken file stops the server) and imports `internal/offseason/items`. `Auditor.Store` is only used by `Run`.
+- **Only the seed is read from the season config**, by the Audit and now by E18.2's close too (`struct{ Seed }` instead of the whole `SeasonConfig`), so an odd field elsewhere in a stored config can't fail either step.
+- **`offseasontest.Stream` calls `offseason.ItemStream`**, so the harness and the Audit share one stream name.
+- **`Candidate.Fallback`** (true when a slot drew from the whole pool) is in the Go type for tests and logs; it isn't stored.
+- **The `weekend` package is excluded from the `offseason-purity` lint rule** (it runs the store transaction); `internal/offseason` itself stays pure.
+- **Store:** `store.IsAudited`, `store.PreviousCategoryIDs` and the read view `Store.OffseasonAudit` (`AuditView`; nil when not audited, `ErrNotFound` for an unknown season) next to `SaveAudit`. Fault injection is a test hook in `weekend` after `SaveAudit` (before the unseal), which covers "no rows" and "stays sealed" at once.
+- **`storetest.SeasonGame`** (new) plays and finishes a real season game, for the weekend and API tests.
+- **API:** `season.number` is `null` for a season without a number (non-persistent). Web types (`OffseasonDTO`, `AuditDTO`, `AuditResultDTO`) are added in `web/src/types/api.ts` since E23.1 hasn't landed; `reveal` and `verdicts` are typed `unknown` until E19.6 and E21.2.
+- **Worked example** is a unit test with test stand-in items under the story's names and seed 1613 (searched for: it orders the rank-4 tie triples, foul balls, sacrifice flies and draws 1 of 4, 1 of 4, 2 of 6), giving The Glove Blessing, Hover-Hog Tune-Up and Night-Shift Bulbs.
+- **Tests on the real content:** the property test (100 seeds, 20 teams) checks known-for, distinct eligible candidates (1-3 with the current pool), tag matches or fallback, determinism and an unchanged league; the database tests play 6 real games on a 4-team league, close it with E18.2's step and audit it.
+- **Not done:** passing the candidate's reason tag to the item (E20.2's slot hint, from the E21.2 note): `Item.ChooseTargets` has no parameter for it; E20.2 can read it from the category when it needs it. Grievances (E21.2) are out of scope as before.
 
 ### Product decisions (already made)
 
@@ -119,14 +133,14 @@ func PickCandidates(c *Context, reg *Registry, pool *CategoryPool, team domain.T
 func RunAudit(c *Context, pool *CategoryPool, reg *Registry, last []string, hopperCalls func(domain.TeamID) bool) (Audit, error)
 ```
 
-- [ ] **`PickKnownFor`:** for each drawn category (in draw order) take the team's `Rank`; sort by rank, then by `rng.Hash64(seed, "offseason.knownfor", string(team), categoryID)`; keep the first 3.
-- [ ] **`PickCandidates`**, for slot `i` = 1..3 with category `known[i-1]`:
+- [x] **`PickKnownFor`:** for each drawn category (in draw order) take the team's `Rank`; sort by rank, then by `rng.Hash64(seed, "offseason.knownfor", string(team), categoryID)`; keep the first 3.
+- [x] **`PickCandidates`**, for slot `i` = 1..3 with category `known[i-1]`:
   1. `r := rng.New(c.Seed).Stream("offseason.candidates:" + string(team))` (created once per team, reused for its three slots).
   2. `list := reg.WithAnyTag(PoolCandidate, category.Tags)`, keeping items that are `Eligible(c, team)` and not already picked for this team (sorted IDs, as the registry returns them).
   3. If `list` is empty: `reg.Pool(PoolCandidate)` with the same filter. Still empty: error `offseason: team <id>: fewer than 3 eligible items`.
   4. `id := list[r.IntN(len(list))]`.
   5. `targets, err := item.ChooseTargets(c, team, ItemStream(c.Seed, team, id))`. `ErrNoTarget` after `Eligible` said yes is a bug in that item: return an error naming the item and team (E19.1's harness tests every item for this).
-- [ ] **`RunAudit`:** `DrawCategories` (with `c.Stats`, `last`, `c.Seed`); `Rank` each; then for each team in `FinalRank` order: `PickKnownFor`, then (unless `hopperCalls(team)`) `PickCandidates`. `RunAudit` never changes `c.League` (checked in a test by comparing JSON before and after).
+- [x] **`RunAudit`:** `DrawCategories` (with `c.Stats`, `last`, `c.Seed`); `Rank` each; then for each team in `FinalRank` order: `PickKnownFor`, then (unless `hopperCalls(team)`) `PickCandidates`. `RunAudit` never changes `c.League` (checked in a test by comparing JSON before and after).
 
 ### 2. Worked example: the Sanitron Scrubbers
 
@@ -218,8 +232,8 @@ DROP TABLE offseason_categories;
 DROP TABLE offseason_audits;
 ```
 
-- [ ] `queries/offseason_audit.sql` (sqlc): inserts for the four tables; `GetOffseasonAudit`; `ListOffseasonCategories`; `ListOffseasonKnownFor`; `ListOffseasonCandidates` (joined to `offseason_items` for name, description and kind); `ListPreviousCategoryIDs` (the previous season's `category_id`s, via E16.3's link).
-- [ ] `internal/store/offseason_audit.go`: `SaveAudit(ctx, q, season string, a offseason.Audit, auditedAt time.Time, catVersion, itemVersion string) error`; `(s *Store) OffseasonAudit(ctx, season) (*AuditView, error)` for the API (nil when not audited, `ErrNotFound` for an unknown season).
+- [x] `queries/offseason_audit.sql` (sqlc): inserts for the four tables; `GetOffseasonAudit`; `ListOffseasonCategories`; `ListOffseasonKnownFor`; `ListOffseasonCandidates` (joined to `offseason_items` for name, description and kind); `ListPreviousCategoryIDs` (the previous season's `category_id`s, via E16.3's link).
+- [x] `internal/store/offseason_audit.go`: `SaveAudit(ctx, q, season string, a offseason.Audit, auditedAt time.Time, catVersion, itemVersion string) error`; `(s *Store) OffseasonAudit(ctx, season) (*AuditView, error)` for the API (nil when not audited, `ErrNotFound` for an unknown season).
 
 ### 4. The Saturday step (`internal/offseason/weekend`)
 
@@ -246,19 +260,19 @@ var ErrNotClosed = errors.New("weekend: the season isn't closed yet")
 func (a *Auditor) Run(ctx context.Context, season string) error
 ```
 
-- [ ] `Run`, inside one `a.Store.WriteTx`:
+- [x] `Run`, inside one `a.Store.WriteTx`:
   1. `offseason_audits` has the season → return nil.
   2. `seasons.closed_at` is not set (E18.2 hasn't closed it) → `ErrNotClosed`.
   3. Read the season config (seed, number), `LoadOffseasonStats`, the final ranks from `season_results`, `LoadOffseasonLeague(RosterSeason)` with each `Team.FinalRank` set, and last week's category IDs (none for the first season).
   4. Build the `Context` (`Caps: offseason.DefaultCaps`) and call `RunAudit`.
   5. `UpsertOffseasonItems`, then `SaveAudit` with `a.Now().UTC()` and both content versions, then `store.UnsealSeasonStats(ctx, q, season)` (E17.1).
   6. Log `season`, categories drawn, teams, duration.
-- [ ] `cmd/server` builds the `Auditor` (loading `content/items` and importing `internal/offseason/items` for its `init`s, as it does `internal/abilities/code`) and hands `Auditor.Run` to E16.4 as the Audit step, adapting to E16.4's step type there.
+- [x] `cmd/server` builds the `Auditor` (loading `content/items` and importing `internal/offseason/items` for its `init`s, as it does `internal/abilities/code`) and hands `Auditor.Run` to E16.4 as the Audit step, adapting to E16.4's step type there.
 
 ### 5. Public API: `GET /api/v1/seasons/{id}/offseason` (audit part)
 
-- [ ] `internal/api/offseason.go`, registered in `leagueRoutes` when `Deps.Offseason` (new `OffseasonReader` interface, implemented by `*store.Store`) is set. DTOs in `internal/api/dto/offseason.go`.
-- [ ] Response, matching E23.1's contract (`OffseasonDTO`; E23.1 builds its page against these names):
+- [x] `internal/api/offseason.go`, registered in `leagueRoutes` when `Deps.Offseason` (new `OffseasonReader` interface, implemented by `*store.Store`) is set. DTOs in `internal/api/dto/offseason.go`.
+- [x] Response, matching E23.1's contract (`OffseasonDTO`; E23.1 builds its page against these names):
 
 ```json
 {
@@ -298,8 +312,8 @@ func (a *Auditor) Run(ctx context.Context, season string) error
   - Unknown season: 404 `not_found`. A season that exists but isn't audited: 200 with `audit: null`.
   - Never in the response: factions, origins, tags, metric keys, the stored rank lists, preview targets, hidden attributes.
   - `cached(w, 60)`.
-- [ ] `docs/api.md`: the endpoint, field meanings, the null rules. `web/src/types/api.ts`: E23.1 adds the TypeScript types; this story adds them only if E23.1 hasn't landed yet, with exactly these names.
-- [ ] An exact-key test (like `TestLeagueResponseKeys`) for every object in the response.
+- [x] `docs/api.md`: the endpoint, field meanings, the null rules. `web/src/types/api.ts`: E23.1 adds the TypeScript types; this story adds them only if E23.1 hasn't landed yet, with exactly these names.
+- [x] An exact-key test (like `TestLeagueResponseKeys`) for every object in the response.
 
 ## Out of scope
 
@@ -320,16 +334,16 @@ func (a *Auditor) Run(ctx context.Context, season string) error
 
 ## Acceptance criteria
 
-- [ ] The Scrubbers worked example is a unit test over a hand-built 8-category ranking and a fixed registry, with the three-way tie at rank 4 resolved by the knownfor hash and the three candidates drawn as described for a seed chosen to give those draws.
-- [ ] Every team gets 3 known-for categories and 3 distinct candidates, each eligible for it, each matching a tag of its category unless the fallback was needed (a property test over 100 seeds on a 20-team fixture league with the full item registry).
-- [ ] A slot whose tags match no eligible item falls back to the whole candidate pool; a pool with fewer than 3 eligible items fails with an error naming the team.
-- [ ] With `HopperCalls` returning true for one team, that team has known-for rows and no candidates (`candidates: []` in the API).
-- [ ] `Auditor.Run` writes `offseason_audits`, 8 `offseason_categories`, 3 known-for and 3 candidate rows per team in one transaction; a second `Run` changes nothing; a failure part-way (a fault injected in `SaveAudit`) leaves no rows.
-- [ ] Running the Audit on an unclosed season returns `ErrNotClosed` and writes nothing; the season stays sealed.
-- [ ] No category from the previous season's Audit is drawn again (two audited seasons in a test).
-- [ ] The season's stats are sealed before the Audit and unsealed after it (`seasons.stats_sealed` goes 1 → 0 in the Audit's transaction; a fault injected after `SaveAudit` leaves it sealed).
-- [ ] `GET /seasons/{id}/offseason` returns `audit: null` before, the full audit after, 404 for an unknown season, and passes the exact-key test; no response contains `faction`, `origin`, `tags` or an attribute key (a test greps the JSON).
-- [ ] Two runs on identical databases give identical rows (apart from `audited_at`).
+- [x] The Scrubbers worked example is a unit test over a hand-built 8-category ranking and a fixed registry, with the three-way tie at rank 4 resolved by the knownfor hash and the three candidates drawn as described for a seed chosen to give those draws.
+- [x] Every team gets 3 known-for categories and 3 distinct candidates, each eligible for it, each matching a tag of its category unless the fallback was needed (a property test over 100 seeds on a 20-team fixture league with the full item registry).
+- [x] A slot whose tags match no eligible item falls back to the whole candidate pool; a pool with fewer than 3 eligible items fails with an error naming the team.
+- [x] With `HopperCalls` returning true for one team, that team has known-for rows and no candidates (`candidates: []` in the API).
+- [x] `Auditor.Run` writes `offseason_audits`, 8 `offseason_categories`, 3 known-for and 3 candidate rows per team in one transaction; a second `Run` changes nothing; a failure part-way (a fault injected in `SaveAudit`) leaves no rows.
+- [x] Running the Audit on an unclosed season returns `ErrNotClosed` and writes nothing; the season stays sealed.
+- [x] No category from the previous season's Audit is drawn again (two audited seasons in a test).
+- [x] The season's stats are sealed before the Audit and unsealed after it (`seasons.stats_sealed` goes 1 → 0 in the Audit's transaction; a fault injected after `SaveAudit` leaves it sealed).
+- [x] `GET /seasons/{id}/offseason` returns `audit: null` before, the full audit after, 404 for an unknown season, and passes the exact-key test; no response contains `faction`, `origin`, `tags` or an attribute key (a test greps the JSON).
+- [x] Two runs on identical databases give identical rows (apart from `audited_at`).
 
 ## Test plan
 

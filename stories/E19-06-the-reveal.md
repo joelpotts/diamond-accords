@@ -13,6 +13,8 @@
 
 > **Revised 2026-11-26 (planned):** From E21.2/E21.3: `Steps.Settlement` calls E21.2's `ApplySettlements`, which writes a `settlement_skipped` ledger row for a plaintiff being Hoppered; `Steps.TeamAbility` calls E21.3's `AwardTeamAbilities` (idempotent, also called by E16.3). From E20.2: gear state goes through `Revealer.Extensions`.
 
+> **Revised 2026-12-03 (planned):** From E18.4 (implemented): a team may have fewer than 3 candidates while the item pool is small (before E19.2): draw uniformly from the ones it has. The weekend package is `internal/offseason/weekend` with the `Auditor` pattern (`RunTx` on the cycle's queries, `Run` in its own transaction, `Step()` for `league.CycleSteps`); give the Revealer the same shape. `offseason.ItemStream(seed, team, item)` exists; candidates are read with `ListOffseasonCandidates` (stored `targets` are Saturday's preview).
+
 ## User story
 
 As a fan, I want Sunday's Reveal to draw one of each team's three candidates and apply every change at once, from last place to the champion, so that the league visibly changes before Monday's new season and I can see exactly what each team got.
