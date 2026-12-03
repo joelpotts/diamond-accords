@@ -72,6 +72,9 @@ type Deps struct {
 	// Cycle, when set, is the persistent league's weekly cycle (E16.5's
 	// admin controls); nil on a random league.
 	Cycle CycleAdmin
+	// Offseason, when set with League, serves GET /seasons/{id}/offseason
+	// (E18.4's Audit; E19.6's Reveal).
+	Offseason OffseasonReader
 	// Seals, when set with League, serves the admin's dev-only toggle of
 	// a season's sealed stats (GET/PUT /admin/seasons/{id}/seal).
 	Seals SealAdmin
