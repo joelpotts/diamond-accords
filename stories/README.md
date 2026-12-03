@@ -304,7 +304,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 ### E19 — Offseason Items (M5)
 | ID | Story | Pts | Status | File |
 |---|---|---|---|---|
-| E19.1 | The item registry *(added)* | 8 | To do | [E19-01-item-registry.md](E19-01-item-registry.md) |
+| E19.1 | The item registry *(added)* | 8 | Done | [E19-01-item-registry.md](E19-01-item-registry.md) |
 | E19.2 | Upgrade and team-wide items *(added)* | 5 | To do | [E19-02-upgrade-and-team-items.md](E19-02-upgrade-and-team-items.md) |
 | E19.3 | Ability items *(added)* | 3 | To do | [E19-03-ability-items.md](E19-03-ability-items.md) |
 | E19.4 | Role, lineup and pitch items *(added)* | 5 | To do | [E19-04-role-lineup-pitch-items.md](E19-04-role-lineup-pitch-items.md) |

@@ -13,6 +13,8 @@
 
 > **Revised 2026-11-26 (planned):** From E21.2: the Audit transaction also calls `DecideGrievances` and publishes the verdicts (`upheld` / `dismissed`). Candidate picking must skip items of kind `settlement`, and should pass the candidate's reason tag to the item (E20.2's Equipment Grant uses it as a slot hint). From E18.2/E16.4: run the close through `CloseSeasonTx`, never `CloseSeason`, inside the cycle's transaction.
 
+> **Revised 2026-12-03 (planned):** From E19.1 (implemented): `offseasontest.Stream(c, team, item)` already builds `offseason.item:<team>:<item>`; when this story adds `offseason.ItemStream`, make `offseasontest.Stream` call it so the harness and the Audit can't drift. The item registry is `offseason.LoadItems(os.DirFS(<content>/items))` plus `offseason.NewRegistry`, with `_ "baseball-sim/internal/offseason/items"` imported for the code items; nothing loads it at server start yet.
+
 > **Revised 2026-12-03 (planned):** From E18.3 (implemented): `offseason.KnownForSize = 3` already exists (`internal/offseason/draw.go`, `DrawCategories` uses it); `audit.go` declares only `CandidatesPerTeam`. The loaded pool is `app.categories` in `cmd/server/main.go`. The stats loader is `store.LoadOffseasonStats(ctx, q, season)`; it returns an error when a season has games without `team_lines` (played before E18.1 and never recomputed), so the Audit step fails loudly instead of awarding on zeros.
 
 > **Revised 2026-12-01 (planned):** E17.1 is done and the weekly cycle's audit step already calls `store.UnsealSeasonStats` after `Steps.Audit`, in the same transaction. This story's Audit step doesn't need to unseal; doing so as well is harmless (idempotent). Plug the step into `league.CycleSteps.Audit` in `cmd/server/main.go` (`newGameServices`).

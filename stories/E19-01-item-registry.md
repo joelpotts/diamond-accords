@@ -9,7 +9,7 @@
 | **Blocks** | E18.4, E19.2, E19.3, E19.4, E19.5, E19.6, E20.2, E21.2 |
 | **Plan refs** | M5 plan §3.2, §8 (intro), §8.1, §8.8, §11.2, §12 |
 | **Area** | backend / content |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-11-26 (planned):** From E21.2: the item `Context` needs an `Opponent` field (the defendant, for Settlements), and items need a kind `settlement` that is never drawn as a candidate. From E20.1/E20.2: gear items are ordinary items of kind `gear`, and their factions include the ten minor sponsors. Gear factions and origins stay out of `gear_types.definition`.
 
@@ -20,6 +20,19 @@
 As the league, I want every offseason item registered in one place, as YAML data or Go code, with shared helpers that pick targets, respect the caps and record every change, so that item stories only write content and the Reveal can apply any item the same way.
 
 ## Context
+
+**Revised 2026-12-03 (implemented):** differences from the text below.
+- **Built as specified:** `internal/offseason/{item,league,context,targets,apply,change,itemdef,itemloader,registry}.go` (`Base` is in `item.go`), `internal/offseason/items` with Gene Polish, `content/items/upgrades.yaml` with Remedial Batting Clinic, `offseasontest`, migration `00014_offseason_items.sql` (copied from this file), the queries, `internal/store/offseason.go`, `configfiles.RatingsYAML`, `simcli items`, `make items-check` and the docs.
+- **The defendant is `Context.Defendant`**, as in the scope; the 2026-11-26 note's `Opponent` is the same field.
+- **Settlements:** a `settlement` item defaults to `pool: settlement`, and a `settlement` item in the candidate pool is refused (`Register` panics, `LoadItems` reports it), so one can never be a candidate.
+- **`League.Validate(caps)`** takes the caps and checks abilities, pitches, attribute ranges, rosters and ability meta; it doesn't check the growth cap, since a swap can bring a value above it. The harness (`offseasontest.Apply`) checks raises against the cap.
+- **Extra helpers:** `Context.Ceiling` (the growth ceiling, used by `Headroom` and `SetAttrs`), `Registry.Impl`, `offseason.Kinds`, `offseason.Sources` with `Source.Valid`, `offseason.SourceGenerated`, `store.OffseasonChanges` (reads the ledger back), the `ListOffseasonItems` query, and in the harness `NewContext` (for `simcli items`), `Stream` (the Reveal's stream name, `offseason.item:<team>:<item>`) and `Weights`.
+- **Helper details:** `SetAttrs` with `capped` never lowers a value already above the ceiling, and returns `ErrNoTarget` when nothing changes; `AddPitch` on a kind the player already throws is `ErrNoTarget`; `SetPitchGrade` that wouldn't raise is `ErrNoTarget`; `SetLineup` returns a team-level change (no player).
+- **Data items default `version` to 1**, like abilities.
+- **Gene Polish follows the E19.2 note now:** `lowestThree` also skips the ability-only attributes (Leadership, Stamina, Durability) and Composure for non-pitchers, besides the platoon attributes.
+- **`savePlayer` takes ability meta** through `savePlayerWith` (seeding passes none: `0, generated`), and `LoadTeam`'s body became `loadTeam` on a caller's queries so `LoadOffseasonLeague` can run in one transaction. `savePlayer`'s doc says seeding must not run on a league that has had a Reveal.
+- **Worked examples** are tests on a hand-adjusted fixture (team `T06` of a 6-team `offseasontest` league, enginetest player IDs) rather than the Sanitron Scrubbers: Remedial Batting Clinic picks the catcher with the lowest OPS and raises Contact 50 → 53 (clamped at 38 + 15) and Eye 41 → 44; Gene Polish picks the pitcher (the only player with headroom) and raises Speed 12, Stealing 14 and Bunting 19 by 3, and with Speed at its cap picks Stealing, Bunting and Gap.
+- **Not wired into the server yet:** nothing loads `content/items` at startup; the Audit (E18.4) and the Reveal (E19.6) do, through `LoadItems` and `NewRegistry`.
 
 ### Product decisions (already made)
 
@@ -143,7 +156,7 @@ var (
 )
 ```
 
-- [ ] `ItemFactions` (Decision above), and `Meta.validate()` with every rule from section 6 that applies to code items.
+- [x] `ItemFactions` (Decision above), and `Meta.validate()` with every rule from section 6 that applies to code items.
 
 ### 2. The league model and the Context (`internal/offseason/league.go`, `context.go`)
 
@@ -276,10 +289,10 @@ func (c *Context) SetPositions(p domain.PlayerID, pos []domain.PositionRating) (
 func (c *Context) SetLineup(team domain.TeamID, lineup [domain.LineupSize]domain.LineupSlot) (Change, error)
 ```
 
-- [ ] **Attribute growth cap:** `ceiling = min(Generated[a] + Caps.AttrGrowth, AttrDef.Max)`. A player already above the ceiling (a swap brought it in) has headroom 0, never negative. Raising never lowers.
-- [ ] **Ability cap:** `len(Abilities) <= Caps.Abilities` always holds after `GiveAbility`. A player who already holds the ability gets `ErrAbilityHeld` (the `player_abilities` primary key would refuse it anyway).
-- [ ] **Pitch cap:** `len(Pitches) <= Caps.Pitches`.
-- [ ] `Visible` before and after come from `ratings.Derive(c.Weights, player)`.
+- [x] **Attribute growth cap:** `ceiling = min(Generated[a] + Caps.AttrGrowth, AttrDef.Max)`. A player already above the ceiling (a swap brought it in) has headroom 0, never negative. Raising never lowers.
+- [x] **Ability cap:** `len(Abilities) <= Caps.Abilities` always holds after `GiveAbility`. A player who already holds the ability gets `ErrAbilityHeld` (the `player_abilities` primary key would refuse it anyway).
+- [x] **Pitch cap:** `len(Pitches) <= Caps.Pitches`.
+- [x] `Visible` before and after come from `ratings.Derive(c.Weights, player)`.
 
 ### 5. Changes (`internal/offseason/change.go`)
 
@@ -363,9 +376,9 @@ func (k ChangeKind) Valid() bool
     - { attr: Eye, add: 3 }
 ```
 
-- [ ] `pick` meanings, in preference order: `random` = `Shuffled(r, Members(among))`; `stat` = `ByStat`; `attr` (with `attr:` instead of `stat:`) = `ByAttr`; `role` = `Members(pitcher|catcher)`; `everyone` = `Members(all|position)`, every one of them with headroom (no `count`).
-- [ ] A data item's `Eligible` is "at least one candidate has headroom in at least one effect attribute"; `ChooseTargets` takes the first `count` candidates with headroom (`WithHeadroom`); `Apply` calls `Raise` on each target and returns one `ChangeAttributes` per player that moved.
-- [ ] **Validation** (`LoadItems(fsys fs.FS) (*ItemCatalog, error)`, every problem as `file:line id: message`; one table-driven test case per rule):
+- [x] `pick` meanings, in preference order: `random` = `Shuffled(r, Members(among))`; `stat` = `ByStat`; `attr` (with `attr:` instead of `stat:`) = `ByAttr`; `role` = `Members(pitcher|catcher)`; `everyone` = `Members(all|position)`, every one of them with headroom (no `count`).
+- [x] A data item's `Eligible` is "at least one candidate has headroom in at least one effect attribute"; `ChooseTargets` takes the first `count` candidates with headroom (`WithHeadroom`); `Apply` calls `Raise` on each target and returns one `ChangeAttributes` per player that moved.
+- [x] **Validation** (`LoadItems(fsys fs.FS) (*ItemCatalog, error)`, every problem as `file:line id: message`; one table-driven test case per rule):
   - unknown keys (top level, `target`, effects);
   - `id` regex; unique across files (and across data and code in `NewRegistry`);
   - `name`, `description`, `origin` non-empty; `faction` in `ItemFactions`; `version >= 1`;
@@ -394,8 +407,8 @@ func (r *Registry) WithAnyTag(pool string, tags []string) []string // sorted; an
 func (r *Registry) Version() string                     // hex SHA-256 over (id, impl, version) in ID order
 ```
 
-- [ ] `internal/offseason/items/items.go`: package doc ("one file per code item, each registering from init; commands that run the offseason import it for that side effect") and `var Shipped = []string{"gene_polish"}`; a test checks `CodeItemIDs()` equals `Shipped` (as `internal/abilities/code`).
-- [ ] `internal/offseason/base.go`: `type Base struct{ M Meta }` with `func (b Base) Meta() Meta`, so code items embed it.
+- [x] `internal/offseason/items/items.go`: package doc ("one file per code item, each registering from init; commands that run the offseason import it for that side effect") and `var Shipped = []string{"gene_polish"}`; a test checks `CodeItemIDs()` equals `Shipped` (as `internal/abilities/code`).
+- [x] `internal/offseason/base.go`: `type Base struct{ M Meta }` with `func (b Base) Meta() Meta`, so code items embed it.
 
 ### 8. Storage (one new goose migration, `make migrate-new name=offseason_items`)
 
@@ -452,9 +465,9 @@ ALTER TABLE player_abilities DROP COLUMN source;
 ALTER TABLE player_abilities DROP COLUMN acquired_season;
 ```
 
-- [ ] `queries/reference.sql`: `InsertPlayerAbility` takes `acquired_season` and `source`; `ListPlayerAbilities` returns them (ordered by slot); new `GetGeneratedAttributes` (`ORDER BY version LIMIT 1`). `savePlayer` (seeding) writes `0, 'generated'`.
-- [ ] `queries/offseason.sql`: `UpsertOffseasonItem`, `InsertOffseasonChange`, `ListOffseasonChangesBySeason` (explicit columns), `ListOffseasonChangesByPlayer`, `ListOffseasonChangesByTeam`.
-- [ ] `internal/store/offseason.go`, package-level functions so E19.6 can run them in one `WriteTx`:
+- [x] `queries/reference.sql`: `InsertPlayerAbility` takes `acquired_season` and `source`; `ListPlayerAbilities` returns them (ordered by slot); new `GetGeneratedAttributes` (`ORDER BY version LIMIT 1`). `savePlayer` (seeding) writes `0, 'generated'`.
+- [x] `queries/offseason.sql`: `UpsertOffseasonItem`, `InsertOffseasonChange`, `ListOffseasonChangesBySeason` (explicit columns), `ListOffseasonChangesByPlayer`, `ListOffseasonChangesByTeam`.
+- [x] `internal/store/offseason.go`, package-level functions so E19.6 can run them in one `WriteTx`:
 
 ```go
 // LoadOffseasonLeague reads every team's current roster and lineup (from
@@ -480,8 +493,8 @@ func UpsertOffseasonItems(ctx context.Context, q *db.Queries, r *offseason.Regis
 
 ### 9. The two worked-example items
 
-- [ ] `content/items/upgrades.yaml` starts with **Remedial Batting Clinic** (YAML in section 6; E19.2 adds the rest of §8.1 to this file and §8.4 to `team.yaml`).
-- [ ] `internal/offseason/items/gene_polish.go`, **Gene Polish** (M5 plan §8.1: "A random player: +3 to their three lowest attributes", tags `underdog, oddity`, presenter Synthexa):
+- [x] `content/items/upgrades.yaml` starts with **Remedial Batting Clinic** (YAML in section 6; E19.2 adds the rest of §8.1 to this file and §8.4 to `team.yaml`).
+- [x] `internal/offseason/items/gene_polish.go`, **Gene Polish** (M5 plan §8.1: "A random player: +3 to their three lowest attributes", tags `underdog, oddity`, presenter Synthexa):
 
 ```go
 package items
@@ -557,8 +570,8 @@ Sanitron Scrubbers, season 3 (`SeasonNumber` 3), season seed `S`.
 
 ### 11. The test harness and a CLI
 
-- [ ] `config/embed.go`: embed `ratings.yaml` as `configfiles.RatingsYAML`, so tests and the harness build weights with `ratings.ParseWeights` without reading disk.
-- [ ] `internal/offseason/offseasontest` (pure, no `content/`, like `enginetest`):
+- [x] `config/embed.go`: embed `ratings.yaml` as `configfiles.RatingsYAML`, so tests and the harness build weights with `ratings.ParseWeights` without reading disk.
+- [x] `internal/offseason/offseasontest` (pure, no `content/`, like `enginetest`):
 
 ```go
 // League builds an n-team league from enginetest.Team with attributes drawn
@@ -576,10 +589,10 @@ func Apply(t testing.TB, c *offseason.Context, it offseason.Item, team domain.Te
 ```
 
   `Apply`'s invariants, checked on every call: nothing on the receiving team went down (boons only); every attribute within `min(Generated+15, max)` unless it was already above before; at most 3 abilities and 5 pitches each; `League.Validate()` passes; every Change has a valid kind and a `Before` different from its `After`; `ChooseTargets` left the league byte-for-byte unchanged (compare JSON before and after).
-- [ ] A property test runs **every registered item** (data and code) on every team of a 6-team fixture league over 50 seeds through `offseasontest.Apply`. Item stories (E19.2–E19.5, E20.2, E21.2) get this coverage for free.
-- [ ] `go run ./cmd/simcli items [--item ID] [--seed 7] [--teams 6]`: builds the fixture league, applies each item (or one) to the last-place team and prints the targets and the deltas. Document it in `cmd/simcli/README.md`.
-- [ ] `Makefile`: `items-check: go test ./internal/offseason/... -run 'TestRepoItems|TestEveryItem' -count=1` (content plus the property test), in `.PHONY`.
-- [ ] `docs/offseason.md`: the item format, the interface, the helpers, the caps, the ledger and its kinds.
+- [x] A property test runs **every registered item** (data and code) on every team of a 6-team fixture league over 50 seeds through `offseasontest.Apply`. Item stories (E19.2–E19.5, E20.2, E21.2) get this coverage for free.
+- [x] `go run ./cmd/simcli items [--item ID] [--seed 7] [--teams 6]`: builds the fixture league, applies each item (or one) to the last-place team and prints the targets and the deltas. Document it in `cmd/simcli/README.md`.
+- [x] `Makefile`: `items-check: go test ./internal/offseason/... -run 'TestRepoItems|TestEveryItem' -count=1` (content plus the property test), in `.PHONY`.
+- [x] `docs/offseason.md`: the item format, the interface, the helpers, the caps, the ledger and its kinds.
 
 ## Out of scope
 
@@ -600,16 +613,16 @@ func Apply(t testing.TB, c *offseason.Context, it offseason.Item, team domain.Te
 
 ## Acceptance criteria
 
-- [ ] `LoadItems` rejects each invalid case in the validation table with a message naming file, line and id; `make items-check` passes on the repo content.
-- [ ] `NewRegistry` refuses an ID used by a data and a code item; `Register` panics on a duplicate or an invalid Meta; `CodeItemIDs()` equals `items.Shipped`.
-- [ ] `Raise` never exceeds `min(Generated+15, max)`, never lowers, returns `ok=false` with no change when fully capped; `GiveAbility` forgets the oldest at 3 (lowest `AcquiredSeason`, then slot) and refuses a held or negative ability; `AddPitch` refuses a 6th pitch; each has table-driven tests.
-- [ ] The Remedial Batting Clinic and Gene Polish worked examples are tests with the numbers above (a hand-built fixture), including the clamped Contact +3.
-- [ ] `ChooseTargets` never changes the league (checked by the harness for every item).
-- [ ] The every-item property test passes over 50 seeds × 6 teams.
-- [ ] Migration up and down work on a database with existing `player_abilities` rows (they get `0, 'generated'`).
-- [ ] `LoadOffseasonLeague` then `SaveOffseasonLeague` with nothing dirty writes nothing; with one raised player writes exactly one new `player_attributes` version with recomputed visible ratings, keeps ability meta, and leaves season N's rosters and lineups untouched.
-- [ ] `InsertOffseasonChanges` rejects an unknown kind or source; rows round-trip with identical JSON.
-- [ ] No faction or origin appears in any table (a test greps the schema and an upserted `offseason_items` row).
+- [x] `LoadItems` rejects each invalid case in the validation table with a message naming file, line and id; `make items-check` passes on the repo content.
+- [x] `NewRegistry` refuses an ID used by a data and a code item; `Register` panics on a duplicate or an invalid Meta; `CodeItemIDs()` equals `items.Shipped`.
+- [x] `Raise` never exceeds `min(Generated+15, max)`, never lowers, returns `ok=false` with no change when fully capped; `GiveAbility` forgets the oldest at 3 (lowest `AcquiredSeason`, then slot) and refuses a held or negative ability; `AddPitch` refuses a 6th pitch; each has table-driven tests.
+- [x] The Remedial Batting Clinic and Gene Polish worked examples are tests with the numbers above (a hand-built fixture), including the clamped Contact +3.
+- [x] `ChooseTargets` never changes the league (checked by the harness for every item).
+- [x] The every-item property test passes over 50 seeds × 6 teams.
+- [x] Migration up and down work on a database with existing `player_abilities` rows (they get `0, 'generated'`).
+- [x] `LoadOffseasonLeague` then `SaveOffseasonLeague` with nothing dirty writes nothing; with one raised player writes exactly one new `player_attributes` version with recomputed visible ratings, keeps ability meta, and leaves season N's rosters and lineups untouched.
+- [x] `InsertOffseasonChanges` rejects an unknown kind or source; rows round-trip with identical JSON.
+- [x] No faction or origin appears in any table (a test greps the schema and an upserted `offseason_items` row).
 
 ## Test plan
 
