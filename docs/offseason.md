@@ -106,6 +106,23 @@ Saturday 00:00 UTC, in one write transaction (`weekend.Auditor`, the weekly cycl
 
 Same season, same seed: the same rows (`audited_at` aside). `GET /seasons/{id}/offseason` publishes the Audit ([api.md](api.md)).
 
+## The Reveal (E19.6)
+
+Sunday 12:00 UTC, in one write transaction (`weekend.Revealer`, the weekly cycle's reveal step; `Run` for tools, `RunTx` on a caller's transaction, `Step()` for the cycle, which records the step's due time as `revealed_at`):
+
+1. **Only once, only audited.** A season with an `offseason_reveals` row returns nil and changes nothing. A season without an Audit is `weekend.ErrNotAudited`.
+2. **Read:** the season's seed and number, its stats, the current league (`store.LoadOffseasonLeague`) with final ranks, each `Revealer.Extensions` state (E20.1/E20.2 gear), Saturday's candidates (`store.RevealCandidates`), and the extension steps (`Revealer.Steps`, nil until E21.2/E21.3/E22.1).
+3. **Compute** (`offseason.Reveal`, pure). Every team in **reveal order, last place first** (reveal order 1 = last place, n = champion), gets a block:
+   - **Its item.** One uniform draw from its candidates, from `offseason.draw:<team>` (`IntN(len(candidates))`). The drawn item runs with `offseason.ItemStream(seed, team, item)`, the stream Saturday's preview used. **Fallback:** Saturday's eligibility can be stale (a lower team's change, a full cap), so if the drawn item isn't eligible or returns `ErrNoTarget`, the others are tried in slot order; if none applies, the block is one `none` row for the drawn item. The draw is never redone, so the published draw is always the uniform pick. An `Apply` that returns `ErrNoTarget` is rolled back in memory, so nothing half-applies.
+   - **Its Settlement** (`Steps.Settlement`, E21.2; stream `offseason.settlement:<team>`).
+   - **Its team ability** (`Steps.TeamAbility`, E21.3-E21.5; stream `offseason.team_ability:<team>`).
+   - **The Hopper** (`Steps.Hopper`, E22.1): the teams it names skip their item and Settlement (their team ability still runs); after every block it resets them (stream `offseason.hopper`) at reveal order n + 1.
+
+   Every change gets its block's `reveal_order`, the team (unless the step named one), and `seq` 1.. over the whole Reveal. Item changes have source `item`; a step's changes keep the source it set (default: the step's own). Then every kind and source is checked and the league validated. Any error other than `ErrNoTarget` aborts the Reveal.
+4. **Write:** the item registry, the league (`store.SaveOffseasonLeague`: one attributes version per changed player, lineups in the roster season that next season copies), each extension's state, then `store.SaveReveal`: `offseason_reveals` (publishes it), one `offseason_draws` row per team (`slot`, drawn `item_id`, `applied_item_id`, `hoppered`) and the ledger. A failure anywhere rolls all of it back; E16.4 retries the step from scratch and gets the same result.
+
+Because lower teams go first, a lower team's ⚖ item (E19.5, E20.2) takes from a higher team **before** that team's own item applies. Season N's rosters, lineups and game setups are never touched, so old games replay exactly; season N+1 (E16.3) copies the changed league. Same database, seed and content: the same draws, ledger and attributes (`revealed_at` aside). `GET /seasons/{id}/offseason` publishes it ([api.md](api.md)) with deltas, never values. `simcli offseason` runs an Audit and a Reveal on a fixture league ([cmd/simcli/README.md](../cmd/simcli/README.md#simcli-offseason)).
+
 ## Items (E19.1)
 
 An **item** is one offseason change: registered with metadata and either **data** (YAML attribute raises, `content/items/*.yaml`) or **code** (Go in `internal/offseason/items`, for anything that moves players, picks attributes or reads stats). `offseason.Registry` holds both under one set of IDs; an ID used by both stops the server. The core is pure (`internal/offseason`, the `offseason-purity` rule): store reads and writes are in `internal/store/offseason.go`.
