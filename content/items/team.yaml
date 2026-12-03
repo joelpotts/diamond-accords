@@ -1,0 +1,55 @@
+# Team-wide offseason items (M5 plan §8.4, story E19.2). The format is in
+# docs/offseason.md. Names and descriptions are public; faction and origin
+# are internal design data (lore.md §0.3): never stored, served or shown.
+
+- id: team_building_retreat
+  name: "Team-Building Retreat"
+  description: "Everyone: Clutch +2. The pitcher: Composure +3."
+  kind: team
+  tags: [team, composure]
+  faction: Synthexa
+  origin: "A weekend at a Synthexa wellness retreat. Everyone comes back calm and nobody says why."
+  changes:
+    - target: { pick: everyone }
+      effects:
+        - { attr: Clutch, add: 2 }
+    - target: { pick: role, among: pitcher }
+      effects:
+        - { attr: Composure, add: 3 }
+
+- id: matching_jackets
+  name: "Matching Jackets"
+  description: "Everyone: Consistency +6."
+  kind: team
+  tags: [team]
+  faction: Glamwave
+  origin: "Glamwave fits the whole team in matching jackets. Be Seen. Always."
+  target: { pick: everyone }
+  effects:
+    - { attr: Consistency, add: 6 }
+
+- id: commuter_rail_pass
+  name: "Commuter Rail Pass"
+  description: "Everyone: BaseRunning +2."
+  kind: team
+  tags: [speed, team]
+  faction: Maglev Transit
+  origin: "A season pass on the Maglev for the whole roster. Mind the Gap."
+  target: { pick: everyone }
+  effects:
+    - { attr: BaseRunning, add: 2 }
+
+- id: pep_talk_hologram
+  name: "The Pep Talk Hologram"
+  description: "Everyone: Clutch +2. The team's captain (the highest-Leadership player with a Leadership ability): Leadership +6."
+  kind: team
+  tags: [team, clutch]
+  faction: NovaCast
+  origin: "A NovaCast hologram of the team's loudest voice, playing in the clubhouse on a loop."
+  changes:
+    - target: { pick: everyone }
+      effects:
+        - { attr: Clutch, add: 2 }
+    - target: { pick: attr, attr: Leadership, order: highest, requires_scaled: Leadership }
+      effects:
+        - { attr: Leadership, add: 6 }

@@ -46,7 +46,11 @@ func cmdItems(_ context.Context, cfg config.Config, args []string, stdout, stder
 		}
 		ids = []string{*only}
 	}
-	fmt.Fprintf(stdout, "items: %d items on the last-place team of a %d-team fixture league (seed %d)\n", len(ids), *teams, *seed)
+	noun := "items"
+	if len(ids) == 1 {
+		noun = "item"
+	}
+	fmt.Fprintf(stdout, "items: %d %s on the last-place team of a %d-team fixture league (seed %d)\n", len(ids), noun, *teams, *seed)
 	for _, id := range ids {
 		c, err := offseasontest.NewContext(*seed, *teams)
 		if err != nil {

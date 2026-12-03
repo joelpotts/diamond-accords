@@ -137,9 +137,42 @@ An **item** is one offseason change: registered with metadata and either **data*
     - { attr: Eye, add: 3 }
 ```
 
-`pick` gives a preference order: `random` (the members shuffled with the item's stream), `stat` (`ByStat`), `attr` (`ByAttr`, with `attr:` instead of `stat:`), `role` (`among: pitcher` or `catcher`), `everyone` (`among: all` or `position`: every one with headroom). The item takes the first `count` with headroom in an effect attribute and raises each (one `attributes` change per player that moved). It is eligible when someone has headroom.
+`pick` gives a preference order: `random` (the members shuffled with the item's stream), `stat` (`ByStat`), `attr` (`ByAttr`, with `attr:` instead of `stat:`), `role` (`among: pitcher` or `catcher`), `everyone` (`among: all` or `position`: every one with room), `rest` (every player an earlier change of the item didn't pick; never the first change).
 
-Every problem is reported as `file:line id: message`: unknown keys (top level, `target`, effects); the id; name, description, origin; faction; version; `kind` is `upgrade` or `team` (anything else is code); pool; tags; `pick`, `among` for the pick, `stat` a player metric, `attr` an attribute, `order`, `count` 1-9 and none for `everyone`, `fallback` only `random` with `pick: stat`; effects 1-4, each a known attribute, not `VsLHP`/`VsRHP` (a -15..15 scale), `add` 1-10, no attribute twice. `make items-check` loads the repo's items and runs every item (data and code) through the harness below.
+**Several changes** (E19.2): instead of one `target` and `effects`, an item may list `changes:`, each `{target, effects}`, applied in order (Altitude Training: the pitcher's Velocity and Composure, then Stamina if the pitcher has a Stamina ability). The first change decides eligibility; a later one that finds nobody is skipped. An item's changes to one player make **one** ledger row and one attributes version, listing only what moved.
+
+**`requires_scaled: Leadership | Stamina | Durability`** (E19.2) keeps only candidates holding an ability that scales with that attribute (`Context.ScalesWith`: E24.4's `amount_from`/`limit_from`, or a code ability's `ScalesWith`). Those three attributes may be raised only in a change with it, so an item never raises an attribute that does nothing for the player. Never in the first change. Clutch and Consistency are raised for anyone: they start to count with E24.1 and E24.3.
+
+**The cap rule** (E19.2 rule 1.4): each attribute gets `min(amount, room)`. A ranked or random change walks its order twice: pass 1 takes the first targets that get **every amount in full**; if that's fewer than `count`, pass 2 fills up with the first that aren't **blocked** (every attribute at its cap), with clamped amounts. Blocked players are never picked; `everyone` and `rest` skip them. So the worst batter by OPS with Contact room 1 is passed over for the next one who gets the full +5, unless nobody does.
+
+Every problem is reported as `file:line id: message`: unknown keys (top level, `target`, effects, `changes[n].…`); the id; name, description, origin; faction; version; `kind` is `upgrade` or `team` (anything else is code); pool; tags; one of target/effects or changes (1-4); `pick`, `among` for the pick, `stat` a player metric, `attr` an attribute, `order`, `count` 1-9 and none for `everyone`/`rest`, `fallback` only `random` with `pick: stat`, `rest` and `requires_scaled` not in the first change, `requires_scaled` only Leadership, Stamina or Durability; effects 1-4, each a known attribute, not `VsLHP`/`VsRHP` (a -15..15 scale), Leadership/Stamina/Durability only with `requires_scaled`, `add` 1-10, no attribute twice. A change's errors start with `change N:`. `make items-check` loads the repo's items and runs every item (data and code) through the harness below; a test checks each data item's description names every attribute and amount it raises.
+
+### The perks (E19.1, E19.2)
+
+| Item | Kind | Target | Change | Tags |
+|---|---|---|---|---|
+| Remedial Batting Clinic | upgrade | the lowest OPS | Contact +5, Eye +3 | contact, underdog |
+| Limb Lease Program | upgrade | a random position player | Power +5, ArmStrength +3 | power |
+| Sugar Water Sponsorship | upgrade | a random player | Speed +5, BaseRunning +2 | speed |
+| Night-Shift Bulbs | upgrade | the two with the most strikeouts | Eye +4, AvoidK +3 | eye, contact |
+| Laugh-Track Confidence | upgrade | the most runners left on base | Clutch +8 | clutch |
+| Altitude Training | upgrade | the pitcher | Velocity +4, Composure +2; Stamina +5 with a Stamina ability | pitching |
+| Monastery Retreat | upgrade | the pitcher | Control +5, Composure +3 | control |
+| The Glove Blessing | upgrade | the most errors | Hands +6, Reaction +2 | defense |
+| Hover-Hog Tune-Up | upgrade | the lowest Speed | Speed +6, Stealing +4 | speed, underdog |
+| Sleep Study | upgrade | the most plate appearances | Consistency +10; Durability +5 to the Durability-ability holder with the most | stamina |
+| Premium Coverage | upgrade | the most hit by pitches | Consistency +8, Clutch +4; Durability +5 to the most-hit Durability-ability holder | toughness |
+| Batting Cage Arcade Pass | upgrade | two random players | Contact +3, Gap +3 | contact, power |
+| Deep Core Sample | upgrade | the most warning-track flyouts, else random | Power +6 | power |
+| Framing Seminar | upgrade | the catcher | Framing +5, Blocking +3 | pitching, defense |
+| Gene Polish (code) | upgrade | a random player | +3 to their three lowest attributes (no platoon; Composure only for the pitcher; Leadership/Stamina/Durability only with a scaling ability) | underdog, oddity |
+| Patch Notes v2.0 (code) | upgrade | a random player | +2 to every attribute of one random group (Hitting, Running, Fielding or Pitching; the group is recorded) | team, oddity |
+| Team-Building Retreat | team | everyone; the pitcher | Clutch +2; Composure +3 | team, composure |
+| Matching Jackets | team | everyone | Consistency +6 | team |
+| Commuter Rail Pass | team | everyone | BaseRunning +2 | speed, team |
+| The Pep Talk Hologram | team | everyone; the Leadership-ability holder with the most Leadership | Clutch +2; Leadership +6 | team, clutch |
+
+Until E24.1 and E24.3 land, the Clutch and Consistency raises do nothing on the field.
 
 ### Code items
 

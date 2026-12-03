@@ -16,8 +16,9 @@ type ItemCatalog struct {
 }
 
 var (
-	itemKeys   = map[string]bool{"id": true, "name": true, "description": true, "kind": true, "pool": true, "tags": true, "faction": true, "origin": true, "version": true, "target": true, "effects": true}
-	targetKeys = map[string]bool{"pick": true, "among": true, "stat": true, "attr": true, "order": true, "count": true, "fallback": true}
+	itemKeys   = map[string]bool{"id": true, "name": true, "description": true, "kind": true, "pool": true, "tags": true, "faction": true, "origin": true, "version": true, "target": true, "effects": true, "changes": true}
+	targetKeys = map[string]bool{"pick": true, "among": true, "stat": true, "attr": true, "order": true, "count": true, "fallback": true, "requires_scaled": true}
+	changeKeys = map[string]bool{"target": true, "effects": true}
 	effectKeys = map[string]bool{"attr": true, "add": true}
 )
 
@@ -40,13 +41,31 @@ func itemUnknownKeys(n *yaml.Node) []error {
 	if n.Kind != yaml.MappingNode {
 		return errs
 	}
+	// targetAndEffects checks a mapping's target and effects (the item's
+	// own, or one change's).
+	targetAndEffects := func(n *yaml.Node, path string) []error {
+		var errs []error
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			switch k, v := n.Content[i], n.Content[i+1]; k.Value {
+			case "target":
+				errs = append(errs, check(v, targetKeys, path+"target.")...)
+			case "effects":
+				for _, e := range v.Content {
+					errs = append(errs, check(e, effectKeys, path+"effects.")...)
+				}
+			}
+		}
+		return errs
+	}
+	errs = append(errs, targetAndEffects(n, "")...)
 	for i := 0; i+1 < len(n.Content); i += 2 {
-		switch k, v := n.Content[i], n.Content[i+1]; k.Value {
-		case "target":
-			errs = append(errs, check(v, targetKeys, "target.")...)
-		case "effects":
-			for _, e := range v.Content {
-				errs = append(errs, check(e, effectKeys, "effects.")...)
+		if k, v := n.Content[i], n.Content[i+1]; k.Value == "changes" {
+			for j, ch := range v.Content {
+				path := fmt.Sprintf("changes[%d].", j+1)
+				errs = append(errs, check(ch, changeKeys, path)...)
+				if ch.Kind == yaml.MappingNode {
+					errs = append(errs, targetAndEffects(ch, path)...)
+				}
 			}
 		}
 	}

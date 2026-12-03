@@ -17,7 +17,7 @@ func init() {
 		Description: "A random player: +3 to their three lowest attributes.",
 		Kind:        offseason.KindUpgrade, Tags: []string{"underdog", "oddity"},
 		Faction: "Synthexa", Origin: "A complimentary wellness voucher. Side effects pending review.",
-		Version: 1,
+		Version: 2, // E19.2: ability-only attributes for holders of a scaling ability
 	}}})
 }
 
@@ -62,8 +62,9 @@ func (genePolish) Apply(c *offseason.Context, _ domain.TeamID, t offseason.Targe
 
 // lowestThree is the player's three lowest attributes that still have
 // headroom (ties by AttrID order). It skips the platoon attributes (a
-// different scale), the ability-only ones (E24.4; E19.2 raises them only
-// for players whose abilities use them) and Composure for non-pitchers.
+// different scale), the ability-only ones unless the player holds an
+// ability that scales with them (E24.4, E19.2 §4.1) and Composure for
+// non-pitchers: a polish never lands where it does nothing.
 func lowestThree(c *offseason.Context, id domain.PlayerID) []string {
 	p := c.League.Player(id)
 	if p == nil {
@@ -72,7 +73,7 @@ func lowestThree(c *offseason.Context, id domain.PlayerID) []string {
 	var cands []domain.AttrDef
 	for _, d := range domain.AllAttrs() {
 		switch {
-		case d.ID == domain.VsLHP || d.ID == domain.VsRHP, d.AbilityOnly,
+		case d.ID == domain.VsLHP || d.ID == domain.VsRHP, d.AbilityOnly && !c.ScalesWith(id, d.ID),
 			d.ID == domain.Composure && !p.CanPitch(),
 			c.Headroom(id, d.ID) == 0:
 			continue

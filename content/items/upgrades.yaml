@@ -21,3 +21,171 @@
   effects:
     - { attr: Contact, add: 5 }
     - { attr: Eye, add: 3 }
+
+# E19.2: the rest of §8.1 (Gene Polish and Patch Notes v2.0 are code, in
+# internal/offseason/items). Amounts are starting points; E22.2 tunes them.
+
+- id: limb_lease_program
+  name: "Limb Lease Program"
+  description: "A random position player: Power +5, ArmStrength +3."
+  kind: upgrade
+  tags: [power]
+  faction: OmniDyne
+  origin: "A twelve-month lease on an OmniDyne forearm. The paperwork is longer than the arm."
+  target: { pick: random, among: position }
+  effects:
+    - { attr: Power, add: 5 }
+    - { attr: ArmStrength, add: 3 }
+
+- id: sugar_water_sponsorship
+  name: "Sugar Water Sponsorship"
+  description: "A random player: Speed +5, BaseRunning +2."
+  kind: upgrade
+  tags: [speed]
+  faction: Gulp
+  origin: "A lifetime supply of Gulp Cola, delivered by hose."
+  target: { pick: random }
+  effects:
+    - { attr: Speed, add: 5 }
+    - { attr: BaseRunning, add: 2 }
+
+- id: night_shift_bulbs
+  name: "Night-Shift Bulbs"
+  description: "The two hitters with the most strikeouts: Eye +4, AvoidK +3."
+  kind: upgrade
+  tags: [eye, contact]
+  faction: Helios
+  origin: "Helios swaps the batting-cage lights for night-shift bulbs. Nobody blinks anymore."
+  target: { pick: stat, stat: so, order: highest, count: 2 }
+  effects:
+    - { attr: Eye, add: 4 }
+    - { attr: AvoidK, add: 3 }
+
+- id: laugh_track_confidence
+  name: "Laugh-Track Confidence"
+  description: "The player who left the most runners on base: Clutch +8."
+  kind: upgrade
+  tags: [clutch]
+  faction: NovaCast
+  origin: "NovaCast pipes a laugh track into the player's earpiece. It laughs with them, not at them."
+  target: { pick: stat, stat: lob, order: highest }
+  effects:
+    - { attr: Clutch, add: 8 }
+
+- id: altitude_training
+  name: "Altitude Training"
+  description: "The pitcher: Velocity +4, Composure +2. If the pitcher has a Stamina ability: Stamina +5."
+  kind: upgrade
+  tags: [pitching]
+  faction: Aurelian
+  origin: "A week of throwing off a cloud-top mound, where the air is thin and the view is better."
+  changes:
+    - target: { pick: role, among: pitcher }
+      effects:
+        - { attr: Velocity, add: 4 }
+        - { attr: Composure, add: 2 }
+    - target: { pick: role, among: pitcher, requires_scaled: Stamina }
+      effects:
+        - { attr: Stamina, add: 5 }
+
+- id: monastery_retreat
+  name: "Monastery Retreat"
+  description: "The pitcher: Control +5, Composure +3."
+  kind: upgrade
+  tags: [control]
+  faction: Order of the Horsehide
+  origin: "A silent week in the Cathedral, throwing at a single candle until it stops flickering."
+  target: { pick: role, among: pitcher }
+  effects:
+    - { attr: Control, add: 5 }
+    - { attr: Composure, add: 3 }
+
+- id: glove_blessing
+  name: "The Glove Blessing"
+  description: "The fielder with the most errors: Hands +6, Reaction +2."
+  kind: upgrade
+  tags: [defense]
+  faction: Church of the Infinite Inning
+  origin: "The Church blesses the glove in a ceremony that, by tradition, goes to extra innings."
+  target: { pick: stat, stat: errors, order: highest }
+  effects:
+    - { attr: Hands, add: 6 }
+    - { attr: Reaction, add: 2 }
+
+- id: hover_hog_tune_up
+  name: "Hover-Hog Tune-Up"
+  description: "The slowest player: Speed +6, Stealing +4."
+  kind: upgrade
+  tags: [speed, underdog]
+  faction: Chrome Mongrels
+  origin: "The Mongrels tune up the player's hover-hog and, somehow, the player."
+  target: { pick: attr, attr: Speed, order: lowest }
+  effects:
+    - { attr: Speed, add: 6 }
+    - { attr: Stealing, add: 4 }
+
+- id: sleep_study
+  name: "Sleep Study"
+  description: "The player with the most plate appearances: Consistency +10. Whoever on the team has a Durability ability: Durability +5."
+  kind: upgrade
+  tags: [stamina]
+  faction: Dreamdeck
+  origin: "Eight weeks in a Dreamdeck pod with electrodes on. Rest Is a Subscription."
+  changes:
+    - target: { pick: stat, stat: pa, order: highest }
+      effects:
+        - { attr: Consistency, add: 10 }
+    - target: { pick: attr, attr: Durability, order: highest, requires_scaled: Durability }
+      effects:
+        - { attr: Durability, add: 5 }
+
+- id: premium_coverage
+  name: "Premium Coverage"
+  description: "The player hit by the most pitches: Consistency +8, Clutch +4. If they have a Durability ability: Durability +5."
+  kind: upgrade
+  tags: [toughness]
+  faction: Safe-T Mutual
+  origin: "A Safe-T Mutual policy that covers being hit by baseballs. Terms apply."
+  changes:
+    - target: { pick: stat, stat: hbp, order: highest }
+      effects:
+        - { attr: Consistency, add: 8 }
+        - { attr: Clutch, add: 4 }
+    - target: { pick: stat, stat: hbp, order: highest, requires_scaled: Durability }
+      effects:
+        - { attr: Durability, add: 5 }
+
+- id: batting_cage_arcade_pass
+  name: "Batting Cage Arcade Pass"
+  description: "Two random players: Contact +3, Gap +3."
+  kind: upgrade
+  tags: [contact, power]
+  faction: Arcadia
+  origin: "Unlimited tokens for the Arcade's batting cages. Insert Coin."
+  target: { pick: random, count: 2 }
+  effects:
+    - { attr: Contact, add: 3 }
+    - { attr: Gap, add: 3 }
+
+- id: deep_core_sample
+  name: "Deep Core Sample"
+  description: "The hitter with the most warning-track flyouts (or a random one): Power +6."
+  kind: upgrade
+  tags: [power]
+  faction: Deepcore
+  origin: "Deepcore drills into the player's swing and finds something heavier underneath."
+  target: { pick: stat, stat: warning_track_flyouts, order: highest, fallback: random }
+  effects:
+    - { attr: Power, add: 6 }
+
+- id: framing_seminar
+  name: "Framing Seminar"
+  description: "The catcher: Framing +5, Blocking +3."
+  kind: upgrade
+  tags: [pitching, defense]
+  faction: Glamwave
+  origin: "Glamwave teaches the catcher to present every pitch as if it were on the runway."
+  target: { pick: role, among: catcher }
+  effects:
+    - { attr: Framing, add: 5 }
+    - { attr: Blocking, add: 3 }
