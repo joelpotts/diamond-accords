@@ -122,3 +122,39 @@ func TestSetupRejectsBrokenNarration(t *testing.T) {
 		t.Fatalf("err = %v, log:\n%s", err, buf.String())
 	}
 }
+
+// A broken categories file (E18.3) stops the server before it serves.
+func TestSetupRejectsBrokenCategories(t *testing.T) {
+	content := t.TempDir()
+	repo, err := filepath.Abs("../../content")
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if e.Name() != "categories" {
+			if err := os.Symlink(filepath.Join(repo, e.Name()), filepath.Join(content, e.Name())); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	dir := filepath.Join(content, "categories")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "pool.yaml"), []byte("- id: most_home_runs\n  stat: nope\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	prodEnv(t, map[string]string{"ADMIN_TOKEN": "t", "DATABASE_PATH": "/data/bb.db", "CONTENT_DIR": content})
+	if _, err := setup(&bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "pool.yaml:1 most_home_runs") {
+		t.Fatalf("err = %v", err)
+	}
+	// The repo's content starts.
+	prodEnv(t, map[string]string{"ADMIN_TOKEN": "t", "DATABASE_PATH": "/data/bb.db"})
+	if a, err := setup(&bytes.Buffer{}); err != nil || a.categories == nil || len(a.categories.IDs()) != 36 {
+		t.Fatalf("repo content: %v", err)
+	}
+}

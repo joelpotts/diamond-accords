@@ -29,6 +29,7 @@ import (
 	"baseball-sim/internal/league/schedule"
 	"baseball-sim/internal/logging"
 	"baseball-sim/internal/narration"
+	"baseball-sim/internal/offseason"
 	"baseball-sim/internal/realtime"
 	"baseball-sim/internal/runner"
 	"baseball-sim/internal/store"
@@ -43,8 +44,9 @@ type app struct {
 	constants     engine.Constants
 	engineVersion string // engine.Version(constants), recorded with every game
 	narration     *narration.Reloader
-	abilities     *abilities.Registry // data (content/abilities) and code abilities, validated at start (E9.1, E9.2)
-	flavor        *flavor.Catalog     // content/flavor, validated at start (E10.4)
+	abilities     *abilities.Registry     // data (content/abilities) and code abilities, validated at start (E9.1, E9.2)
+	flavor        *flavor.Catalog         // content/flavor, validated at start (E10.4)
+	categories    *offseason.CategoryPool // content/categories, validated at start (E18.3); the Audit (E18.4) draws from it
 
 	// The persistent league (E16.2): the league file, validated at start,
 	// its hash, and what seeding it needs.
@@ -190,8 +192,13 @@ func setup(logOut io.Writer) (app, error) {
 	if err != nil {
 		return app{}, fmt.Errorf("startup: %w (see the narration diagnostics above)", err)
 	}
+	// The Audit's categories (E18.3): a broken file stops the server too.
+	categories, err := offseason.LoadCategories(os.DirFS(filepath.Join(cfg.ContentDir, "categories")))
+	if err != nil {
+		return app{}, fmt.Errorf("startup: %w", err)
+	}
 	a := app{cfg: cfg, logger: logger, constants: constants, engineVersion: engine.Version(constants),
-		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog, weights: weights}
+		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog, categories: categories, weights: weights}
 
 	// The persistent league (E16.2): names and the league file, validated
 	// here so a broken file stops the server before it touches the database.
