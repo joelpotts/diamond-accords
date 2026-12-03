@@ -9,7 +9,7 @@
 | **Blocks** | E18.4, E22.2 |
 | **Plan refs** | M5 plan §3.3, §6.2, §7, §8.7 (gear tags) |
 | **Area** | backend / content |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-11-26 (planned):** Gear items (E20.2) carry the tags `gear`, `contact`, `defense`, `speed`, `oddity`, `underdog` and `team`; make sure at least the six `gear`-tagged categories can lead to them. Settlement items (E21.2, kind `settlement`) are never candidates.
 
@@ -18,6 +18,18 @@
 As the league, I want a pool of serious and goofy stat categories, each with a public award name, so that every Saturday a different set of eight categories can be drawn and every team turns out to be relatively good at something.
 
 ## Context
+
+**Revised 2026-12-03 (implemented):** differences from the text below.
+- **Built as specified:** the package, the 36 categories (`content/categories/pool.yaml`, generated from the table below and checked against it by `TestRepoCategories`), the metric tables, `Rank`, `Degenerate`, `DrawCategories`, the loaders, `make categories-check`, the `offseason-purity` lint rule and `docs/offseason.md`.
+- **Extra files:** `internal/offseason/pool_test.go` (the expected pool) and `offseason_test.go`; `Category.Metric()` and `IsTag` are small helpers; `MinPerKind = 2 * DrawSerious` names the "at least 8 of each kind" rule.
+- **`KnownForSize = 3` lives in `draw.go`**, since the draw needs it first; E18.4 has a planned note not to redeclare it.
+- **Teams come from `standings`** (every team with a final season game), joined to `v_season_team`; W, L, RS and RA are read from `standings` (the same numbers, and the canonical source). The teams' batting and pitching sums are added up in Go from the player rows rather than by another query.
+- **Old seasons fail loudly:** if a team has fewer `team_lines` than games (games played before E18.1 and never recomputed), `LoadOffseasonStats` returns an error naming `recompute-stats --all` instead of ranking on zeros. `TestOffseasonStatsNeedsTeamLines` covers it.
+- **The view is read through sqlc**, with `CAST(... AS INTEGER)` on each column so sqlc types them, so `LoadOffseasonStats` works on a caller's `*db.Queries` as specified.
+- **Players are sorted by (player, team)** and `Check` treats that pair as the row key; `Player(id)` returns the first row.
+- **The server loads `content/categories` after narration** (not next to the abilities), so the existing broken-narration test, which has no categories directory, still reaches the narration check. The pool is kept on `app.categories` for E18.4. `TestSetupRejectsBrokenCategories` checks a broken file stops startup and the repo's pool loads.
+- **Duplicate awards** are reported on the second entry that uses the award.
+- **Measured:** the store test plays 24 real season games (4 teams), plus an exhibition and an unfinished game that don't count; every category ranks on the result. In the draw's property test (200 weeks, 20 random teams, `most_bunts` made degenerate) every other category was drawn and none repeated from the week before.
 
 ### Product decisions (already made)
 
@@ -54,8 +66,8 @@ As the league, I want a pool of serious and goofy stat categories, each with a p
 
 ### 1. The package
 
-- [ ] New package `internal/offseason` (doc comment: "Package offseason is the weekend between seasons: the category pool and the Audit's ranking (E18.3), candidates (E18.4), the item registry (E19.1) and the Reveal (E19.6). It is pure: callers read and write the database."). This story creates `doc.go`, `tags.go`, `category.go`, `stats.go`, `metrics.go`, `rank.go`, `draw.go` and `purity_test.go`.
-- [ ] **Purity:** no `os`, `net`, `time`, `database/sql`, `log`, `log/slog`, `math/rand` (v1), `crypto/rand`, and no `internal/store`, `runner`, `realtime` or `api` imports. `io/fs` is allowed (the loaders take an `fs.FS`; callers pass `os.DirFS`). Add an `offseason-purity` rule to `.golangci.yml` next to `schedule-purity`, and a `purity_test.go` copied from `internal/league/schedule/purity_test.go` with `io/fs` removed from the forbidden list.
+- [x] New package `internal/offseason` (doc comment: "Package offseason is the weekend between seasons: the category pool and the Audit's ranking (E18.3), candidates (E18.4), the item registry (E19.1) and the Reveal (E19.6). It is pure: callers read and write the database."). This story creates `doc.go`, `tags.go`, `category.go`, `stats.go`, `metrics.go`, `rank.go`, `draw.go` and `purity_test.go`.
+- [x] **Purity:** no `os`, `net`, `time`, `database/sql`, `log`, `log/slog`, `math/rand` (v1), `crypto/rand`, and no `internal/store`, `runner`, `realtime` or `api` imports. `io/fs` is allowed (the loaders take an `fs.FS`; callers pass `os.DirFS`). Add an `offseason-purity` rule to `.golangci.yml` next to `schedule-purity`, and a `purity_test.go` copied from `internal/league/schedule/purity_test.go` with `io/fs` removed from the forbidden list.
 
 ### 2. Types
 
@@ -196,7 +208,7 @@ func (m Metric) Display(v float64) string
 
 ### 4. The content: `content/categories/pool.yaml` (all 36)
 
-- [ ] Ship this file exactly (a header comment says the format is in `docs/offseason.md` and that award names follow lore.md §0.3). † marks the categories that read E18.1 counters.
+- [x] Ship this file exactly (a header comment says the format is in `docs/offseason.md` and that award names follow lore.md §0.3). † marks the categories that read E18.1 counters.
 
 | # | `id` | `name` | `award` | `kind` | `scope` | `stat` | `order` | `tags` | Computed as |
 |---|---|---|---|---|---|---|---|---|---|
@@ -254,7 +266,7 @@ YAML entry shape:
 
 ### 5. Loading the season's stats
 
-- [ ] `queries/offseason_stats.sql` and `internal/store/offseason_stats.go`:
+- [x] `queries/offseason_stats.sql` and `internal/store/offseason_stats.go`:
 
 ```go
 // OffseasonStats reads a season's SeasonStats (final games only) and calls Check.
@@ -288,10 +300,10 @@ func Rank(c Category, s *SeasonStats, seed uint64) []Ranked
 func Degenerate(c Category, s *SeasonStats) bool
 ```
 
-- [ ] **Team scope:** value = `TeamMetric(c.Stat).Team(team)`.
-- [ ] **Player scope:** each team's value is its best player's value (highest for `most`, lowest for `fewest`), over the players whose `TeamID` is the team. Equal players are ordered by `rng.Hash64(seed, "offseason.tiebreak", c.ID, string(playerID))`, lower first; the first one is the team's `PlayerID`.
-- [ ] **Order:** by value (descending for `most`, ascending for `fewest`), then by `rng.Hash64(seed, "offseason.tiebreak", c.ID, string(teamID))`, lower first. Rank = position + 1. `Tied` is set on every row whose value equals the row before or after it.
-- [ ] Values compare with `==` on `float64`. Counts are exact. Averages are computed once from integers, so equal inputs give equal floats.
+- [x] **Team scope:** value = `TeamMetric(c.Stat).Team(team)`.
+- [x] **Player scope:** each team's value is its best player's value (highest for `most`, lowest for `fewest`), over the players whose `TeamID` is the team. Equal players are ordered by `rng.Hash64(seed, "offseason.tiebreak", c.ID, string(playerID))`, lower first; the first one is the team's `PlayerID`.
+- [x] **Order:** by value (descending for `most`, ascending for `fewest`), then by `rng.Hash64(seed, "offseason.tiebreak", c.ID, string(teamID))`, lower first. Rank = position + 1. `Tied` is set on every row whose value equals the row before or after it.
+- [x] Values compare with `==` on `float64`. Counts are exact. Averages are computed once from integers, so equal inputs give equal floats.
 
 **Worked example** (6-team dev league, `most_triples`, seed 7): values Snoozers 31, Gavels 27, Scrubbers 27, Hounds 27, Drillers 19, Commuters 12. Say the hashes order the three 27s as Hounds, Scrubbers, Gavels. Then: 1 Snoozers 31; 2 Hounds 27 (tied); 3 Scrubbers 27 (tied); 4 Gavels 27 (tied); 5 Drillers 19; 6 Commuters 12. For `fewest_home_runs` the lowest total is rank 1.
 
@@ -310,14 +322,14 @@ const (
 func DrawCategories(p *CategoryPool, s *SeasonStats, last []string, seed uint64) ([]Category, error)
 ```
 
-- [ ] Algorithm:
+- [x] Algorithm:
   1. `r := rng.New(seed).Stream("offseason.categories")`.
   2. Split the pool (in ID order) into serious and goofy, dropping IDs in `last`.
   3. `r.Shuffle` the serious list, then the goofy list (in that order, always both, so a change in one list's length doesn't move the other's draws more than it must).
   4. Walk each shuffled list, skipping `Degenerate` categories, and take the first 4 of each.
   5. If a kind has fewer than 4 usable categories, fill from the other kind's remaining ones (in shuffled order). If fewer than `KnownForSize` (3, E18.4) are usable in total, return an error naming the season; fewer than 8 but at least 3 is fine (it can only happen in tiny test leagues).
   6. Interleave: serious 1, goofy 1, serious 2, goofy 2, ... (a filled-in list keeps its own kind order and the leftovers go at the end).
-- [ ] The first season has no last week: `last` is nil.
+- [x] The first season has no last week: `last` is nil.
 
 ### 8. Validation (`LoadCategories`)
 
@@ -331,9 +343,9 @@ Every problem is reported together as `file:line id: message`:
 - `tags`: 1 to 3, each in `Tags`, no repeats;
 - the pool has at least 8 categories of each kind, so a full draw of 4 + 4 is still possible after excluding last week's 4 + 4. Report "pool: N serious, want at least 8".
 
-- [ ] `Makefile`: `categories-check: go test ./internal/offseason -run TestRepoCategories -count=1`, and add it to `.PHONY`.
-- [ ] `cmd/server/main.go` loads `content/categories` at startup next to the abilities (`main.go:140-148`), so a broken file stops the server, and keeps the pool on `app` for E18.4.
-- [ ] `docs/offseason.md` (new): the category format, the metric tables, ranking and tiebreaks, the draw. E18.4, E19.1 and E19.6 add their sections.
+- [x] `Makefile`: `categories-check: go test ./internal/offseason -run TestRepoCategories -count=1`, and add it to `.PHONY`.
+- [x] `cmd/server/main.go` loads `content/categories` at startup next to the abilities (`main.go:140-148`), so a broken file stops the server, and keeps the pool on `app` for E18.4.
+- [x] `docs/offseason.md` (new): the category format, the metric tables, ranking and tiebreaks, the draw. E18.4, E19.1 and E19.6 add their sections.
 
 ## Out of scope
 
@@ -354,15 +366,15 @@ Every problem is reported together as `file:line id: message`:
 
 ## Acceptance criteria
 
-- [ ] `content/categories/pool.yaml` has exactly the 36 categories above (16 serious, 20 goofy) with those ids, names, awards, kinds, scopes, stats, orders and tags; `make categories-check` passes.
-- [ ] A table-driven test has one failing case per validation rule, and every message names the file, line and id.
-- [ ] `Check()` rejects unsorted slices, duplicate rows and a player whose team is missing (one case each).
-- [ ] `Rank` gives strict ranks 1..n, flags ties, orders `fewest` ascending, picks the best player per team for player scope, and gives the same result for the same seed and a different tie order for another seed (a fixture with a three-way tie).
-- [ ] `DrawCategories` returns 4 serious and 4 goofy, never a category from `last`, never a degenerate one, in interleaved order; the same inputs give the same draw, and a property test over 200 seeds checks those rules plus that every category is drawn at least once.
-- [ ] `store.OffseasonStats` on a seeded test season (`storetest.New`, a 4-team season played in fast mode) matches totals summed by hand from `batting_lines`, `pitching_lines`, `fielding_lines`, `team_lines` and `games` for at least `hr`, `errors`, `dp_turned`, `lob`, `longest_hr`, `walk_off_losses`, `win_streak` and `foul_balls`.
-- [ ] Exhibition and non-final games never count.
-- [ ] `internal/offseason` passes its purity test and the `offseason-purity` lint rule.
-- [ ] The server refuses to start with a broken categories file.
+- [x] `content/categories/pool.yaml` has exactly the 36 categories above (16 serious, 20 goofy) with those ids, names, awards, kinds, scopes, stats, orders and tags; `make categories-check` passes.
+- [x] A table-driven test has one failing case per validation rule, and every message names the file, line and id.
+- [x] `Check()` rejects unsorted slices, duplicate rows and a player whose team is missing (one case each).
+- [x] `Rank` gives strict ranks 1..n, flags ties, orders `fewest` ascending, picks the best player per team for player scope, and gives the same result for the same seed and a different tie order for another seed (a fixture with a three-way tie).
+- [x] `DrawCategories` returns 4 serious and 4 goofy, never a category from `last`, never a degenerate one, in interleaved order; the same inputs give the same draw, and a property test over 200 seeds checks those rules plus that every category is drawn at least once.
+- [x] `store.OffseasonStats` on a seeded test season (`storetest.New`, a 4-team season played in fast mode) matches totals summed by hand from `batting_lines`, `pitching_lines`, `fielding_lines`, `team_lines` and `games` for at least `hr`, `errors`, `dp_turned`, `lob`, `longest_hr`, `walk_off_losses`, `win_streak` and `foul_balls`.
+- [x] Exhibition and non-final games never count.
+- [x] `internal/offseason` passes its purity test and the `offseason-purity` lint rule.
+- [x] The server refuses to start with a broken categories file.
 
 ## Test plan
 
