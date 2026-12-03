@@ -123,7 +123,7 @@ func NewContext(seed uint64, n int) (*offseason.Context, error) {
 
 // Stream is the stream the Reveal (E19.6) draws an item's targets from.
 func Stream(c *offseason.Context, team domain.TeamID, item string) *rand.Rand {
-	return rng.New(c.Seed).Stream("offseason.item:" + string(team) + ":" + item)
+	return offseason.ItemStream(c.Seed, team, item)
 }
 
 // Apply runs one item on team as the Reveal will (ChooseTargets with the
