@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -276,4 +277,49 @@ func TestOffseasonMigrationKeepsAbilities(t *testing.T) {
 func osDirFS(t *testing.T, rel string) fs.FS {
 	t.Helper()
 	return os.DirFS(filepath.Join(storetest.Root(t), rel))
+}
+
+// PitchPolished sums Pitch Polish's grade deltas over every offseason, by
+// pitcher and kind, and ignores other items (E19.4's growth cap).
+func TestPitchPolished(t *testing.T) {
+	s := storetest.New(t)
+	teams := storetest.League(t, s, 2)
+	ctx := context.Background()
+	for _, id := range []string{"S1", "S2"} {
+		if _, err := s.WriteDB().Exec(`INSERT INTO seasons (id, name, config, status) VALUES (?, ?, '{}', 'completed')`, id, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var player string
+	_ = s.ReadDB().QueryRow(`SELECT player_id FROM roster_entries WHERE team_id = ? LIMIT 1`, teams[0]).Scan(&player)
+	pid := domain.PlayerID(player)
+	pitch := func(seq int, item, kind string, from, to int) offseason.Change {
+		k := domain.PitchSlider
+		if kind == "Curve" {
+			k = domain.PitchCurve
+		}
+		return offseason.Change{Seq: seq, RevealOrder: 1, Source: offseason.SourceItem, ItemID: item, TeamID: domain.TeamID(teams[0]),
+			Kind: offseason.ChangePitch, PlayerID: pid, Targets: offseason.Targets{Pitch: kind},
+			Before: offseason.Snapshot{Pitches: []domain.PitchType{{Kind: domain.PitchFourSeam, Grade: 50, Usage: 0.5}, {Kind: k, Grade: from, Usage: 0.5}}},
+			After:  offseason.Snapshot{Pitches: []domain.PitchType{{Kind: domain.PitchFourSeam, Grade: 50, Usage: 0.5}, {Kind: k, Grade: to, Usage: 0.5}}}}
+	}
+	at := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	if err := s.WriteTx(ctx, func(q *db.Queries) error {
+		if err := store.InsertOffseasonChanges(ctx, q, "S1", []offseason.Change{pitch(1, "pitch_polish", "Slider", 60, 66)}, at); err != nil {
+			return err
+		}
+		return store.InsertOffseasonChanges(ctx, q, "S2", []offseason.Change{pitch(1, "pitch_polish", "Slider", 66, 72),
+			pitch(2, "pitch_polish", "Curve", 97, 100), pitch(3, "new_pitch_patent", "Curve", 0, 50)}, at)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var got map[domain.PlayerID]map[domain.PitchKind]int
+	_ = s.WriteTx(ctx, func(q *db.Queries) error {
+		var err error
+		got, err = store.PitchPolished(ctx, q)
+		return err
+	})
+	if want := map[domain.PitchKind]int{domain.PitchSlider: 12, domain.PitchCurve: 3}; !reflect.DeepEqual(got[pid], want) || len(got) != 1 {
+		t.Errorf("polished %v, want %v", got, want)
+	}
 }

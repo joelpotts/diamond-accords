@@ -35,6 +35,21 @@ func IsFastball(k domain.PitchKind) bool {
 	return k == domain.PitchFourSeam || k == domain.PitchSinker
 }
 
+// Repertoire generates a random repertoire exactly as for a new pitcher
+// (E19.4's Mound Audition).
+func Repertoire(r *rand.Rand, mode Mode) []domain.PitchType { return repertoire(r, mode) }
+
+// SecondaryKinds lists the non-fastball pitch kinds, in a fixed order.
+func SecondaryKinds() []domain.PitchKind { return slices.Clone(secondaryKinds) }
+
+// VeloOff is a new secondary pitch's speed relative to the fastball: the
+// kind's typical gap plus up to ±1.5 mph of noise, rounded to 0.1. It
+// draws one r.Float64(), the same arithmetic as repertoire.
+func VeloOff(r *rand.Rand, k domain.PitchKind) float64 {
+	noise := (r.Float64()*2 - 1) * veloOffNoise
+	return math.Round((baseVeloOff[k]+noise)*10) / 10
+}
+
 // repertoire builds a random repertoire of 2-5 pitches: one fastball (the
 // velocity reference, VeloOff 0) plus random distinct secondaries. Usage
 // and grades are random; the fastball is not favoured.

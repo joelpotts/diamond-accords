@@ -210,6 +210,49 @@ func (q *Queries) ListOffseasonItems(ctx context.Context) ([]OffseasonItem, erro
 	return items, nil
 }
 
+const listPitchPolishChanges = `-- name: ListPitchPolishChanges :many
+SELECT player_id, targets, before, after FROM offseason_changes
+WHERE item_id = 'pitch_polish' AND kind = 'pitch' AND player_id IS NOT NULL
+ORDER BY season_id, seq
+`
+
+type ListPitchPolishChangesRow struct {
+	PlayerID *string `json:"player_id"`
+	Targets  string  `json:"targets"`
+	Before   string  `json:"before"`
+	After    string  `json:"after"`
+}
+
+// Every Pitch Polish change (E19.4): its growth cap counts what earlier
+// offseasons added.
+func (q *Queries) ListPitchPolishChanges(ctx context.Context) ([]ListPitchPolishChangesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listPitchPolishChanges)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPitchPolishChangesRow
+	for rows.Next() {
+		var i ListPitchPolishChangesRow
+		if err := rows.Scan(
+			&i.PlayerID,
+			&i.Targets,
+			&i.Before,
+			&i.After,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertOffseasonItem = `-- name: UpsertOffseasonItem :exec
 
 INSERT INTO offseason_items (id, name, description, kind, impl, version) VALUES (?, ?, ?, ?, ?, ?)

@@ -3,6 +3,7 @@ package dto
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"baseball-sim/internal/domain"
 	"baseball-sim/internal/offseason"
@@ -154,19 +155,50 @@ func OffseasonChanges(changes []offseason.Change, teams map[string]store.TeamRef
 				add("forget", ability(forgot), "", nil)
 			}
 		case offseason.ChangePitch:
-			detail := ""
-			for _, p := range c.After.Pitches {
-				if p.Kind.String() == c.Targets.Pitch {
-					detail = fmt.Sprintf("grade %d", p.Grade)
-				}
+			// Grades are public (the player page): the new grade, and the
+			// delta when the pitch was already thrown (Pitch Polish, E19.4).
+			detail, before, after := "", grade(c.Before.Pitches, c.Targets.Pitch), grade(c.After.Pitches, c.Targets.Pitch)
+			var delta *int
+			if after > 0 {
+				detail = fmt.Sprintf("grade %d", after)
 			}
-			add("pitch", c.Targets.Pitch, detail, nil)
+			if before > 0 && after > before {
+				d := after - before
+				delta = &d
+			}
+			add("pitch", c.Targets.Pitch, detail, delta)
 		case offseason.ChangeBats:
 			add("bats", "Bats", c.After.Bats, nil)
 		case offseason.ChangePositions:
-			add("position", primaryPosition(c.Before.Positions, c.After.Positions), "", nil)
+			// "from SS", and a new pitcher's repertoire (E19.4's Mound Audition).
+			detail := ""
+			if len(c.Before.Positions) > 0 {
+				detail = "from " + c.Before.Positions[0].Position.String()
+			}
+			if len(c.After.Pitches) > 0 && len(c.Before.Pitches) == 0 {
+				var ps []string
+				for _, p := range c.After.Pitches {
+					ps = append(ps, fmt.Sprintf("%s %d", p.Kind, p.Grade))
+				}
+				detail += "; " + strings.Join(ps, ", ")
+			}
+			add("position", primaryPosition(c.Before.Positions, c.After.Positions), detail, nil)
 		case offseason.ChangeLineup:
-			add("lineup", "Batting order", "", nil)
+			// The new order by last name when it changed (Batting Order
+			// Rewrite); a position swap keeps the order.
+			detail := ""
+			if !sameOrder(c.Before.Lineup, c.After.Lineup) {
+				var ns []string
+				for _, sl := range c.After.Lineup {
+					if n, ok := names[string(sl.PlayerID)]; ok {
+						ns = append(ns, n.LastName)
+					} else {
+						ns = append(ns, string(sl.PlayerID))
+					}
+				}
+				detail = strings.Join(ns, ", ")
+			}
+			add("lineup", "Batting order", detail, nil)
 		case offseason.ChangeNone:
 			add("none", "No change", "", nil)
 		}
@@ -186,4 +218,20 @@ func primaryPosition(before, after []domain.PositionRating) string {
 		return after[0].Position.String()
 	}
 	return ""
+}
+
+// grade is the grade of the pitch kind named kind in ps, 0 if absent.
+func grade(ps []domain.PitchType, kind string) int {
+	for _, p := range ps {
+		if p.Kind.String() == kind {
+			return p.Grade
+		}
+	}
+	return 0
+}
+
+// sameOrder reports whether two lineups bat the same players in the same
+// order (positions aside).
+func sameOrder(a, b []domain.LineupSlot) bool {
+	return slices.EqualFunc(a, b, func(x, y domain.LineupSlot) bool { return x.PlayerID == y.PlayerID })
 }

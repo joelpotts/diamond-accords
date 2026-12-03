@@ -104,3 +104,7 @@ Random parks are unchanged: `park` still makes its draws exactly as before.
 - **Player names**: add lines to the text files. A pick is an index into the whole list, so any change to a list's length renames newly generated players, wherever you add.
 
 `go test ./internal/domain/gen` checks everything above; `go run ./cmd/seed --dry-run --teams 20 --leagues 2 --divisions 2` prints a league's teams, parks and sponsors to read aloud.
+
+## Positions between seasons
+
+The generator gives each player one position with a random proficiency, and positions, the batting order, batting hands and repertoires are fixed within a season. Offseason items (E19.4: Mound Audition, Batting Order Rewrite, Position Swap, Switch-Hitting Course, New Pitch Patent, Pitch Polish; see [offseason.md](offseason.md#role-lineup-and-pitch-perks-e194)) may change them between seasons. A player who changes position keeps their proficiency. `gen.Repertoire`, `gen.SecondaryKinds` and `gen.VeloOff` are exported for those items; they wrap the generator's own code and move no generated draw.
