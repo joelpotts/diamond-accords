@@ -198,9 +198,10 @@ func TestOffseasonRevealEndpoint(t *testing.T) {
 				if k := keys(chm); k != "delta,kind,label,player" || chm["delta"].(float64) == 0 {
 					t.Errorf("attribute change %v", chm)
 				}
-			case "none":
-				if k := keys(chm); k != "kind,label" {
-					t.Errorf("none change %v", chm)
+			case "none", "lineup", "ability", "forget", "pitch", "bats", "position":
+				// Later items' kinds (E19.3, E19.4): a label, never a raw value.
+				if chm["label"] == "" || (chm["kind"] != "pitch" && chm["delta"] != nil) {
+					t.Errorf("%v change %v", chm["kind"], chm)
 				}
 			default:
 				t.Errorf("unexpected change kind %v", chm["kind"])
@@ -223,7 +224,7 @@ func TestOffseasonRevealEndpoint(t *testing.T) {
 		}
 		var deltas []float64
 		for _, ch := range teams[i].(map[string]any)["item"].(map[string]any)["changes"].([]any) {
-			if d, ok := ch.(map[string]any)["delta"].(float64); ok {
+			if d, ok := ch.(map[string]any)["delta"].(float64); ok && ch.(map[string]any)["kind"] == "attribute" {
 				deltas = append(deltas, d)
 			}
 		}

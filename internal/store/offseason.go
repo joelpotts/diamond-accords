@@ -203,3 +203,43 @@ func UpsertOffseasonItems(ctx context.Context, q *db.Queries, r *offseason.Regis
 	}
 	return nil
 }
+
+// PitchPolished sums, by pitcher and pitch kind, the grade Pitch Polish
+// (E19.4) added in every offseason so far: its +15 growth cap.
+func PitchPolished(ctx context.Context, q *db.Queries) (map[domain.PlayerID]map[domain.PitchKind]int, error) {
+	rows, err := q.ListPitchPolishChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("store: pitch polish history: %w", err)
+	}
+	out := map[domain.PlayerID]map[domain.PitchKind]int{}
+	for _, r := range rows {
+		var t offseason.Targets
+		var before, after offseason.Snapshot
+		for _, f := range []struct {
+			raw string
+			v   any
+		}{{r.Targets, &t}, {r.Before, &before}, {r.After, &after}} {
+			if err := json.Unmarshal([]byte(f.raw), f.v); err != nil {
+				return nil, fmt.Errorf("store: pitch polish history: %w", err)
+			}
+		}
+		var kind domain.PitchKind
+		if err := kind.UnmarshalText([]byte(t.Pitch)); err != nil {
+			return nil, fmt.Errorf("store: pitch polish history: %w", err)
+		}
+		grade := func(ps []domain.PitchType) int {
+			for _, p := range ps {
+				if p.Kind == kind {
+					return p.Grade
+				}
+			}
+			return 0
+		}
+		id := domain.PlayerID(deref(r.PlayerID))
+		if out[id] == nil {
+			out[id] = map[domain.PitchKind]int{}
+		}
+		out[id][kind] += grade(after.Pitches) - grade(before.Pitches)
+	}
+	return out, nil
+}

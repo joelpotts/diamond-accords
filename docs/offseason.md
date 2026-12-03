@@ -215,6 +215,21 @@ Six code items (`internal/offseason/items`, sharing `abilityItem`) each teach **
 
 **Heirloom** reads `Context.Hopper` (`offseason.HopperHistory`: `LastReset() ([]HopperPlayer, bool)`, each player with the abilities they hold). Nil until E22.1 sets it in the Audit and the Reveal, so Heirloom is never offered before the first reset. When several reset players hold an ability, the lowest player ID is its holder: their params are copied and `after.extra.fromPlayerId` names them; they keep it.
 
+### Role, lineup and pitch perks (E19.4)
+
+Six code items (kind `role`) change who does what. Their changes go to the current roster season (`league.CurrentRosterSeason`), which the next season copies; a closed season's `lineups` row is never touched, and played games keep their `setup_snapshot`. Positions, bats and repertoires aren't versioned: the ledger holds before and after, and a player whose positions or pitches change gets a new attributes version when their visible ratings move. A player who changes position keeps their proficiency. No randomness except where noted; the `pitcher` is the lineup's P.
+
+| Item | Who | What |
+|---|---|---|
+| Mound Audition | the position player with the best pitching rating (their own repertoire, else `gen.Repertoire` from `item:mound_audition:repertoire:<player>` on the season seed, so the Audit and the Reveal agree); ties by Control, then the earlier batting slot | only when they rate **strictly** higher than the pitcher: they move to P with that repertoire (`Context.SetRole`), the pitcher takes their position and keeps their own pitches; the two lineup slots swap positions, batting slots stay |
+| Batting Order Rewrite | the nine | slots 1-2 the two best OBP; of the rest the best SLG bats 4th, the second 3rd, the third 5th; the last four 6th-9th by OPS. Ties: OPS, then PA, then the current slot. Only when the order changes |
+| Position Swap | pairs among 1B, 2B, 3B, SS, LF, CF, RF (never P or C) | the pair where neither's visible fielding drops and the total gain is at least 1, the largest total, then the larger smaller gain, then the earliest slots; they swap positions |
+| Switch-Hitting Course | L and R batters | the lowest same-side split (`VsRHP` for R, `VsLHP` for L), then the lower Contact, then the earlier slot, bats S |
+| New Pitch Patent | the pitcher, under 5 pitches | from the item's stream: a secondary kind they lack (`gen.SecondaryKinds` order; never a second fastball), grade 45-60, speed `gen.VeloOff`. `Context.AddPitch` gives it the mean usage and renormalises: [0.5, 0.3, 0.2] becomes [0.375, 0.225, 0.15, 0.25] |
+| Pitch Polish | the pitcher | by grade (then usage, then slot), the first pitch with room for +6, else the first with any room gets what's left. Room = min(100 − grade, 15 − already polished); `Context.Polished` is loaded from the ledger (`store.PitchPolished`) by the Audit and the Reveal |
+
+Ledger kinds: `positions` (with the repertoire when a player takes the mound), `lineup`, `bats`, `pitch`. Each item re-checks its choice when applied and returns `ErrNoTarget` (the Reveal falls back) if an earlier change in the Reveal moved it.
+
 ### Code items
 
 One file per item in `internal/offseason/items`, registering from `init` with `offseason.Register(...)`; embed `offseason.Base{M: Meta{...}}`. An invalid Meta or a duplicate ID panics. `items.Shipped` lists them (a test checks the registry has exactly those). Commands that run the offseason import the package for that side effect.

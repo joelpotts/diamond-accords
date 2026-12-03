@@ -27,3 +27,10 @@ FROM offseason_changes WHERE team_id = ? ORDER BY season_id, seq;
 
 -- name: ListOffseasonItems :many
 SELECT id, name, description, kind, impl, version FROM offseason_items ORDER BY id;
+
+-- name: ListPitchPolishChanges :many
+-- Every Pitch Polish change (E19.4): its growth cap counts what earlier
+-- offseasons added.
+SELECT player_id, targets, before, after FROM offseason_changes
+WHERE item_id = 'pitch_polish' AND kind = 'pitch' AND player_id IS NOT NULL
+ORDER BY season_id, seq;

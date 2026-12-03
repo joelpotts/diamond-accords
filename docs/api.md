@@ -263,7 +263,7 @@ The offseason page (E18.4's Audit, E19.6's Reveal). `{season: {id, number}, audi
 - `changes` (`ChangeDTO`): `{kind, player?, from?: {team, player?}, label, delta?, detail?}`. One ledger row can give several entries:
   - `attribute`: one per attribute that moved, `label` the attribute (`"Contact"`), `delta` the change (`5`, `-3`); never the value.
   - `ability` (`label`: the ability's name), followed by `forget` when the player forgot one to make room.
-  - `pitch` (`label`: the pitch, `detail`: `"grade 52"`), `bats` (`label: "Bats"`, `detail: "S"`), `position` (`label`: the new position), `lineup` (`label: "Batting order"`, no player), `none` (`label: "No change"`).
+  - `pitch` (`label`: the pitch, `detail`: the new grade `"grade 52"`, `delta` when an existing pitch's grade rose: `6`), `bats` (`label: "Bats"`, `detail: "S"`), `position` (`label`: the new position, `detail`: `"from SS"`, plus the new repertoire for a new pitcher: `"from SS; Sinker 55, Slider 48, Curve 61"`), `lineup` (`label: "Batting order"`, no player; `detail` the new order by last name when the order changed, none when only positions swapped), `none` (`label: "No change"`).
   - `from` is set for changes taken or copied from another team, with the source player when there is one.
 - `reveal.hopper`: `null` until E22.1.
 - Never served: factions, origins, tags, metric keys, every team's ranks, the candidates' preview targets, the ledger's `targets`/`before`/`after`, or attribute values.

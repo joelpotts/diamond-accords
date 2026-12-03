@@ -38,7 +38,7 @@ func TestOffseasonChanges(t *testing.T) {
 		{"forget", "Night Owl", "", "kind,label,player"},
 		{"pitch", "Slider", "grade 52", "detail,kind,label,player"},
 		{"bats", "Bats", "S", "detail,kind,label,player"},
-		{"position", "CF", "", "kind,label,player"},
+		{"position", "CF", "from LF", "detail,kind,label,player"},
 		{"lineup", "Batting order", "", "kind,label"},
 		{"none", "No change", "", "kind,label"},
 	}

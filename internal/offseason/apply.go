@@ -159,7 +159,10 @@ func (c *Context) GiveAbilityRef(id domain.PlayerID, ref domain.AbilityRef, sour
 		Before: Snapshot{Abilities: before}, After: Snapshot{Abilities: abilityIDs(p)}}, nil
 }
 
-// AddPitch adds a pitch kind the player lacks (ErrPitchCap at the cap).
+// AddPitch adds a pitch kind the player lacks (ErrPitchCap at the cap),
+// last. Its usage is the mean of the existing pitches' (E19.4; 1 for a
+// first pitch) and every usage is then divided by the new total, so they
+// sum to 1 again; pt.Usage is ignored.
 func (c *Context) AddPitch(id domain.PlayerID, pt domain.PitchType) (Change, error) {
 	p, err := c.player(id)
 	if err != nil {
@@ -172,7 +175,22 @@ func (c *Context) AddPitch(id domain.PlayerID, pt domain.PitchType) (Change, err
 		return Change{}, fmt.Errorf("%w: %s throws %d pitches", ErrPitchCap, id, len(p.Pitches))
 	}
 	before, vis := slices.Clone(p.Pitches), c.visible(p)
+	pt.Usage = 1
+	if n := len(p.Pitches); n > 0 {
+		var sum float64
+		for _, x := range p.Pitches {
+			sum += x.Usage
+		}
+		pt.Usage = sum / float64(n)
+	}
 	p.Pitches = append(p.Pitches, pt)
+	var total float64
+	for _, x := range p.Pitches {
+		total += x.Usage
+	}
+	for i := range p.Pitches {
+		p.Pitches[i].Usage /= total
+	}
 	p.Dirty = true
 	return Change{Kind: ChangePitch, PlayerID: id, Targets: Targets{Players: []domain.PlayerID{id}, Pitch: pt.Kind.String()},
 		Before: Snapshot{Pitches: before, Visible: vis}, After: Snapshot{Pitches: slices.Clone(p.Pitches), Visible: c.visible(p)}}, nil
@@ -231,6 +249,36 @@ func (c *Context) SetPositions(id domain.PlayerID, pos []domain.PositionRating) 
 	p.Positions, p.Dirty = next.Positions, true
 	return Change{Kind: ChangePositions, PlayerID: id, Targets: Targets{Players: []domain.PlayerID{id}},
 		Before: Snapshot{Positions: before, Visible: vis}, After: Snapshot{Positions: slices.Clone(p.Positions), Visible: c.visible(p)}}, nil
+}
+
+// SetRole replaces a player's positions and, when pitches isn't nil, their
+// repertoire, in one step (a position player taking the mound needs both
+// at once to stay valid: E19.4's Mound Audition). Kind positions, with
+// the pitches in Before/After when they changed. At most Caps.Pitches.
+func (c *Context) SetRole(id domain.PlayerID, pos []domain.PositionRating, pitches []domain.PitchType) (Change, error) {
+	p, err := c.player(id)
+	if err != nil {
+		return Change{}, err
+	}
+	next := p.Clone()
+	next.Positions = slices.Clone(pos)
+	if pitches != nil {
+		next.Pitches = slices.Clone(pitches)
+	}
+	if len(next.Pitches) > c.Caps.Pitches {
+		return Change{}, fmt.Errorf("%w: %s would throw %d pitches", ErrPitchCap, id, len(next.Pitches))
+	}
+	if err := next.Validate(); err != nil {
+		return Change{}, fmt.Errorf("offseason: role of %s: %w", id, err)
+	}
+	before := Snapshot{Positions: slices.Clone(p.Positions), Visible: c.visible(p)}
+	after := Snapshot{Positions: slices.Clone(next.Positions)}
+	if pitches != nil {
+		before.Pitches, after.Pitches = slices.Clone(p.Pitches), slices.Clone(next.Pitches)
+	}
+	p.Positions, p.Pitches, p.Dirty = next.Positions, next.Pitches, true
+	after.Visible = c.visible(p)
+	return Change{Kind: ChangePositions, PlayerID: id, Targets: Targets{Players: []domain.PlayerID{id}}, Before: before, After: after}, nil
 }
 
 // SetLineup replaces a team's batting order (the same nine players); the
