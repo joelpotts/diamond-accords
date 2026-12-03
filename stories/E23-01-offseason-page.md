@@ -15,6 +15,8 @@
 
 > **Revised 2026-12-03 (planned):** From E18.4 (implemented): the audit part of `GET /seasons/{id}/offseason` is live, and its TypeScript types (`OffseasonDTO`, `AuditDTO`, `AuditResultDTO`) are already in `web/src/types/api.ts`: extend them rather than redeclare. A team may have 1 or 2 candidates while the item pool is small (before E19.2); `season.number` is `null` for a season without a number.
 
+> **Revised 2026-12-03 (planned):** From E19.6 (implemented): the reveal part is live with this table's field names (`internal/api/dto/reveal.go`, documented in `docs/api.md`), including `fallbackFrom` and the change kinds `attribute`, `ability`, `forget`, `pitch`, `bats`, `position`, `lineup`, `none`. `sky` is omitted when the close set none. `OffseasonDTO.reveal` is still `unknown` in `web/src/types/api.ts`: type it here.
+
 ## User story
 
 As a fan, I want an Offseason page that shows Saturday's Audit and Sunday's Reveal for the whole league at once, so that I can see who won what, what each team was up for, and what every team got, with the champion's crowning (and the Hopper) last.
