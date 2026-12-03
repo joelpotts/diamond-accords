@@ -356,7 +356,8 @@ func TestAbilityActiveTags(t *testing.T) {
 
 // The announcement's payload is the documented AbilityTriggered, with the
 // ability's version, and no faction or origin. A negative ability adds
-// the negative_ability tag. Box scores don't count the announcements.
+// the negative_ability tag. Box scores count the announcements only as the
+// owner's ability triggers (E18.1).
 func TestAnnouncementPayload(t *testing.T) {
 	c, err := load(strings.Replace(valid, "owner: batter", "owner: batter\n  polarity: negative\n  version: 4\n  narration_key: ability.x.trigger", 1))
 	if err != nil {
@@ -398,8 +399,21 @@ func TestAnnouncementPayload(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	for s := range 2 {
+		for i := range with.Batting[s] {
+			l := &with.Batting[s][i]
+			want := 0
+			if l.PlayerID == owner {
+				want = n
+			}
+			if l.AbilityTriggers != want {
+				t.Errorf("%s: %d ability triggers, want %d", l.PlayerID, l.AbilityTriggers, want)
+			}
+			l.AbilityTriggers = 0
+		}
+	}
 	if !reflect.DeepEqual(with, without) {
-		t.Error("announcements changed the box score")
+		t.Error("announcements changed the box score beyond the ability triggers")
 	}
 }
 

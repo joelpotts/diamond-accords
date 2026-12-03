@@ -31,6 +31,7 @@ type BoxScore struct {
 	Pitching  [2]PitchingLine   `json:"pitching"` // one per team
 	Fielding  [2][]FieldingLine `json:"fielding"` // 9 per team, in batting order
 	Decisions Decisions         `json:"decisions"`
+	Team      [2]TeamGame       `json:"team"` // team facts the player lines don't hold (E18.1)
 	Innings   int               `json:"innings"`
 	Final     bool              `json:"final"` // the log ends with game_end
 }
@@ -41,6 +42,14 @@ type TeamTotals struct {
 	H   int `json:"h"`
 	E   int `json:"e"` // errors committed by this team
 	LOB int `json:"lob"`
+}
+
+// TeamGame is what a team did in a game beyond its line-score totals,
+// for the Audit's team categories (E18.1).
+type TeamGame struct {
+	DPTurned    int  `json:"dpTurned"`    // double (and triple) plays turned, each play once
+	MaxDeficit  int  `json:"maxDeficit"`  // the most runs the team trailed by at any point; 0 = never behind
+	WalkOffLoss bool `json:"walkOffLoss"` // lost on a walk-off (always the away team)
 }
 
 // BattingLine is one batter's game.
@@ -65,6 +74,14 @@ type BattingLine struct {
 	SF           int             `json:"sf"`
 	SH           int             `json:"sh"`
 	LOB          int             `json:"lob"`
+
+	// The Audit's counters (E18.1).
+	PitchesSeen     int `json:"pitchesSeen"`     // every pitch thrown to the batter
+	Fouls           int `json:"fouls"`           // foul balls, foul bunts included
+	Bunts           int `json:"bunts"`           // balls bunted into play
+	WTFlyouts       int `json:"wtFlyouts"`       // balls caught in the air in the warning_track zone
+	HRLongFt        int `json:"hrLongFt"`        // the longest home run of the game, feet; 0 = none
+	AbilityTriggers int `json:"abilityTriggers"` // the player's ability_triggered events
 }
 
 // Decision is a pitcher's decision: W, L or none.
@@ -92,6 +109,7 @@ type PitchingLine struct {
 	HR       int             `json:"hr"`
 	Pitches  int             `json:"pitches"`
 	Strikes  int             `json:"strikes"`
+	WP       int             `json:"wp"` // wild pitches (E18.1)
 	Decision Decision        `json:"decision,omitempty"`
 }
 

@@ -60,7 +60,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 0
+        "lob": 0,
+        "pitchesSeen": 19,
+        "fouls": 5,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_9",
@@ -82,7 +88,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 3
+        "lob": 3,
+        "pitchesSeen": 26,
+        "fouls": 7,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_3",
@@ -104,7 +116,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 1
+        "lob": 1,
+        "pitchesSeen": 12,
+        "fouls": 2,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_8",
@@ -126,7 +144,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 2
+        "lob": 2,
+        "pitchesSeen": 22,
+        "fouls": 6,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_1",
@@ -148,7 +172,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 3
+        "lob": 3,
+        "pitchesSeen": 27,
+        "fouls": 10,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_5",
@@ -170,7 +200,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 2
+        "lob": 2,
+        "pitchesSeen": 14,
+        "fouls": 3,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_6",
@@ -192,7 +228,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 0
+        "lob": 0,
+        "pitchesSeen": 20,
+        "fouls": 8,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_4",
@@ -214,7 +256,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 1
+        "lob": 1,
+        "pitchesSeen": 14,
+        "fouls": 2,
+        "bunts": 1,
+        "wtFlyouts": 0,
+        "hrLongFt": 429,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_2",
@@ -236,7 +284,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 1
+        "lob": 1,
+        "pitchesSeen": 21,
+        "fouls": 8,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       }
     ],
     [
@@ -260,7 +314,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 1
+        "lob": 1,
+        "pitchesSeen": 12,
+        "fouls": 1,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_14",
@@ -282,7 +342,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 1
+        "lob": 1,
+        "pitchesSeen": 16,
+        "fouls": 7,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_15",
@@ -304,7 +370,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 1
+        "lob": 1,
+        "pitchesSeen": 12,
+        "fouls": 3,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_17",
@@ -326,7 +398,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 1
+        "lob": 1,
+        "pitchesSeen": 16,
+        "fouls": 1,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_13",
@@ -348,7 +426,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 0
+        "lob": 0,
+        "pitchesSeen": 7,
+        "fouls": 1,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_11",
@@ -370,7 +454,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 1
+        "lob": 1,
+        "pitchesSeen": 8,
+        "fouls": 2,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_18",
@@ -392,7 +482,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 2
+        "lob": 2,
+        "pitchesSeen": 9,
+        "fouls": 3,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_16",
@@ -414,7 +510,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 1
+        "lob": 1,
+        "pitchesSeen": 8,
+        "fouls": 2,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       },
       {
         "playerId": "p_12",
@@ -436,7 +538,13 @@
         "cs": 0,
         "sf": 0,
         "sh": 0,
-        "lob": 0
+        "lob": 0,
+        "pitchesSeen": 9,
+        "fouls": 1,
+        "bunts": 0,
+        "wtFlyouts": 0,
+        "hrLongFt": 0,
+        "abilityTriggers": 0
       }
     ]
   ],
@@ -455,6 +563,7 @@
       "hr": 0,
       "pitches": 97,
       "strikes": 70,
+      "wp": 0,
       "decision": "W"
     },
     {
@@ -471,6 +580,7 @@
       "hr": 1,
       "pitches": 175,
       "strikes": 118,
+      "wp": 2,
       "decision": "L"
     }
   ],
@@ -646,6 +756,18 @@
     "w": "p_1",
     "l": "p_10"
   },
+  "team": [
+    {
+      "dpTurned": 0,
+      "maxDeficit": 0,
+      "walkOffLoss": false
+    },
+    {
+      "dpTurned": 1,
+      "maxDeficit": 6,
+      "walkOffLoss": false
+    }
+  ],
   "innings": 9,
   "final": true
 }

@@ -3,6 +3,7 @@ package stats
 import (
 	"errors"
 	"fmt"
+	"math"
 
 	"baseball-sim/internal/domain"
 	"baseball-sim/internal/engine/events"
@@ -10,6 +11,11 @@ import (
 
 // The scoring rules, applied event by event. docs/stats.md describes them
 // for people; keep the two in step.
+
+const (
+	warningTrack     = "warning_track"     // the bip zone near the fence (engine zones.warningTrackFt)
+	abilityTriggered = "ability_triggered" // the custom subtype an ability fires with (E9.4)
+)
 
 type ref struct{ side, idx int } // a player's lines: team and batting-order index
 
@@ -28,6 +34,7 @@ type scorer struct {
 	// The current plate appearance and its ball in play.
 	batter     domain.PlayerID
 	bipFielder domain.PlayerID
+	bipZone    string // where the ball in play landed, for warning-track flyouts
 	// A sacrifice fly's putouts are counted when the play is over: the
 	// payload doesn't say how many outs the play made.
 	sacPending   bool
@@ -106,7 +113,7 @@ func (s *scorer) observe(ev events.Envelope) error {
 
 	case events.PlateAppearanceStart:
 		s.endPlay()
-		s.batter, s.bipFielder, s.paDone = p.BatterID, "", false
+		s.batter, s.bipFielder, s.bipZone, s.paDone = p.BatterID, "", "", false
 		l, err := s.bat(p.BatterID)
 		if err != nil {
 			return err
@@ -116,6 +123,15 @@ func (s *scorer) observe(ev events.Envelope) error {
 		s.paPitcher = pit
 
 	case events.Pitch:
+		// The batter saw it even if the plate appearance is cut short.
+		l, err := s.bat(p.BatterID)
+		if err != nil {
+			return err
+		}
+		l.PitchesSeen++
+		if p.Result == events.ResultFoul {
+			l.Fouls++
+		}
 		pit.Pitches++
 		if p.Result != events.ResultBall && p.Result != events.ResultHBP {
 			pit.Strikes++
@@ -125,6 +141,14 @@ func (s *scorer) observe(ev events.Envelope) error {
 		// No outs are recorded by ball_in_play itself: this is the count
 		// before the play.
 		s.bipFielder, s.playOutsFrom, s.throwOuts = p.FielderID, s.halfOuts, nil
+		s.bipZone = p.Zone
+		if p.Bunt {
+			l, err := s.bat(p.BatterID)
+			if err != nil {
+				return err
+			}
+			l.Bunts++
+		}
 
 	case events.Strikeout:
 		s.paDone = true
@@ -220,6 +244,7 @@ func (s *scorer) observe(ev events.Envelope) error {
 		l.AB++
 		l.H++
 		l.HR++
+		l.HRLongFt = max(l.HRLongFt, int(math.Round(p.Distance)))
 		pit.H++
 		pit.HR++
 		s.box.Totals[bat].H++
@@ -232,6 +257,12 @@ func (s *scorer) observe(ev events.Envelope) error {
 		}
 		l.AB++ // a fielder's choice is an at-bat too
 		s.lobBatter = l
+		if (p.Kind == events.OutFly || p.Kind == events.OutLine) && s.bipZone == warningTrack {
+			l.WTFlyouts++
+		}
+		if p.OutsOnPlay >= 2 {
+			s.box.Team[fld].DPTurned++ // once per play, a triple play too
+		}
 		if err := s.creditOut(p); err != nil {
 			return err
 		}
@@ -246,6 +277,9 @@ func (s *scorer) observe(ev events.Envelope) error {
 		switch p.Kind {
 		case events.SacrificeFly:
 			l.SF++
+			if s.bipZone == warningTrack {
+				l.WTFlyouts++
+			}
 		default: // bunts (E2b.6)
 			l.SH++
 		}
@@ -285,6 +319,24 @@ func (s *scorer) observe(ev events.Envelope) error {
 		if n := len(s.box.LineScore[bat]); n > 0 {
 			s.box.LineScore[bat][n-1]++
 		}
+		// Totals.R is the running score: the fielding team trails by this.
+		behind := s.box.Totals[bat].R - s.box.Totals[fld].R
+		s.box.Team[fld].MaxDeficit = max(s.box.Team[fld].MaxDeficit, behind)
+
+	case events.WildPitch:
+		pit.WP++
+
+	case events.Custom:
+		// Hooks write custom events: one that doesn't parse, or names a
+		// player who isn't in the game, is skipped rather than breaking a
+		// final game's stats.
+		if p.Subtype == abilityTriggered {
+			if a, err := events.ParseAbilityTriggered(p); err == nil {
+				if l, err := s.bat(a.PlayerID); err == nil {
+					l.AbilityTriggers++
+				}
+			}
+		}
 
 	case events.InningEnd:
 		s.endPlay()
@@ -294,6 +346,9 @@ func (s *scorer) observe(ev events.Envelope) error {
 		s.endPlay()
 		end := p
 		s.end = &end
+		if p.WalkOff {
+			s.box.Team[Away].WalkOffLoss = true // only the home team walks off
+		}
 	}
 	return nil
 }
