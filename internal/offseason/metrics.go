@@ -104,6 +104,7 @@ var playerMetrics = withKeys(map[string]Metric{
 	"sf":                    pc(func(p *PlayerStats) int { return p.SF }),
 	"errors":                pc(func(p *PlayerStats) int { return p.Errors }),
 	"rbi_one_run":           pc(func(p *PlayerStats) int { return p.RBIOneRun }),
+	"chances":               pc(func(p *PlayerStats) int { return p.Chances }),
 	"avg":                   pa(PlayerStats.AVG),
 	"obp":                   pa(PlayerStats.OBP),
 	"slg":                   pa(PlayerStats.SLG),

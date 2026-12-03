@@ -21,7 +21,8 @@ WHERE b.season_id = ?
 ORDER BY b.player_id, b.team_id;
 
 -- name: OffseasonPlayerErrors :many
-SELECT fl.player_id, fl.team_id, CAST(sum(fl.e) AS INTEGER) AS e
+-- e is errors; chances are putouts plus assists (E19.3's Glove Relic tie-break).
+SELECT fl.player_id, fl.team_id, CAST(sum(fl.e) AS INTEGER) AS e, CAST(sum(fl.po + fl.a) AS INTEGER) AS chances
 FROM fielding_lines fl JOIN games g ON g.id = fl.game_id
 WHERE g.season_id = ? AND g.status = 'final'
 GROUP BY fl.player_id, fl.team_id;

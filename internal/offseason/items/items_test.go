@@ -48,9 +48,12 @@ func TestRepoItems(t *testing.T) {
 }
 
 // Every registered item, data and code, on every team of a 6-team league
-// over 50 seeds, through the harness's invariants.
+// over 50 seeds, through the harness's invariants: with the repo's
+// abilities (E19.3's items give data abilities) and a Hopper reset
+// (Heirloom needs one).
 func TestEveryItem(t *testing.T) {
 	r := repoRegistry(t)
+	abs := fullAbilities(t)
 	n := 50
 	if testing.Short() {
 		n = 10
@@ -60,6 +63,7 @@ func TestEveryItem(t *testing.T) {
 		for _, id := range r.IDs() {
 			it, _ := r.Get(id)
 			c := offseasontest.Context(t, seed, 6)
+			c.Abilities, c.Hopper = abs, fakeHopper{}
 			for _, team := range c.League.Teams {
 				applied[id] += len(offseasontest.Apply(t, c, it, team.ID))
 			}

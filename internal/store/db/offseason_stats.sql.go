@@ -10,7 +10,7 @@ import (
 )
 
 const offseasonPlayerErrors = `-- name: OffseasonPlayerErrors :many
-SELECT fl.player_id, fl.team_id, CAST(sum(fl.e) AS INTEGER) AS e
+SELECT fl.player_id, fl.team_id, CAST(sum(fl.e) AS INTEGER) AS e, CAST(sum(fl.po + fl.a) AS INTEGER) AS chances
 FROM fielding_lines fl JOIN games g ON g.id = fl.game_id
 WHERE g.season_id = ? AND g.status = 'final'
 GROUP BY fl.player_id, fl.team_id
@@ -20,8 +20,10 @@ type OffseasonPlayerErrorsRow struct {
 	PlayerID string `json:"player_id"`
 	TeamID   string `json:"team_id"`
 	E        int64  `json:"e"`
+	Chances  int64  `json:"chances"`
 }
 
+// e is errors; chances are putouts plus assists (E19.3's Glove Relic tie-break).
 func (q *Queries) OffseasonPlayerErrors(ctx context.Context, seasonID *string) ([]OffseasonPlayerErrorsRow, error) {
 	rows, err := q.db.QueryContext(ctx, offseasonPlayerErrors, seasonID)
 	if err != nil {
@@ -31,7 +33,12 @@ func (q *Queries) OffseasonPlayerErrors(ctx context.Context, seasonID *string) (
 	var items []OffseasonPlayerErrorsRow
 	for rows.Next() {
 		var i OffseasonPlayerErrorsRow
-		if err := rows.Scan(&i.PlayerID, &i.TeamID, &i.E); err != nil {
+		if err := rows.Scan(
+			&i.PlayerID,
+			&i.TeamID,
+			&i.E,
+			&i.Chances,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -7,4 +7,4 @@ package items
 
 // Shipped lists the code items this package registers; a test checks the
 // registry has exactly these.
-var Shipped = []string{"gene_polish", "patch_notes_v2"}
+var Shipped = []string{"capsule_gift", "clutch_inheritance", "gene_polish", "glove_relic", "heirloom", "patch_notes_v2", "pitchers_secret", "signature_move"}

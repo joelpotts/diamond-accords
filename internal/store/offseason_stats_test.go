@@ -78,6 +78,7 @@ func TestOffseasonStats(t *testing.T) {
 	playerLOB := sum(`SELECT x.player_id, sum(x.lob) FROM batting_lines x `+final+` GROUP BY x.player_id`, season)
 	playerLong := sum(`SELECT x.player_id, max(x.hr_long_ft) FROM batting_lines x `+final+` GROUP BY x.player_id`, season)
 	playerErrors := sum(`SELECT x.player_id, sum(x.e) FROM fielding_lines x `+final+` GROUP BY x.player_id`, season)
+	playerChances := sum(`SELECT x.player_id, sum(x.po + x.a) FROM fielding_lines x `+final+` GROUP BY x.player_id`, season)
 
 	// The longest win streak, from the games in schedule order (IDs here).
 	rows, err := s.ReadDB().QueryContext(ctx, `SELECT away_team_id, home_team_id, away_score, home_score FROM games
@@ -106,7 +107,7 @@ WHERE season_id = ? AND status = 'final' ORDER BY id`, season)
 	}
 	rows.Close()
 
-	var anyDP, anyWalkOff, anyLong, anyFoul int
+	var anyDP, anyWalkOff, anyLong, anyFoul, anyChances int
 	for _, tm := range got.Teams {
 		id := string(tm.TeamID)
 		w := struct{ hr, errs, dp, walkOff, streak, fouls int }{teamHR[id], teamErrors[id], teamDP[id], walkOffs[id], best[id], teamFouls[id]}
@@ -122,9 +123,12 @@ WHERE season_id = ? AND status = 'final' ORDER BY id`, season)
 			t.Errorf("player %s: lob %d long %d errors %d, want %d %d %d", id, p.LOB, p.HRLongFt, p.Errors,
 				playerLOB[id], playerLong[id], playerErrors[id])
 		}
-		anyLong = max(anyLong, p.HRLongFt)
+		if p.Chances != playerChances[id] { // E19.3
+			t.Errorf("player %s: chances %d, want %d", id, p.Chances, playerChances[id])
+		}
+		anyLong, anyChances = max(anyLong, p.HRLongFt), anyChances+p.Chances
 	}
-	if anyDP == 0 || anyFoul == 0 || anyLong == 0 || !testing.Short() && anyWalkOff == 0 {
+	if anyDP == 0 || anyFoul == 0 || anyLong == 0 || anyChances == 0 || !testing.Short() && anyWalkOff == 0 {
 		t.Errorf("a vacuous comparison: %d DPs, %d fouls, longest HR %d, %d walk-off losses", anyDP, anyFoul, anyLong, anyWalkOff)
 	}
 

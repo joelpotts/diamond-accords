@@ -38,10 +38,15 @@ func cmdOffseason(_ context.Context, cfg config.Config, args []string, stdout, s
 	if err != nil {
 		return err
 	}
+	e, err := loadEnv(cfg.ContentDir, cfg.SimConfigPath)
+	if err != nil {
+		return err
+	}
 	c, err := offseasontest.NewContext(*seed, *teams)
 	if err != nil {
 		return err
 	}
+	c.Abilities = e.abilities // the repo's: ability items (E19.3) give data abilities
 	audit, err := offseason.RunAudit(c, pool, reg, nil, nil)
 	if err != nil {
 		return err

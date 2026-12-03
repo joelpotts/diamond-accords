@@ -20,6 +20,7 @@ type Context struct {
 	Weights      ratings.Weights
 	Caps         Caps
 	Defendant    domain.TeamID // set only while applying a Settlement (E21.2)
+	Hopper       HopperHistory // the latest Hopper reset (E22.1); nil: none yet (Heirloom, E19.3)
 }
 
 // ScalesWith reports whether player p holds an ability that scales with

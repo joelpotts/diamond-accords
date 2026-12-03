@@ -40,6 +40,7 @@ type PlayerStats struct {
 	SH, LOB, PitchesSeen, Fouls, Bunts, WTFlyouts, AbilityTriggers int // season_batting (E18.1)
 	HRLongFt                                                       int // season_batting.hr_long_ft: feet, 0 without a home run
 	Errors                                                         int // sum of fielding_lines.e
+	Chances                                                        int // sum of fielding_lines.po + a (E19.3)
 	RBIOneRun                                                      int // RBI in final games decided by exactly one run (E19.3)
 	Outs, PitchSO, PitchBB, PitchHR, PitchHBP, WP, Pitches         int // season_pitching; 0 for non-pitchers
 }
