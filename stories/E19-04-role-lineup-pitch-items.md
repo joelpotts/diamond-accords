@@ -9,7 +9,17 @@
 | **Blocks** | E22.2 |
 | **Plan refs** | M5 plan §8 (intro), §8.3, §11.2, §3.2 |
 | **Area** | backend |
-| **Status** | To do |
+| **Status** | Done |
+
+> **Revised 2026-12-03 (implemented):** differences from the text below.
+> - **Package and kind:** six code items in `internal/offseason/items` (one file each, helpers in `roles.go`), kind `role`. Docs are in `docs/offseason.md` "Role, lineup and pitch perks (E19.4)" (there's no `docs/items.md`) and `docs/generation.md` "Positions between seasons".
+> - **The current lineup already existed:** E19.1's `SaveOffseasonLeague` writes dirty teams' lineups to `league.CurrentRosterSeason`, which E16.3 copies; no `SetCurrentLineup` was needed.
+> - **New core helpers:** `Context.SetRole(player, positions, pitches)` changes positions and (optionally) the repertoire in one valid step (a position player can't be at P without pitches). `Context.AddPitch` now gives the new pitch the mean usage and renormalises (it ignored usage before; only a test called it).
+> - **Ledger kinds are E19.1's:** `positions` (not `position`), `lineup`, `bats`, `pitch`. "Summaries" are the public change entries E19.6's `dto.OffseasonChanges` builds; this story made them richer: a `position` entry's `detail` is "from SS" (plus the new repertoire for a new pitcher), a `pitch` entry carries `delta` when an existing pitch's grade rose, and a `lineup` entry lists the new order by last name when the order changed.
+> - **Pitch Polish's history:** `Context.Polished` (pitcher → kind → grade already added), loaded from the ledger by `store.PitchPolished` in both the Audit and the Reveal (items are pure and can't read the ledger themselves).
+> - **Attributes versions:** a player whose positions or pitches change is saved with recomputed visible ratings, and gets a new `player_attributes` version when those ratings moved (E19.1's writer); an unchanged rating writes none.
+> - **Targets:** Mound Audition, Batting Order Rewrite, Position Swap, Switch-Hitting Course and Pitch Polish are deterministic and re-derive their choice on Apply (returning `ErrNoTarget` if an earlier change in the Reveal moved it). New Pitch Patent carries its kind, grade and speed in `targets` (`pitch`, `params.grade`, `params.veloOff`).
+> - **Tests:** the worked examples use fixture players with set attributes; the Mound Audition example gives the shortstop their own repertoire (an audition uses it) so the 61/61 tie is exact. Position Swap's "not offered" case uses identical fielders. A store-level test applies each item to a stored league and checks every team loads and validates from the roster season while a closed season's lineups stay byte-identical. `cmd/seed --dry-run --teams 20 --leagues 2 --divisions 2` is byte-identical to `main`.
 
 ## User story
 
@@ -60,12 +70,12 @@ Use E19.1's actual names: the **item registry** (code items with **Meta**: id, n
 
 ### 1. Shared rules
 
-- [ ] **1.1 Who is who.** *The pitcher* is the lineup player at P (`Team.Pitcher()`); *position players* are the other eight; *batters* are all nine. "Batting slot" is the 1-based place in the current lineup.
-- [ ] **1.2 Stats** (audited season, final games, the player's lines for this team): from `season_batting` counts, OBP = (h+bb+hbp)/(ab+bb+hbp+sf), SLG = (h+d2b+2·d3b+3·hr)/ab, OPS = OBP + SLG, `pa`. A zero denominator gives 0; a player with no row has 0 for everything.
-- [ ] **1.3 Fielding at a position** for player *x* and position *pos*: `ratings.Derive(w, x')`.Fielding, where `x'` is a clone of *x* with `Positions = [{pos, x's proficiency}]`. **Pitching rating** with a repertoire *R*: `ratings.Derive(w, x')`.Pitching, where `x'` is a clone with `Pitches = R`.
-- [ ] **1.4 Ledger kinds** (use E19.1's names if they differ): `position` (a player's position, plus `pitches` when they gain a repertoire), `lineup` (the team's nine slots), `bats`, `pitch`. Every row has before/after JSON of the changed fields only, and a public summary as given per item.
-- [ ] **1.5 Eligibility** is checked by E18.4 before offering and again by E19.6 before applying. Applying an ineligible item writes nothing.
-- [ ] **1.6 Exports from `internal/domain/gen`**, without changing a single generated draw (the generator's golden files must not move):
+- [x] **1.1 Who is who.** *The pitcher* is the lineup player at P (`Team.Pitcher()`); *position players* are the other eight; *batters* are all nine. "Batting slot" is the 1-based place in the current lineup.
+- [x] **1.2 Stats** (audited season, final games, the player's lines for this team): from `season_batting` counts, OBP = (h+bb+hbp)/(ab+bb+hbp+sf), SLG = (h+d2b+2·d3b+3·hr)/ab, OPS = OBP + SLG, `pa`. A zero denominator gives 0; a player with no row has 0 for everything.
+- [x] **1.3 Fielding at a position** for player *x* and position *pos*: `ratings.Derive(w, x')`.Fielding, where `x'` is a clone of *x* with `Positions = [{pos, x's proficiency}]`. **Pitching rating** with a repertoire *R*: `ratings.Derive(w, x')`.Pitching, where `x'` is a clone with `Pitches = R`.
+- [x] **1.4 Ledger kinds** (use E19.1's names if they differ): `position` (a player's position, plus `pitches` when they gain a repertoire), `lineup` (the team's nine slots), `bats`, `pitch`. Every row has before/after JSON of the changed fields only, and a public summary as given per item.
+- [x] **1.5 Eligibility** is checked by E18.4 before offering and again by E19.6 before applying. Applying an ineligible item writes nothing.
+- [x] **1.6 Exports from `internal/domain/gen`**, without changing a single generated draw (the generator's golden files must not move):
 
   ```go
   // Repertoire generates a random repertoire exactly as for a new pitcher.
@@ -94,7 +104,7 @@ Code items, one file each in E19.1's code-item package (e.g. `internal/offseason
 | `new_pitch_patent` | New Pitch Patent | "The pitcher learns a new pitch." | `pitching` | Litigrate | "Litigrate files the patent first and lets the pitcher figure out the grip." |
 | `pitch_polish` | Pitch Polish | "The pitcher's best pitch: grade +6." | `pitching, control` | OmniDyne | "OmniDyne buffs the pitch to factory spec. It comes back very shiny." |
 
-- [ ] **2.1 Mound Audition.**
+- [x] **2.1 Mound Audition.**
   1. **Audition repertoire** for each of the eight position players: their own repertoire if they already have one (an earlier audition's ex-pitcher keeps theirs), else `gen.Repertoire(r, gen.ModeNormal)` where `r` is a stream keyed on the season seed, the item ID and the player ID, e.g. `rng.New(seasonSeed).Stream("item:mound_audition:repertoire:" + playerID)`. It is **not** the item's sequential stream, so the Audit (eligibility) and the Reveal (applying) generate the same repertoire for the same player.
   2. **Score** each by their pitching rating with that repertoire (rule 1.3). Best: highest score; ties by higher `Control`, then the earlier batting slot. No random draw.
   3. **Eligible** when the best score is strictly higher than the current pitcher's pitching rating (rule 1.3 with their own repertoire).
@@ -107,7 +117,7 @@ Code items, one file each in E19.1's code-item package (e.g. `internal/offseason
   5. **Ledger:** a `position` row per player (the candidate's `after` includes `pitches` with kind and grade) and one `lineup` row. Summaries: `moves from SS to P (Sinker 55, Slider 48, Curve 61)` and `moves from P to SS`.
 
   **Worked example.** The current pitcher has Velocity 52, Movement 48, Control 45 and a best grade of 55: 13 + 14.4 + 13.5 + 8.25 = 49.15, pitching **49**. The shortstop (Velocity 66, Movement 58, Control 61) generates a repertoire with a best grade of 57: 16.5 + 17.4 + 18.3 + 8.55 = 60.75, **61**. The centre fielder (Velocity 60, Movement 62, Control 55, best audition grade 70) also scores 15 + 18.6 + 16.5 + 10.5 = 60.6, **61**. Tie: the shortstop has more Control, so the shortstop takes the mound and the pitcher plays shortstop. 61 > 49, so the item was eligible.
-- [ ] **2.2 Batting Order Rewrite.**
+- [x] **2.2 Batting Order Rewrite.**
   1. Slots 1 and 2: the two highest OBP, in that order.
   2. Of the other seven: the highest SLG bats **4th** (cleanup), the second highest **3rd**, the third highest **5th**.
   3. The remaining four bat 6th to 9th by OPS, highest first.
@@ -130,7 +140,7 @@ Code items, one file each in E19.1's code-item package (e.g. `internal/offseason
   | I | .250 | .300 | .550 |
 
   Top OBP: E (.360), B (.340) → slots 1, 2. Remaining by SLG: C .500, G .470, D .450 → C 4th, G 3rd, D 5th. The rest by OPS: A .680, H .630, F .610, I .550. New order: **E, B, G, C, D, A, H, F, I**.
-- [ ] **2.3 Position Swap.**
+- [x] **2.3 Position Swap.**
   1. Candidates: the players at 1B, 2B, 3B, SS, LF, CF and RF (21 pairs).
   2. For a pair (*a* at *pa*, *b* at *pb*): `gainA` = fielding(*a*, *pb*) − fielding(*a*, *pa*), `gainB` = fielding(*b*, *pa*) − fielding(*b*, *pb*) (rule 1.3, on the rounded ratings).
   3. A pair is **valid** when `gainA ≥ 0`, `gainB ≥ 0` and `gainA + gainB ≥ 1`: nobody fields worse.
@@ -139,7 +149,7 @@ Code items, one file each in E19.1's code-item package (e.g. `internal/offseason
   6. **Ledger:** a `position` row per player with the visible fielding before and after (public ratings), and one `lineup` row. Summary: `moves from 1B to SS (fielding 38 → 44)`.
 
   **Worked example.** *a* plays 1B with proficiency 60 (scale 0.8): Range 70, Reaction 50, Hands 40, ArmStrength 50, ArmAccuracy 50. At 1B: (10.5 + 10 + 20 + 2.5 + 5) × 0.8 = 38.4 → **38**. At SS: (28 + 10 + 10 + 5 + 2.5) × 0.8 = 44.4 → **44**. *b* plays SS with proficiency 50 (scale 0.75): Range 40, Reaction 50, Hands 70, ArmStrength 50, ArmAccuracy 50. At SS: 51 × 0.75 = 38.25 → **38**. At 1B: 58.5 × 0.75 = 43.875 → **44**. Gains +6 and +6, total +12: if no pair beats 12, *a* and *b* swap.
-- [ ] **2.4 Switch-Hitting Course.**
+- [x] **2.4 Switch-Hitting Course.**
   1. Candidates: batters whose `bats` is `L` or `R`.
   2. Their same-side split: `VsRHP` for `R`, `VsLHP` for `L`. Lowest first; ties by lower `Contact`, then the earlier batting slot. No random draw.
   3. **Apply:** `players.bats` = `S`. No attribute changes, so no new attributes version (visible ratings don't use bats).
@@ -147,13 +157,13 @@ Code items, one file each in E19.1's code-item package (e.g. `internal/offseason
   5. **Ledger:** one `bats` row, `{"bats": "R"}` → `{"bats": "S"}`. Summary: `now switch-hits`. The split values are hidden and never in the summary.
 
   Example: the catcher (R, `VsRHP` −9, Contact 48), the left fielder (L, `VsLHP` −9, Contact 55), the pitcher (R, `VsRHP` +3). The two at −9 tie; the catcher has less Contact and becomes a switch hitter.
-- [ ] **2.5 New Pitch Patent.**
+- [x] **2.5 New Pitch Patent.**
   1. **Eligible** when the pitcher has fewer than 5 pitches (the cap) and at least one secondary kind (`gen.SecondaryKinds()`) they don't have. A second fastball is never learned: the fastball is the velocity reference.
   2. With the item's stream, in this order: the kind, uniform among the missing secondary kinds in `SecondaryKinds()` order; the grade, `45 + r.IntN(16)` (45..60); the speed, `gen.VeloOff(r, kind)`.
   3. Usage: append the pitch with a usage equal to the mean of the existing usages, then divide every usage by the new total, so they sum to 1 again. Example: [0.5, 0.3, 0.2] + a new pitch at 1/3 → [0.375, 0.225, 0.15, 0.25].
   4. Rewrite `player_pitches` in slot order (the new pitch last), and a new attributes version (the best grade may change the visible pitching rating).
   5. **Ledger:** one `pitch` row, before/after as the repertoire (kind and grade). Summary: `learns a Slider (grade 52)`.
-- [ ] **2.6 Pitch Polish.**
+- [x] **2.6 Pitch Polish.**
   1. Each pitch's room: `min(100 − grade, 15 − polished)`, where `polished` is the sum of this pitcher's earlier `pitch_polish` grade deltas for that kind in the ledger (any season).
   2. Order the pitches by grade, highest first; ties by higher usage, then lower slot.
   3. Pass 1: the first pitch with room ≥ 6 gets +6. Pass 2, if none: the first pitch with room ≥ 1 gets `+room`. **Eligible** when some pitch has room ≥ 1.
@@ -164,13 +174,13 @@ Code items, one file each in E19.1's code-item package (e.g. `internal/offseason
 
 ### 3. Tests
 
-- [ ] **3.1 Per item** on E19.1's fixture league harness: the worked examples above as test cases (Mound Audition tie on Control, the batting order E, B, G, C, D, A, H, F, I, the 1B/SS swap with +6/+6, the catcher switch-hitting, the usage renormalisation, the Slider over the Curve). Each checks the players' rows, the current lineup row, the new attributes versions (visible ratings recomputed), and the ledger rows and summaries.
-- [ ] **3.2 Eligibility:** Mound Audition not offered when no position player out-rates the pitcher (and not when one only ties); Batting Order Rewrite not offered when the order is already right; Position Swap not offered when every pair has a loser or no gain; Switch-Hitting Course not offered for an all-`S` team; New Pitch Patent not offered at 5 pitches or with every secondary kind; Pitch Polish not offered when every pitch is at 100 or fully polished. In each case applying writes nothing.
-- [ ] **3.3 The Audit and the Reveal agree:** Mound Audition's chosen player and repertoire are the same when computed twice, in either order of players, and don't depend on the item stream's position.
-- [ ] **3.4 Valid teams after every item:** over 200 random fixture leagues (`testing.Short()`: 20), apply each item, then load the team the way the next season would (`Store.LoadTeam` on the current-lineup season) and check `Team.Validate` and `Player.Validate` pass (nine positions once each; the pitcher has pitches; at most 5 pitches).
-- [ ] **3.5 Boons only (property test),** same leagues: no attribute changes; no pitch is lost and no grade goes down; nobody loses an ability; Position Swap never lowers either player's visible fielding; only the receiving team changes; the closed season's `lineups` row is byte-identical before and after.
-- [ ] **3.6 The generator doesn't move:** `go test ./internal/domain/gen -count=1` passes with no golden update, and `go run ./cmd/seed --dry-run --teams 20 --leagues 2 --divisions 2` prints the same as before the change.
-- [ ] **3.7 Nothing internal leaks:** no faction or origin string in any ledger row or summary.
+- [x] **3.1 Per item** on E19.1's fixture league harness: the worked examples above as test cases (Mound Audition tie on Control, the batting order E, B, G, C, D, A, H, F, I, the 1B/SS swap with +6/+6, the catcher switch-hitting, the usage renormalisation, the Slider over the Curve). Each checks the players' rows, the current lineup row, the new attributes versions (visible ratings recomputed), and the ledger rows and summaries.
+- [x] **3.2 Eligibility:** Mound Audition not offered when no position player out-rates the pitcher (and not when one only ties); Batting Order Rewrite not offered when the order is already right; Position Swap not offered when every pair has a loser or no gain; Switch-Hitting Course not offered for an all-`S` team; New Pitch Patent not offered at 5 pitches or with every secondary kind; Pitch Polish not offered when every pitch is at 100 or fully polished. In each case applying writes nothing.
+- [x] **3.3 The Audit and the Reveal agree:** Mound Audition's chosen player and repertoire are the same when computed twice, in either order of players, and don't depend on the item stream's position.
+- [x] **3.4 Valid teams after every item:** over 200 random fixture leagues (`testing.Short()`: 20), apply each item, then load the team the way the next season would (`Store.LoadTeam` on the current-lineup season) and check `Team.Validate` and `Player.Validate` pass (nine positions once each; the pitcher has pitches; at most 5 pitches).
+- [x] **3.5 Boons only (property test),** same leagues: no attribute changes; no pitch is lost and no grade goes down; nobody loses an ability; Position Swap never lowers either player's visible fielding; only the receiving team changes; the closed season's `lineups` row is byte-identical before and after.
+- [x] **3.6 The generator doesn't move:** `go test ./internal/domain/gen -count=1` passes with no golden update, and `go run ./cmd/seed --dry-run --teams 20 --leagues 2 --divisions 2` prints the same as before the change.
+- [x] **3.7 Nothing internal leaks:** no faction or origin string in any ledger row or summary.
 
 ## Out of scope
 
@@ -193,17 +203,17 @@ Code items, one file each in E19.1's code-item package (e.g. `internal/offseason
 
 ## Acceptance criteria
 
-- [ ] The six code items are registered with the Meta above.
-- [ ] Each worked example in this story is a passing test.
-- [ ] Mound Audition is eligible only when the best position player's pitching rating (with the audition repertoire) is strictly higher than the pitcher's; applied, the two swap positions and batting slots stay put, the new pitcher has the audition repertoire, and the old pitcher keeps theirs.
-- [ ] Batting Order Rewrite produces the order of rule 2.2 with the stated tie-breaks, the pitcher included.
-- [ ] Position Swap swaps only a valid pair (neither loses fielding), the best by total gain, and never P or C.
-- [ ] Switch-Hitting Course makes the batter with the lowest same-side split a switch hitter.
-- [ ] New Pitch Patent adds one missing secondary pitch with a grade from 45 to 60, never past 5 pitches; usages sum to 1.
-- [ ] Pitch Polish adds +6 (or the remaining room) to the best pitch with room, never past 100 or +15 polished in total.
-- [ ] Every change is written to the current lineup and player rows the next season is created from, never to the closed season's lineup; every team still validates.
-- [ ] The generator's output and goldens are unchanged.
-- [ ] Ledger rows have the kinds and public summaries above and no faction or origin.
+- [x] The six code items are registered with the Meta above.
+- [x] Each worked example in this story is a passing test.
+- [x] Mound Audition is eligible only when the best position player's pitching rating (with the audition repertoire) is strictly higher than the pitcher's; applied, the two swap positions and batting slots stay put, the new pitcher has the audition repertoire, and the old pitcher keeps theirs.
+- [x] Batting Order Rewrite produces the order of rule 2.2 with the stated tie-breaks, the pitcher included.
+- [x] Position Swap swaps only a valid pair (neither loses fielding), the best by total gain, and never P or C.
+- [x] Switch-Hitting Course makes the batter with the lowest same-side split a switch hitter.
+- [x] New Pitch Patent adds one missing secondary pitch with a grade from 45 to 60, never past 5 pitches; usages sum to 1.
+- [x] Pitch Polish adds +6 (or the remaining room) to the best pitch with room, never past 100 or +15 polished in total.
+- [x] Every change is written to the current lineup and player rows the next season is created from, never to the closed season's lineup; every team still validates.
+- [x] The generator's output and goldens are unchanged.
+- [x] Ledger rows have the kinds and public summaries above and no faction or origin.
 
 ## Test plan
 
