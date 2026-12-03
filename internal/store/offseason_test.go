@@ -99,7 +99,7 @@ func TestOffseasonLeagueLoadAndSave(t *testing.T) {
 	if _, ok := c.Raise(pid, []offseason.AttrAdd{{Attr: domain.Contact, Amount: 5}}); !ok {
 		t.Fatal("no raise")
 	}
-	p.Abilities = append(p.Abilities, domain.AbilityRef{ID: "moonshot"})
+	p.Abilities = append(p.Abilities, domain.AbilityRef{ID: "moonshot", Params: map[string]any{"x": 2.0}}) // params: Heirloom copies them (E19.3)
 	p.AbilityMeta = append(p.AbilityMeta, offseason.AbilityMeta{AcquiredSeason: 3, Source: "test_item"})
 	if _, err := s.WriteDB().Exec(`INSERT OR IGNORE INTO abilities (id, name, description, kind, definition, version) VALUES ('moonshot', 'Moonshot', 'x', 'data', '{}', 1)`); err != nil {
 		t.Fatal(err)
@@ -129,7 +129,7 @@ func TestOffseasonLeagueLoadAndSave(t *testing.T) {
 	if a.Get(domain.Contact) != 35 || visible != string(want) {
 		t.Errorf("stored Contact %d (was %d), visible %s, want %s", a.Get(domain.Contact), before, visible, want)
 	}
-	if got := countRows(t, s, `SELECT count(*) FROM player_abilities WHERE player_id = ? AND ability_id = 'moonshot' AND acquired_season = 3 AND source = 'test_item'`, pid); got != 1 {
+	if got := countRows(t, s, `SELECT count(*) FROM player_abilities WHERE player_id = ? AND ability_id = 'moonshot' AND acquired_season = 3 AND source = 'test_item' AND params = '{"x":2}'`, pid); got != 1 {
 		t.Errorf("ability meta not stored")
 	}
 	if snapshot() != seasonLineups {
@@ -144,7 +144,8 @@ func TestOffseasonLeagueLoadAndSave(t *testing.T) {
 	})
 	ap := again.Player(pid)
 	if ap.Attrs.Get(domain.Contact) != 35 || again.Team(team.ID).Lineup != lineup ||
-		ap.AbilityMeta[len(ap.AbilityMeta)-1] != (offseason.AbilityMeta{AcquiredSeason: 3, Source: "test_item"}) {
+		ap.AbilityMeta[len(ap.AbilityMeta)-1] != (offseason.AbilityMeta{AcquiredSeason: 3, Source: "test_item"}) ||
+		ap.Abilities[len(ap.Abilities)-1].Params["x"] != 2.0 {
 		t.Errorf("reloaded %+v", ap.AbilityMeta)
 	}
 }

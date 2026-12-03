@@ -2,6 +2,7 @@ package offseason
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 
 	"baseball-sim/internal/domain"
@@ -117,6 +118,13 @@ func abilityIDs(p *Player) []string {
 // it first forgets the oldest: lowest AcquiredSeason, then lowest slot;
 // Targets.Params then carries {"forgot": "<id>"}.
 func (c *Context) GiveAbility(id domain.PlayerID, abilityID, source string) (Change, error) {
+	return c.GiveAbilityRef(id, domain.AbilityRef{ID: abilityID}, source)
+}
+
+// GiveAbilityRef is GiveAbility with the ability's params (Heirloom copies
+// its holder's, E19.3); they're cloned.
+func (c *Context) GiveAbilityRef(id domain.PlayerID, ref domain.AbilityRef, source string) (Change, error) {
+	abilityID := ref.ID
 	p, err := c.player(id)
 	if err != nil {
 		return Change{}, err
@@ -144,7 +152,7 @@ func (c *Context) GiveAbility(id domain.PlayerID, abilityID, source string) (Cha
 		p.Abilities = slices.Delete(p.Abilities, oldest, oldest+1)
 		p.AbilityMeta = slices.Delete(p.AbilityMeta, oldest, oldest+1)
 	}
-	p.Abilities = append(p.Abilities, domain.AbilityRef{ID: abilityID})
+	p.Abilities = append(p.Abilities, domain.AbilityRef{ID: abilityID, Params: maps.Clone(ref.Params)})
 	p.AbilityMeta = append(p.AbilityMeta, AbilityMeta{AcquiredSeason: c.SeasonNumber, Source: source})
 	p.Dirty = true
 	return Change{Kind: ChangeAbility, PlayerID: id, Targets: t,

@@ -61,7 +61,7 @@ A category's `stat` names a metric: a pure function of `TeamStats` or `PlayerSta
 
 | Key | Value |
 |---|---|
-| `pa`, `ab`, `r`, `h`, `d2b`, `d3b`, `hr`, `rbi`, `bb`, `so`, `hbp`, `sb`, `cs`, `sf`, `errors`, `rbi_one_run` | counts |
+| `pa`, `ab`, `r`, `h`, `d2b`, `d3b`, `hr`, `rbi`, `bb`, `so`, `hbp`, `sb`, `cs`, `sf`, `errors`, `chances` (putouts + assists, E19.3), `rbi_one_run` | counts |
 | `avg`, `obp`, `slg`, `ops` | averages, 0 with no denominator |
 | `longest_hr` | the season's longest home run, feet (0 without one) |
 | `pitch_so`, `pitch_bb`, `pitch_hr`, `pitch_hbp`, `wp`, `outs`, `pitches` | pitching counts, 0 for non-pitchers |
@@ -190,6 +190,30 @@ Every problem is reported as `file:line id: message`: unknown keys (top level, `
 | The Pep Talk Hologram | team | everyone; the Leadership-ability holder with the most Leadership | Clutch +2; Leadership +6 | team, clutch |
 
 Until E24.1 and E24.3 land, the Clutch and Consistency raises do nothing on the field.
+
+### Ability perks (E19.3)
+
+Six code items (`internal/offseason/items`, sharing `abilityItem`) each teach **one** player **one** ability. The rules for all six:
+
+- **Who may receive what** (`Context.Receivable`): an ability drawable for the player's **draw group** (`pitcher` for the lineup's pitcher, else `position`: `abilities.Registry.Drawable`, which never lists a negative ability) that they don't already hold. So a pitcher never gets Speed Demon or a fielder ability, and a position player never gets Two-Way Threat or a pitcher ability.
+- **Fallthrough:** the item walks its order of players and takes the first who can receive anything from it; eligible when anyone can. Applying it when the player can no longer receive the ability (an earlier change in the Reveal) is `ErrNoTarget`, so the Reveal falls back.
+- **Randomness**, from the item's stream only: the order's shuffle (Capsule Gift, Heirloom), then one uniform pick from the sorted abilities the player can receive. Stat orders use the seeded tiebreak.
+- **The cap:** `Context.GiveAbilityRef` with `source` = the item ID and `acquired_season` = the audited season's number; a 4th ability forgets the oldest (lowest acquired season, then slot), recorded as `targets.params.forgot` and served as a `forget` change ("learns Moonshot, forgets Night Owl"). The ledger row is kind `ability` with the learned ability in `targets.ability` and the before/after IDs in slot order.
+
+| Item | Order | The ability | Tags |
+|---|---|---|---|
+| Capsule Gift | all nine, shuffled | anything they can receive | oddity |
+| Signature Move | all nine by OPS, highest first | their best skill's (below) | power, contact, speed |
+| Pitcher's Secret | the pitcher only | a pitcher-owned ability | pitching, control |
+| Glove Relic | the eight position players by errors (fewest), then chances (putouts + assists, most), then seeded | a fielder-owned ability that fits their position (below) | defense |
+| Heirloom | all nine, shuffled | one held by a player of the latest Hopper reset, with that holder's params | oddity |
+| Clutch Inheritance | all nine by RBI in one-run games, most first | Clutch Gene, else the clutch set: `bases_loaded_calm`, `code_of_honor`, `night_owl`, `pack_mentality`, `seventh_heaven` | clutch |
+
+**Signature Move** ranks the player's skills by current value (ties in this order) and takes the first whose abilities include one they can receive: Contact (`home_cooking`, `sugar_rush`), Power (`hydraulic_swing`, `moonshot`, `showboat`), Eye (`third_eye`), AvoidK (`sewer_rat`), Gap (`pack_mentality`), Speed (`speed_demon`), Clutch (`clutch_gene`, `code_of_honor`, `night_owl`). `items.SignatureSkills`.
+
+**Glove Relic** fits: `human_vacuum` 1B, 2B, 3B, SS; `cannon_arm` LF, CF, RF (`items.GloveFits`); catchers get nothing today. A new fielder ability must be added to `GloveFits` or `GloveEveryPosition`, or `TestAbilityItemTables` fails.
+
+**Heirloom** reads `Context.Hopper` (`offseason.HopperHistory`: `LastReset() ([]HopperPlayer, bool)`, each player with the abilities they hold). Nil until E22.1 sets it in the Audit and the Reveal, so Heirloom is never offered before the first reset. When several reset players hold an ability, the lowest player ID is its holder: their params are copied and `after.extra.fromPlayerId` names them; they keep it.
 
 ### Code items
 

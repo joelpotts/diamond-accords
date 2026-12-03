@@ -429,7 +429,7 @@ simcli never opens a database and ignores `DATABASE_PATH`.
 
 ## simcli items
 
-Applies offseason items (E19.1) to the last-place team of a seeded fixture league (`offseasontest`, no database) and prints what each would change: the targets the item picks with its Reveal stream, and the attribute deltas. For writing and checking item content; `make items-check` runs every item through the harness's invariants.
+Applies offseason items (E19.1) to the last-place team of a seeded fixture league (`offseasontest`, no database, with the repo's abilities from `content/abilities`) and prints what each would change: the targets the item picks with its Reveal stream, and the attribute deltas or the ability learned (and forgotten). Heirloom shows "no target": there's no Hopper reset in a fixture league. For writing and checking item content; `make items-check` runs every item through the harness's invariants.
 
 ```sh
 simcli items [--item ID] [--seed 7] [--teams 6]
