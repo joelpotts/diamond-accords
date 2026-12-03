@@ -172,7 +172,8 @@ func attributes(r *rand.Rand, p *domain.Player, opts Options) {
 }
 
 // positions gives each player exactly one position (given or random) with a
-// random proficiency. Lineups are fixed, so nobody ever changes position.
+// random proficiency. Positions are fixed within a season; only offseason
+// items (E19.4) change them between seasons.
 func positions(r *rand.Rand, p *domain.Player, opts Options) {
 	pos := opts.Position
 	if pos == domain.PosUnknown {
