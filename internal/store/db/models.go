@@ -14,27 +14,33 @@ type Ability struct {
 }
 
 type BattingLine struct {
-	GameID       string `json:"game_id"`
-	PlayerID     string `json:"player_id"`
-	TeamID       string `json:"team_id"`
-	BattingOrder int64  `json:"batting_order"`
-	Position     string `json:"position"`
-	Pa           int64  `json:"pa"`
-	Ab           int64  `json:"ab"`
-	R            int64  `json:"r"`
-	H            int64  `json:"h"`
-	D2b          int64  `json:"d2b"`
-	D3b          int64  `json:"d3b"`
-	Hr           int64  `json:"hr"`
-	Rbi          int64  `json:"rbi"`
-	Bb           int64  `json:"bb"`
-	So           int64  `json:"so"`
-	Hbp          int64  `json:"hbp"`
-	Sb           int64  `json:"sb"`
-	Cs           int64  `json:"cs"`
-	Sf           int64  `json:"sf"`
-	Sh           int64  `json:"sh"`
-	Lob          int64  `json:"lob"`
+	GameID          string `json:"game_id"`
+	PlayerID        string `json:"player_id"`
+	TeamID          string `json:"team_id"`
+	BattingOrder    int64  `json:"batting_order"`
+	Position        string `json:"position"`
+	Pa              int64  `json:"pa"`
+	Ab              int64  `json:"ab"`
+	R               int64  `json:"r"`
+	H               int64  `json:"h"`
+	D2b             int64  `json:"d2b"`
+	D3b             int64  `json:"d3b"`
+	Hr              int64  `json:"hr"`
+	Rbi             int64  `json:"rbi"`
+	Bb              int64  `json:"bb"`
+	So              int64  `json:"so"`
+	Hbp             int64  `json:"hbp"`
+	Sb              int64  `json:"sb"`
+	Cs              int64  `json:"cs"`
+	Sf              int64  `json:"sf"`
+	Sh              int64  `json:"sh"`
+	Lob             int64  `json:"lob"`
+	PitchesSeen     int64  `json:"pitches_seen"`
+	Fouls           int64  `json:"fouls"`
+	Bunts           int64  `json:"bunts"`
+	WtFlyouts       int64  `json:"wt_flyouts"`
+	HrLongFt        int64  `json:"hr_long_ft"`
+	AbilityTriggers int64  `json:"ability_triggers"`
 }
 
 type CycleStep struct {
@@ -146,6 +152,7 @@ type PitchingLine struct {
 	Pitches  int64   `json:"pitches"`
 	Strikes  int64   `json:"strikes"`
 	Decision *string `json:"decision"`
+	Wp       int64   `json:"wp"`
 }
 
 type Player struct {
@@ -213,24 +220,32 @@ type Season struct {
 }
 
 type SeasonBatting struct {
-	SeasonID string `json:"season_id"`
-	PlayerID string `json:"player_id"`
-	TeamID   string `json:"team_id"`
-	G        int64  `json:"g"`
-	Pa       int64  `json:"pa"`
-	Ab       int64  `json:"ab"`
-	R        int64  `json:"r"`
-	H        int64  `json:"h"`
-	D2b      int64  `json:"d2b"`
-	D3b      int64  `json:"d3b"`
-	Hr       int64  `json:"hr"`
-	Rbi      int64  `json:"rbi"`
-	Bb       int64  `json:"bb"`
-	So       int64  `json:"so"`
-	Hbp      int64  `json:"hbp"`
-	Sb       int64  `json:"sb"`
-	Cs       int64  `json:"cs"`
-	Sf       int64  `json:"sf"`
+	SeasonID        string `json:"season_id"`
+	PlayerID        string `json:"player_id"`
+	TeamID          string `json:"team_id"`
+	G               int64  `json:"g"`
+	Pa              int64  `json:"pa"`
+	Ab              int64  `json:"ab"`
+	R               int64  `json:"r"`
+	H               int64  `json:"h"`
+	D2b             int64  `json:"d2b"`
+	D3b             int64  `json:"d3b"`
+	Hr              int64  `json:"hr"`
+	Rbi             int64  `json:"rbi"`
+	Bb              int64  `json:"bb"`
+	So              int64  `json:"so"`
+	Hbp             int64  `json:"hbp"`
+	Sb              int64  `json:"sb"`
+	Cs              int64  `json:"cs"`
+	Sf              int64  `json:"sf"`
+	Sh              int64  `json:"sh"`
+	Lob             int64  `json:"lob"`
+	PitchesSeen     int64  `json:"pitches_seen"`
+	Fouls           int64  `json:"fouls"`
+	Bunts           int64  `json:"bunts"`
+	WtFlyouts       int64  `json:"wt_flyouts"`
+	HrLongFt        int64  `json:"hr_long_ft"`
+	AbilityTriggers int64  `json:"ability_triggers"`
 }
 
 type SeasonPitching struct {
@@ -250,18 +265,21 @@ type SeasonPitching struct {
 	W        int64  `json:"w"`
 	L        int64  `json:"l"`
 	Pitches  int64  `json:"pitches"`
+	Wp       int64  `json:"wp"`
 }
 
 type Standing struct {
-	SeasonID  string `json:"season_id"`
-	TeamID    string `json:"team_id"`
-	W         int64  `json:"w"`
-	L         int64  `json:"l"`
-	Rs        int64  `json:"rs"`
-	Ra        int64  `json:"ra"`
-	Streak    int64  `json:"streak"`
-	Last10    string `json:"last10"`
-	UpdatedAt string `json:"updated_at"`
+	SeasonID        string `json:"season_id"`
+	TeamID          string `json:"team_id"`
+	W               int64  `json:"w"`
+	L               int64  `json:"l"`
+	Rs              int64  `json:"rs"`
+	Ra              int64  `json:"ra"`
+	Streak          int64  `json:"streak"`
+	Last10          string `json:"last10"`
+	UpdatedAt       string `json:"updated_at"`
+	BestWinStreak   int64  `json:"best_win_streak"`
+	WorstLossStreak int64  `json:"worst_loss_streak"`
 }
 
 type Team struct {
@@ -274,29 +292,52 @@ type Team struct {
 	Park       string `json:"park"`
 }
 
+type TeamLine struct {
+	GameID      string `json:"game_id"`
+	TeamID      string `json:"team_id"`
+	Home        int64  `json:"home"`
+	Won         int64  `json:"won"`
+	Rs          int64  `json:"rs"`
+	Ra          int64  `json:"ra"`
+	Innings     int64  `json:"innings"`
+	E           int64  `json:"e"`
+	Lob         int64  `json:"lob"`
+	DpTurned    int64  `json:"dp_turned"`
+	MaxDeficit  int64  `json:"max_deficit"`
+	WalkOffLoss int64  `json:"walk_off_loss"`
+}
+
 type VSeasonBatting struct {
-	SeasonID string  `json:"season_id"`
-	PlayerID string  `json:"player_id"`
-	TeamID   string  `json:"team_id"`
-	G        int64   `json:"g"`
-	Pa       int64   `json:"pa"`
-	Ab       int64   `json:"ab"`
-	R        int64   `json:"r"`
-	H        int64   `json:"h"`
-	D2b      int64   `json:"d2b"`
-	D3b      int64   `json:"d3b"`
-	Hr       int64   `json:"hr"`
-	Rbi      int64   `json:"rbi"`
-	Bb       int64   `json:"bb"`
-	So       int64   `json:"so"`
-	Hbp      int64   `json:"hbp"`
-	Sb       int64   `json:"sb"`
-	Cs       int64   `json:"cs"`
-	Sf       int64   `json:"sf"`
-	Avg      float64 `json:"avg"`
-	Obp      float64 `json:"obp"`
-	Slg      float64 `json:"slg"`
-	Ops      float64 `json:"ops"`
+	SeasonID        string  `json:"season_id"`
+	PlayerID        string  `json:"player_id"`
+	TeamID          string  `json:"team_id"`
+	G               int64   `json:"g"`
+	Pa              int64   `json:"pa"`
+	Ab              int64   `json:"ab"`
+	R               int64   `json:"r"`
+	H               int64   `json:"h"`
+	D2b             int64   `json:"d2b"`
+	D3b             int64   `json:"d3b"`
+	Hr              int64   `json:"hr"`
+	Rbi             int64   `json:"rbi"`
+	Bb              int64   `json:"bb"`
+	So              int64   `json:"so"`
+	Hbp             int64   `json:"hbp"`
+	Sb              int64   `json:"sb"`
+	Cs              int64   `json:"cs"`
+	Sf              int64   `json:"sf"`
+	Sh              int64   `json:"sh"`
+	Lob             int64   `json:"lob"`
+	PitchesSeen     int64   `json:"pitches_seen"`
+	Fouls           int64   `json:"fouls"`
+	Bunts           int64   `json:"bunts"`
+	WtFlyouts       int64   `json:"wt_flyouts"`
+	HrLongFt        int64   `json:"hr_long_ft"`
+	AbilityTriggers int64   `json:"ability_triggers"`
+	Avg             float64 `json:"avg"`
+	Obp             float64 `json:"obp"`
+	Slg             float64 `json:"slg"`
+	Ops             float64 `json:"ops"`
 }
 
 type VSeasonPitching struct {
@@ -316,8 +357,28 @@ type VSeasonPitching struct {
 	W        int64   `json:"w"`
 	L        int64   `json:"l"`
 	Pitches  int64   `json:"pitches"`
+	Wp       int64   `json:"wp"`
 	Ip       string  `json:"ip"`
 	Era      float64 `json:"era"`
 	Whip     float64 `json:"whip"`
 	K9       float64 `json:"k9"`
+}
+
+type VSeasonTeam struct {
+	SeasonID        *string     `json:"season_id"`
+	TeamID          string      `json:"team_id"`
+	G               int64       `json:"g"`
+	W               *float64    `json:"w"`
+	L               *float64    `json:"l"`
+	Rs              *float64    `json:"rs"`
+	Ra              *float64    `json:"ra"`
+	E               *float64    `json:"e"`
+	Lob             *float64    `json:"lob"`
+	DpTurned        *float64    `json:"dp_turned"`
+	OneRunW         *float64    `json:"one_run_w"`
+	OneRunG         *float64    `json:"one_run_g"`
+	ComebackW       *float64    `json:"comeback_w"`
+	WalkOffL        *float64    `json:"walk_off_l"`
+	ExtraInningG    *float64    `json:"extra_inning_g"`
+	WorstLossMargin interface{} `json:"worst_loss_margin"`
 }

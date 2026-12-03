@@ -4,13 +4,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
 	"baseball-sim/internal/api/dto"
 	"baseball-sim/internal/domain/gen"
+	"baseball-sim/internal/engine"
+	"baseball-sim/internal/engine/events"
+	"baseball-sim/internal/stats"
 	"baseball-sim/internal/store"
 	"baseball-sim/internal/store/db"
 )
@@ -151,6 +156,46 @@ func TestStandingsOfAMiniSeason(t *testing.T) {
 	if w != 6 || l != 6 || rs != ra {
 		t.Errorf("totals: %d W, %d L, %d RS, %d RA", w, l, rs, ra)
 	}
+
+	// The season's longest streaks (E18.1): A1 W L W, A2 L W L, B1 L L L,
+	// B2 W W W.
+	ctx := context.Background()
+	streaks := map[string][2]int64{m.a1: {1, 1}, m.a2: {1, 1}, m.b1: {0, 3}, m.b2: {3, 0}}
+	st, _ := m.s.R.ListSeasonStandings(ctx, season)
+	for _, r := range st {
+		if got := [2]int64{r.BestWinStreak, r.WorstLossStreak}; got != streaks[r.TeamID] {
+			t.Errorf("%s: best win, worst loss streak %v, want %v", r.TeamID, got, streaks[r.TeamID])
+		}
+	}
+
+	// v_season_team counts an extra-inning game by the season's ruleset:
+	// game 6 (A2 3 @ B2 4) went 11 innings.
+	for i, tl := range []db.InsertTeamLineParams{
+		{GameID: "M6", TeamID: m.a2, Rs: 3, Ra: 4, Innings: 11},
+		{GameID: "M6", TeamID: m.b2, Home: 1, Won: 1, Rs: 4, Ra: 3, Innings: 11},
+		{GameID: "M5", TeamID: m.a1, Won: 1, Rs: 1, Ra: 0, Innings: 9},
+	} {
+		if err := m.s.W.InsertTeamLine(ctx, tl); err != nil {
+			t.Fatal(i, err)
+		}
+	}
+	extra := map[string]int64{}
+	tr, err := m.s.ReadDB().QueryContext(ctx, `SELECT team_id, extra_inning_g FROM v_season_team WHERE season_id = ?`, season)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tr.Close()
+	for tr.Next() {
+		var id string
+		var n int64
+		if err := tr.Scan(&id, &n); err != nil {
+			t.Fatal(err)
+		}
+		extra[id] = n
+	}
+	if want := map[string]int64{m.a1: 0, m.a2: 1, m.b2: 1}; !reflect.DeepEqual(extra, want) {
+		t.Errorf("extra-inning games %v, want %v", extra, want)
+	}
 }
 
 // rates reads a player's rates from the views (NULL as nil).
@@ -261,6 +306,7 @@ func TestSeasonTotalsMatchARebuild(t *testing.T) {
 	gl := league(t, 6, 2, 1)
 	save(t, s, gl)
 	ctx := context.Background()
+	logs := map[string][]events.Envelope{}
 	for i := range 50 {
 		away, home := gl.Teams[i%6].ID, gl.Teams[(i+1+i/6)%6].ID
 		if away == home {
@@ -273,6 +319,7 @@ func TestSeasonTotalsMatchARebuild(t *testing.T) {
 		if err := s.FinishGame(ctx, store.FinishGameInput{GameID: id, Events: evts}); err != nil {
 			t.Fatal(err)
 		}
+		logs[id] = evts
 	}
 	// One more, mid-game: never counted.
 	startedGame(t, s, gameParams("S99", string(gl.Teams[0].ID), string(gl.Teams[1].ID)))
@@ -293,6 +340,20 @@ func TestSeasonTotalsMatchARebuild(t *testing.T) {
 	if !reflect.DeepEqual(bat, bat2) || !reflect.DeepEqual(pit, pit2) {
 		t.Fatal("the incrementally maintained totals differ from a rebuild")
 	}
+	// Standings too, the streak columns (E18.1) included: these games
+	// finished in schedule order.
+	st, _ := s.R.ListSeasonStandings(ctx, season)
+	if err := s.RecomputeStandings(ctx, season); err != nil {
+		t.Fatal(err)
+	}
+	st2, _ := s.R.ListSeasonStandings(ctx, season)
+	for i := range st {
+		st[i].UpdatedAt, st2[i].UpdatedAt = "", ""
+	}
+	if !reflect.DeepEqual(st, st2) {
+		t.Fatalf("the incrementally maintained standings differ from a rebuild:\n%+v\n%+v", st, st2)
+	}
+	checkAuditTotals(t, s, bat, pit, st, logs)
 	if len(bat) != 54 || len(pit) != 6 {
 		t.Errorf("%d batting rows, %d pitching rows; want 54 and 6", len(bat), len(pit))
 	}
@@ -367,6 +428,200 @@ func TestSeasonGameDays(t *testing.T) {
 	for now, want := range map[string]int{"2026-04-01T00:00:00Z": 1, "2026-04-02T00:00:00Z": 6} {
 		if cur, total, err := m.s.SeasonGameDays(ctx, season, now); err != nil || cur != want || total != 6 {
 			t.Errorf("at %s: %d of %d (%v), want %d of 6", now, cur, total, err, want)
+		}
+	}
+}
+
+// checkAuditTotals checks the Audit's counters (E18.1) after a season of
+// real games: the new totals aren't all zero, StoredBoxScore equals
+// FromEvents, the streaks match the results, and v_season_team equals a
+// brute-force count from the event logs.
+func checkAuditTotals(t *testing.T, s *store.Store, bat []db.SeasonBatting, pit []db.SeasonPitching, st []db.Standing,
+	logs map[string][]events.Envelope) {
+	t.Helper()
+	ctx := context.Background()
+	var seen, fouls, longest, lob int64
+	for _, b := range bat {
+		seen, fouls, lob = seen+b.PitchesSeen, fouls+b.Fouls, lob+b.Lob
+		longest = max(longest, b.HrLongFt)
+	}
+	var pitches int64
+	for _, p := range pit {
+		pitches += p.Pitches
+	}
+	if seen != pitches || fouls == 0 || longest < 300 || lob == 0 {
+		t.Errorf("season batting: %d pitches seen (%d thrown), %d fouls, longest HR %d ft, %d LOB", seen, pitches, fouls, longest, lob)
+	}
+
+	type team struct{ g, w, oneRunW, oneRunG, comebackW, walkOffL, extra, worstLoss, dps int64 }
+	want := map[string]*team{}
+	results := map[string][]bool{} // in schedule order (the game IDs sort that way)
+	for _, id := range slices.Sorted(maps.Keys(logs)) {
+		evts := logs[id]
+		box, err := stats.FromEvents(evts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		g, err := s.GameInfo(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		stored, err := s.StoredBoxScore(ctx, g)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(stored, box) {
+			t.Errorf("%s: StoredBoxScore differs from FromEvents:\n%+v\n%+v", id, stored, box)
+		}
+
+		end := evts[len(evts)-1].Payload.(events.GameEnd)
+		score := [2]int{end.Away, end.Home}
+		var trailBy [2]int
+		for _, ev := range evts {
+			sc := ev.State.Score
+			trailBy[0], trailBy[1] = max(trailBy[0], sc.Home-sc.Away), max(trailBy[1], sc.Away-sc.Home)
+		}
+		for side, tid := range []string{g.Away.ID, g.Home.ID} {
+			x := want[tid]
+			if x == nil {
+				x = &team{}
+				want[tid] = x
+			}
+			won := score[side] > score[1-side]
+			x.g++
+			results[tid] = append(results[tid], won)
+			margin := int64(score[side] - score[1-side])
+			if won {
+				x.w++
+			} else {
+				x.worstLoss = max(x.worstLoss, -margin)
+			}
+			if margin == 1 || margin == -1 {
+				x.oneRunG++
+				if won {
+					x.oneRunW++
+				}
+			}
+			if won && trailBy[side] >= 3 {
+				x.comebackW++
+			}
+			if end.WalkOff && side == 0 {
+				x.walkOffL++
+			}
+			if end.Innings > engine.DefaultRules().Innings {
+				x.extra++
+			}
+		}
+		for _, ev := range evts {
+			if o, ok := ev.Payload.(events.Out); ok && o.OutsOnPlay >= 2 {
+				fld := g.Home.ID
+				if ev.SimTime.Half == events.Bottom {
+					fld = g.Away.ID
+				}
+				want[fld].dps++
+			}
+		}
+	}
+
+	var sum team
+	for _, x := range want {
+		sum.oneRunG, sum.walkOffL, sum.worstLoss, sum.dps, sum.comebackW = sum.oneRunG+x.oneRunG, sum.walkOffL+x.walkOffL,
+			sum.worstLoss+x.worstLoss, sum.dps+x.dps, sum.comebackW+x.comebackW
+	}
+	t.Logf("brute force over %d games: %+v", len(logs), sum)
+	if sum.oneRunG == 0 || sum.walkOffL == 0 || sum.worstLoss == 0 || sum.dps == 0 {
+		t.Errorf("a vacuous comparison: %+v", sum)
+	}
+
+	rows, err := s.ReadDB().QueryContext(ctx, `SELECT team_id, g, w, one_run_w, one_run_g, comeback_w, walk_off_l,
+	extra_inning_g, worst_loss_margin, dp_turned FROM v_season_team WHERE season_id = ? ORDER BY team_id`, season)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	n := 0
+	for rows.Next() {
+		var id string
+		var got team
+		if err := rows.Scan(&id, &got.g, &got.w, &got.oneRunW, &got.oneRunG, &got.comebackW, &got.walkOffL, &got.extra,
+			&got.worstLoss, &got.dps); err != nil {
+			t.Fatal(err)
+		}
+		n++
+		if want[id] == nil || got != *want[id] {
+			t.Errorf("v_season_team %s: got %+v, want %+v", id, got, want[id])
+		}
+	}
+	if err := rows.Err(); err != nil || n != len(want) {
+		t.Fatalf("%d v_season_team rows, want %d (%v)", n, len(want), err)
+	}
+
+	for _, r := range st {
+		var best, worst, run int64
+		for _, won := range results[r.TeamID] {
+			switch {
+			case won && run > 0:
+				run++
+			case won:
+				run = 1
+			case run < 0:
+				run--
+			default:
+				run = -1
+			}
+			best, worst = max(best, run), max(worst, -run)
+		}
+		if r.BestWinStreak != best || r.WorstLossStreak != worst {
+			t.Errorf("%s: streaks %d/%d, want %d/%d", r.TeamID, r.BestWinStreak, r.WorstLossStreak, best, worst)
+		}
+	}
+}
+
+// Migration 00012 (E18.1) backfills season_batting's sh and lob from the
+// lines of a season played before it. Simulated by migrating down past it
+// (which drops the columns) and up again.
+func TestAuditMigrationBackfillsShAndLOB(t *testing.T) {
+	s, away, home := gameStore(t)
+	ctx := context.Background()
+	for i := range 3 {
+		id := fmt.Sprintf("B%d", i)
+		p := gameParams(id, away, home)
+		p.Seed = int64(i + 11)
+		evts := startedGame(t, s, p)
+		if err := s.FinishGame(ctx, store.FinishGameInput{GameID: id, Events: evts}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before, err := s.R.ListSeasonBatting(ctx, season)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lob int64
+	for _, b := range before {
+		lob += b.Lob
+	}
+	if lob == 0 {
+		t.Fatal("no LOB in three games: a vacuous test")
+	}
+
+	p, err := s.Migrations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.DownTo(ctx, 11); err != nil {
+		t.Fatalf("down: %v", err)
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	after, err := s.R.ListSeasonBatting(ctx, season)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, b := range before {
+		a := after[i]
+		if a.Sh != b.Sh || a.Lob != b.Lob || a.H != b.H {
+			t.Errorf("%s: sh %d lob %d h %d after the migration, want %d %d %d", b.PlayerID, a.Sh, a.Lob, a.H, b.Sh, b.Lob, b.H)
 		}
 	}
 }

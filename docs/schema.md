@@ -84,11 +84,14 @@ Written in the end-of-game transaction (`store.FinishGame`, E6.4) from `stats.Fr
 
 | Table | Key | Contents |
 |---|---|---|
-| `batting_lines` | `(game_id, player_id)` | the `BattingLine` fields: order, position, PA, AB, R, H, 2B, 3B, HR, RBI, BB, SO, HBP, SB, CS, SF, SH, LOB |
-| `pitching_lines` | `(game_id, player_id)`, unique `(game_id, team_id)` | one per team: outs, BF, H, R, ER, BB, SO, HBP, HR, pitches, strikes, `decision` (`W`, `L` or NULL) |
+| `batting_lines` | `(game_id, player_id)` | the `BattingLine` fields: order, position, PA, AB, R, H, 2B, 3B, HR, RBI, BB, SO, HBP, SB, CS, SF, SH, LOB, and the Audit's counters (E18.1, migration 00012): `pitches_seen`, `fouls`, `bunts`, `wt_flyouts`, `hr_long_ft` (the game's longest HR, feet; 0 = none), `ability_triggers` |
+| `pitching_lines` | `(game_id, player_id)`, unique `(game_id, team_id)` | one per team: outs, BF, H, R, ER, BB, SO, HBP, HR, pitches, strikes, `decision` (`W`, `L` or NULL), `wp` (E18.1) |
 | `fielding_lines` | `(game_id, player_id, position)` | PO, A, E, DP |
-| `standings` | `(season_id, team_id)` | W, L, RS, RA, `streak` (signed: +3 = won 3), `last10` (JSON `["W","L",...]`, newest first, at most 10) |
+| `team_lines` | `(game_id, team_id)` | one per team (E18.1): `home`, `won`, `rs`, `ra`, `innings`, `e`, `lob`, `dp_turned`, `max_deficit`, `walk_off_loss`; summed per season by the view `v_season_team` ([stats.md](stats.md#team-game-lines-e181)) |
+| `standings` | `(season_id, team_id)` | W, L, RS, RA, `streak` (signed: +3 = won 3), `last10` (JSON `["W","L",...]`, newest first, at most 10), `best_win_streak` and `worst_loss_streak` (the season's longest, as counts; E18.1) |
 
 Each line table has `player_id` and `team_id` indexes for season aggregates (E12.1). Exhibitions (`season_id` NULL) write lines but never touch standings. `store.RecomputeStandings` rebuilds a season's standings from its final games in schedule order.
+
+`season_batting` gained `sh`, `lob` and the batting counters above (`hr_long_ft` the season's longest), `season_pitching` gained `wp` (E18.1). Migration 00012 backfilled `sh` and `lob` from the existing lines; the other new columns and `team_lines` stay 0 or empty for games played before it until `recompute-stats --all` runs once.
 
 `games.final_state` (set by `FinishGame`) is `store.FinalState`: the last event's `state`, the `lineScore`, `rhe` (runs, hits, errors per side), `decisions` (`w`, `l`) and `lob` (each team's runners left on base, counted per half-inning). Games finished before `lob` was added (2026-11-10) read 0 until `recompute-stats --all` rewrites them; it now rewrites any final state that differs from a fresh one.

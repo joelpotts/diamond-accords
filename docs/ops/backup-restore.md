@@ -64,7 +64,7 @@ Then:
 
 1. **Start the server.** Migrations run on start and do nothing if the snapshot is at the current version (an older snapshot is migrated forward).
 2. **Recovery resumes the games** that were `in_progress` in the snapshot, each from its last stored `seq`, and they finish. Each one's log is the one an uninterrupted run would have made.
-3. Optional: `go run ./cmd/recompute-stats --all --dry-run` should say `0 would change`. Derived tables are in the same snapshot as the stat lines they come from, so they agree; recompute (without `--dry-run`) only if it reports a difference.
+3. Optional: `go run ./cmd/recompute-stats --all --dry-run` should say `0 would change`. Derived tables are in the same snapshot as the stat lines they come from, so they agree; recompute (without `--dry-run`) only if it reports a difference. A snapshot from before migration 00012 (E18.1, the Audit's counters and `team_lines`) always will: run `recompute-stats --all` once after it is migrated.
 
 ### The engine version
 

@@ -11,33 +11,46 @@ import (
 
 const addSeasonBatting = `-- name: AddSeasonBatting :exec
 
-INSERT INTO season_batting (season_id, player_id, team_id, g, pa, ab, r, h, d2b, d3b, hr, rbi, bb, so, hbp, sb, cs, sf)
-VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO season_batting (season_id, player_id, team_id, g, pa, ab, r, h, d2b, d3b, hr, rbi, bb, so, hbp, sb, cs, sf,
+    sh, lob, pitches_seen, fouls, bunts, wt_flyouts, hr_long_ft, ability_triggers)
+VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (season_id, player_id, team_id) DO UPDATE SET
     g = g + 1, pa = pa + excluded.pa, ab = ab + excluded.ab, r = r + excluded.r, h = h + excluded.h,
     d2b = d2b + excluded.d2b, d3b = d3b + excluded.d3b, hr = hr + excluded.hr, rbi = rbi + excluded.rbi,
     bb = bb + excluded.bb, so = so + excluded.so, hbp = hbp + excluded.hbp, sb = sb + excluded.sb,
-    cs = cs + excluded.cs, sf = sf + excluded.sf
+    cs = cs + excluded.cs, sf = sf + excluded.sf, sh = sh + excluded.sh, lob = lob + excluded.lob,
+    pitches_seen = pitches_seen + excluded.pitches_seen, fouls = fouls + excluded.fouls,
+    bunts = bunts + excluded.bunts, wt_flyouts = wt_flyouts + excluded.wt_flyouts,
+    hr_long_ft = max(hr_long_ft, excluded.hr_long_ft), -- the season's longest, not a sum
+    ability_triggers = ability_triggers + excluded.ability_triggers
 `
 
 type AddSeasonBattingParams struct {
-	SeasonID string `json:"season_id"`
-	PlayerID string `json:"player_id"`
-	TeamID   string `json:"team_id"`
-	Pa       int64  `json:"pa"`
-	Ab       int64  `json:"ab"`
-	R        int64  `json:"r"`
-	H        int64  `json:"h"`
-	D2b      int64  `json:"d2b"`
-	D3b      int64  `json:"d3b"`
-	Hr       int64  `json:"hr"`
-	Rbi      int64  `json:"rbi"`
-	Bb       int64  `json:"bb"`
-	So       int64  `json:"so"`
-	Hbp      int64  `json:"hbp"`
-	Sb       int64  `json:"sb"`
-	Cs       int64  `json:"cs"`
-	Sf       int64  `json:"sf"`
+	SeasonID        string `json:"season_id"`
+	PlayerID        string `json:"player_id"`
+	TeamID          string `json:"team_id"`
+	Pa              int64  `json:"pa"`
+	Ab              int64  `json:"ab"`
+	R               int64  `json:"r"`
+	H               int64  `json:"h"`
+	D2b             int64  `json:"d2b"`
+	D3b             int64  `json:"d3b"`
+	Hr              int64  `json:"hr"`
+	Rbi             int64  `json:"rbi"`
+	Bb              int64  `json:"bb"`
+	So              int64  `json:"so"`
+	Hbp             int64  `json:"hbp"`
+	Sb              int64  `json:"sb"`
+	Cs              int64  `json:"cs"`
+	Sf              int64  `json:"sf"`
+	Sh              int64  `json:"sh"`
+	Lob             int64  `json:"lob"`
+	PitchesSeen     int64  `json:"pitches_seen"`
+	Fouls           int64  `json:"fouls"`
+	Bunts           int64  `json:"bunts"`
+	WtFlyouts       int64  `json:"wt_flyouts"`
+	HrLongFt        int64  `json:"hr_long_ft"`
+	AbilityTriggers int64  `json:"ability_triggers"`
 }
 
 // Season stat totals (E12.1): summary tables kept in step with the stat
@@ -62,17 +75,26 @@ func (q *Queries) AddSeasonBatting(ctx context.Context, arg AddSeasonBattingPara
 		arg.Sb,
 		arg.Cs,
 		arg.Sf,
+		arg.Sh,
+		arg.Lob,
+		arg.PitchesSeen,
+		arg.Fouls,
+		arg.Bunts,
+		arg.WtFlyouts,
+		arg.HrLongFt,
+		arg.AbilityTriggers,
 	)
 	return err
 }
 
 const addSeasonPitching = `-- name: AddSeasonPitching :exec
-INSERT INTO season_pitching (season_id, player_id, team_id, g, outs, bf, h, r, er, bb, so, hbp, hr, w, l, pitches)
-VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO season_pitching (season_id, player_id, team_id, g, outs, bf, h, r, er, bb, so, hbp, hr, w, l, pitches, wp)
+VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (season_id, player_id, team_id) DO UPDATE SET
     g = g + 1, outs = outs + excluded.outs, bf = bf + excluded.bf, h = h + excluded.h, r = r + excluded.r,
     er = er + excluded.er, bb = bb + excluded.bb, so = so + excluded.so, hbp = hbp + excluded.hbp,
-    hr = hr + excluded.hr, w = w + excluded.w, l = l + excluded.l, pitches = pitches + excluded.pitches
+    hr = hr + excluded.hr, w = w + excluded.w, l = l + excluded.l, pitches = pitches + excluded.pitches,
+    wp = wp + excluded.wp
 `
 
 type AddSeasonPitchingParams struct {
@@ -91,6 +113,7 @@ type AddSeasonPitchingParams struct {
 	W        int64  `json:"w"`
 	L        int64  `json:"l"`
 	Pitches  int64  `json:"pitches"`
+	Wp       int64  `json:"wp"`
 }
 
 // One game's pitching line added to the pitcher's season total.
@@ -111,6 +134,7 @@ func (q *Queries) AddSeasonPitching(ctx context.Context, arg AddSeasonPitchingPa
 		arg.W,
 		arg.L,
 		arg.Pitches,
+		arg.Wp,
 	)
 	return err
 }
@@ -134,7 +158,7 @@ func (q *Queries) DeleteSeasonPitching(ctx context.Context, seasonID string) err
 }
 
 const listSeasonBatting = `-- name: ListSeasonBatting :many
-SELECT season_id, player_id, team_id, g, pa, ab, r, h, d2b, d3b, hr, rbi, bb, so, hbp, sb, cs, sf FROM season_batting WHERE season_id = ? ORDER BY player_id, team_id
+SELECT season_id, player_id, team_id, g, pa, ab, r, h, d2b, d3b, hr, rbi, bb, so, hbp, sb, cs, sf, sh, lob, pitches_seen, fouls, bunts, wt_flyouts, hr_long_ft, ability_triggers FROM season_batting WHERE season_id = ? ORDER BY player_id, team_id
 `
 
 // A season's batting totals by player and team (tests and tools compare
@@ -169,6 +193,14 @@ func (q *Queries) ListSeasonBatting(ctx context.Context, seasonID string) ([]Sea
 			&i.Sb,
 			&i.Cs,
 			&i.Sf,
+			&i.Sh,
+			&i.Lob,
+			&i.PitchesSeen,
+			&i.Fouls,
+			&i.Bunts,
+			&i.WtFlyouts,
+			&i.HrLongFt,
+			&i.AbilityTriggers,
 		); err != nil {
 			return nil, err
 		}
@@ -184,7 +216,7 @@ func (q *Queries) ListSeasonBatting(ctx context.Context, seasonID string) ([]Sea
 }
 
 const listSeasonPitching = `-- name: ListSeasonPitching :many
-SELECT season_id, player_id, team_id, g, outs, bf, h, r, er, bb, so, hbp, hr, w, l, pitches FROM season_pitching WHERE season_id = ? ORDER BY player_id, team_id
+SELECT season_id, player_id, team_id, g, outs, bf, h, r, er, bb, so, hbp, hr, w, l, pitches, wp FROM season_pitching WHERE season_id = ? ORDER BY player_id, team_id
 `
 
 func (q *Queries) ListSeasonPitching(ctx context.Context, seasonID string) ([]SeasonPitching, error) {
@@ -213,6 +245,7 @@ func (q *Queries) ListSeasonPitching(ctx context.Context, seasonID string) ([]Se
 			&i.W,
 			&i.L,
 			&i.Pitches,
+			&i.Wp,
 		); err != nil {
 			return nil, err
 		}
@@ -228,9 +261,12 @@ func (q *Queries) ListSeasonPitching(ctx context.Context, seasonID string) ([]Se
 }
 
 const rebuildSeasonBatting = `-- name: RebuildSeasonBatting :exec
-INSERT INTO season_batting (season_id, player_id, team_id, g, pa, ab, r, h, d2b, d3b, hr, rbi, bb, so, hbp, sb, cs, sf)
+INSERT INTO season_batting (season_id, player_id, team_id, g, pa, ab, r, h, d2b, d3b, hr, rbi, bb, so, hbp, sb, cs, sf,
+    sh, lob, pitches_seen, fouls, bunts, wt_flyouts, hr_long_ft, ability_triggers)
 SELECT g.season_id, bl.player_id, bl.team_id, count(*), sum(bl.pa), sum(bl.ab), sum(bl.r), sum(bl.h), sum(bl.d2b),
-       sum(bl.d3b), sum(bl.hr), sum(bl.rbi), sum(bl.bb), sum(bl.so), sum(bl.hbp), sum(bl.sb), sum(bl.cs), sum(bl.sf)
+       sum(bl.d3b), sum(bl.hr), sum(bl.rbi), sum(bl.bb), sum(bl.so), sum(bl.hbp), sum(bl.sb), sum(bl.cs), sum(bl.sf),
+       sum(bl.sh), sum(bl.lob), sum(bl.pitches_seen), sum(bl.fouls), sum(bl.bunts), sum(bl.wt_flyouts),
+       max(bl.hr_long_ft), sum(bl.ability_triggers)
 FROM batting_lines bl JOIN games g ON g.id = bl.game_id
 WHERE g.season_id = ? AND g.status = 'final'
 GROUP BY g.season_id, bl.player_id, bl.team_id
@@ -244,9 +280,10 @@ func (q *Queries) RebuildSeasonBatting(ctx context.Context, seasonID *string) er
 }
 
 const rebuildSeasonPitching = `-- name: RebuildSeasonPitching :exec
-INSERT INTO season_pitching (season_id, player_id, team_id, g, outs, bf, h, r, er, bb, so, hbp, hr, w, l, pitches)
+INSERT INTO season_pitching (season_id, player_id, team_id, g, outs, bf, h, r, er, bb, so, hbp, hr, w, l, pitches, wp)
 SELECT g.season_id, pl.player_id, pl.team_id, count(*), sum(pl.outs), sum(pl.bf), sum(pl.h), sum(pl.r), sum(pl.er),
-       sum(pl.bb), sum(pl.so), sum(pl.hbp), sum(pl.hr), sum(pl.decision = 'W'), sum(pl.decision = 'L'), sum(pl.pitches)
+       sum(pl.bb), sum(pl.so), sum(pl.hbp), sum(pl.hr), sum(pl.decision = 'W'), sum(pl.decision = 'L'), sum(pl.pitches),
+       sum(pl.wp)
 FROM pitching_lines pl JOIN games g ON g.id = pl.game_id
 WHERE g.season_id = ? AND g.status = 'final'
 GROUP BY g.season_id, pl.player_id, pl.team_id
