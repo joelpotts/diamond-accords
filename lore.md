@@ -1258,11 +1258,14 @@ often, a nickname.
 | **Human Vacuum** | Gulp's industrial cleanup training ("no crumb left behind"). |
 | **Cannon Arm** | OmniDyne arm hardware. Technically, legally, not a weapon (Article VI). |
 | **Strikeout Artist** | Horsehide monk-trained pitching or a NovaCast showman's flair. |
-| **Workhorse** | OmniDyne Reinforced Chassis, or just a Gulp fry cook's work ethic. |
+| **Workhorse** | OmniDyne Reinforced Chassis, or just a Gulp fry cook's work ethic. Shipped (E24.4) as the Gulp one: learned to work on a Gulp fry line, double shifts, no breaks, and a runner on third is just another order up. |
 | **Night Owl** | Synthexa nocturnal eyes or Helios Gridwatch night-shift training. |
 | **Rattled** | Too many fans in Section 404 heckling. |
 | **Moonshot** | An Aurelian specialty; named after the walk-off that won the moon. |
 | **Grudge Holder** | Very Sprawl. Everyone has a grudge from the Takeover Wars. |
+| **Captain** | Led the chants from the top row long before anyone handed them a bat. Still leads them, from first base. (Bleacher Battalions) |
+| **Second Wind** | Synthexa recovery patches, worn under the sleeve. Bounces back from anything; side effects pending review. |
+| **Huddle Up** | The monks circle up at the mound after every setback and say nothing at all. It helps. (Order of the Horsehide) |
 
 ---
 

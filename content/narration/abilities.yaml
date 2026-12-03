@@ -146,3 +146,37 @@
     - "The seventh-inning stretch is over, and {{.Player.Last}} looks lifted."
     - "{{.Player.Last}} has a quiet smile in the seventh. Something is moving through the park."
     - "Seventh inning, and {{.Player.Last}} looks like the game is on their side."
+
+# E24.4: abilities that scale with Leadership, Stamina or Durability. Never
+# print an amount: a scaled amount would reveal a hidden attribute.
+- key: ability.captain.trigger
+  text:
+    - "{{.Player.Last}} is on base and hasn't stopped talking. {{.Batter.Last}} is listening."
+    - "{{.Player.Last}} claps twice from the bag. {{.Batter.Last}} nods back."
+    - "With {{.Player.Last}} aboard, the whole lineup stands a little taller."
+    - "{{.Player.Last}} points at {{.Batter.Last}} from the basepaths. Message received."
+    - "Somebody has to keep this lineup organized. {{.Player.Last}} has volunteered again."
+
+- key: ability.workhorse.trigger
+  text:
+    - "Runner on third, and {{.Player.Last}} just keeps pounding the zone."
+    - "{{.Player.Last}} doesn't blink with a runner ninety feet away."
+    - "{{.Player.Last}} has worked through worse. Probably during a lunch rush."
+    - "Ninety feet from a run, and {{.Player.Last}} treats it like any other order."
+    - "{{.Player.Last}} clocks in. The runner on third can wait."
+
+- key: ability.second_wind.trigger
+  text:
+    - "{{.Player.Last}} struck out last time. They don't look like they remember it."
+    - "{{.Player.Last}} shakes off the last at-bat and digs in."
+    - "Whatever happened last time, {{.Player.Last}} has bounced right back."
+    - "{{.Player.Last}} steps in looking fresh. That strikeout is ancient history."
+    - "Second look for {{.Player.Last}}, and they look ready for it."
+
+- key: ability.huddle_up.trigger
+  text:
+    - "The infield gathers at the mound. Nobody says a word, and everybody gets the message."
+    - "{{.Player.Last}} waves the fielders in. Whatever was said, they look sharper."
+    - "After the home run, {{.Player.Last}} has a word with the defense. Gloves up."
+    - "{{.Player.Last}} shrugs it off, and somehow the whole defense does too."
+    - "A quick huddle on the mound. {{.Player.Last}} does the talking."

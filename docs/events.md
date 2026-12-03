@@ -906,9 +906,10 @@ Its fields, next to `subtype` and the other named keys. Go type `events.AbilityT
 |---|---|---|
 | `attr` | string | attribute or sim parameter |
 | `op` | string | add, multiply or set |
-| `amount` | number | the change |
+| `amount` (optional) | number | the change; omitted when scaled |
 | `duration` | string | ThisPitch, ThisPA, ThisInning, ThisGame, UntilRemoved or NEvents(n) |
 | `target` | string | self, team, opponent or all |
+| `scaled` (optional) | boolean | the amount scales with a hidden attribute, so it isn't shown (E24.4) |
 
 #### Subtype `flavor_event` (E10.4)
 

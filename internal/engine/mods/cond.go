@@ -26,6 +26,9 @@ type CondState struct {
 	RunnersOn                int
 	RunnersInScoringPosition bool
 	BasesLoaded              bool
+	RunnerOnFirst            bool // E24.4
+	RunnerOnSecond           bool
+	RunnerOnThird            bool
 	ScoreDiff                int  // the actor's team minus the other
 	IsLateAndClose           bool // 7th inning or later, within one run
 	Wind                     WindView
@@ -78,7 +81,8 @@ func NewCondEnv(s *state.GameState, actor domain.PlayerID) CondEnv {
 		State: CondState{
 			Inning: s.Inning, Half: string(s.Half), Outs: s.Outs, Balls: s.Balls, Strikes: s.Strikes,
 			RunnersOn: runners, RunnersInScoringPosition: !s.Bases[1].Empty() || !s.Bases[2].Empty(),
-			BasesLoaded: runners == 3, IsLateAndClose: s.Inning >= 7 && margin >= -1 && margin <= 1,
+			BasesLoaded: runners == 3, RunnerOnFirst: !s.Bases[0].Empty(), RunnerOnSecond: !s.Bases[1].Empty(),
+			RunnerOnThird: !s.Bases[2].Empty(), IsLateAndClose: s.Inning >= 7 && margin >= -1 && margin <= 1,
 			Wind: WindView{Mph: s.Wind.Mph, Dir: string(s.Wind.Direction())},
 			Park: ParkView{Dome: s.Dome},
 		},

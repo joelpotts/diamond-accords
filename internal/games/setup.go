@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 
+	"baseball-sim/internal/abilities"
 	"baseball-sim/internal/domain"
 	"baseball-sim/internal/engine"
 	"baseball-sim/internal/engine/models"
@@ -103,7 +104,7 @@ func (b *Builder) Prepare(gameID string, seed uint64, snap Snapshot, stored *hoo
 		}
 		snap.Definitions = defs
 	}
-	built, err := hooks.BuildAll(m, hooks.BuildEnv{Definitions: snap.Definitions})
+	built, err := hooks.BuildAll(m, hooks.BuildEnv{Definitions: snap.Definitions, Attrs: abilities.RosterAttrs(snap.Away, snap.Home)})
 	if err != nil {
 		return Prepared{}, err
 	}

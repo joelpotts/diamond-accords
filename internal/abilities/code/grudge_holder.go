@@ -35,7 +35,7 @@ func init() {
 	})
 }
 
-func newGrudgeHolder(owner domain.PlayerID, _ int, _ map[string]any) (abilities.CodeHook, error) {
+func newGrudgeHolder(owner domain.PlayerID, _ int, _ map[string]any, _ kit.Scaled) (abilities.CodeHook, error) {
 	return &grudgeHolder{owner: owner, cursed: map[domain.PlayerID]bool{}}, nil
 }
 

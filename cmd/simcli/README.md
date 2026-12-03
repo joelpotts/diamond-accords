@@ -207,6 +207,7 @@ simcli abilities-report [flags]
 | `--abilities` | all | `ab`: only these ability IDs, comma-separated. |
 | `--workers` | `0` (all CPUs) | Changes the speed, never the results. |
 | `--teams` | `8` | `ab`: teams in the average league. |
+| `--holder-attr` | none (50) | `ab`: the holder's `Leadership`, `Stamina` or `Durability` in both games of every pair, as `Key=Value` (repeatable; E24.4). For abilities that scale with them. |
 | `--season` | none | `log`: the season ID (required). |
 | `--db` | `$DATABASE_PATH` | `log`: the SQLite database, opened read-only. |
 | `--parquet` | none | `log`: read a [cmd/export](../../docs/export.md) export instead (its `game_events.parquet`, or the directory holding it); the same report. |

@@ -29,7 +29,7 @@ func (s steady) Handle(hc *hooks.Context) error {
 }
 
 func init() {
-	abilities.Register("steady", func(owner domain.PlayerID, _ int, _ map[string]any) (abilities.CodeHook, error) {
+	abilities.Register("steady", func(owner domain.PlayerID, _ int, _ map[string]any, _ kit.Scaled) (abilities.CodeHook, error) {
 		return steady{owner: owner}, nil
 	}, abilities.Meta{Name: "Steady", Description: "A test ability.", Faction: "unaffiliated", Origin: "A test.",
 		Version: "1", Owner: abilities.OwnerPitcher})

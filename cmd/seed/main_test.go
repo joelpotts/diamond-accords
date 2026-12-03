@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"baseball-sim/internal/abilities"
+	"baseball-sim/internal/abilities/kit"
 	"baseball-sim/internal/domain"
 	"baseball-sim/internal/store"
 )
@@ -303,7 +304,7 @@ func TestSeedStarterAbilities(t *testing.T) {
 }
 
 func init() {
-	abilities.Register("seed_code", func(domain.PlayerID, int, map[string]any) (abilities.CodeHook, error) {
+	abilities.Register("seed_code", func(domain.PlayerID, int, map[string]any, kit.Scaled) (abilities.CodeHook, error) {
 		return nil, nil
 	}, abilities.Meta{Name: "Seed Code", Description: "A test code ability.", Faction: "unaffiliated", Origin: "A test.",
 		Version: "3", Owner: abilities.OwnerBatter})

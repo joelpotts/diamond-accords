@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"runtime"
 	"slices"
@@ -40,6 +41,8 @@ func cmdAbilitiesReport(ctx context.Context, cfg config.Config, args []string, s
 	jsonPath := fs.String("json", "", "also write the report as JSON to this file")
 	season := fs.String("season", "", "log: the season ID")
 	dbPath := fs.String("db", "", "log: the SQLite database (default $DATABASE_PATH or "+config.DefaultDatabasePath+"); opened read-only")
+	holderAttrs := holderAttrFlag{}
+	fs.Var(&holderAttrs, "holder-attr", "ab: the holder's Leadership, Stamina or Durability in both games of every pair, as Key=Value (repeatable; default 50)")
 	parquet := fs.String("parquet", "", "log: a Parquet export (cmd/export) instead of the database: its game_events.parquet, or the directory holding it")
 	if err := parse(fs, args); err != nil {
 		return err
@@ -79,7 +82,7 @@ func cmdAbilitiesReport(ctx context.Context, cfg config.Config, args []string, s
 		if *only != "" {
 			ids = strings.Split(*only, ",")
 		}
-		if err := e.abilityExperiments(ctx, &report, ids, *games, *seed, *workers, *teams, bcfg, we); err != nil {
+		if err := e.abilityExperiments(ctx, &report, ids, *games, *seed, *workers, *teams, bcfg, we, holderAttrs); err != nil {
 			return err
 		}
 	default:
@@ -103,7 +106,7 @@ func cmdAbilitiesReport(ctx context.Context, cfg config.Config, args []string, s
 
 // abilityExperiments runs the A/B experiment for each ability (all of
 // them, or ids) into report.
-func (e env) abilityExperiments(ctx context.Context, report *balance.Report, ids []string, games int, seed uint64, workers, teamCount int, bcfg balance.Config, we *balance.WinExpectancy) error {
+func (e env) abilityExperiments(ctx context.Context, report *balance.Report, ids []string, games int, seed uint64, workers, teamCount int, bcfg balance.Config, we *balance.WinExpectancy, attrs holderAttrFlag) error {
 	league, err := e.league(1, teamCount, "average", false)
 	if err != nil {
 		return err
@@ -121,7 +124,7 @@ func (e env) abilityExperiments(ctx context.Context, report *balance.Report, ids
 		// A batting ability only pitchers are drawn (Two-Way Threat) goes
 		// to the pitcher, who bats.
 		pitcherOnly := slices.Equal(info.DrawFor, []string{abilities.DrawPitcher})
-		p, err := e.abilityPlayer(league, ab, pitcherOnly, seed, bcfg)
+		p, err := e.abilityPlayer(league, ab, pitcherOnly, seed, bcfg, attrs)
 		if err != nil {
 			return err
 		}
@@ -138,7 +141,7 @@ func (e env) abilityExperiments(ctx context.Context, report *balance.Report, ids
 // use the same seed, the same two teams and the same holder; the holder
 // is on the home team in odd games and the away team in even ones, so a
 // home-field edge can't pass for an effect.
-func (e env) abilityPlayer(league []engine.TeamSnapshot, ab balance.Ability, pitcherOnly bool, seed uint64, bcfg balance.Config) (balance.Player, error) {
+func (e env) abilityPlayer(league []engine.TeamSnapshot, ab balance.Ability, pitcherOnly bool, seed uint64, bcfg balance.Config, attrs holderAttrFlag) (balance.Player, error) {
 	pos := domain.PosRF
 	if name, ok := bcfg.Placements[ab.ID]; ok {
 		p, err := balance.ParsePosition(name)
@@ -155,6 +158,9 @@ func (e env) abilityPlayer(league []engine.TeamSnapshot, ab balance.Ability, pit
 			target = &home
 		}
 		holder := holderFor(*target, ab.Role, pos, pitcherOnly)
+		if len(attrs) > 0 { // both games of the pair, so only the ability differs
+			*target = withAttrs(*target, holder, attrs)
+		}
 		if with {
 			*target = withAbility(*target, holder, ab.ID)
 		}
@@ -210,6 +216,49 @@ func withAbility(ts engine.TeamSnapshot, owner domain.PlayerID, id string) engin
 	}
 	p := players[owner]
 	p.Abilities = append(p.Abilities, domain.AbilityRef{ID: id})
+	players[owner] = p
+	ts.Players = players
+	return ts
+}
+
+// holderAttrFlag is --holder-attr: the holder's ability-only attributes
+// (E24.4), Key=Value, repeatable.
+type holderAttrFlag map[domain.AttrID]int
+
+func (f holderAttrFlag) String() string {
+	var parts []string
+	for _, id := range slices.Sorted(maps.Keys(f)) {
+		parts = append(parts, fmt.Sprintf("%s=%d", id, f[id]))
+	}
+	return strings.Join(parts, ",")
+}
+
+func (f holderAttrFlag) Set(v string) error {
+	key, val, ok := strings.Cut(v, "=")
+	def, known := domain.AttrByKey(key)
+	n, err := strconv.Atoi(val)
+	switch {
+	case !ok || err != nil:
+		return fmt.Errorf("%q: want Key=Value", v)
+	case !known || !def.AbilityOnly:
+		return fmt.Errorf("%q: only Leadership, Stamina or Durability", key)
+	case n < def.Min || n > def.Max:
+		return fmt.Errorf("%s=%d: want %d to %d", key, n, def.Min, def.Max)
+	}
+	f[def.ID] = n
+	return nil
+}
+
+// withAttrs sets some of a player's attributes in a copy of a team.
+func withAttrs(ts engine.TeamSnapshot, owner domain.PlayerID, attrs holderAttrFlag) engine.TeamSnapshot {
+	players := make(map[domain.PlayerID]domain.Player, len(ts.Players))
+	for pid, p := range ts.Players {
+		players[pid] = p.Clone()
+	}
+	p := players[owner]
+	for id, v := range attrs {
+		p.Attrs.Set(id, v)
+	}
 	players[owner] = p
 	ts.Players = players
 	return ts

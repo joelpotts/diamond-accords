@@ -53,6 +53,9 @@ type AttrDef struct {
 	Min, Max    int
 	Default     int
 	Description string
+	// AbilityOnly: never read by the engine; only abilities scale with it,
+	// from its game-start value (E24.4).
+	AbilityOnly bool
 }
 
 func (d AttrDef) Clamp(v int) int {
@@ -83,6 +86,11 @@ func platoon(id AttrID, key, desc string) AttrDef {
 	}
 }
 
+func abilityOnly(d AttrDef) AttrDef {
+	d.AbilityOnly = true
+	return d
+}
+
 // registry is the single source of truth for hidden attributes.
 // It is unexported so no other package can modify it; use the accessors.
 var registry = [NumAttrs]AttrDef{
@@ -108,12 +116,12 @@ var registry = [NumAttrs]AttrDef{
 	Velocity:    std(Velocity, "Velocity", GroupPitching, "Fastball speed band"),
 	Movement:    std(Movement, "Movement", GroupPitching, "Weak contact, whiffs"),
 	Control:     std(Control, "Control", GroupPitching, "Strike-zone rate, walk rate, HBP"),
-	Stamina:     std(Stamina, "Stamina", GroupPitching, "Pitches before fatigue"),
+	Stamina:     abilityOnly(std(Stamina, "Stamina", GroupPitching, "Ability-only: how many times a game some pitcher abilities fire (Workhorse)")),
 	Composure:   std(Composure, "Composure", GroupPitching, "Performance with runners on or in high leverage"),
 	Holding:     std(Holding, "Holding", GroupPitching, "Holding runners, pickoffs"),
-	Durability:  std(Durability, "Durability", GroupGeneral, "Fatigue recovery"),
+	Durability:  abilityOnly(std(Durability, "Durability", GroupGeneral, "Ability-only: how often some abilities bounce back (Second Wind)")),
 	Consistency: std(Consistency, "Consistency", GroupGeneral, "Day-to-day variance"),
-	Leadership:  std(Leadership, "Leadership", GroupGeneral, "Team morale (hook-driven)"),
+	Leadership:  abilityOnly(std(Leadership, "Leadership", GroupGeneral, "Ability-only: how much some abilities help teammates (Captain, Huddle Up)")),
 }
 
 var byKey = func() map[string]AttrID {
@@ -146,6 +154,19 @@ func AttrByKey(key string) (AttrDef, bool) {
 func AllAttrs() []AttrDef {
 	cp := registry
 	return cp[:]
+}
+
+// AbilityOnlyAttrs are the attributes the engine never reads (Leadership,
+// Stamina and Durability, E24.4), in registry order: only abilities scale
+// with them.
+func AbilityOnlyAttrs() []AttrDef {
+	var out []AttrDef
+	for _, d := range registry {
+		if d.AbilityOnly {
+			out = append(out, d)
+		}
+	}
+	return out
 }
 
 func AttrsInGroup(g Group) []AttrDef {

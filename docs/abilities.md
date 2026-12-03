@@ -37,11 +37,14 @@ An ability is a YAML entry in `content/abilities/*.yaml`. The server, `simcli` a
 | `draw_for` | from `owner` | who the generator may give it: `[position]`, `[pitcher]` or both. `pitcher` owners go to pitchers, `fielder` and `runner` to position players, `batter` and `any` to both (pitchers bat) |
 | `version` | default 1 | bump it when the ability's behaviour changes |
 | `priority` | default 100 | its hook's priority |
+| `limit` | optional | fires at most this many times a game (≥ 1). At most one of `limit` and `limit_from` ([scaling](#scaling-with-an-attribute-e244)) |
+| `limit_from` | optional | a per-game limit that scales with the owner's Leadership, Stamina or Durability: `{attr, per, min, max}` |
+| `arm` | optional | `{on: <event>, when: <expr>}`: the event arms the ability, its trigger fires it only while armed, and firing disarms it ("after X, next time Y") |
 
 **Owners.** `batter`: the owner is at the plate. `pitcher`: the owner is pitching. `runner`: the owner is on base (or the runner of the event). `fielder`: the owner's team is in the field and the owner is the fielder of the play, if there is one. `any`: the owner is any of those.
 
 **Effects.**
-- `modifier: {target, attr, op, amount, duration, stacking, condition}`: a modifier (below). `target` is `self` (default), `team` (the owner's nine), `opponent` or `all`. `stacking` defaults to `replace`, so a second proc doesn't pile up. A modifier's `condition` is checked at each roll, with the modifier conditions' environment (state and actor only).
+- `modifier: {target, attr, op, amount, duration, stacking, condition}`: a modifier (below). Instead of `amount`, `amount_from: {attr, above, per, min, max}` scales it with the owner's Leadership, Stamina or Durability (only with `op: add`; [scaling](#scaling-with-an-attribute-e244)). A non-zero `amount` or an `amount_from`, exactly one. `target` is `self` (default), `team` (the owner's nine), `opponent` or `all`. `stacking` defaults to `replace`, so a second proc doesn't pile up. A modifier's `condition` is checked at each roll, with the modifier conditions' environment (state and actor only).
 - `emit: {subtype, narration_key, importance, payload}`: a custom event ([events.md](events.md#custom)).
 
 **Announcements** are `ability_triggered` custom events with the source `ability:<id>`, tags `ability` and `ability:<id>`, and the ability, its owner and its effects in the payload (E9.4 makes the payload official).
@@ -50,7 +53,7 @@ An ability is a YAML entry in `content/abilities/*.yaml`. The server, `simcli` a
 
 | | Fields |
 |---|---|
-| `state.` | `Inning`, `Half`, `Outs`, `Balls`, `Strikes`, `RunnersOn`, `RunnersInScoringPosition`, `BasesLoaded`, `ScoreDiff` (the owner's team minus the other), `IsLateAndClose`, `Wind.Mph`, `Wind.Dir` (`calm`, `out_to_lf`/`cf`/`rf`, `in_from_lf`/`cf`/`rf`, `l_to_r`, `r_to_l`), `Park.Dome` (the weather hook sets the wind at game start, E10.1; calm and open without it) |
+| `state.` | `Inning`, `Half`, `Outs`, `Balls`, `Strikes`, `RunnersOn`, `RunnersInScoringPosition`, `BasesLoaded`, `RunnerOnFirst`, `RunnerOnSecond`, `RunnerOnThird` (E24.4), `ScoreDiff` (the owner's team minus the other), `IsLateAndClose`, `Wind.Mph`, `Wind.Dir` (`calm`, `out_to_lf`/`cf`/`rf`, `in_from_lf`/`cf`/`rf`, `l_to_r`, `r_to_l`), `Park.Dome` (the weather hook sets the wind at game start, E10.1; calm and open without it) |
 | `actor.` | `ID`, `Side`, `IsHome`, `Position`, `IsBatter`, `IsPitcher`, `IsRunner`, `Base`, `IsFielder`, `IsInfielder`, `IsOutfielder`, `PitchCount`, `PAsVsPitcher` (finished plate appearances this game; one pitcher a side) |
 | `event.` | the triggering event, for `OnEvent` triggers and the ball-in-play phases: `Type`, `Subtype`, `EventId`, `Kind` (a flavor event's kind, or an out's: `ground`, `fly`, `line`, `pop`, `force`, `tag`, `dp`), `HitType`, `Quality`, `Zone`, `Distance` (home runs), `ExitVelo`, `FielderId`, `RunnerId`, `BatterId`, `PitcherId`, `Side` (the team at bat), `LeadChanged` (on `run_scored`). Fields an event doesn't have read as zero |
 | `params.` | the player's ability params (`player_abilities.params`) |
@@ -72,7 +75,7 @@ func init() {
 	})
 }
 
-func newGrudgeHolder(owner domain.PlayerID, side int, params map[string]any) (abilities.CodeHook, error) {
+func newGrudgeHolder(owner domain.PlayerID, side int, params map[string]any, scaled kit.Scaled) (abilities.CodeHook, error) {
 	return &grudgeHolder{owner: owner}, nil
 }
 ```
@@ -84,9 +87,34 @@ func newGrudgeHolder(owner domain.PlayerID, side int, params map[string]any) (ab
   - `kit.OwnerIs(hc, owner, role)`: the owner pre-filter;
   - `kit.Proc(hc, p)`: rolls only when 0 < p < 1;
   - `kit.SelfModifier(...)`;
-  - `kit.Announce(hc, kit.Announcement{...})`: `ability_triggered`.
+  - `kit.Announce(hc, kit.Announcement{...})`: `ability_triggered`;
+  - for scaling (E24.4): `scaled` (the factory's last argument, the owner's `kit.Scaled` at game start, zero unless `Meta.ScalesWith` names attributes), `kit.ScaledOf`, `kit.AmountFrom{...}.Amount(scaled)`, `kit.LimitFrom{...}.Limit(scaled)` and `kit.Limiter` (`Take()` counts a fire, false once used up). Set `Meta.ScalesWith` (a subset of `kit.ScalingAttrs`) so E19.2 and E20.1 know.
 - Add the ID to `code.Shipped`; a test checks the registry has exactly those.
 - Don't end a file name in a GOOS or GOARCH: `cannon_arm.go` would only build for `GOARCH=arm`, so Cannon Arm lives in `cannonarm.go`.
+
+## Scaling with an attribute (E24.4)
+
+**Leadership, Stamina and Durability are ability-only.** The engine never reads them (`internal/engine/abilityonly_test.go` fails on any `domain.Leadership`, `domain.Stamina`, `domain.Durability` or a string naming one in the engine), and a modifier on one is rejected when the file loads and by the modifier table: an ability reads them once, at game start, so a modifier would do nothing. Only abilities scale with them: how big an effect is, or how many times a game it fires. `domain.AbilityOnlyAttrs()` lists them; `Registry.ScalesWith(id)` says what an ability scales with.
+
+| Field | Formula | Rules |
+|---|---|---|
+| `amount_from: {attr, above, per, min, max}` | `clamp(floor((value − above) / per), min, max)` | `above` defaults to 50; `per` ≥ 1; `min` ≥ 1 (the generator draws abilities without looking at attributes, so no owner gets a dud); `max` from `min` to 20; only with `op: add` |
+| `limit_from: {attr, per, min, max}` | `clamp(floor(value / per), min, max)` | `per` ≥ 1; `min` ≥ 1 (default 1); `max` optional |
+| `limit: N` | N | N ≥ 1; not with `limit_from` |
+| `arm: {on, when}` | | `on` an event key (like `announce.on`), `when` an optional condition, checked from the owner's point of view |
+
+`attr` is `Leadership`, `Stamina` or `Durability`; anything else fails to load. A limit counts fires (the condition held, the proc passed, the effects went on); once used up the ability stops checking for the game, so it draws nothing more. An event that arms an ability can't also fire it.
+
+**The values come from the setup**, not the hook spec: `hooks.BuildEnv.Attrs` carries the players' attributes from `setup_snapshot` (admin only), so `games.hooks` (public, and in the default Parquet export) never holds them, and a replay or recovery builds the same amounts. **Announcements hide scaled amounts:** a modifier whose amount came from `amount_from` appears in the `ability_triggered` payload with `scaled: true` and no `amount` (it would reveal a band of a hidden attribute); fixed amounts are shown as before. Narration for a scaled ability never prints an amount.
+
+**The four** (`content/abilities/scaled.yaml`):
+
+| Ability | Owner | What | Scales | Values |
+|---|---|---|---|---|
+| Captain | runner | while the owner is on base, the batter gets Contact for the plate appearance | Leadership: amount, `above 50, per 5, min 2, max 8` | 1-64 → +2, 65-69 → +3, 70-74 → +4, 80 → +6, 90+ → +8 |
+| Workhorse | pitcher | +8 Control in a plate appearance that starts with a runner on third | Stamina: limit, `per 20` | 1-39 → 1, 40 → 2, 60 → 3, 80 → 4, 100 → 5 a game |
+| Second Wind | batter | +8 Contact in the plate appearance after a strikeout (`arm: strikeout`) | Durability: limit, `per 25` | 1-49 → 1, 50 → 2, 75 → 3, 100 → 4 a game |
+| Huddle Up | pitcher | after a home run off the owner, the fielders get Range and Hands until the half-inning ends | Leadership: amount `above 50, per 5, min 3, max 10`, limit `per 30` | 1-69 → +3, 70-74 → +4, 80 → +6, 100 → +10; once a game, twice from 60, three times from 90 |
 
 ## In a game
 
@@ -269,6 +297,51 @@ two_way_threat       batter      0.00    4.05  SLG +.159±.014                 +
 
 Reading it: every boon helps its holder or does nothing, and none is `unexpected_sign`. Two-Way Threat is the one `strong` ability: +10 Contact and +10 Power on every plate appearance of the pitcher, +.159 SLG and +2.5 points of win%, the biggest swing per plate appearance in the catalogue. Cannon Arm and Moonshot are `weak`. Moonshot announces only after a home run, and then 25% of the time, so about twice in 1,000 games. Cannon Arm announces only on an outfield assist, and its modifiers changed a roll in 0.01 plate appearances a game: it is close to inert in an average league, which is worth a look at the ability or at how often outfielders get to throw. `speed_demon` and `home_cooking` show 0.00 `procs/g` because they announce on a steal and not at all, so read their `active/g`.
 
+## Scaled abilities (E24.4)
+
+`simcli abilities-report --abilities captain,workhorse,second_wind,huddle_up --games 4000` (engine 0.8.0, seed 1), with the holder's Leadership, Stamina and Durability at 50 (the default), 90 and 10 (`--holder-attr`):
+
+**At 50**
+
+```
+ability              role     procs/g active/g  key rate                       win% delta           WPA/g  flag
+captain              runner      0.79    2.85  SB att/g -.003±.003            +0.1±0.4 pts        +0.007  weak
+workhorse            pitcher     1.61    1.61  BB% -0.1±0.0 pts               +0.1±0.5 pts        -0.010
+second_wind          batter      0.74    0.74  SLG +.009±.003                 -0.2±0.4 pts        +0.002
+huddle_up            pitcher     0.69    2.04  BB% +0.0±0.0 pts               -0.1±0.1 pts        -0.096  weak
+```
+
+**At 90**
+
+```
+ability              role     procs/g active/g  key rate                       win% delta           WPA/g  flag
+captain              runner      0.79    2.80  SB% -1.3±1.8 pts               +2.0±0.8 pts        +0.016
+workhorse            pitcher     2.58    2.58  BB% -0.1±0.0 pts               +0.1±0.6 pts        -0.018
+second_wind          batter      0.76    0.76  SLG +.009±.003                 -0.2±0.4 pts        +0.002
+huddle_up            pitcher     1.13    3.13  opp BA -0.00±0.00              -0.1±0.2 pts        -0.153
+```
+
+**At 10**
+
+```
+ability              role     procs/g active/g  key rate                       win% delta           WPA/g  flag
+captain              runner      0.79    2.85  SB att/g -.003±.003            +0.1±0.4 pts        +0.007  weak
+workhorse            pitcher     0.88    0.88  BB% -0.0±0.0 pts               +0.2±0.4 pts        -0.008
+second_wind          batter      0.57    0.57  SLG +.007±.003                 -0.1±0.3 pts        +0.000
+huddle_up            pitcher     0.69    2.04  BB% +0.0±0.0 pts               -0.1±0.1 pts        -0.096  weak
+```
+
+Reading them:
+
+- **No ability is `strong` or `unexpected_sign`** at any level. Every win% delta is positive or within its CI of 0.
+- **Captain** is the one with a clear effect at 90: +2.0±0.8 points (Contact +8 for a teammate's plate appearance, about three a game). At 50 and 10 it gives +2 (the minimum), so those two runs are identical, and too small to measure (`weak`).
+- **Workhorse** fires more with Stamina (0.88, 1.61, 2.58 a game at 10, 50, 90), as designed; +8 Control for one plate appearance moves BB% by a tenth of a point, too little to show in win%.
+- **Second Wind** is limited by strikeouts, not Durability (about 0.75 fires a game whether the limit is 2 or 3); +8 Contact in that one plate appearance shows in SLG (+.009) and not in win%.
+- **Huddle Up** is `weak`: Range and Hands for the rest of the inning after a home run change almost nothing. Its negative WPA/g is a measurement artifact, not harm: it announces during the home run's plate appearance, so the report counts that plate appearance (the home run against the holder) as active. The paired win% delta, which has no such bias, is −0.1 with a CI reaching 0, and doesn't grow with Leadership.
+- So "bigger at 90 than at 10" holds for the fire counts and for Captain's win%; for the other three the effect on win% is within noise at every level. Their numbers stay as shipped (the starting points from E24.4); E24.5 and E22.2 can raise them.
+
+In a generated league (`simcli abilities --n 1000`, one owner a side, per owner per game): Captain announces 0.74 times (once a game at most) and is active in 12.8 plate appearances; Workhorse 1.31 (max 2); Second Wind 0.66 (max 3); Huddle Up 0.79 (max 2).
+
 ## Modifiers
 
 A hook asks for one with `hc.AddModifier(m)`:
@@ -334,7 +407,7 @@ state.Inning >= 7 && state.RunnersInScoringPosition && actor.IsBatter
 | `state.` | `actor.` |
 |---|---|
 | `Inning`, `Half` ("top"/"bottom"), `Outs`, `Balls`, `Strikes` | `ID`, `Side` ("away"/"home"), `IsHome` |
-| `RunnersOn`, `RunnersInScoringPosition`, `BasesLoaded` | `IsBatter`, `IsPitcher`, `IsRunner`, `Base` (1-3), `IsFielder` |
+| `RunnersOn`, `RunnersInScoringPosition`, `BasesLoaded`, `RunnerOnFirst`, `RunnerOnSecond`, `RunnerOnThird` | `IsBatter`, `IsPitcher`, `IsRunner`, `Base` (1-3), `IsFielder` |
 | `ScoreDiff` (the actor's team minus the other), `IsLateAndClose` | |
 
 A condition must be true or false; one that doesn't compile is rejected. The time builtins (`now()`, `date()`) are disabled, so replays match. A condition that fails while the game runs (say, a modulo by zero) doesn't apply, and is reported once. E9.1 adds more fields.

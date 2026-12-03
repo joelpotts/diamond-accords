@@ -505,12 +505,14 @@ export interface AbilityEffect {
   attr: string
   /** add, multiply or set */
   op: string
-  /** the change */
-  amount: number
+  /** the change; omitted when scaled */
+  amount?: number
   /** ThisPitch, ThisPA, ThisInning, ThisGame, UntilRemoved or NEvents(n) */
   duration: string
   /** self, team, opponent or all */
   target: string
+  /** the amount scales with a hidden attribute, so it isn't shown (E24.4) */
+  scaled?: boolean
 }
 
 export interface FlavorEvent {

@@ -1,0 +1,103 @@
+# Abilities that scale with an ability-only attribute (story E24.4):
+# Leadership, Stamina and Durability are never read by the engine, only by
+# abilities like these, from the owner's values at game start. Format:
+# docs/abilities.md ("Scaling with an attribute"). Numbers are starting
+# points for the A/B run.
+#
+# faction and origin are internal design data (lore.md): never shown,
+# served or narrated outright.
+
+# Leadership 50 -> +2, 65 -> +3, 70 -> +4, 80 -> +6, 90 and up -> +8.
+- id: captain
+  name: "Captain"
+  description: "While this player is on base, the batter gets extra Contact. More with higher Leadership."
+  faction: Bleacher Battalions
+  origin: "Led the chants from the top row long before anyone handed them a bat. Still leads them, from first base."
+  version: 1
+  polarity: positive
+  owner: runner
+  draw_for: [position, pitcher]
+  trigger: PlateAppearanceStart
+  condition: "actor.IsRunner"
+  effects:
+    - modifier:
+        target: team
+        attr: Contact
+        op: add
+        amount_from: { attr: Leadership, above: 50, per: 5, min: 2, max: 8 }
+        duration: ThisPA
+  proc_chance: 1.0
+  narration_key: ability.captain.trigger
+  announce: once_per_game
+  importance: 1
+
+# The v1 starter that was swapped for Grudge Holder (2026-11), back with a
+# job to do. Stamina 10 -> once, 40 -> twice, 60 -> 3, 80 -> 4, 100 -> 5.
+- id: workhorse
+  name: "Workhorse"
+  description: "+8 Control with a runner on third, a few times a game. More times with higher Stamina."
+  faction: Gulp
+  origin: "Learned to work on a Gulp fry line: double shifts, no breaks, and a runner on third is just another order up."
+  version: 1
+  polarity: positive
+  owner: pitcher
+  trigger: PlateAppearanceStart
+  condition: "actor.IsPitcher && state.RunnerOnThird"
+  effects:
+    - modifier: { attr: Control, op: add, amount: 8, duration: ThisPA }
+  limit_from: { attr: Stamina, per: 20, min: 1 }
+  proc_chance: 1.0
+  narration_key: ability.workhorse.trigger
+  announce: always
+  importance: 1
+
+# Durability 10 -> once, 50 -> twice, 75 -> 3, 100 -> 4.
+- id: second_wind
+  name: "Second Wind"
+  description: "+8 Contact in the plate appearance after a strikeout, a few times a game. More times with higher Durability."
+  faction: Synthexa
+  origin: "Synthexa recovery patches, worn under the sleeve. Bounces back from anything; side effects pending review."
+  version: 1
+  polarity: positive
+  owner: batter
+  trigger: PlateAppearanceStart
+  condition: "actor.IsBatter"
+  arm: { on: strikeout, when: "event.BatterId == actor.ID" }
+  effects:
+    - modifier: { attr: Contact, op: add, amount: 8, duration: ThisPA }
+  limit_from: { attr: Durability, per: 25, min: 1 }
+  proc_chance: 1.0
+  narration_key: ability.second_wind.trigger
+  announce: always
+  importance: 1
+
+# Leadership 50 -> +3, 70 -> +4, 80 -> +6, 100 -> +10; once a game below
+# Leadership 60, twice from 60, three times from 90.
+- id: huddle_up
+  name: "Huddle Up"
+  description: "After a home run off this pitcher, the fielders get extra Range and Hands for the rest of the inning. Bigger with higher Leadership."
+  faction: Order of the Horsehide
+  origin: "The monks circle up at the mound after every setback and say nothing at all. It helps."
+  version: 1
+  polarity: positive
+  owner: pitcher
+  trigger: OnEvent(home_run)
+  condition: "event.PitcherId == actor.ID"
+  effects:
+    - modifier:
+        target: team
+        attr: Range
+        op: add
+        amount_from: { attr: Leadership, above: 50, per: 5, min: 3, max: 10 }
+        duration: ThisInning
+    - modifier:
+        target: team
+        attr: Hands
+        op: add
+        amount_from: { attr: Leadership, above: 50, per: 5, min: 3, max: 10 }
+        duration: ThisInning
+  limit_from: { attr: Leadership, per: 30, min: 1 }
+  proc_chance: 1.0
+  narration_key: ability.huddle_up.trigger
+  announce: always
+  importance: 1

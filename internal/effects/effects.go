@@ -13,6 +13,7 @@ import (
 	"github.com/expr-lang/expr"
 	"github.com/expr-lang/expr/vm"
 
+	"baseball-sim/internal/abilities/kit"
 	"baseball-sim/internal/domain"
 	"baseball-sim/internal/engine/events"
 	"baseball-sim/internal/engine/mods"
@@ -212,13 +213,16 @@ type Effect struct {
 
 // ModifierEffect is a modifier as written in YAML (E8.2 Modifier).
 type ModifierEffect struct {
-	Target    string  `yaml:"target,omitempty" json:"target,omitempty"` // self (default), team, opponent, all
-	Attr      string  `yaml:"attr" json:"attr"`
-	Op        string  `yaml:"op" json:"op"`
-	Amount    float64 `yaml:"amount" json:"amount"`
-	Duration  string  `yaml:"duration" json:"duration"`
-	Stacking  string  `yaml:"stacking,omitempty" json:"stacking,omitempty"` // default replace
-	Condition string  `yaml:"condition,omitempty" json:"condition,omitempty"`
+	Target string  `yaml:"target,omitempty" json:"target,omitempty"` // self (default), team, opponent, all
+	Attr   string  `yaml:"attr" json:"attr"`
+	Op     string  `yaml:"op" json:"op"`
+	Amount float64 `yaml:"amount" json:"amount"`
+	// AmountFrom scales the amount with the owner's Leadership, Stamina or
+	// Durability (E24.4), instead of Amount. Only with op add.
+	AmountFrom *kit.AmountFrom `yaml:"amount_from,omitempty" json:"amountFrom,omitempty"`
+	Duration   string          `yaml:"duration" json:"duration"`
+	Stacking   string          `yaml:"stacking,omitempty" json:"stacking,omitempty"` // default replace
+	Condition  string          `yaml:"condition,omitempty" json:"condition,omitempty"`
 }
 
 // EmitEffect is a custom event as written in YAML (E8.3).
@@ -248,14 +252,27 @@ func (m *ModifierEffect) validate(params map[string]bool) error {
 	default:
 		errs = append(errs, fmt.Errorf("target %q: want self, team, opponent or all", m.Target))
 	}
-	if _, ok := domain.AttrByKey(m.Attr); !ok && !params[m.Attr] {
+	if def, ok := domain.AttrByKey(m.Attr); ok && def.AbilityOnly {
+		errs = append(errs, mods.AbilityOnlyError(def.Key))
+	} else if !ok && !params[m.Attr] {
 		errs = append(errs, fmt.Errorf("unknown attribute or parameter %q", m.Attr))
 	}
 	op, err := mods.ParseOp(m.Op)
 	if err != nil {
 		errs = append(errs, err)
 	}
-	if math.IsNaN(m.Amount) || math.IsInf(m.Amount, 0) || op == mods.OpMultiply && m.Amount <= 0 {
+	switch {
+	case m.AmountFrom != nil:
+		if m.Amount != 0 {
+			errs = append(errs, errors.New("both amount and amount_from: want exactly one"))
+		}
+		if err == nil && op != mods.OpAdd {
+			errs = append(errs, fmt.Errorf("amount_from with op %s: only add", m.Op))
+		}
+		if err := m.AmountFrom.Validate(); err != nil {
+			errs = append(errs, err)
+		}
+	case math.IsNaN(m.Amount) || math.IsInf(m.Amount, 0) || op == mods.OpMultiply && m.Amount <= 0:
 		errs = append(errs, fmt.Errorf("amount %v", m.Amount))
 	}
 	if _, err := mods.ParseDuration(m.Duration); err != nil {

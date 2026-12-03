@@ -159,9 +159,36 @@ type AbilityTriggered struct {
 type AbilityEffect struct {
 	Attr     string  `json:"attr" doc:"attribute or sim parameter"`
 	Op       string  `json:"op" doc:"add, multiply or set"`
-	Amount   float64 `json:"amount" doc:"the change"`
+	Amount   float64 `json:"amount,omitempty" doc:"the change; omitted when scaled"`
 	Duration string  `json:"duration" doc:"ThisPitch, ThisPA, ThisInning, ThisGame, UntilRemoved or NEvents(n)"`
 	Target   string  `json:"target" doc:"self, team, opponent or all"`
+	// Scaled hides an amount that came from the owner's Leadership,
+	// Stamina or Durability (E24.4): it would reveal a band of a hidden
+	// attribute.
+	Scaled bool `json:"scaled,omitempty" doc:"the amount scales with a hidden attribute, so it isn't shown (E24.4)"`
+}
+
+var _ json.Marshaler = AbilityEffect{}
+
+// MarshalJSON leaves out amount only when the effect is scaled (E24.4), so
+// a fixed amount, even 0, is always in the payload, as before.
+func (e AbilityEffect) MarshalJSON() ([]byte, error) {
+	if e.Scaled {
+		return json.Marshal(struct {
+			Attr     string `json:"attr"`
+			Op       string `json:"op"`
+			Duration string `json:"duration"`
+			Target   string `json:"target"`
+			Scaled   bool   `json:"scaled"`
+		}{e.Attr, e.Op, e.Duration, e.Target, true})
+	}
+	return json.Marshal(struct {
+		Attr     string  `json:"attr"`
+		Op       string  `json:"op"`
+		Amount   float64 `json:"amount"`
+		Duration string  `json:"duration"`
+		Target   string  `json:"target"`
+	}{e.Attr, e.Op, e.Amount, e.Duration, e.Target})
 }
 
 // Fields is the payload as Custom fields (JSON values).

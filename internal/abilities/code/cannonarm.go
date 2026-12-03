@@ -48,7 +48,7 @@ func init() {
 	})
 }
 
-func newCannonArm(owner domain.PlayerID, _ int, _ map[string]any) (abilities.CodeHook, error) {
+func newCannonArm(owner domain.PlayerID, _ int, _ map[string]any, _ kit.Scaled) (abilities.CodeHook, error) {
 	return &cannonArm{owner: owner}, nil
 }
 
