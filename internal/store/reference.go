@@ -10,6 +10,7 @@ import (
 	"baseball-sim/internal/domain"
 	"baseball-sim/internal/domain/gen"
 	"baseball-sim/internal/domain/ratings"
+	"baseball-sim/internal/offseason"
 	"baseball-sim/internal/store/db"
 )
 
@@ -106,10 +107,19 @@ func saveTeam(ctx context.Context, q *db.Queries, t domain.Team) error {
 	})
 }
 
-// savePlayer upserts the player and replaces their pitches and abilities.
+// savePlayer upserts the player and replaces their pitches and abilities
+// (as generated: acquired in season 0, source "generated"). Seeding must
+// not run on a league that has had a Reveal (E19.6): it would drop every
+// offseason ability; E16.2's boot check refuses structural reseeds.
 // It adds an attributes version only when there is none yet (created) or
 // the stored one differs (versioned).
 func savePlayer(ctx context.Context, q *db.Queries, p domain.Player, vis ratings.Visible) (created, versioned bool, err error) {
+	return savePlayerWith(ctx, q, p, vis, nil)
+}
+
+// savePlayerWith is savePlayer with each ability's meta (nil: all
+// generated), for the offseason (SaveOffseasonLeague).
+func savePlayerWith(ctx context.Context, q *db.Queries, p domain.Player, vis ratings.Visible, metas []offseason.AbilityMeta) (created, versioned bool, err error) {
 	positions, err := json.Marshal(p.Positions)
 	if err != nil {
 		return false, false, err
@@ -180,8 +190,13 @@ func savePlayer(ctx context.Context, q *db.Queries, p domain.Player, vis ratings
 		if err != nil {
 			return false, false, err
 		}
+		meta := offseason.AbilityMeta{Source: offseason.SourceGenerated}
+		if i < len(metas) {
+			meta = metas[i]
+		}
 		err = q.InsertPlayerAbility(ctx, db.InsertPlayerAbilityParams{
 			PlayerID: string(p.ID), AbilityID: a.ID, Slot: int64(i), Params: string(params),
+			AcquiredSeason: int64(meta.AcquiredSeason), Source: meta.Source,
 		})
 		if err != nil {
 			return false, false, fmt.Errorf("ability %s: %w", a.ID, err)
@@ -225,6 +240,28 @@ func (s *Store) LoadTeam(ctx context.Context, teamID domain.TeamID, seasonID str
 		players []domain.Player
 	)
 	err := s.readTx(ctx, func(q *db.Queries) error {
+		var err error
+		t, players, err = loadTeam(ctx, q, teamID, seasonID)
+		return err
+	})
+	if err != nil {
+		return domain.Team{}, nil, fmt.Errorf("store: load team: %w", err)
+	}
+	// Stored data should always be valid; if not, say so here rather than
+	// letting the engine trip over it later.
+	if err := t.Validate(); err != nil {
+		return domain.Team{}, nil, fmt.Errorf("store: load team %s: %w", teamID, err)
+	}
+	return t, players, nil
+}
+
+// loadTeam is LoadTeam on the caller's queries.
+func loadTeam(ctx context.Context, q *db.Queries, teamID domain.TeamID, seasonID string) (domain.Team, []domain.Player, error) {
+	var (
+		t       domain.Team
+		players []domain.Player
+	)
+	err := func() error {
 		row, err := q.GetTeam(ctx, string(teamID))
 		if errors.Is(err, sql.ErrNoRows) {
 			return fmt.Errorf("team %s: %w", teamID, ErrNotFound)
@@ -286,16 +323,8 @@ func (s *Store) LoadTeam(ctx context.Context, teamID domain.TeamID, seasonID str
 			t.Lineup[i] = domain.LineupSlot{PlayerID: s.PlayerID, Position: s.Position}
 		}
 		return nil
-	})
-	if err != nil {
-		return domain.Team{}, nil, fmt.Errorf("store: load team: %w", err)
-	}
-	// Stored data should always be valid; if not, say so here rather than
-	// letting the engine trip over it later.
-	if err := t.Validate(); err != nil {
-		return domain.Team{}, nil, fmt.Errorf("store: load team %s: %w", teamID, err)
-	}
-	return t, players, nil
+	}()
+	return t, players, err
 }
 
 // LoadPlayer loads one player with their current attributes.

@@ -124,6 +124,33 @@ func (q *Queries) GetCurrentAttributes(ctx context.Context, playerID string) (Ge
 	return i, err
 }
 
+const getGeneratedAttributes = `-- name: GetGeneratedAttributes :one
+SELECT version, attrs, visible, valid_from
+FROM player_attributes WHERE player_id = ?
+ORDER BY version LIMIT 1
+`
+
+type GetGeneratedAttributesRow struct {
+	Version   int64  `json:"version"`
+	Attrs     string `json:"attrs"`
+	Visible   string `json:"visible"`
+	ValidFrom string `json:"valid_from"`
+}
+
+// A player's first attributes version: as generated, the base of the
+// offseason growth cap (E19.1).
+func (q *Queries) GetGeneratedAttributes(ctx context.Context, playerID string) (GetGeneratedAttributesRow, error) {
+	row := q.db.QueryRowContext(ctx, getGeneratedAttributes, playerID)
+	var i GetGeneratedAttributesRow
+	err := row.Scan(
+		&i.Version,
+		&i.Attrs,
+		&i.Visible,
+		&i.ValidFrom,
+	)
+	return i, err
+}
+
 const getLineup = `-- name: GetLineup :one
 SELECT slots FROM lineups WHERE team_id = ? AND season_id = ?
 `
@@ -206,22 +233,28 @@ func (q *Queries) GetTeam(ctx context.Context, id string) (GetTeamRow, error) {
 }
 
 const insertPlayerAbility = `-- name: InsertPlayerAbility :exec
-INSERT INTO player_abilities (player_id, ability_id, slot, params) VALUES (?, ?, ?, ?)
+INSERT INTO player_abilities (player_id, ability_id, slot, params, acquired_season, source) VALUES (?, ?, ?, ?, ?, ?)
 `
 
 type InsertPlayerAbilityParams struct {
-	PlayerID  string `json:"player_id"`
-	AbilityID string `json:"ability_id"`
-	Slot      int64  `json:"slot"`
-	Params    string `json:"params"`
+	PlayerID       string `json:"player_id"`
+	AbilityID      string `json:"ability_id"`
+	Slot           int64  `json:"slot"`
+	Params         string `json:"params"`
+	AcquiredSeason int64  `json:"acquired_season"`
+	Source         string `json:"source"`
 }
 
+// acquired_season and source (E19.1): 0 and 'generated' for seeded
+// abilities, the season number and item ID for offseason ones.
 func (q *Queries) InsertPlayerAbility(ctx context.Context, arg InsertPlayerAbilityParams) error {
 	_, err := q.db.ExecContext(ctx, insertPlayerAbility,
 		arg.PlayerID,
 		arg.AbilityID,
 		arg.Slot,
 		arg.Params,
+		arg.AcquiredSeason,
+		arg.Source,
 	)
 	return err
 }
@@ -375,13 +408,15 @@ func (q *Queries) ListDivisionsAll(ctx context.Context) ([]ListDivisionsAllRow, 
 }
 
 const listPlayerAbilities = `-- name: ListPlayerAbilities :many
-SELECT ability_id, params FROM player_abilities
+SELECT ability_id, params, acquired_season, source FROM player_abilities
 WHERE player_id = ? ORDER BY slot
 `
 
 type ListPlayerAbilitiesRow struct {
-	AbilityID string `json:"ability_id"`
-	Params    string `json:"params"`
+	AbilityID      string `json:"ability_id"`
+	Params         string `json:"params"`
+	AcquiredSeason int64  `json:"acquired_season"`
+	Source         string `json:"source"`
 }
 
 func (q *Queries) ListPlayerAbilities(ctx context.Context, playerID string) ([]ListPlayerAbilitiesRow, error) {
@@ -393,7 +428,12 @@ func (q *Queries) ListPlayerAbilities(ctx context.Context, playerID string) ([]L
 	var items []ListPlayerAbilitiesRow
 	for rows.Next() {
 		var i ListPlayerAbilitiesRow
-		if err := rows.Scan(&i.AbilityID, &i.Params); err != nil {
+		if err := rows.Scan(
+			&i.AbilityID,
+			&i.Params,
+			&i.AcquiredSeason,
+			&i.Source,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

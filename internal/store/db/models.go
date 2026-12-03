@@ -136,6 +136,31 @@ type Lineup struct {
 	Slots    string `json:"slots"`
 }
 
+type OffseasonChange struct {
+	SeasonID    string  `json:"season_id"`
+	Seq         int64   `json:"seq"`
+	RevealOrder int64   `json:"reveal_order"`
+	TeamID      string  `json:"team_id"`
+	Source      string  `json:"source"`
+	ItemID      *string `json:"item_id"`
+	Kind        string  `json:"kind"`
+	PlayerID    *string `json:"player_id"`
+	OtherTeamID *string `json:"other_team_id"`
+	Targets     string  `json:"targets"`
+	Before      string  `json:"before"`
+	After       string  `json:"after"`
+	RevealedAt  string  `json:"revealed_at"`
+}
+
+type OffseasonItem struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Kind        string `json:"kind"`
+	Impl        string `json:"impl"`
+	Version     int64  `json:"version"`
+}
+
 type PitchingLine struct {
 	GameID   string  `json:"game_id"`
 	PlayerID string  `json:"player_id"`
@@ -168,10 +193,12 @@ type Player struct {
 }
 
 type PlayerAbility struct {
-	PlayerID  string `json:"player_id"`
-	AbilityID string `json:"ability_id"`
-	Slot      int64  `json:"slot"`
-	Params    string `json:"params"`
+	PlayerID       string `json:"player_id"`
+	AbilityID      string `json:"ability_id"`
+	Slot           int64  `json:"slot"`
+	Params         string `json:"params"`
+	AcquiredSeason int64  `json:"acquired_season"`
+	Source         string `json:"source"`
 }
 
 type PlayerAttribute struct {

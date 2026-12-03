@@ -1,0 +1,23 @@
+# Offseason items: player upgrades (M5 plan §8.1). The format is in
+# docs/offseason.md. Names and descriptions are public; faction and origin
+# are internal design data (lore.md §0.3): never stored, served or shown.
+# E19.2 adds the rest of §8.1 here and §8.4 in team.yaml.
+
+- id: remedial_batting_clinic
+  name: "Remedial Batting Clinic"
+  description: "The team's worst batter by OPS: Contact +5, Eye +3."
+  kind: upgrade
+  tags: [contact, underdog]
+  faction: Order of the Horsehide
+  origin: "Free cage time at the old Horsehide parish field, chalk lines redrawn by hand."
+  version: 1
+  target:
+    pick: stat
+    among: all
+    stat: ops
+    order: lowest
+    count: 1
+    fallback: random
+  effects:
+    - { attr: Contact, add: 5 }
+    - { attr: Eye, add: 3 }

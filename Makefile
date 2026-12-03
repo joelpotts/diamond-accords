@@ -1,4 +1,4 @@
-.PHONY: dev demo demo-server demo-seed season season-server season-setup league-season league-season-setup cycle loadtest export abilities-check flavor-check categories-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full seed-league calibrate calibrate-smoke abilities-report
+.PHONY: dev demo demo-server demo-seed season season-server season-setup league-season league-season-setup cycle loadtest export abilities-check flavor-check categories-check items-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full seed-league calibrate calibrate-smoke abilities-report
 
 # sqlc is a build tool, run at a pinned version with `go run pkg@version`
 # so it never adds dependencies (or a newer go directive) to go.mod.
@@ -154,6 +154,11 @@ endif
 # start on an invalid definition too.
 abilities-check:
 	go test ./internal/abilities -run TestRepoContent -count=1
+
+# Offseason items (E19.1): content/items, and every item through the
+# harness's invariants.
+items-check:
+	go test ./internal/offseason/... -run 'TestRepoItems|TestEveryItem' -count=1
 
 # The Audit's stat categories (E18.3): content/categories against the spec.
 categories-check:

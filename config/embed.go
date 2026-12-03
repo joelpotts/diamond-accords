@@ -18,3 +18,10 @@ var SeasonDefaultYAML []byte
 
 //go:embed season.dev.yaml
 var SeasonDevYAML []byte
+
+// RatingsYAML is config/ratings.yaml: the visible-rating weights (E1.2),
+// for tests and harnesses that build weights without reading disk
+// (ratings.ParseWeights).
+//
+//go:embed ratings.yaml
+var RatingsYAML []byte

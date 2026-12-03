@@ -91,3 +91,60 @@ Example (`most_triples`, six teams): 31, 27, 27, 27, 19, 12 rank 1 to 6; the thr
 6. Interleave: serious, goofy, serious, goofy, ...; leftovers that filled in go at the end.
 
 Same pool, stats, last week and seed: the same draw. Over 200 seeds every category is drawn, and no week repeats one from the week before.
+
+## Items (E19.1)
+
+An **item** is one offseason change: registered with metadata and either **data** (YAML attribute raises, `content/items/*.yaml`) or **code** (Go in `internal/offseason/items`, for anything that moves players, picks attributes or reads stats). `offseason.Registry` holds both under one set of IDs; an ID used by both stops the server. The core is pure (`internal/offseason`, the `offseason-purity` rule): store reads and writes are in `internal/store/offseason.go`.
+
+**Metadata** (`offseason.Meta`): `id` (stable forever, stored), `name` and `description` (public; the description is one sentence of the effect), `kind` (`upgrade`, `ability`, `role`, `team`, `cross_team`, `settlement`, `gear`), `pool` (`candidate`, the default, or `settlement`; a `settlement` item is always in the settlement pool, never a candidate), `tags` (1-3 of the category tags), `faction` and `origin` (internal only: one of `offseason.ItemFactions`, the abilities' factions plus the ten minor sponsors, and one in-world sentence; never stored, served or shown), `version` (bump on any change to what it does).
+
+**The interface:** `Eligible(c, team)` (at least one possible target; no randomness), `ChooseTargets(c, team, r)` (draws only from `r` and never changes the league, so the Audit can preview Saturday's targets with the stream the Reveal uses), `Apply(c, team, targets)` (changes the league only through the Context helpers and returns the changes). `ErrNoTarget` means nothing can change.
+
+### Data items
+
+```yaml
+- id: remedial_batting_clinic
+  name: "Remedial Batting Clinic"
+  description: "The team's worst batter by OPS: Contact +5, Eye +3."
+  kind: upgrade
+  tags: [contact, underdog]
+  faction: Order of the Horsehide
+  origin: "Free cage time at the old Horsehide parish field, chalk lines redrawn by hand."
+  version: 1
+  target:
+    pick: stat          # random | stat | attr | role | everyone
+    among: all          # all | position | pitcher | catcher (default all)
+    stat: ops           # pick stat: a player metric key
+    order: lowest       # pick stat/attr: lowest | highest
+    count: 1            # 1-9, default 1 (not for everyone)
+    fallback: random    # pick stat only: random when every candidate's stat is 0
+  effects:
+    - { attr: Contact, add: 5 }
+    - { attr: Eye, add: 3 }
+```
+
+`pick` gives a preference order: `random` (the members shuffled with the item's stream), `stat` (`ByStat`), `attr` (`ByAttr`, with `attr:` instead of `stat:`), `role` (`among: pitcher` or `catcher`), `everyone` (`among: all` or `position`: every one with headroom). The item takes the first `count` with headroom in an effect attribute and raises each (one `attributes` change per player that moved). It is eligible when someone has headroom.
+
+Every problem is reported as `file:line id: message`: unknown keys (top level, `target`, effects); the id; name, description, origin; faction; version; `kind` is `upgrade` or `team` (anything else is code); pool; tags; `pick`, `among` for the pick, `stat` a player metric, `attr` an attribute, `order`, `count` 1-9 and none for `everyone`, `fallback` only `random` with `pick: stat`; effects 1-4, each a known attribute, not `VsLHP`/`VsRHP` (a -15..15 scale), `add` 1-10, no attribute twice. `make items-check` loads the repo's items and runs every item (data and code) through the harness below.
+
+### Code items
+
+One file per item in `internal/offseason/items`, registering from `init` with `offseason.Register(...)`; embed `offseason.Base{M: Meta{...}}`. An invalid Meta or a duplicate ID panics. `items.Shipped` lists them (a test checks the registry has exactly those). Commands that run the offseason import the package for that side effect.
+
+### Targets and changes
+
+**Selection helpers** (`Context`) return players in preference order, ties seeded by `rng.Hash64(seed, "offseason.tiebreak", key, playerID)` (lower first): `Members(team, among)` (batting order), `ByStat(team, among, stat, order)` (a player metric over the audited season), `ByAttr(team, among, attr, order)`, `StatAllZero`, `Shuffled(r, ids)`, `Headroom`, `Ceiling`, `WithHeadroom`, and `Above(team)` (the teams that finished above it, best first). "Worst batter by OPS" is `ByStat(team, AmongAll, "ops", OrderLowest)`; "the slowest player" `ByAttr(team, AmongAll, domain.Speed, OrderLowest)`.
+
+**Mutation helpers** check a cap, change the league, mark the player or team dirty and return one `Change` with `Before` and `After`: `Raise` (clamped to headroom; `ok` false when every attribute is capped), `SetAttrs` (copies and swaps; never lowers the receiving team, `ErrNotABoon`), `GiveAbility` (never a negative one; at the cap forgets the oldest: lowest acquired season, then slot), `AddPitch`, `SetPitchGrade` (never lowers), `SetBats`, `SetPositions`, `SetLineup` (the same nine).
+
+**Caps** (M5 plan §11.2, `offseason.DefaultCaps`): an attribute rises at most 15 above its **generated** value (`player_attributes` version 1) and never above its max (a value a swap brought above that stays, with no headroom); at most 3 abilities; at most 5 pitches.
+
+**The league model** (`offseason.League`) is the current league in memory: teams sorted by ID with `FinalRank` (from the close, E18.2), and players with their generated attributes and each ability's `acquired_season` and `source`. `store.LoadOffseasonLeague` reads it from the league's current roster season (`league.CurrentRosterSeason`); `store.SaveOffseasonLeague` writes only what's dirty: one new attributes version per changed player (with visible ratings), pitches, abilities with their meta, and dirty teams' lineups in the roster season, which the next season copies. A season's own rosters and lineups are never touched, so old games stay as they were.
+
+### The ledger
+
+`offseason_changes` has one row per applied change: the season, `seq` (1.. over the whole Reveal), `reveal_order`, the receiving team, `source` (`item`, `settlement`, `team_ability`, `hopper`), the item, `kind` (`attributes`, `ability`, `pitch`, `bats`, `positions`, `lineup`, `none`; later stories add kinds in Go, so there's no DB constraint), the player and the other team, and `targets`, `before`, `after` as JSON. `before`/`after` hold real attribute values (hidden): public views show only deltas ("Contact +3") and visible ratings. `offseason_items` keeps each item's name, description, kind, implementation and version (`store.UpsertOffseasonItems`), so old rows keep a name; never the faction or origin. `player_abilities` gained `acquired_season` and `source` (`0`, `generated` for seeded ones).
+
+### The harness
+
+`internal/offseason/offseasontest` (pure, no `content/`): `League(seed, n)`, `Stats(l, seed)`, `Context(t, seed, n)` / `NewContext(seed, n)`, `Stream(c, team, item)` (the Reveal's stream for an item), and `Apply(t, c, item, team)`, which runs an item as the Reveal will and checks every invariant: an eligible item finds a target; `ChooseTargets` leaves the league byte-for-byte unchanged; nothing on the receiving team goes down; raised attributes stay within the cap; at most 3 abilities and 5 pitches; the league stays valid; every change has a known kind and differs before and after. `TestEveryItem` runs every registered item on every team of a 6-team league over 50 seeds, so item stories get this for free. `simcli items` prints what each item does to a fixture league's last-place team.
