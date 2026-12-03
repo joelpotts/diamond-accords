@@ -11,7 +11,7 @@ Conventions, for every table:
 
 The reference tables (leagues, divisions, teams, players and their attributes, pitches, abilities, seasons, rosters, lineups) are described in `migrations/00002_reference_data.sql`.
 
-Later columns on `seasons`: `number` and `previous_season_id` (E16.3, migration 00009: a persistent-league season and the one before), `closed_at` (E16.4, 00010: its standings are final), and `stats_sealed` (0/1) with `unseals_at` (E17.1, 00011: the season's cumulative stats are hidden by the public API until its Audit; `unseals_at` is the planned Audit, RFC3339 UTC, for display only). `roster_entries` gained `attributes_version` and `snapshot` (E16.3).
+Later columns on `seasons`: `number` and `previous_season_id` (E16.3, migration 00009: a persistent-league season and the one before), `closed_at` (E16.4, 00010: its standings are final), `sky_name` and `sky_hex` (E18.2, 00013: next season's sky, chosen at this season's close), and `stats_sealed` (0/1) with `unseals_at` (E17.1, 00011: the season's cumulative stats are hidden by the public API until its Audit; `unseals_at` is the planned Audit, RFC3339 UTC, for display only). `roster_entries` gained `attributes_version` and `snapshot` (E16.3).
 
 ## games
 
@@ -77,6 +77,14 @@ A failed flush (the writer connection busy past the 2 s `FlushTimeout`, a full d
 `FlushTx` writes the buffer inside a caller's transaction (the end-of-game transaction, E6.4). If that transaction rolls back, the events are gone, and the game must be recovered or marked failed.
 
 Throughput: about 21,000 events/sec for ~1.1 KB envelopes on the development machine, darwin/arm64 (`go test -bench=EventWriter -benchtime=100000x ./internal/store`); the target is 5,000.
+
+## Season results (E18.2)
+
+| Table | Key | Contents |
+|---|---|---|
+| `season_results` | `(season_id, team_id)`, unique `(season_id, final_rank)` | written once by the close ([league.md](league.md#closing-a-season-e182)): `final_rank` (1 = champion, league-wide), `w`, `l`, `champion`, `runner_up`, `last_place` (0/1, at most one each per season, enforced by partial unique indexes), `tiebreak` (`head_to_head`, `coin_flip` or NULL), `crowns` (the team's crowns after the season) |
+
+`teams.crowns` (00013) counts titles since the team's last Hopper (E22.1 resets it); all-time titles are counted from `season_results`.
 
 ## Stat lines and standings
 

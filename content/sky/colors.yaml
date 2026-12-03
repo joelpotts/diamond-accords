@@ -1,0 +1,35 @@
+# Named sky colours (E18.2). At a season's close the champion's colours
+# pick next season's sky: one of the champion's colours, then the nearest
+# name here. Public text: never explain why.
+colors:
+  - { name: "Warning-Light Red",          hex: "#D0312D" }
+  - { name: "Emergency Exit Red",         hex: "#A3122A" }
+  - { name: "Traffic Cone Orange",        hex: "#FF6F1E" }
+  - { name: "Nacho Cheese Orange",        hex: "#F2A541" }
+  - { name: "Breakfast Soup Gold",        hex: "#D9A928" }
+  - { name: "Hazard Tape Yellow",         hex: "#F7D117" }
+  - { name: "Highlighter Yellow",         hex: "#E8F33A" }
+  - { name: "Static Green",               hex: "#8DBF59" }
+  - { name: "Screen-Saver Green",         hex: "#2FA84F" }
+  - { name: "Server-Room Green",          hex: "#0E6B3A" }
+  - { name: "Mint Condition",             hex: "#A8E6CF" }
+  - { name: "Pool Party Teal",            hex: "#1FB5B0" }
+  - { name: "Hologram Cyan",              hex: "#3FE0F0" }
+  - { name: "Perfect May Blue",           hex: "#8EC5F0" }
+  - { name: "Factory Default Blue",       hex: "#6CB4EE" }
+  - { name: "Corporate Memo Blue",        hex: "#2F5DA8" }
+  - { name: "Late-Night Broadcast Blue",  hex: "#1C2A6B" }
+  - { name: "Night-Shift Navy",           hex: "#121A3A" }
+  - { name: "Ultraviolet Billboard",      hex: "#6A2BD9" }
+  - { name: "Grape Soda Purple",          hex: "#7B3FA0" }
+  - { name: "Lavender Pillow",            hex: "#C9B6E4" }
+  - { name: "Bubblegum Pink",             hex: "#F59AC3" }
+  - { name: "Neon Sign Pink",             hex: "#FF3EA5" }
+  - { name: "Lawn Flamingo Pink",         hex: "#F7768E" }
+  - { name: "Rust Bucket Brown",          hex: "#8B4A2B" }
+  - { name: "Cardboard Box Brown",        hex: "#B78B5C" }
+  - { name: "Hold Music Grey",            hex: "#9AA0A6" }
+  - { name: "Parking Garage Grey",        hex: "#5E5E5E" }
+  - { name: "Polished Chrome",            hex: "#C0C6CC" }
+  - { name: "Total Blackout",             hex: "#111111" }
+  - { name: "Copy-Paper White",           hex: "#F4F4F0" }

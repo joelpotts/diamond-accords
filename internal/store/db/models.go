@@ -217,6 +217,8 @@ type Season struct {
 	ClosedAt         *string `json:"closed_at"`
 	StatsSealed      int64   `json:"stats_sealed"`
 	UnsealsAt        *string `json:"unseals_at"`
+	SkyName          *string `json:"sky_name"`
+	SkyHex           *string `json:"sky_hex"`
 }
 
 type SeasonBatting struct {
@@ -268,6 +270,19 @@ type SeasonPitching struct {
 	Wp       int64  `json:"wp"`
 }
 
+type SeasonResult struct {
+	SeasonID  string  `json:"season_id"`
+	TeamID    string  `json:"team_id"`
+	FinalRank int64   `json:"final_rank"`
+	W         int64   `json:"w"`
+	L         int64   `json:"l"`
+	Champion  int64   `json:"champion"`
+	RunnerUp  int64   `json:"runner_up"`
+	LastPlace int64   `json:"last_place"`
+	Tiebreak  *string `json:"tiebreak"`
+	Crowns    int64   `json:"crowns"`
+}
+
 type Standing struct {
 	SeasonID        string `json:"season_id"`
 	TeamID          string `json:"team_id"`
@@ -290,6 +305,7 @@ type Team struct {
 	Colors     string `json:"colors"`
 	DivisionID string `json:"division_id"`
 	Park       string `json:"park"`
+	Crowns     int64  `json:"crowns"`
 }
 
 type TeamLine struct {

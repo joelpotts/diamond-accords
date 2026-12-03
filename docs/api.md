@@ -53,7 +53,7 @@ A **season** game (E11.7) goes through the season scheduler instead: the same se
 
 ### `POST /admin/games/{id}/replay?mode=live|fast&pace=1`
 
-Replays a `failed` game from the start: its events (and any stat lines) are deleted, it moves back to `scheduled` with the current engine version, and it runs from its stored setup (same teams and seed). `202` like `run`. Nothing replays automatically. Errors: 404 `not_found`, 409 `not_failed`, 409 `season_closed` (the game's season is closed, E16.4: its standings are final, so it stays failed), and those of `run`.
+Replays a `failed` game from the start: its events (and any stat lines) are deleted, it moves back to `scheduled` with the current engine version, and it runs from its stored setup (same teams and seed). `202` like `run`. Nothing replays automatically. Errors: 404 `not_found`, 409 `not_failed`, 409 `season_closed` (the game's season is closed, E16.4, E18.2: its results are final, so it stays failed), and those of `run`.
 
 ### `GET /admin/runners`
 
