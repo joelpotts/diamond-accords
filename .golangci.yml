@@ -159,6 +159,35 @@ linters:
               desc: "standings-purity: the standings know nothing of live delivery"
             - pkg: "baseball-sim/internal/api"
               desc: "standings-purity: the standings know nothing of the HTTP API"
+        # The offseason (E18.3) is a pure function of league state, season
+        # results and seeds. io/fs is allowed: loaders take an fs.FS.
+        offseason-purity:
+          files:
+            - "**/internal/offseason/**"
+            - "!$test"
+          deny:
+            - pkg: "os"
+              desc: "offseason-purity: callers do the I/O (pass os.DirFS to the loaders)"
+            - pkg: "net"
+              desc: "offseason-purity: no network in the offseason"
+            - pkg: "time"
+              desc: "offseason-purity: no clock; the cycle passes times in"
+            - pkg: "database/sql"
+              desc: "offseason-purity: storage belongs in internal/store"
+            - pkg: "log"
+              desc: "offseason-purity: return errors; callers log"
+            - pkg: "math/rand$"
+              desc: "offseason-purity: use a seeded stream from internal/engine/rng"
+            - pkg: "crypto/rand"
+              desc: "offseason-purity: all randomness comes from seeded streams"
+            - pkg: "baseball-sim/internal/store"
+              desc: "offseason-purity: the store builds SeasonStats; the offseason never reads it"
+            - pkg: "baseball-sim/internal/runner"
+              desc: "offseason-purity: the offseason knows nothing of the runner"
+            - pkg: "baseball-sim/internal/realtime"
+              desc: "offseason-purity: the offseason knows nothing of live delivery"
+            - pkg: "baseball-sim/internal/api"
+              desc: "offseason-purity: the offseason knows nothing of the HTTP API"
         # The v1 global RNG is never right outside tests.
         no-global-rand:
           files:
