@@ -164,6 +164,7 @@ linters:
         offseason-purity:
           files:
             - "**/internal/offseason/**"
+            - "!**/internal/offseason/weekend/**" # runs the pure core against the store (E18.4)
             - "!$test"
           deny:
             - pkg: "os"

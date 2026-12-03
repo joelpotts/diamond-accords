@@ -135,7 +135,9 @@ func CloseSeasonTx(ctx context.Context, q *db.Queries, d CloseDeps, season Seaso
 	if err != nil {
 		return fmt.Errorf("league: close %s: %w", season, err)
 	}
-	var cfg SeasonConfig
+	var cfg struct {
+		Seed Seed `json:"seed"`
+	} // only the seed: the close reads nothing else of the config
 	if err := json.Unmarshal([]byte(row.Config), &cfg); err != nil {
 		return fmt.Errorf("league: close %s: config: %w", season, err)
 	}
