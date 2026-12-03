@@ -2,13 +2,13 @@ package dto
 
 import "baseball-sim/internal/store"
 
-// OffseasonDTO is GET /seasons/{id}/offseason (E18.4's Audit part; E19.6
-// fills reveal). Never holds factions, origins, tags, metric keys, rank
-// lists, preview targets or hidden attributes.
+// OffseasonDTO is GET /seasons/{id}/offseason (E18.4's Audit part, E19.6's
+// Reveal). Never holds factions, origins, tags, metric keys, rank lists,
+// preview targets or hidden attributes.
 type OffseasonDTO struct {
 	Season OffseasonSeason `json:"season"`
 	Audit  *AuditDTO       `json:"audit"`  // null until the season is audited
-	Reveal any             `json:"reveal"` // null until E19.6
+	Reveal *RevealDTO      `json:"reveal"` // null until the Reveal
 }
 
 // OffseasonSeason names the season.
@@ -83,9 +83,10 @@ type CandidateDTO struct {
 	CategoryID  string `json:"categoryId"`
 }
 
-// NewOffseasonDTO builds the response; v nil means not audited yet.
-func NewOffseasonDTO(si store.SeasonInfo, v *store.AuditView, names map[string]store.PlayerName) OffseasonDTO {
-	out := OffseasonDTO{Season: OffseasonSeason{ID: si.ID, Number: si.Number}}
+// NewOffseasonDTO builds the response; v nil means not audited yet, rv
+// nil not revealed yet.
+func NewOffseasonDTO(si store.SeasonInfo, v *store.AuditView, rv *store.RevealView, names map[string]store.PlayerName) OffseasonDTO {
+	out := OffseasonDTO{Season: OffseasonSeason{ID: si.ID, Number: si.Number}, Reveal: NewRevealDTO(rv, names)}
 	if v == nil {
 		return out
 	}

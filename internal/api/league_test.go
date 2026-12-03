@@ -20,6 +20,7 @@ import (
 	"baseball-sim/internal/domain"
 	"baseball-sim/internal/engine/enginetest"
 	"baseball-sim/internal/engine/events"
+	"baseball-sim/internal/offseason/weekend"
 	"baseball-sim/internal/store"
 	"baseball-sim/internal/store/db"
 	"baseball-sim/internal/store/storetest"
@@ -34,6 +35,8 @@ type leagueEnv struct {
 	teams []string
 	h     http.Handler
 	games []string
+	// revealer is set by audit (offseason_test.go), for the Reveal.
+	revealer *weekend.Revealer
 }
 
 func newLeagueEnv(t *testing.T) *leagueEnv {
