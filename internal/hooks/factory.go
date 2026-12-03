@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+
+	"baseball-sim/internal/domain"
 )
 
 // ErrHookSetMismatch means a stored hook set can't be built as it was: an
@@ -20,9 +22,14 @@ type Versioned interface {
 }
 
 // BuildEnv is what a factory can read besides its spec: the definitions
-// stored with the game (setup_snapshot.definitions).
+// stored with the game (setup_snapshot.definitions) and its players'
+// attributes.
 type BuildEnv struct {
 	Definitions map[string]json.RawMessage
+	// Attrs are the game's players' attributes from the setup (E24.4), for
+	// abilities that scale with Leadership, Stamina or Durability. Never
+	// stored in a spec: specs are public, attributes are hidden.
+	Attrs map[domain.PlayerID]domain.Attributes
 }
 
 // Definition returns the definition s names, checked against its hash.

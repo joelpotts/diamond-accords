@@ -96,6 +96,21 @@ func TestInvalidDefinitions(t *testing.T) {
 		"bad announce.when":       {"owner: batter", "owner: batter\n  narration_key: ability.x.trigger\n  announce: { on: stolen_base, when: \"event.Nope\" }", "announce.when"},
 		"two effect kinds":        {"duration: ThisPA }", "duration: ThisPA }\n      emit: { subtype: x_y }", "exactly one"},
 		"bad draw_for":            {"owner: batter", "owner: batter\n  draw_for: [bench]", "draw_for"},
+		// E24.4: scaling, limits and arming.
+		"amount_from attr":       {"amount: 5,", "amount_from: { attr: Contact, per: 5, min: 1, max: 8 },", `amount_from.attr "Contact": want Leadership, Stamina or Durability`},
+		"limit_from attr":        {"owner: batter", "owner: batter\n  limit_from: { attr: Clutch, per: 20 }", `limit_from.attr "Clutch"`},
+		"amount and amount_from": {"amount: 5,", "amount: 5, amount_from: { attr: Leadership, per: 5, min: 1, max: 8 },", "both amount and amount_from"},
+		"amount_from multiply":   {"op: add, amount: 5,", "op: multiply, amount_from: { attr: Leadership, per: 5, min: 1, max: 8 },", "amount_from with op multiply: only add"},
+		"amount_from min 0":      {"amount: 5,", "amount_from: { attr: Leadership, per: 5, min: 0, max: 8 },", "amount_from.min 0"},
+		"limit_from per 0":       {"owner: batter", "owner: batter\n  limit_from: { attr: Stamina, per: 0 }", "limit_from.per 0"},
+		"limit and limit_from":   {"owner: batter", "owner: batter\n  limit: 2\n  limit_from: { attr: Stamina, per: 20 }", "both limit and limit_from"},
+		"negative limit":         {"owner: batter", "owner: batter\n  limit: -1", "limit -1"},
+		"amount_from key":        {"amount: 5,", "amount_from: { attr: Leadership, per: 5, min: 1, max: 8, cap: 9 },", "unknown key amount_from.cap"},
+		"limit_from key":         {"owner: batter", "owner: batter\n  limit_from: { attr: Stamina, per: 20, floor: 1 }", "unknown key limit_from.floor"},
+		"bad arm.on":             {"owner: batter", "owner: batter\n  arm: { on: whiff }", "arm.on"},
+		"bad arm.when":           {"owner: batter", "owner: batter\n  arm: { on: strikeout, when: \"event.Nope\" }", "arm.when"},
+		"arm key":                {"owner: batter", "owner: batter\n  arm: { on: strikeout, if: x }", "unknown key arm.if"},
+		"ability-only modifier":  {"attr: Contact", "attr: Stamina", "Stamina is read only by abilities, at game start (E24.4)"},
 	}
 	for name, c := range cases {
 		y := strings.Replace(valid, c.old, c.new, 1)

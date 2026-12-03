@@ -63,13 +63,13 @@ func meta(name string) abilities.Meta {
 }
 
 func init() {
-	abilities.Register("ice_veins", func(owner domain.PlayerID, _ int, _ map[string]any) (abilities.CodeHook, error) {
+	abilities.Register("ice_veins", func(owner domain.PlayerID, _ int, _ map[string]any, _ kit.Scaled) (abilities.CodeHook, error) {
 		return &iceVeins{owner: owner}, nil
 	}, meta("Ice Veins"))
-	abilities.Register("panicky", func(domain.PlayerID, int, map[string]any) (abilities.CodeHook, error) {
+	abilities.Register("panicky", func(domain.PlayerID, int, map[string]any, kit.Scaled) (abilities.CodeHook, error) {
 		return panicky{}, nil
 	}, meta("Panicky"))
-	abilities.Register("listener", func(domain.PlayerID, int, map[string]any) (abilities.CodeHook, error) {
+	abilities.Register("listener", func(domain.PlayerID, int, map[string]any, kit.Scaled) (abilities.CodeHook, error) {
 		return listener{n: &homeRunsHeard}, nil
 	}, meta("Listener"))
 }
@@ -106,7 +106,9 @@ func TestRegisterRules(t *testing.T) {
 		}()
 		f()
 	}
-	noop := func(domain.PlayerID, int, map[string]any) (abilities.CodeHook, error) { return panicky{}, nil }
+	noop := func(domain.PlayerID, int, map[string]any, kit.Scaled) (abilities.CodeHook, error) {
+		return panicky{}, nil
+	}
 	mustPanic("duplicate", func() { abilities.Register("ice_veins", noop, meta("Again")) })
 	bad := meta("Bad")
 	bad.Faction = "Pepsi"

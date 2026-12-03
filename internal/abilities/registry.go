@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"baseball-sim/internal/abilities/kit"
 	"baseball-sim/internal/domain"
 	"baseball-sim/internal/engine"
 	"baseball-sim/internal/hooks"
@@ -28,8 +29,10 @@ type CodeHook interface {
 // deterministic and side-effect free (a replay builds it again), and keep
 // per-game state in the hook it returns, never in package variables.
 // side is the owner's team: 0 away, 1 home. params are the player's
-// ability params.
-type Factory func(owner domain.PlayerID, side int, params map[string]any) (CodeHook, error)
+// ability params. scaled are the owner's Leadership, Stamina and
+// Durability at game start (E24.4); zero unless Meta.ScalesWith names
+// them.
+type Factory func(owner domain.PlayerID, side int, params map[string]any, scaled kit.Scaled) (CodeHook, error)
 
 // Meta describes a code ability, like a data ability's definition does.
 type Meta struct {
@@ -42,6 +45,9 @@ type Meta struct {
 	Importance        int    // its announcements'; 0 means 1
 	Priority          int    // its hook's; 0 means 100
 	NarrationKey      string // ability.<id>.trigger
+	// ScalesWith are the attributes it scales with (kit.ScalingAttrs, E24.4):
+	// what E19.2's requires_scaled and E20.1's Prototype check read.
+	ScalesWith []string
 }
 
 type codeAbility struct {
@@ -92,6 +98,12 @@ func (m *Meta) normalize(id string) error {
 	default:
 		errs = append(errs, fmt.Errorf("owner %q", m.Owner))
 	}
+	for _, a := range m.ScalesWith {
+		if !slices.Contains(kit.ScalingAttrs, a) {
+			errs = append(errs, fmt.Errorf("scales with %q: want one of %s", a, strings.Join(kit.ScalingAttrs, ", ")))
+		}
+	}
+	m.ScalesWith = slices.Compact(slices.Sorted(slices.Values(m.ScalesWith)))
 	if m.Polarity == "" {
 		m.Polarity = "positive"
 	}
@@ -113,15 +125,23 @@ func (m *Meta) normalize(id string) error {
 }
 
 // build is the code ability's hooks factory: the owner, side and params
-// come from the spec.
-func (ca codeAbility) build(s hooks.Spec, _ hooks.BuildEnv) (hooks.Hook, error) {
+// come from the spec, the owner's scaling attributes from the setup.
+func (ca codeAbility) build(s hooks.Spec, env hooks.BuildEnv) (hooks.Hook, error) {
 	owner, _ := s.Params["owner"].(string)
 	side, ok := s.Params["side"].(float64)
 	if owner == "" || !ok {
 		return nil, fmt.Errorf("spec %s: owner and side are required", s.ID)
 	}
 	params, _ := s.Params["params"].(map[string]any)
-	inner, err := ca.new(domain.PlayerID(owner), int(side), params)
+	var scaled kit.Scaled
+	if len(ca.meta.ScalesWith) > 0 {
+		a, ok := env.Attrs[domain.PlayerID(owner)]
+		if !ok {
+			return nil, fmt.Errorf("%s: no setup attributes for %s", ca.id, owner)
+		}
+		scaled = kit.ScaledOf(a)
+	}
+	inner, err := ca.new(domain.PlayerID(owner), int(side), params, scaled)
 	if err != nil {
 		return nil, err
 	}
@@ -231,6 +251,31 @@ func (r *Registry) Info(id string) (Info, bool) {
 	return Info{}, false
 }
 
+// ScalesWith lists the attributes an ability scales with (E24.4), sorted:
+// a data ability's limit_from and amount_from, a code ability's
+// Meta.ScalesWith. Nil for an unknown ability or one that doesn't scale.
+func (r *Registry) ScalesWith(id string) []string {
+	if d, ok := r.catalog.Get(id); ok {
+		return d.ScalesWith()
+	}
+	if m, ok := CodeMeta(id); ok && len(m.ScalesWith) > 0 {
+		return slices.Clone(m.ScalesWith)
+	}
+	return nil
+}
+
+// RosterAttrs are both teams' players' attributes, by ID: what
+// hooks.BuildEnv.Attrs wants (E24.4).
+func RosterAttrs(away, home engine.TeamSnapshot) map[domain.PlayerID]domain.Attributes {
+	out := make(map[domain.PlayerID]domain.Attributes, len(away.Players)+len(home.Players))
+	for _, ts := range []engine.TeamSnapshot{away, home} {
+		for id, p := range ts.Players {
+			out[id] = p.Attrs
+		}
+	}
+	return out
+}
+
 // Drawable lists, sorted, the abilities the player generator may give a
 // draw group (DrawPosition or DrawPitcher): those whose draw_for has it.
 // Negative abilities are never drawn (boons only, README assumption 14).
@@ -313,5 +358,5 @@ func (r *Registry) BuildRoster(away, home engine.TeamSnapshot) ([]hooks.Hook, er
 	if err != nil {
 		return nil, err
 	}
-	return hooks.BuildAll(m, hooks.BuildEnv{Definitions: defs})
+	return hooks.BuildAll(m, hooks.BuildEnv{Definitions: defs, Attrs: RosterAttrs(away, home)})
 }

@@ -127,6 +127,8 @@ func TestInvalidDefinitions(t *testing.T) {
 		"wind mid-inning":      {"kind: hindrance\n  effects:\n    - modifier: { attr: Hands, op: add, amount: -5, duration: ThisInning }", "kind: action\n  trigger: BeforePitch\n  actions:\n    - wind_shift: {}", "wind_shift needs"},
 		"emit effect":          {"- modifier: { attr: Hands, op: add, amount: -5, duration: ThisInning }", "- emit: { subtype: crowd_frenzy }", "unknown key effects.emit"},
 		"unknown key":          {"kind: hindrance", "kind: hindrance\n  colour: red", "unknown key colour"},
+		"amount_from":          {"amount: -5,", "amount_from: { attr: Leadership, per: 5, min: 1, max: 8 },", "unknown key modifier.amount_from"},
+		"limit_from":           {"kind: hindrance", "kind: hindrance\n  limit_from: { attr: Stamina, per: 20 }", "unknown key limit_from"},
 		"bad trigger":          {"kind: hindrance", "kind: hindrance\n  trigger: OnEvent(homer)", "homer"},
 	}
 	for name, c := range cases {

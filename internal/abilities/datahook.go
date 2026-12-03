@@ -3,6 +3,7 @@ package abilities
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/expr-lang/expr/vm"
@@ -42,13 +43,21 @@ func buildDataHook(s hooks.Spec, env hooks.BuildEnv) (hooks.Hook, error) {
 		return nil, fmt.Errorf("spec %s: no owner", s.ID)
 	}
 	params, _ := s.Params["params"].(map[string]any)
-	return newDataHook(&d, domain.PlayerID(owner), params)
+	var scaled kit.Scaled
+	if len(d.ScalesWith()) > 0 {
+		a, ok := env.Attrs[domain.PlayerID(owner)]
+		if !ok {
+			return nil, fmt.Errorf("%s: no setup attributes for %s", d.ID, owner)
+		}
+		scaled = kit.ScaledOf(a)
+	}
+	return newDataHook(&d, domain.PlayerID(owner), params, scaled)
 }
 
-// dataHook is one player's data ability in one game. It keeps two bits of
-// per-game state (announced once, an announcement waiting for its
-// follow-up event); a recovery rebuilds it and replays from the start, so
-// they come back the same.
+// dataHook is one player's data ability in one game. It keeps per-game
+// state (announced once, an announcement waiting for its follow-up event,
+// armed, the fires counted against a limit); a recovery rebuilds it and
+// replays from the start, so it comes back the same.
 type dataHook struct {
 	def     *Def
 	owner   domain.PlayerID
@@ -56,14 +65,42 @@ type dataHook struct {
 	trigger effects.Trigger
 	cond    *vm.Program
 	when    *vm.Program // announce.when
+	armWhen *vm.Program // arm.when
+	// effects are the definition's with every amount_from resolved for the
+	// owner (E24.4); scaled marks which, so announcements hide them.
+	effects []effects.Effect
+	scaled  []bool
+	limit   kit.Limiter
 
 	announced bool
 	pending   bool
+	armed     bool
 }
 
-func newDataHook(d *Def, owner domain.PlayerID, params map[string]any) (*dataHook, error) {
+// newDataHook builds the hook, resolving the scaled amounts and the limit
+// once from the owner's game-start attributes.
+func newDataHook(d *Def, owner domain.PlayerID, params map[string]any, s kit.Scaled) (*dataHook, error) {
 	h := &dataHook{def: d, owner: owner, params: params}
+	h.effects = make([]effects.Effect, len(d.Effects))
+	h.scaled = make([]bool, len(d.Effects))
+	for i, e := range d.Effects {
+		h.effects[i] = e
+		if m := e.Modifier; m != nil && m.AmountFrom != nil {
+			r := *m
+			r.Amount, r.AmountFrom = float64(m.AmountFrom.Amount(s)), nil
+			h.effects[i].Modifier, h.scaled[i] = &r, true
+		}
+	}
+	h.limit.Max = d.Limit
+	if d.LimitFrom != nil {
+		h.limit.Max = d.LimitFrom.Limit(s)
+	}
 	var err error
+	if d.Arm != nil && d.Arm.When != "" {
+		if h.armWhen, err = effects.Compile(d.Arm.When); err != nil {
+			return nil, err
+		}
+	}
 	if h.trigger, err = effects.ParseTrigger(d.Trigger); err != nil {
 		return nil, err
 	}
@@ -87,22 +124,33 @@ func (h *dataHook) Source() string  { return "ability:" + h.def.ID }
 
 func (h *dataHook) Phases() []hooks.Phase {
 	ph := []hooks.Phase{h.trigger.Phase}
-	if h.def.Announce.Mode == AnnounceDeferred && h.trigger.Phase != hooks.PhaseOnEvent {
+	if (h.def.Announce.Mode == AnnounceDeferred || h.def.Arm != nil) && h.trigger.Phase != hooks.PhaseOnEvent {
 		ph = append(ph, hooks.PhaseOnEvent)
 	}
 	return ph
 }
 
-// EventTypes are the trigger's event and a deferred announcement's.
+// EventTypes are the trigger's event, a deferred announcement's and the
+// arming event.
 func (h *dataHook) EventTypes() []string {
 	var ts []string
 	if h.trigger.Phase == hooks.PhaseOnEvent {
 		ts = append(ts, h.trigger.Event)
 	}
-	if h.def.Announce.Mode == AnnounceDeferred && h.def.Announce.On != h.trigger.Event {
+	if h.def.Announce.Mode == AnnounceDeferred && !slices.Contains(ts, h.def.Announce.On) {
 		ts = append(ts, h.def.Announce.On)
 	}
+	if h.def.Arm != nil && !slices.Contains(ts, h.def.Arm.On) {
+		ts = append(ts, h.def.Arm.On)
+	}
 	return ts
+}
+
+// isEvent reports whether hc is an on-event call for key (an event type or
+// a custom key).
+func isEvent(hc *hooks.Context, key string) bool {
+	return hc.Phase == hooks.PhaseOnEvent && hc.Event != nil &&
+		(string(hc.Event.Type) == key || hooks.EventKey(hc.Event) == key)
 }
 
 func (h *dataHook) Handle(hc *hooks.Context) error {
@@ -111,8 +159,18 @@ func (h *dataHook) Handle(hc *hooks.Context) error {
 			return err
 		}
 	}
-	if h.pending && hc.Phase == hooks.PhaseOnEvent && hc.Event != nil &&
-		(string(hc.Event.Type) == h.def.Announce.On || hooks.EventKey(hc.Event) == h.def.Announce.On) {
+	// Arming comes after the trigger, so one event can't arm and fire.
+	if a := h.def.Arm; a != nil && !h.armed && !h.limit.Done() && isEvent(hc, a.On) {
+		ok := true
+		if h.armWhen != nil {
+			var err error
+			if ok, err = effects.Eval(h.armWhen, h.env(hc)); err != nil {
+				return fmt.Errorf("%s arm.when: %w", h.def.ID, err)
+			}
+		}
+		h.armed = ok
+	}
+	if h.pending && isEvent(hc, h.def.Announce.On) {
 		ok := true
 		if h.when != nil {
 			var err error
@@ -128,11 +186,15 @@ func (h *dataHook) Handle(hc *hooks.Context) error {
 	return nil
 }
 
-// fire runs the ability: owner pre-filter, condition, proc roll (only when
-// it could go either way, so an ability that always or never fires draws
-// nothing), then the effects and the announcement.
+// fire runs the ability: owner pre-filter, the limit and arming (a used-up
+// or unarmed ability checks nothing and draws nothing), condition, proc
+// roll (only when it could go either way, so an ability that always or
+// never fires draws nothing), then the effects and the announcement.
 func (h *dataHook) fire(hc *hooks.Context) error {
 	if !kit.OwnerIs(hc, h.owner, h.def.Owner) {
+		return nil
+	}
+	if h.limit.Done() || h.def.Arm != nil && !h.armed {
 		return nil
 	}
 	env := h.env(hc)
@@ -152,7 +214,9 @@ func (h *dataHook) fire(hc *hooks.Context) error {
 	if env.Actor.IsHome {
 		side = 1
 	}
-	for i, e := range h.def.Effects {
+	h.limit.Take()
+	h.armed = false
+	for i, e := range h.effects {
 		switch {
 		case e.Modifier != nil:
 			id := h.def.ID + ":" + string(h.owner) + ":" + strconv.Itoa(i)
@@ -184,10 +248,14 @@ func (h *dataHook) env(hc *hooks.Context) effects.Env {
 // official).
 func (h *dataHook) announce(hc *hooks.Context) {
 	d := h.def
-	effs := make([]events.AbilityEffect, 0, len(d.Effects))
-	for _, e := range d.Effects {
+	effs := make([]events.AbilityEffect, 0, len(h.effects))
+	for i, e := range h.effects {
 		if m := e.Modifier; m != nil {
-			effs = append(effs, events.AbilityEffect{Attr: m.Attr, Op: m.Op, Amount: m.Amount, Duration: m.Duration, Target: m.Target})
+			ae := events.AbilityEffect{Attr: m.Attr, Op: m.Op, Amount: m.Amount, Duration: m.Duration, Target: m.Target}
+			if h.scaled[i] {
+				ae.Amount, ae.Scaled = 0, true // a hidden attribute's band (E24.4)
+			}
+			effs = append(effs, ae)
 		}
 	}
 	kit.Announce(hc, kit.Announcement{

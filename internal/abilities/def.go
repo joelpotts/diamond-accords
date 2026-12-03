@@ -72,6 +72,37 @@ type Def struct {
 	Importance   int              `yaml:"importance" json:"importance"`
 	Polarity     string           `yaml:"polarity" json:"polarity"`
 	Priority     *int             `yaml:"priority" json:"priority"`
+	// Limit and LimitFrom cap how many times a game it fires (E24.4): a
+	// fixed number, or one that scales with the owner's Leadership,
+	// Stamina or Durability. At most one; neither means no limit.
+	Limit     int            `yaml:"limit" json:"limit,omitempty"`
+	LimitFrom *kit.LimitFrom `yaml:"limit_from" json:"limitFrom,omitempty"`
+	// Arm makes it fire only after an arming event: the event arms it, its
+	// trigger fires it, and firing disarms it (E24.4, "after X, next time Y").
+	Arm *Arm `yaml:"arm" json:"arm,omitempty"`
+}
+
+// Arm is the event that arms an ability, and an optional condition on it.
+type Arm struct {
+	On   string `yaml:"on" json:"on"`
+	When string `yaml:"when" json:"when,omitempty"`
+}
+
+// ScalesWith lists the attributes the ability scales with (limit_from and
+// every amount_from), sorted and unique: what E19.2's requires_scaled and
+// E20.1's Prototype check read.
+func (d *Def) ScalesWith() []string {
+	var out []string
+	if d.LimitFrom != nil {
+		out = append(out, d.LimitFrom.Attr)
+	}
+	for _, e := range d.Effects {
+		if m := e.Modifier; m != nil && m.AmountFrom != nil {
+			out = append(out, m.AmountFrom.Attr)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // Announce is when the ability announces itself: a mode, or (mode "on") a
@@ -121,6 +152,9 @@ func (d *Def) normalize() {
 	if d.Priority == nil {
 		p := 100
 		d.Priority = &p
+	}
+	if d.LimitFrom != nil && d.LimitFrom.Min == 0 {
+		d.LimitFrom.Min = 1
 	}
 	if d.Announce.Mode == "" {
 		d.Announce.Mode = AnnounceNone
@@ -216,6 +250,27 @@ func (d *Def) validate(params map[string]bool) error {
 	if d.Announce.Mode != AnnounceNone && d.NarrationKey == "" {
 		add("announce %s needs a narration_key", d.Announce.Mode)
 	}
+	if d.Limit < 0 {
+		add("limit %d: want 1 or more, or none", d.Limit)
+	}
+	if d.Limit != 0 && d.LimitFrom != nil {
+		add("both limit and limit_from: want at most one")
+	}
+	if d.LimitFrom != nil {
+		if err := d.LimitFrom.Validate(); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if d.Arm != nil {
+		if err := hooks.ValidEventKey(d.Arm.On); err != nil {
+			add("arm.on: %v", err)
+		}
+		if d.Arm.When != "" {
+			if _, err := effects.Compile(d.Arm.When); err != nil {
+				add("arm.when: %v", err)
+			}
+		}
+	}
 	if d.Importance < 0 || d.Importance > 3 {
 		add("importance %d: want 0-3", d.Importance)
 	}
@@ -228,11 +283,15 @@ func (d *Def) validate(params map[string]bool) error {
 // allowed keys, for strict decoding with line numbers.
 var (
 	defKeys = keys("id", "name", "description", "faction", "origin", "version", "owner", "draw_for", "trigger",
-		"condition", "proc_chance", "effects", "narration_key", "announce", "importance", "polarity", "priority")
-	effectKeys   = keys("modifier", "emit")
-	modifierKeys = keys("target", "attr", "op", "amount", "duration", "stacking", "condition")
-	emitKeys     = keys("subtype", "narration_key", "importance", "payload")
-	announceKeys = keys("on", "when")
+		"condition", "proc_chance", "effects", "narration_key", "announce", "importance", "polarity", "priority",
+		"limit", "limit_from", "arm")
+	effectKeys     = keys("modifier", "emit")
+	modifierKeys   = keys("target", "attr", "op", "amount", "amount_from", "duration", "stacking", "condition")
+	emitKeys       = keys("subtype", "narration_key", "importance", "payload")
+	announceKeys   = keys("on", "when")
+	armKeys        = keys("on", "when")
+	amountFromKeys = keys("attr", "above", "per", "min", "max")
+	limitFromKeys  = keys("attr", "per", "min", "max")
 )
 
 func keys(ks ...string) map[string]bool {
@@ -267,6 +326,12 @@ func unknownKeys(n *yaml.Node, allowed map[string]bool, path string) []error {
 			errs = append(errs, unknownKeys(v, emitKeys, "emit.")...)
 		case "announce":
 			errs = append(errs, unknownKeys(v, announceKeys, "announce.")...)
+		case "arm":
+			errs = append(errs, unknownKeys(v, armKeys, "arm.")...)
+		case "amount_from":
+			errs = append(errs, unknownKeys(v, amountFromKeys, "amount_from.")...)
+		case "limit_from":
+			errs = append(errs, unknownKeys(v, limitFromKeys, "limit_from.")...)
 		}
 	}
 	return errs
