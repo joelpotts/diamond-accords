@@ -47,6 +47,7 @@ type app struct {
 	abilities     *abilities.Registry     // data (content/abilities) and code abilities, validated at start (E9.1, E9.2)
 	flavor        *flavor.Catalog         // content/flavor, validated at start (E10.4)
 	categories    *offseason.CategoryPool // content/categories, validated at start (E18.3); the Audit (E18.4) draws from it
+	sky           []league.SkyColor       // content/sky/colors.yaml, validated at start (E18.2); the close picks next season's sky
 
 	// The persistent league (E16.2): the league file, validated at start,
 	// its hash, and what seeding it needs.
@@ -144,7 +145,10 @@ func newGameServices(a app, st *store.Store) gameServices {
 		// Close (E18.2), Audit (E18.4), Reveal (E19.6), NewSeason (E21.1, E21.3).
 		gs.cycle = league.NewCycle(league.CycleDeps{
 			Store: st, Scheduler: scheduler, Generate: schedule.Games, Config: a.cycle,
-			Steps: league.CycleSteps{}, Poll: cfg.SchedulerPollInterval, Logger: a.logger,
+			Steps: league.CycleSteps{
+				Close: league.CloseDeps{Sky: a.sky, Log: a.logger}.Step(), // E18.2
+			},
+			Poll: cfg.SchedulerPollInterval, Logger: a.logger,
 			Dev: cfg.Env == config.EnvDev, // advance is dev only (E16.5)
 		})
 	}
@@ -197,8 +201,13 @@ func setup(logOut io.Writer) (app, error) {
 	if err != nil {
 		return app{}, fmt.Errorf("startup: %w", err)
 	}
+	// Next season's sky colours (E18.2): a broken list stops the server too.
+	sky, err := league.LoadSkyColors(os.DirFS(cfg.ContentDir))
+	if err != nil {
+		return app{}, fmt.Errorf("startup: %w", err)
+	}
 	a := app{cfg: cfg, logger: logger, constants: constants, engineVersion: engine.Version(constants),
-		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog, categories: categories, weights: weights}
+		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog, categories: categories, sky: sky, weights: weights}
 
 	// The persistent league (E16.2): names and the league file, validated
 	// here so a broken file stops the server before it touches the database.

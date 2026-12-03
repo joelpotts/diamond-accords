@@ -9,7 +9,7 @@
 | **Blocks** | E18.4, E21.4, E21.5, E22.1, E23.2, E23.3, E23.4 |
 | **Plan refs** | M5 plan §1 (Champion), §2, §6.1, §10.1, §10.2, §11.1, §12, §14 |
 | **Area** | backend + content |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-11-26 (planned, from E16.4):** E16.4 lands first and owns three things this story describes:
 > - **`seasons.closed_at`:** E16.4 adds the column, so this story's migration must **not** add it (or drop it in its Down). It still sets it through `CloseSeasonRow ... WHERE closed_at IS NULL`.
@@ -23,6 +23,19 @@
 As the league, I want the season closed on Friday evening: the final standings locked, the champion, runner-up and last place decided with clear tiebreakers, the champion's crown counted and next season's sky chosen, so that the Audit, the Reveal, the Grudge, the Underdog and the Hopper all build on one fixed, reproducible result.
 
 ## Context
+
+**Revised 2026-12-03 (implemented):** differences from the text below.
+- **Built as specified:** migration `00013_season_results.sql` (without `closed_at`, which is E16.4's), `standings.CoinFlip`, `league.LoadSkyColors`/`PickSky`, `content/sky/colors.yaml` (copied from this file), `league.CloseSeasonTx`/`CloseSeason`, the queries, the store readers, the docs. The worked example's three hashes match the story exactly.
+- **The pure ranking is `league.FinalOrder(teams, h2h, seed) ([]FinalPlace, error)`** in `internal/league/close.go` (it wraps `standings.Order` with `CoinFlip` and sets the flags and stored tiebreak names); `ErrTooFewTeams` lives in `league`.
+- **The cycle step is `league.CloseDeps{Sky, Log}.Step()`**, wired into `CycleSteps.Close` in `cmd/server/main.go`. It records the step's due time (`sc.At`, the season's CloseAt) as `closed_at`, so a rerun writes the same row. `CloseDeps.Store` is only used by `CloseSeason`; `CloseDeps.Now` defaults to the wall clock.
+- **Idempotency is keyed on `season_results`, not `closed_at`:** the cycle sets `closed_at` itself after the step returns, and a season E16.4 closed before this story has `closed_at` without results. `CloseSeasonRow` keeps an existing `closed_at` (`COALESCE`) and sets the sky only while `sky_name IS NULL`.
+- **The lock was already built** by E16.4 (`store.ErrSeasonClosed` in `ResetFailedGame`, `409 season_closed` in `gameError`, both tested); this story only adds a test that it holds after `CloseSeason` and updates the wording in `docs/api.md`.
+- **The teams closed are the season's roster teams** (with their standings row, 0-0 without one), not every row of `teams`.
+- **`PickSky`** skips champion colours that don't parse (either case accepted) and falls back to the first entry when none do. The sky file is read as `sky/colors.yaml` from `os.DirFS(CONTENT_DIR)`.
+- **`PreviousSeasonPlaces` returns `(Places, ok, error)`**: `ok` is false for a league's first season or a previous season that isn't closed.
+- **Head-to-head sums are `COALESCE`d:** a final game without scores (test fixtures) would otherwise make the sum NULL.
+- **Tests:** the exact worked example (ids, ranks, flags, tiebreaks, sky) is asserted on the pure parts with the story's team ids. The database test (`TestCloseSeason`) uses a generated 6-team league with the same shape: a three-way head-to-head tie on top, a split pair at the bottom decided by the coin (expected order from `CoinFlip`), run differentials pointing the other way, and a failed and an aborted game that would change the order if counted. Also idempotency, not-over (scheduled and in-progress), atomicity (`closeFault` after the results and the crown), the lock, the readers, and `TestCycleRunsTheClose`, which runs the real cycle on a temp database through the close and into season 2.
+- **Not done by hand:** the dev-cycle run in the test plan; `TestCycleRunsTheClose` drives the same cycle code on a temp database instead.
 
 **Product decisions (already made):**
 - **The champion is the best record at Friday's close.** No postseason (M5 plan §1).
@@ -56,7 +69,7 @@ As the league, I want the season closed on Friday evening: the final standings l
 
 ## Scope
 
-- [ ] **Migration** (`make migrate-new name=season_results`, the next free number):
+- [x] **Migration** (`make migrate-new name=season_results`, the next free number):
   ```sql
   -- +goose Up
   -- The close of a season (E18.2): final standings written once by
@@ -101,11 +114,11 @@ As the league, I want the season closed on Friday evening: the final standings l
   DROP INDEX season_results_champion;
   DROP TABLE season_results;
   ```
-- [ ] **The ranking** (pure, in `internal/league/standings`, E17.2's package):
+- [x] **The ranking** (pure, in `internal/league/standings`, E17.2's package):
   - `func CoinFlip(seasonSeed uint64) TieFunc`: orders the group by `rng.Hash64(seasonSeed, "commissioner-coin", teamID)` ascending (the lowest hash wins the flip); equal hashes (never in practice) by team id. It doesn't depend on the group's order or on other groups, so it can't move when anything else changes.
   - The final order is `Order(all teams of the season, h2h, CoinFlip(seed))`: win percentage, then head-to-head among tied teams (applied again to every smaller tied group), then the coin flip. `ByTie` is stored as `coin_flip`, `ByHeadToHead` as `head_to_head`, `ByRecord` as NULL.
   - `final_rank` is the position (1..n). Champion = rank 1, runner-up = rank 2, last place = rank n. A league needs at least 3 teams (`ErrTooFewTeams` otherwise; the dev league has 6).
-- [ ] **Worked example** (season seed 42; ids illustrative, E16.1 fixes them):
+- [x] **Worked example** (season seed 42; ids illustrative, E16.1 fixes them):
   - Top of the table: `helios-blackout`, `omnidyne-ironclads` and `gulp-city-snackhawks` all finish 72-42 (.632); the next team is 70-44.
     Head-to-head among the three: Helios vs OmniDyne 7-5, Helios vs Gulp 6-6, OmniDyne vs Gulp 8-4.
     Mini-league: Helios 13-11 (.542), OmniDyne 5-7 + 8-4 = 13-11 (.542), Gulp 6-6 + 4-8 = 10-14 (.417).
@@ -115,7 +128,7 @@ As the league, I want the season closed on Friday evening: the final standings l
   - Crowns: Helios had 1 crown, so `teams.crowns` becomes 2 and Helios's row has `crowns = 2`; every other row has its team's unchanged count.
   - Sky: Helios's colours are `["#FFC400", "#1A1A1A"]` (illustrative). Index `rng.Hash64(42, "sky", "helios-blackout") % 2` = 0, so `#FFC400`; the nearest named colour is **Hazard Tape Yellow** (`#F7D117`, squared RGB distance 762). `sky_name = 'Hazard Tape Yellow'`, `sky_hex = '#F7D117'` on the closed season.
   - A unit test asserts exactly these values.
-- [ ] **Sky colours: content** `content/sky/colors.yaml`, loaded by `league.LoadSkyColors(fsys fs.FS) ([]SkyColor, error)` (`type SkyColor struct { Name, Hex string }`) from `os.DirFS(cfg.ContentDir)` at server start. Unknown keys rejected (`dec.KnownFields(true)`); validation reports every problem with the file and entry: a name 3-30 characters, unique (case-insensitive); `hex` matching `^#[0-9A-F]{6}$`, unique; at least 12 entries. Order matters only for ties (the first wins). Ship exactly:
+- [x] **Sky colours: content** `content/sky/colors.yaml`, loaded by `league.LoadSkyColors(fsys fs.FS) ([]SkyColor, error)` (`type SkyColor struct { Name, Hex string }`) from `os.DirFS(cfg.ContentDir)` at server start. Unknown keys rejected (`dec.KnownFields(true)`); validation reports every problem with the file and entry: a name 3-30 characters, unique (case-insensitive); `hex` matching `^#[0-9A-F]{6}$`, unique; at least 12 entries. Order matters only for ties (the first wins). Ship exactly:
   ```yaml
   # Named sky colours (E18.2). At a season's close the champion's colours
   # pick next season's sky: one of the champion's colours, then the nearest
@@ -154,7 +167,7 @@ As the league, I want the season closed on Friday evening: the final standings l
     - { name: "Copy-Paper White",           hex: "#F4F4F0" }
   ```
   `league.PickSky(seasonSeed uint64, championID string, championColors []string, sky []SkyColor) SkyColor` (pure): the colour at index `rng.Hash64(seasonSeed, "sky", championID) % len(championColors)`, then the entry with the smallest squared RGB distance (first in file order on a tie). A champion with no valid colours gets the first entry.
-- [ ] **The close step** `internal/league/close.go`:
+- [x] **The close step** `internal/league/close.go`:
   ```go
   // CloseDeps are what CloseSeason needs.
   type CloseDeps struct {
@@ -169,10 +182,10 @@ As the league, I want the season closed on Friday evening: the final standings l
   func CloseSeason(ctx context.Context, d CloseDeps, season SeasonID) error
   ```
   In **one** `store.WriteTx` transaction: return nil if `seasons.closed_at` is set; `ErrSeasonNotOver` if any game is `scheduled` or `in_progress`; read the standings (W, L per team: every team of the league, zeros if it never finished a game), the head-to-head records, the season seed, and the champion's colours; rank; insert the `season_results` rows; `UPDATE teams SET crowns = crowns + 1` for the champion; set `closed_at`, `sky_name`, `sky_hex`. Log the champion, runner-up, last place, the tiebreaks used and the count of failed or aborted games. E16.4's close step calls it (wrap it to E16.4's step signature if it differs).
-- [ ] **Queries** (`queries/season_results.sql`, `make sqlc`): `InsertSeasonResult`, `ListSeasonResults` (by rank), `IncrementCrowns`, `CloseSeasonRow` (`UPDATE seasons SET closed_at = ?, sky_name = ?, sky_hex = ? WHERE id = ? AND closed_at IS NULL`, `:execrows`), `GetSeasonClose`.
-- [ ] **Store readers** for later stories (`internal/store/results.go`): `SeasonResults(ctx, season) ([]SeasonResult, error)` (by rank; `SeasonResult{TeamID string; Rank, W, L, Crowns int; Champion, RunnerUp, LastPlace bool; Tiebreak string}`; `ErrNotFound` when not closed), `SeasonClose(ctx, season) (SeasonCloseInfo, error)` (`ClosedAt`, `SkyName`, `SkyHex`), `TeamHonours(ctx) (map[string]Honours, error)` (`Honours{Crowns, Titles int}`; titles = champion rows), `PreviousSeasonPlaces(ctx, season)` returning last season's champion, runner-up and last place ids (for E21.4/E21.5, via E16.3's previous-season link).
-- [ ] **Lock**: `store.ResetFailedGame` returns `ErrSeasonClosed` for a game whose season has `closed_at`; `gameError` maps it to `409 season_closed` ("the season is closed; its results are final").
-- [ ] **Docs:** `docs/league.md` ("Closing a season": the rule, the tiebreak, the worked example, the lock, crowns and titles, the sky); `docs/schema.md`; `docs/api.md` (the new 409 on replay).
+- [x] **Queries** (`queries/season_results.sql`, `make sqlc`): `InsertSeasonResult`, `ListSeasonResults` (by rank), `IncrementCrowns`, `CloseSeasonRow` (`UPDATE seasons SET closed_at = ?, sky_name = ?, sky_hex = ? WHERE id = ? AND closed_at IS NULL`, `:execrows`), `GetSeasonClose`.
+- [x] **Store readers** for later stories (`internal/store/results.go`): `SeasonResults(ctx, season) ([]SeasonResult, error)` (by rank; `SeasonResult{TeamID string; Rank, W, L, Crowns int; Champion, RunnerUp, LastPlace bool; Tiebreak string}`; `ErrNotFound` when not closed), `SeasonClose(ctx, season) (SeasonCloseInfo, error)` (`ClosedAt`, `SkyName`, `SkyHex`), `TeamHonours(ctx) (map[string]Honours, error)` (`Honours{Crowns, Titles int}`; titles = champion rows), `PreviousSeasonPlaces(ctx, season)` returning last season's champion, runner-up and last place ids (for E21.4/E21.5, via E16.3's previous-season link).
+- [x] **Lock**: `store.ResetFailedGame` returns `ErrSeasonClosed` for a game whose season has `closed_at`; `gameError` maps it to `409 season_closed` ("the season is closed; its results are final").
+- [x] **Docs:** `docs/league.md` ("Closing a season": the rule, the tiebreak, the worked example, the lock, crowns and titles, the sky); `docs/schema.md`; `docs/api.md` (the new 409 on replay).
 
 ## Out of scope
 
@@ -193,14 +206,14 @@ As the league, I want the season closed on Friday evening: the final standings l
 
 ## Acceptance criteria
 
-- [ ] The worked example's ranks, flags, `tiebreak` values, crowns and sky are produced exactly (a unit test on the pure parts and an integration test on a `storetest.New(t)` database).
-- [ ] Closing twice writes once: the second call returns nil, `teams.crowns` went up by exactly 1, and `season_results` has one row per team.
-- [ ] A season with a game still `scheduled` or `in_progress` returns `ErrSeasonNotOver` and writes nothing.
-- [ ] Failed and aborted games don't count; after the close, `POST /admin/games/{id}/replay` on a failed game of that season is `409 season_closed`.
-- [ ] Every season's ranking is the same for any input order and on repeated runs (property test over many seeded random leagues); champion, runner-up and last place are always ranks 1, 2 and n with exactly one of each.
-- [ ] Run differential never changes the order (the test above).
-- [ ] `content/sky/colors.yaml` loads; the validation table test has one failing case per rule (unknown key, short name, duplicate name, bad hex, duplicate hex, too few entries) and reports the file and entry.
-- [ ] `TeamHonours` counts titles from `season_results` and crowns from `teams`.
+- [x] The worked example's ranks, flags, `tiebreak` values, crowns and sky are produced exactly (a unit test on the pure parts and an integration test on a `storetest.New(t)` database).
+- [x] Closing twice writes once: the second call returns nil, `teams.crowns` went up by exactly 1, and `season_results` has one row per team.
+- [x] A season with a game still `scheduled` or `in_progress` returns `ErrSeasonNotOver` and writes nothing.
+- [x] Failed and aborted games don't count; after the close, `POST /admin/games/{id}/replay` on a failed game of that season is `409 season_closed`.
+- [x] Every season's ranking is the same for any input order and on repeated runs (property test over many seeded random leagues); champion, runner-up and last place are always ranks 1, 2 and n with exactly one of each.
+- [x] Run differential never changes the order (the test above).
+- [x] `content/sky/colors.yaml` loads; the validation table test has one failing case per rule (unknown key, short name, duplicate name, bad hex, duplicate hex, too few entries) and reports the file and entry.
+- [x] `TeamHonours` counts titles from `season_results` and crowns from `teams`.
 
 ## Test plan
 

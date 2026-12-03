@@ -57,7 +57,7 @@ Season N: 114 game-days, hourly      │ quiet           │ the Audit │ the R
 | From | Step | To | Due | What runs |
 |---|---|---|---|---|
 | (none) | `first_season` | `running` (S1) | at once, on a file league with no season | `CreateNextSeasonTx` (N = 1), status `running`, `Steps.NewSeason` |
-| `running` | `close` | `closed` | the season is `completed` | `Steps.Close` (E18.2; `ErrSeasonNotOver` = not yet), `seasons.closed_at` = its CloseAt |
+| `running` | `close` | `closed` | the season is `completed` | `Steps.Close` ([closing a season](#closing-a-season-e182); `ErrSeasonNotOver` = not yet), `seasons.closed_at` = its CloseAt |
 | `closed` | `audit` | `audited` | AuditAt | `Steps.Audit` (E18.4) |
 | `audited` | `reveal` | `revealed` | RevealAt | `Steps.Reveal` (E19.6) |
 | `revealed` | `next_season` | `running` (N+1) | NextSeasonAt | `CreateNextSeasonTx` (N+1, starting at season N's start + period), status `running`, `Steps.NewSeason` (E21.1, E21.3) |
@@ -81,6 +81,22 @@ A nil step does nothing and the cycle moves on, so until E18.2, E18.4, E19.6, E2
 **Admin controls** (`/admin`, "League cycle"; [api.md](api.md#the-weekly-cycle-e165)): the season, state, the week's times in UTC and local time, the next step and what it waits for, a failing step with its error and a **Retry now** button (any environment; only when the step is due, so it never skips time), the last 20 steps, and in dev an **Advance** button: it fast-forwards a running season's games, or runs the next step now. Advancing moves only times, never results: seeds come from season numbers.
 
 `/readyz` has a `cycle` check (the loop ticked within three polls) on the persistent league. `Cycle.Status` and `Cycle.SealedUntil` are for E16.5's admin panel and E17.1's sealed stats.
+
+## Closing a season (E18.2)
+
+The cycle's close step (`league.CloseDeps{Sky}.Step()`, wired in `cmd/server`) locks a completed season's final standings in the cycle's transaction. `league.CloseSeasonTx` does the work on the caller's queries; `league.CloseSeason` wraps it in its own write transaction for tools and tests (never call it inside another transaction: SQLite's single writer would wait forever).
+
+- **The champion is the best record at the close.** No postseason. Every team on the season's rosters is ranked league-wide (`league.FinalOrder`, pure): win percentage (a team that finished no game is 0-0, .000), then head-to-head among the tied teams (again on every smaller tied group), then the **COMMISSIONER coin flip**: `standings.CoinFlip(seasonSeed)` orders the teams head-to-head can't separate by `rng.Hash64(seasonSeed, "commissioner-coin", teamID)`, lowest first. Run differential is never a tiebreaker (it's sealed). Rank 1 is the champion, 2 the runner-up, the last rank last place; a season needs at least 3 teams (`ErrTooFewTeams`).
+- **`season_results`** gets one row per team, written once: rank, W, L, the champion / runner-up / last-place flags, `tiebreak` (`head_to_head`, `coin_flip`, or NULL for a record of its own) and the team's crowns after the season.
+- **Crowns and titles:** the champion's `teams.crowns` goes up by one (the Hopper, E22.1, resets it after a third). All-time titles aren't stored: they're the team's champion rows in `season_results` (`store.TeamHonours`).
+- **Next season's sky:** `league.PickSky` takes one of the champion's own colours (`rng.Hash64(seasonSeed, "sky", championID) % len(colours)`) and the nearest named colour in `content/sky/colors.yaml` (squared RGB distance, first in file order on a tie). It's stored on the closed season (`sky_name`, `sky_hex`); the Reveal (E19.6) announces it. Public copy never says why the champion picks the sky.
+- **Only a completed season closes:** with a game still `scheduled` or `in_progress` the close returns `ErrSeasonNotOver` and writes nothing; the cycle retries on its next tick. Failed and aborted games don't count (as all season); the close logs how many there were, with the champion, runner-up, last place and the tiebreaks used.
+- **Once and for all:** a season that already has results returns nil and changes nothing, so a rerun can't count a crown twice. After the close `closed_at` is set and a failed game of the season can't be replayed (409 `season_closed`), so the results never change.
+- **Readers** for later stories (`internal/store/results.go`): `SeasonResults` (by rank; `ErrNotFound` before the close), `SeasonClose` (closed at, sky), `TeamHonours` (crowns and titles) and `PreviousSeasonPlaces` (last season's champion, runner-up and last place, for E21.4 and E21.5). Nothing is public yet: the Audit (E18.4) publishes the results.
+
+**Worked example** (season seed 42): Helios, OmniDyne and Gulp finish 72-42. Head-to-head, Helios–OmniDyne 7-5, Helios–Gulp 6-6, OmniDyne–Gulp 8-4: Helios and OmniDyne are 13-11 among the three, Gulp 10-14, so Gulp is 3rd; then Helios beats OmniDyne 7-5 on their own games: **Helios champion, OmniDyne runner-up**, all three `head_to_head`. At the bottom Sanitron and Petronix finish 41-73 and split 6-6: the coin. Sanitron's hash (`0x51a3074d5660e2fb`) is lower than Petronix's (`0xc3f5d1fa0b1c86bc`), so **Petronix is last**, both `coin_flip`. Helios's colours `#FFC400`, `#1A1A1A` give index 0, and the nearest named colour to `#FFC400` is **Hazard Tape Yellow** (`#F7D117`).
+
+**Sky colours** (`content/sky/colors.yaml`, loaded by `league.LoadSkyColors` at server start; a broken file stops it): `colors:`, a list of `{ name, hex }`. Names are 3-30 characters and unique (ignoring case), `hex` is `#RRGGBB` in upper case and unique, and there are at least 12. Every problem is reported with the entry's number and name.
 
 ## Sealed stats (E17.1)
 
