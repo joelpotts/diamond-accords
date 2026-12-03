@@ -13,6 +13,8 @@
 
 > **Revised 2026-11-26 (planned):** From E19.6: the Reveal itself skips a Hoppered team's Settlement step, so the skip lives in one place (still write the `settlement_skipped` ledger row from `ApplySettlements` when called for such a team).
 
+> **Revised 2026-12-03 (planned):** From E19.5 (implemented): a change to another team's player (a theft's victim, a defendant) sets its own `TeamID` (the Reveal keeps it) and `OtherTeamID`; `store.OffseasonReveal` groups ledger rows by block (reveal order), so it shows in the receiver's entry. Pick victims with `Context.Above(team)` (teams that finished above, best first) and reuse `items.source`-style best-OPS picks with `Context.ByStat`.
+
 ## User story
 
 As a fan, I want each Grievance decided on Saturday by the head-to-head series, and every winning plaintiff paid a Settlement on Sunday at the defendant's expense, so that a season-long grudge ends with something changing hands.

@@ -11,6 +11,8 @@
 | **Area** | backend / content |
 | **Status** | To do |
 
+> **Revised 2026-12-03 (planned):** From E19.5 (implemented): a change to another team's player (a theft's victim, a defendant) sets its own `TeamID` (the Reveal keeps it) and `OtherTeamID`; `store.OffseasonReveal` groups ledger rows by block (reveal order), so it shows in the receiver's entry. Pick victims with `Context.Above(team)` (teams that finished above, best first) and reuse `items.source`-style best-OPS picks with `Context.ByStat`.
+
 ## User story
 
 As a fan following the offseason, I want teams to win, craft, claim and steal named gear, so that a stolen Piston Bat can be followed around the league season after season.
