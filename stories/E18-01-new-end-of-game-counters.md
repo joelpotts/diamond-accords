@@ -9,13 +9,29 @@
 | **Blocks** | E18.3 |
 | **Plan refs** | M5 plan §5 (Computation), §7, §8.1 |
 | **Area** | backend |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As the Audit (E18.3, E18.4), I need every number the category pool ranks teams and players by to be counted at the end of each game and summed per season, so that drawing "Most Foul Balls" or "The Lazarus Cup" is a lookup, not a replay of every event log on Saturday.
 
 ## Context
+
+**Revised 2026-12-03 (implemented):** differences from the text below.
+- **Built as specified:** the fields, rules, migration (`00012_audit_counters.sql`), queries, store changes and docs below. `v_season_team`'s columns and names are exactly the ones in the migration text, which is what E18.3 expects.
+- **A `pitch` for a batter not in the lineups is now a malformed log** (`stats.ErrMalformed`), like every other event naming a player; before, `pitch` events were only counted for the pitcher and never looked up. The engine always pitches to a lineup batter.
+- **WP goes on the fielding team's pitching line** (the scorer's `pit`), not a lookup of `wild_pitch.pitcherId`: each team has one pitcher, so they're the same line.
+- **`MaxDeficit` uses `Totals.R`**, which already is the running score, instead of a second running score.
+- **The existing hand-scored fixtures** (`TestHandScoredErrorsSacFlyDPWalkOff`, `TestHandScoredWalkOffGroundOut`) compare whole box scores, so they now also state each batter's pitches seen, one foul, and `Team` (a DP turned, a max deficit of 1 each side, the away walk-off loss). The new fixture is `TestHandScoredAuditCounters`: one game that covers every acceptance item (and a bad `ability_triggered` payload that doesn't parse).
+- **`team_lines` are written inside `writeLines`**, so the fault-injection steps `standings` and `totals` (added to `TestFinishGameIsAtomic`) fail after they're written and must roll them back.
+- **`linesDiffer` treats missing `team_lines` as a difference**, so `recompute-stats --all` fills them for old games; `ReplaceLines` and `ResetFailedGame` share one `lineDeleters` list.
+- **The Down migration** drops the views before the columns (SQLite refuses to drop a column a view selects) and recreates them as 00007 made them. `TestAuditMigrationBackfillsShAndLOB` migrates down to 11 and up again to check the `sh`/`lob` backfill.
+- **Tests on real games:** `TestSeasonTotalsMatchARebuild` (50 games) now also checks standings (streaks included) against a rebuild, `StoredBoxScore` equals `FromEvents` for every game, the streaks against the results, and `v_season_team` against a brute-force count from the event logs. Those 50 games had 26 one-run games, 4 walk-off losses, 3 comeback wins, 62 double plays and no extra innings, so `extra_inning_g` is checked against hand-written `team_lines` rows in `TestStandingsOfAMiniSeason`, with the streaks of its six games.
+- **Recompute:** `TestRecomputeFillsAuditCounters` zeroes the new columns and deletes `team_lines` (a database from before the migration); one `--all` run restores them exactly and a second reports `0 recomputed`.
+- **No API change:** the DTOs aren't touched; the existing exact-key API tests pass unchanged.
+- **Two other readers of `stats.BoxScore` changed:** the web replay fixture `web/src/test/fixtures/game-boxscore.json` is `stats.BoxScore` JSON, so it was regenerated (`TestWebFixture -update`); the diff only adds the new keys and `team`, `game.ndjson` is unchanged and the web replay tests pass. `TestAnnouncementPayload` (`internal/abilities`) asserted that ability announcements never change a box score; it now checks they change only the owner's `AbilityTriggers` (by exactly the number of announcements).
+- **Play is unchanged:** `make calibrate-smoke` output is identical to `main`'s apart from the wall-clock line.
+- **An existing database** needs `go run ./cmd/recompute-stats --all` once after it's migrated (`docs/schema.md`, `docs/ops/backup-restore.md`).
 
 **Product decisions (already made):**
 - The Audit ranks teams in about 36 **categories** (M5 plan §7), each by a season stat. `†` marks the ones that "need a new counter in the end-of-game summaries"; the rest "come from existing tables" (§7).
@@ -81,7 +97,7 @@ As the Audit (E18.3, E18.4), I need every number the category pool ranks teams a
 
 ## Scope
 
-- [ ] **`internal/stats`** (pure; `boxscore.go`, `rules.go`):
+- [x] **`internal/stats`** (pure; `boxscore.go`, `rules.go`):
   - `BattingLine` gains `PitchesSeen`, `Fouls`, `Bunts`, `WTFlyouts`, `HRLongFt`, `AbilityTriggers int` (JSON `pitchesSeen`, `fouls`, `bunts`, `wtFlyouts`, `hrLongFt`, `abilityTriggers`).
   - `PitchingLine` gains `WP int` (`wp`).
   - `BoxScore` gains `Team [2]TeamGame` (`team`) with `type TeamGame struct { DPTurned, MaxDeficit int; WalkOffLoss bool }` (`dpTurned`, `maxDeficit`, `walkOffLoss`).
@@ -99,7 +115,7 @@ As the Audit (E18.3, E18.4), I need every number the category pool ranks teams a
     | `DPTurned` | `out` | +1 for the fielding team when `OutsOnPlay >= 2` (a triple play counts once). A strike-'em-out-throw-'em-out (strikeout then caught stealing) isn't counted, as in `FieldingLine.DP` today. |
     | `MaxDeficit` | `run_scored` | Keep the running score. After each run, the fielding team trails by `score[bat] − score[fld]`; `MaxDeficit[fld] = max(MaxDeficit[fld], that)`. A team never behind has 0. |
     | `WalkOffLoss` | `game_end` | `WalkOff` true: the away team (the loser) gets `true`. |
-- [ ] **Migration** (`make migrate-new name=audit_counters`, the next free number):
+- [x] **Migration** (`make migrate-new name=audit_counters`, the next free number):
   ```sql
   -- +goose Up
   -- Counters for the Audit's categories (E18.1). Derived from the event log
@@ -185,8 +201,8 @@ As the Audit (E18.3, E18.4), I need every number the category pool ranks teams a
   -- then one ALTER TABLE ... DROP COLUMN per added column, in reverse order
   ```
   `v_season_batting` and `v_season_pitching` select `b.*`/`p.*`: drop and recreate them in the migration with the same text, so sqlc's catalog (which expands `*` when it reads the `CREATE VIEW`) sees the new columns.
-- [ ] **Queries:** `queries/lines.sql` (`InsertBattingLine`, `InsertPitchingLine` with the new columns; new `InsertTeamLine`, `DeleteTeamLines`, `ListTeamLines`); `queries/stats.sql` (`AddSeasonBatting` adds every new column, with `hr_long_ft = max(hr_long_ft, excluded.hr_long_ft)`; `AddSeasonPitching` adds `wp`; `RebuildSeasonBatting`/`RebuildSeasonPitching` sum them, `max(bl.hr_long_ft)` for the longest); `queries/standings.sql` (`UpsertStanding` writes the two streak columns). `make sqlc`.
-- [ ] **Store** (`internal/store`):
+- [x] **Queries:** `queries/lines.sql` (`InsertBattingLine`, `InsertPitchingLine` with the new columns; new `InsertTeamLine`, `DeleteTeamLines`, `ListTeamLines`); `queries/stats.sql` (`AddSeasonBatting` adds every new column, with `hr_long_ft = max(hr_long_ft, excluded.hr_long_ft)`; `AddSeasonPitching` adds `wp`; `RebuildSeasonBatting`/`RebuildSeasonPitching` sum them, `max(bl.hr_long_ft)` for the longest); `queries/standings.sql` (`UpsertStanding` writes the two streak columns). `make sqlc`.
+- [x] **Store** (`internal/store`):
   - `writeLines` inserts the new columns and the two `team_lines` rows (`home` from the side, `won` from `Totals[side].R > Totals[other].R`, `rs`/`ra`, `innings` = `box.Innings`, `e`/`lob` from `Totals[side]`, the rest from `box.Team[side]`).
   - `addResult`: after updating `Streak`, `BestWinStreak = max(BestWinStreak, Streak)` and `WorstLossStreak = max(WorstLossStreak, −Streak)`. `applyResult` passes them to `UpsertStanding`. `recomputeStandings` rebuilds them in schedule order, as it does the rest.
   - `applySeasonTotals` adds the new batting and pitching columns.
@@ -194,8 +210,8 @@ As the Audit (E18.3, E18.4), I need every number the category pool ranks teams a
   - `ReplaceLines` and `ResetFailedGame` delete `team_lines` with the other lines.
   - `StoredBoxScore` (`games_read.go`) fills the new `BattingLine`/`PitchingLine` fields and `box.Team` from `team_lines` (when present), so it still equals `FromEvents` for a final game.
   - `BattingTotals`/`PitchingTotals` and the sum constants in `league.go:503-544` are **not** changed: the public season lines keep their fields. The Audit's category queries (E18.3) read the tables and `v_season_team` directly.
-- [ ] **`cmd/recompute-stats`:** no flag changes. Its package doc says it also fills the Audit counters and `team_lines` for older games. Running it twice changes nothing the second time.
-- [ ] **Docs:** `docs/stats.md`: the new rows in the Batting and Pitching tables, a "Team game lines" subsection (`team_lines`, `v_season_team` and each column's rule), the two streak columns, the warning-track rule; fix the stale "SH, SB, CS: always 0" row. `docs/schema.md`: the columns and the table. A line in `docs/ops/backup-restore.md` (or wherever recompute is described) that a database from before this story needs `recompute-stats --all` once.
+- [x] **`cmd/recompute-stats`:** no flag changes. Its package doc says it also fills the Audit counters and `team_lines` for older games. Running it twice changes nothing the second time.
+- [x] **Docs:** `docs/stats.md`: the new rows in the Batting and Pitching tables, a "Team game lines" subsection (`team_lines`, `v_season_team` and each column's rule), the two streak columns, the warning-track rule; fix the stale "SH, SB, CS: always 0" row. `docs/schema.md`: the columns and the table. A line in `docs/ops/backup-restore.md` (or wherever recompute is described) that a database from before this story needs `recompute-stats --all` once.
 
 ## Out of scope
 
@@ -215,13 +231,13 @@ As the Audit (E18.3, E18.4), I need every number the category pool ranks teams a
 
 ## Acceptance criteria
 
-- [ ] Hand-scored fixtures (`internal/stats/fixtures_test.go`) produce, exactly: pitches seen and fouls for a 7-pitch plate appearance with three fouls; a bunt single and a sacrifice bunt as 2 bunts; a fly out and a sac fly in `warning_track` as 2 warning-track flyouts, while a `warning_track` double and a dropped fly (error) count 0; two home runs of 402 and 371 ft as `hrLongFt` 402; three `ability_triggered` events for one player as 3 and one for an unknown player skipped; a wild pitch charged to the pitcher; a 6-4-3 and a triple play as 2 `dpTurned`; a team down 0-4 that wins 5-4 with `maxDeficit` 4; a walk-off single giving the away team `walkOffLoss`.
-- [ ] Over 1,000 simulated games (`TestInvariantsOverSimulatedGames`): each side's summed `PitchesSeen` equals the opposing pitcher's `Pitches`; summed `Fouls` equals the count of foul `pitch` events; `WTFlyouts ≤ AB + SF`; `DPTurned` equals the number of `out` events with `outsOnPlay ≥ 2`; `MaxDeficit` is 0 for a team that never trailed; exactly one team has `WalkOffLoss` in a walk-off game and none otherwise.
-- [ ] After a mini-season, the incrementally maintained `season_batting`, `season_pitching` and `standings` (streak columns included) equal a full rebuild (`TestSeasonTotalsMatchARebuild`, `TestStandingsOfAMiniSeason` extended).
-- [ ] `v_season_team` equals a brute-force count from `games` and the event logs for one-run wins, one-run games, extra-inning games, walk-off losses and the worst loss margin.
-- [ ] `StoredBoxScore` of a final game equals `FromEvents` on its log, new fields included.
-- [ ] On a database migrated from before this story, `recompute-stats --all` fills every new column and `team_lines`, and a second run reports 0 changed.
-- [ ] `GET /games/{id}/boxscore` and every league response are byte-identical to before (no new keys).
+- [x] Hand-scored fixtures (`internal/stats/fixtures_test.go`) produce, exactly: pitches seen and fouls for a 7-pitch plate appearance with three fouls; a bunt single and a sacrifice bunt as 2 bunts; a fly out and a sac fly in `warning_track` as 2 warning-track flyouts, while a `warning_track` double and a dropped fly (error) count 0; two home runs of 402 and 371 ft as `hrLongFt` 402; three `ability_triggered` events for one player as 3 and one for an unknown player skipped; a wild pitch charged to the pitcher; a 6-4-3 and a triple play as 2 `dpTurned`; a team down 0-4 that wins 5-4 with `maxDeficit` 4; a walk-off single giving the away team `walkOffLoss`.
+- [x] Over 1,000 simulated games (`TestInvariantsOverSimulatedGames`): each side's summed `PitchesSeen` equals the opposing pitcher's `Pitches`; summed `Fouls` equals the count of foul `pitch` events; `WTFlyouts ≤ AB + SF`; `DPTurned` equals the number of `out` events with `outsOnPlay ≥ 2`; `MaxDeficit` is 0 for a team that never trailed; exactly one team has `WalkOffLoss` in a walk-off game and none otherwise.
+- [x] After a mini-season, the incrementally maintained `season_batting`, `season_pitching` and `standings` (streak columns included) equal a full rebuild (`TestSeasonTotalsMatchARebuild`, `TestStandingsOfAMiniSeason` extended).
+- [x] `v_season_team` equals a brute-force count from `games` and the event logs for one-run wins, one-run games, extra-inning games, walk-off losses and the worst loss margin.
+- [x] `StoredBoxScore` of a final game equals `FromEvents` on its log, new fields included.
+- [x] On a database migrated from before this story, `recompute-stats --all` fills every new column and `team_lines`, and a second run reports 0 changed.
+- [x] `GET /games/{id}/boxscore` and every league response are byte-identical to before (no new keys).
 
 ## Test plan
 

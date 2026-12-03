@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -64,6 +65,67 @@ func TestRecomputeRestoresCorruptedLines(t *testing.T) {
 	// Idempotent: nothing left to change.
 	out.Reset()
 	if err := recompute(ctx, s, flags{all: true, concurrency: 4}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "2 final games checked, 0 recomputed") {
+		t.Fatalf("second run:\n%s", out.String())
+	}
+}
+
+// A database migrated from before E18.1: the Audit's counters are 0 and
+// there are no team lines. One run fills them; a second changes nothing.
+func TestRecomputeFillsAuditCounters(t *testing.T) {
+	s := storetest.New(t)
+	teams := storetest.League(t, s, 2)
+	storetest.FinishedGame(t, s, "EX1", teams[0], teams[1], 5)
+	storetest.FinishedGame(t, s, "EX2", teams[1], teams[0], 6)
+	ctx := context.Background()
+	type snap struct {
+		b  []db.BattingLine
+		p  []db.PitchingLine
+		tl []db.TeamLine
+	}
+	take := func(id string) snap {
+		b, p, _ := linesSnapshot(t, s, id)
+		tl, err := s.R.ListTeamLines(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return snap{b, p, tl}
+	}
+	before := map[string]snap{"EX1": take("EX1"), "EX2": take("EX2")}
+	var seen int64
+	for _, l := range before["EX1"].b {
+		seen += l.PitchesSeen
+	}
+	if seen == 0 || len(before["EX1"].tl) != 2 {
+		t.Fatalf("EX1 has %d pitches seen, %d team lines", seen, len(before["EX1"].tl))
+	}
+
+	for _, q := range []string{
+		`UPDATE batting_lines SET pitches_seen = 0, fouls = 0, bunts = 0, wt_flyouts = 0, hr_long_ft = 0, ability_triggers = 0`,
+		`UPDATE pitching_lines SET wp = 0`,
+		`DELETE FROM team_lines`,
+	} {
+		if _, err := s.WriteDB().ExecContext(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var out bytes.Buffer
+	if err := recompute(ctx, s, flags{all: true, concurrency: 2}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "2 final games checked, 2 recomputed") {
+		t.Fatalf("first run:\n%s", out.String())
+	}
+	for id, want := range before {
+		if got := take(id); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s after recompute:\n%+v\nwant\n%+v", id, got, want)
+		}
+	}
+	out.Reset()
+	if err := recompute(ctx, s, flags{all: true, concurrency: 2}, &out); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "2 final games checked, 0 recomputed") {

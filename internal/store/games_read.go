@@ -208,7 +208,8 @@ func (s *Store) VisibleRatings(ctx context.Context, ids []string) (map[string]ra
 }
 
 // StoredBoxScore rebuilds a final game's box score from its stat lines and
-// final state (no events read). Lines are in batting order per team; the
+// final state (no events read), including the team lines (E18.1). Lines
+// are in batting order per team; the
 // totals' R, H, E and LOB come from the final state.
 func (s *Store) StoredBoxScore(ctx context.Context, g GameInfo) (stats.BoxScore, error) {
 	if g.Final == nil {
@@ -236,6 +237,8 @@ func (s *Store) StoredBoxScore(ctx context.Context, g GameInfo) (stats.BoxScore,
 			Position: position(l.Position), PA: int(l.Pa), AB: int(l.Ab), R: int(l.R), H: int(l.H),
 			D2B: int(l.D2b), D3B: int(l.D3b), HR: int(l.Hr), RBI: int(l.Rbi), BB: int(l.Bb), SO: int(l.So),
 			HBP: int(l.Hbp), SB: int(l.Sb), CS: int(l.Cs), SF: int(l.Sf), SH: int(l.Sh), LOB: int(l.Lob),
+			PitchesSeen: int(l.PitchesSeen), Fouls: int(l.Fouls), Bunts: int(l.Bunts), WTFlyouts: int(l.WtFlyouts),
+			HRLongFt: int(l.HrLongFt), AbilityTriggers: int(l.AbilityTriggers),
 		})
 	}
 	pit, err := s.R.ListPitchingLines(ctx, g.ID)
@@ -246,12 +249,21 @@ func (s *Store) StoredBoxScore(ctx context.Context, g GameInfo) (stats.BoxScore,
 		p := stats.PitchingLine{
 			PlayerID: domain.PlayerID(l.PlayerID), TeamID: domain.TeamID(l.TeamID), Outs: int(l.Outs), BF: int(l.Bf),
 			H: int(l.H), R: int(l.R), ER: int(l.Er), BB: int(l.Bb), SO: int(l.So), HBP: int(l.Hbp), HR: int(l.Hr),
-			Pitches: int(l.Pitches), Strikes: int(l.Strikes),
+			Pitches: int(l.Pitches), Strikes: int(l.Strikes), WP: int(l.Wp),
 		}
 		if l.Decision != nil {
 			p.Decision = stats.Decision(*l.Decision)
 		}
 		box.Pitching[side[l.TeamID]] = p
+	}
+	tls, err := s.R.ListTeamLines(ctx, g.ID) // none for games final before E18.1 until a recompute
+	if err != nil {
+		return stats.BoxScore{}, fmt.Errorf("store: team lines of %s: %w", g.ID, err)
+	}
+	for _, t := range tls {
+		box.Team[side[t.TeamID]] = stats.TeamGame{
+			DPTurned: int(t.DpTurned), MaxDeficit: int(t.MaxDeficit), WalkOffLoss: t.WalkOffLoss == 1,
+		}
 	}
 	fld, err := s.R.ListFieldingLines(ctx, g.ID)
 	if err != nil {

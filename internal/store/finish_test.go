@@ -113,8 +113,9 @@ func TestFinishGame(t *testing.T) {
 	if n := count(t, s, "game_events", "EX1"); n != len(evts) || w.Pending() != 0 {
 		t.Fatalf("%d events stored of %d, %d pending", n, len(evts), w.Pending())
 	}
-	if b, p, f := count(t, s, "batting_lines", "EX1"), count(t, s, "pitching_lines", "EX1"), count(t, s, "fielding_lines", "EX1"); b != 18 || p != 2 || f != 18 {
-		t.Fatalf("lines: %d batting, %d pitching, %d fielding", b, p, f)
+	if b, p, f, tl := count(t, s, "batting_lines", "EX1"), count(t, s, "pitching_lines", "EX1"), count(t, s, "fielding_lines", "EX1"),
+		count(t, s, "team_lines", "EX1"); b != 18 || p != 2 || f != 18 || tl != 2 {
+		t.Fatalf("lines: %d batting, %d pitching, %d fielding, %d team", b, p, f, tl)
 	}
 	box, _ := stats.FromEvents(evts)
 	var fs store.FinalState
@@ -144,7 +145,8 @@ func TestFinishGameIsAtomic(t *testing.T) {
 	p := gameParams("S1", away, home) // a season game, so standings are written too
 	evts := startedGame(t, s, p)
 	t.Cleanup(func() { store.SetFinishFault(nil) })
-	for _, step := range []string{"lines", "standings"} {
+	// "standings" and "totals" fail after the team lines (E18.1) are written.
+	for _, step := range []string{"lines", "standings", "totals"} {
 		boom := errors.New("injected at " + step)
 		store.SetFinishFault(func(s string) error {
 			if s == step {
@@ -159,7 +161,8 @@ func TestFinishGameIsAtomic(t *testing.T) {
 		if g.Status != "in_progress" || g.FinalState != nil {
 			t.Fatalf("%s: game %s", step, g.Status)
 		}
-		if count(t, s, "batting_lines", "S1")+count(t, s, "pitching_lines", "S1")+count(t, s, "fielding_lines", "S1") != 0 {
+		if count(t, s, "batting_lines", "S1")+count(t, s, "pitching_lines", "S1")+count(t, s, "fielding_lines", "S1")+
+			count(t, s, "team_lines", "S1") != 0 {
 			t.Fatalf("%s: lines left behind", step)
 		}
 		if rows, _ := s.R.ListSeasonStandings(ctx, season); len(rows) != 0 {

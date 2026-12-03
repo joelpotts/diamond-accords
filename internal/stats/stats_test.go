@@ -122,6 +122,7 @@ func TestInvariantsOverSimulatedGames(t *testing.T) {
 				fail("side %d pitcher %s, want %s", s, p.PlayerID, pitchers[s])
 			}
 		}
+		auditInvariants(t, seed, evts, box)
 		w, l := box.Pitching[0].Decision, box.Pitching[1].Decision
 		if (w != stats.Win || l != stats.Loss) && (w != stats.Loss || l != stats.Win) {
 			fail("decisions %q %q", w, l)
@@ -138,6 +139,64 @@ func TestInvariantsOverSimulatedGames(t *testing.T) {
 				fail("LineScore %v, box %v", ls, box.LineScore)
 			}
 		}
+	}
+}
+
+// auditInvariants checks the Audit's counters (E18.1) against counts taken
+// straight from the log.
+func auditInvariants(t *testing.T, seed uint64, evts []events.Envelope, box stats.BoxScore) {
+	t.Helper()
+	var fouls, dps [2]int
+	var trailed [2]bool
+	walkOff := false
+	for _, ev := range evts {
+		bat := side(ev.SimTime.Half)
+		switch p := ev.Payload.(type) {
+		case events.Pitch:
+			if p.Result == events.ResultFoul {
+				fouls[bat]++
+			}
+		case events.Out:
+			if p.OutsOnPlay >= 2 {
+				dps[1-bat]++
+			}
+		case events.GameEnd:
+			walkOff = p.WalkOff
+		}
+		if sc := ev.State.Score; sc.Away < sc.Home {
+			trailed[stats.Away] = true
+		} else if sc.Home < sc.Away {
+			trailed[stats.Home] = true
+		}
+	}
+	for s := range 2 {
+		var seen, f int
+		for _, l := range box.Batting[s] {
+			seen += l.PitchesSeen
+			f += l.Fouls
+			if l.WTFlyouts > l.AB+l.SF {
+				t.Fatalf("seed %d: %s: WTFlyouts %d > AB %d + SF %d", seed, l.PlayerID, l.WTFlyouts, l.AB, l.SF)
+			}
+			if (l.HRLongFt > 0) != (l.HR > 0) {
+				t.Fatalf("seed %d: %s: HRLongFt %d with HR %d", seed, l.PlayerID, l.HRLongFt, l.HR)
+			}
+		}
+		if seen != box.Pitching[1-s].Pitches {
+			t.Fatalf("seed %d: side %d saw %d pitches, the opposing pitcher threw %d", seed, s, seen, box.Pitching[1-s].Pitches)
+		}
+		if f != fouls[s] {
+			t.Fatalf("seed %d: side %d fouls %d, log has %d", seed, s, f, fouls[s])
+		}
+		tg := box.Team[s]
+		if tg.DPTurned != dps[s] {
+			t.Fatalf("seed %d: side %d turned %d DPs, log has %d", seed, s, tg.DPTurned, dps[s])
+		}
+		if !trailed[s] && tg.MaxDeficit != 0 || trailed[s] && tg.MaxDeficit < 1 {
+			t.Fatalf("seed %d: side %d max deficit %d, trailed %v", seed, s, tg.MaxDeficit, trailed[s])
+		}
+	}
+	if box.Team[stats.Away].WalkOffLoss != walkOff || box.Team[stats.Home].WalkOffLoss {
+		t.Fatalf("seed %d: walk-off losses %v %v, walk-off %v", seed, box.Team[0].WalkOffLoss, box.Team[1].WalkOffLoss, walkOff)
 	}
 }
 

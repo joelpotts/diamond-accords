@@ -132,6 +132,13 @@ func emptyBox() stats.BoxScore {
 	return b
 }
 
+// seen sets the pitches each batter of a side saw, in batting order.
+func seen(b *stats.BoxScore, side int, pitches ...int) {
+	for i, n := range pitches {
+		b.Batting[side][i].PitchesSeen = n
+	}
+}
+
 // at returns a player's batting and fielding lines in b (n is 1-9).
 func at(b *stats.BoxScore, side, n int) (*stats.BattingLine, *stats.FieldingLine) {
 	return &b.Batting[side][n-1], &b.Fielding[side][n-1]
@@ -154,6 +161,9 @@ func compare(t *testing.T, got, want stats.BoxScore) {
 		if got.Pitching[s] != want.Pitching[s] {
 			t.Errorf("pitching:\n got %+v\nwant %+v", got.Pitching[s], want.Pitching[s])
 		}
+	}
+	if got.Team != want.Team {
+		t.Errorf("team:\n got %+v\nwant %+v", got.Team, want.Team)
 	}
 	if !reflect.DeepEqual(got.LineScore, want.LineScore) || got.Totals != want.Totals || got.Decisions != want.Decisions ||
 		got.Innings != want.Innings || got.Final != want.Final {
@@ -288,6 +298,13 @@ func TestHandScoredErrorsSacFlyDPWalkOff(t *testing.T) {
 	set(H, 6, func(b *stats.BattingLine, _ *stats.FieldingLine) { b.PA, b.AB, b.H, b.D2B = 1, 1, 1, 1 })
 	set(H, 7, func(b *stats.BattingLine, _ *stats.FieldingLine) { b.PA, b.AB, b.H, b.RBI = 1, 1, 1, 1 })
 	set(H, 8, func(_ *stats.BattingLine, f *stats.FieldingLine) { f.PO = 4 }) // four strikeouts caught
+	// Pitches seen (E18.1): a6 fouled one off before grounding out.
+	seen(&want, A, 3, 1, 2, 1, 4, 2, 3, 3, 3)
+	seen(&want, H, 1, 1, 2, 1, 4, 1, 1)
+	want.Batting[A][5].Fouls = 1
+	// The away side turned the 6-4-3; each team trailed by one run at some
+	// point; the away team lost on a walk-off.
+	want.Team = [2]stats.TeamGame{{DPTurned: 1, MaxDeficit: 1, WalkOffLoss: true}, {MaxDeficit: 1}}
 	// Pitching. h9: 22 pitches (3+1+2+1+4+2 in the 1st, 9 in the 2nd), 17
 	// strikes. a9: 11 pitches (1+1+2+1, then 4+1+1), 6 strikes.
 	want.Pitching[H] = stats.PitchingLine{PlayerID: "h9", TeamID: "H", Outs: 6, BF: 9, H: 1, R: 1, ER: 0, BB: 1, SO: 4,
@@ -347,6 +364,9 @@ func TestHandScoredWalkOffGroundOut(t *testing.T) {
 	b.PA, b.AB, b.RBI = 1, 1, 1
 	_, f = at(&want, H, 8)
 	f.PO = 3
+	seen(&want, A, 3, 3, 3)
+	seen(&want, H, 1, 1)
+	want.Team[A] = stats.TeamGame{MaxDeficit: 1, WalkOffLoss: true}
 	want.Pitching[H] = stats.PitchingLine{PlayerID: "h9", TeamID: "H", Outs: 3, BF: 3, SO: 3, Pitches: 9, Strikes: 9, Decision: stats.Win}
 	want.Pitching[A] = stats.PitchingLine{PlayerID: "a9", TeamID: "A", Outs: 1, BF: 2, H: 1, R: 1, ER: 1, Pitches: 2, Strikes: 2, Decision: stats.Loss}
 	want.LineScore = [2][]int{{0}, {1}}
@@ -355,4 +375,192 @@ func TestHandScoredWalkOffGroundOut(t *testing.T) {
 	want.Innings, want.Final = 1, true
 
 	compare(t, got, want)
+}
+
+// bipAt puts a ball in play landing in zone; bunt marks a bunt.
+func (g *builder) bipAt(batter, fielder domain.PlayerID, zone string, bunt bool) {
+	g.emit(events.BallInPlay{BatterID: batter, PitcherID: g.pitcher(), FielderID: fielder, Zone: zone, Bunt: bunt})
+}
+
+func (g *builder) ability(player domain.PlayerID) {
+	g.emit(events.Custom{Subtype: "ability_triggered", Fields: events.AbilityTriggered{
+		AbilityID: "clutch_gene", AbilityName: "Clutch Gene", PlayerID: player, Side: "away",
+	}.Fields()})
+}
+
+// Fixture 3: the Audit's counters (E18.1). The away team leads 4-0 after
+// three half-innings and loses 5-4 on a walk-off single in the bottom of
+// the 3rd.
+func TestHandScoredAuditCounters(t *testing.T) {
+	g := newBuilder()
+	ip, foul, ball := events.ResultInPlay, events.ResultFoul, events.ResultBall
+	const wt = "warning_track"
+	homer := func(batter domain.PlayerID, ft float64) {
+		g.pa(batter, ip)
+		g.bipAt(batter, "h1", "upper_deck", false)
+		g.emit(events.HomeRun{BatterID: batter, Distance: ft})
+		g.adv(batter, 0, 3, false)
+		g.run(batter, batter, true)
+	}
+
+	// Top 1. a1 sees 7 pitches, fouls off three and flies out to the
+	// warning track. a2 homers (401.6 ft). a3 bunts for a single; a4
+	// sacrifice-bunts him to second; a5 strikes out.
+	g.startHalf(1, events.Top)
+	g.pa("a1", ball, foul, ball, foul, ball, foul, ip)
+	g.bipAt("a1", "h1", wt, false)
+	g.emit(events.Out{BatterID: "a1", Kind: events.OutFly, FielderIDs: []domain.PlayerID{"h1"}, OutsOnPlay: 1})
+	g.adv("a1", 0, 1, true)
+	homer("a2", 401.6)
+	g.ability("a3")
+	g.ability("a3")
+	g.ability("zz")                                                                            // not in the game: skipped
+	g.emit(events.Custom{Subtype: "ability_triggered", Fields: map[string]any{"playerId": 7}}) // doesn't parse: skipped
+	g.pa("a3", foul, ip)                                                                       // a foul bunt, then a bunt in play
+	g.bipAt("a3", "h5", "infield_in", true)
+	g.emit(events.Hit{BatterID: "a3", Kind: events.Single, FielderID: "h5", Bunt: true})
+	g.adv("a3", 0, 1, false)
+	g.pa("a4", ip)
+	g.bipAt("a4", "h3", "infield_in", true)
+	g.emit(events.Sacrifice{BatterID: "a4", Kind: events.SacrificeBunt})
+	g.adv("a4", 0, 1, true)
+	g.adv("a3", 1, 2, false)
+	g.strikeout("a5")
+	g.endHalf(1, 2, 0, 1)
+
+	// Bottom 1. h1 singles; h2 grounds into a 6-4-3; h3 strikes out.
+	g.startHalf(1, events.Bottom)
+	g.pa("h1", ip)
+	g.bipAt("h1", "a6", "right_field", false)
+	g.emit(events.Hit{BatterID: "h1", Kind: events.Single, FielderID: "a6"})
+	g.adv("h1", 0, 1, false)
+	g.pa("h2", ip)
+	g.bipAt("h2", "a2", "infield", false)
+	g.emit(events.Out{BatterID: "h2", Kind: events.OutDP, FielderIDs: []domain.PlayerID{"a2", "a7", "a3"}, OutsOnPlay: 2})
+	g.adv("h1", 1, 2, true)
+	g.adv("h2", 0, 1, true)
+	g.strikeout("h3")
+	g.endHalf(0, 1, 0, 0)
+
+	// Top 2. A wild pitch, then a6 strikes out. a7 doubles off the wall
+	// (warning track); h1 drops a8's fly on the warning track; a9's
+	// sacrifice fly to the track scores a7; a1 strikes out.
+	g.startHalf(2, events.Top)
+	g.pa("a6", ball)
+	g.emit(events.WildPitch{PitcherID: "h9", CatcherID: "h8"})
+	for _, r := range []events.PitchResult{events.ResultCalledStrike, events.ResultSwingingStrike, events.ResultSwingingStrike} {
+		g.emit(events.Pitch{BatterID: "a6", PitcherID: "h9", Result: r})
+	}
+	g.st.Outs++
+	g.emit(events.Strikeout{BatterID: "a6", PitcherID: "h9", Swinging: true})
+	g.pa("a7", ip)
+	g.bipAt("a7", "h1", wt, false)
+	g.emit(events.Hit{BatterID: "a7", Kind: events.Double, FielderID: "h1"})
+	g.adv("a7", 0, 2, false)
+	g.pa("a8", ip)
+	g.bipAt("a8", "h1", wt, false)
+	g.emit(events.Error{FielderID: "h1", Kind: events.ErrorFielding})
+	g.adv("a7", 2, 3, false)
+	g.adv("a8", 0, 1, false)
+	g.pa("a9", ip)
+	g.bipAt("a9", "h1", wt, false)
+	g.emit(events.Sacrifice{BatterID: "a9", Kind: events.SacrificeFly})
+	g.adv("a9", 0, 1, true)
+	g.run("a7", "a9", true)
+	g.strikeout("a1")
+	g.endHalf(1, 1, 1, 1)
+
+	// Bottom 2. h4 and h5 single; h6 hits into a 5-4-3 triple play.
+	g.startHalf(2, events.Bottom)
+	for _, b := range []domain.PlayerID{"h4", "h5"} {
+		g.pa(b, ip)
+		g.bipAt(b, "a4", "left_field", false)
+		g.emit(events.Hit{BatterID: b, Kind: events.Single, FielderID: "a4"})
+	}
+	g.pa("h6", ip)
+	g.bipAt("h6", "a5", "infield", false)
+	g.emit(events.Out{BatterID: "h6", Kind: events.OutDP, FielderIDs: []domain.PlayerID{"a5", "a7", "a3"}, OutsOnPlay: 3})
+	g.st.Outs = 3
+	g.endHalf(0, 2, 0, 0)
+
+	// Top 3. a2 homers again (371 ft), a3 homers (4-0), the rest strike out.
+	g.startHalf(3, events.Top)
+	homer("a2", 371)
+	homer("a3", 388)
+	g.ability("a3")
+	for _, b := range []domain.PlayerID{"a4", "a5", "a6"} {
+		g.strikeout(b)
+	}
+	g.endHalf(2, 2, 0, 0)
+
+	// Bottom 3. Three walks, a grand slam (4-4), a double and a walk-off
+	// single.
+	g.startHalf(3, events.Bottom)
+	for i, b := range []domain.PlayerID{"h7", "h8", "h9"} {
+		g.walk(b)
+		g.st.Bases[i] = b
+	}
+	g.pa("h1", ip)
+	g.bipAt("h1", "a1", "upper_deck", false)
+	g.emit(events.HomeRun{BatterID: "h1", Distance: 410})
+	for _, r := range []domain.PlayerID{"h9", "h8", "h7", "h1"} {
+		g.run(r, "h1", true)
+	}
+	g.pa("h2", ip)
+	g.bipAt("h2", "a4", "left_center_gap", false)
+	g.emit(events.Hit{BatterID: "h2", Kind: events.Double, FielderID: "a4"})
+	g.adv("h2", 0, 2, false)
+	g.pa("h3", ip)
+	g.bipAt("h3", "a6", "right_field", false)
+	g.emit(events.Hit{BatterID: "h3", Kind: events.Single, FielderID: "a6"})
+	g.run("h2", "h3", true)
+	g.emit(events.GameEnd{Away: 4, Home: 5, Innings: 3, WinnerTeamID: "H", WalkOff: true})
+
+	box, err := stats.FromEvents(g.evs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const A, H = stats.Away, stats.Home
+	type counters struct{ seen, fouls, bunts, wt, hrLong, abilities int }
+	of := func(l stats.BattingLine) counters {
+		return counters{l.PitchesSeen, l.Fouls, l.Bunts, l.WTFlyouts, l.HRLongFt, l.AbilityTriggers}
+	}
+	for _, c := range []struct {
+		name string
+		side int
+		n    int
+		want counters
+	}{
+		{"7 pitches, 3 fouls, a warning-track flyout", A, 1, counters{seen: 10, fouls: 3, wt: 1}}, // + a 3-pitch strikeout
+		{"two home runs: the longer, rounded", A, 2, counters{seen: 2, hrLong: 402}},
+		{"a bunt single; three abilities, the unknown and bad ones skipped", A, 3, counters{seen: 3, fouls: 1, bunts: 1, hrLong: 388, abilities: 3}},
+		{"a sacrifice bunt", A, 4, counters{seen: 4, bunts: 1}},
+		{"seen through a wild pitch", A, 6, counters{seen: 7}},
+		{"a double off the track isn't a flyout", A, 7, counters{seen: 1}},
+		{"a dropped fly on the track isn't a flyout", A, 8, counters{seen: 1}},
+		{"a sac fly to the track is", A, 9, counters{seen: 1, wt: 1}},
+		{"grand slam", H, 1, counters{seen: 2, hrLong: 410}},
+	} {
+		if got := of(box.Batting[c.side][c.n-1]); got != c.want {
+			t.Errorf("%s (side %d, #%d): got %+v, want %+v", c.name, c.side, c.n, got, c.want)
+		}
+	}
+	var wtTotal, buntTotal int
+	for _, l := range box.Batting[A] {
+		wtTotal += l.WTFlyouts
+		buntTotal += l.Bunts
+	}
+	if wtTotal != 2 || buntTotal != 2 {
+		t.Errorf("away warning-track flyouts %d, bunts %d; want 2 and 2", wtTotal, buntTotal)
+	}
+	if box.Pitching[H].WP != 1 || box.Pitching[A].WP != 0 {
+		t.Errorf("WP: home pitcher %d, away %d; want 1 and 0", box.Pitching[H].WP, box.Pitching[A].WP)
+	}
+	want := [2]stats.TeamGame{
+		{DPTurned: 2, MaxDeficit: 1, WalkOffLoss: true}, // a 6-4-3 and a triple play; behind 5-4 at the end
+		{MaxDeficit: 4}, // down 0-4, won 5-4
+	}
+	if box.Team != want {
+		t.Errorf("team: got %+v, want %+v", box.Team, want)
+	}
 }

@@ -20,7 +20,7 @@ func (q *Queries) DeleteSeasonStandings(ctx context.Context, seasonID string) er
 
 const getStanding = `-- name: GetStanding :one
 
-SELECT season_id, team_id, w, l, rs, ra, streak, last10, updated_at FROM standings WHERE season_id = ? AND team_id = ?
+SELECT season_id, team_id, w, l, rs, ra, streak, last10, updated_at, best_win_streak, worst_loss_streak FROM standings WHERE season_id = ? AND team_id = ?
 `
 
 type GetStandingParams struct {
@@ -42,12 +42,14 @@ func (q *Queries) GetStanding(ctx context.Context, arg GetStandingParams) (Stand
 		&i.Streak,
 		&i.Last10,
 		&i.UpdatedAt,
+		&i.BestWinStreak,
+		&i.WorstLossStreak,
 	)
 	return i, err
 }
 
 const listSeasonStandings = `-- name: ListSeasonStandings :many
-SELECT season_id, team_id, w, l, rs, ra, streak, last10, updated_at FROM standings WHERE season_id = ? ORDER BY team_id
+SELECT season_id, team_id, w, l, rs, ra, streak, last10, updated_at, best_win_streak, worst_loss_streak FROM standings WHERE season_id = ? ORDER BY team_id
 `
 
 func (q *Queries) ListSeasonStandings(ctx context.Context, seasonID string) ([]Standing, error) {
@@ -69,6 +71,8 @@ func (q *Queries) ListSeasonStandings(ctx context.Context, seasonID string) ([]S
 			&i.Streak,
 			&i.Last10,
 			&i.UpdatedAt,
+			&i.BestWinStreak,
+			&i.WorstLossStreak,
 		); err != nil {
 			return nil, err
 		}
@@ -84,22 +88,25 @@ func (q *Queries) ListSeasonStandings(ctx context.Context, seasonID string) ([]S
 }
 
 const upsertStanding = `-- name: UpsertStanding :exec
-INSERT INTO standings (season_id, team_id, w, l, rs, ra, streak, last10, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+INSERT INTO standings (season_id, team_id, w, l, rs, ra, streak, last10, best_win_streak, worst_loss_streak, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 ON CONFLICT (season_id, team_id) DO UPDATE SET
     w = excluded.w, l = excluded.l, rs = excluded.rs, ra = excluded.ra,
-    streak = excluded.streak, last10 = excluded.last10, updated_at = excluded.updated_at
+    streak = excluded.streak, last10 = excluded.last10, best_win_streak = excluded.best_win_streak,
+    worst_loss_streak = excluded.worst_loss_streak, updated_at = excluded.updated_at
 `
 
 type UpsertStandingParams struct {
-	SeasonID string `json:"season_id"`
-	TeamID   string `json:"team_id"`
-	W        int64  `json:"w"`
-	L        int64  `json:"l"`
-	Rs       int64  `json:"rs"`
-	Ra       int64  `json:"ra"`
-	Streak   int64  `json:"streak"`
-	Last10   string `json:"last10"`
+	SeasonID        string `json:"season_id"`
+	TeamID          string `json:"team_id"`
+	W               int64  `json:"w"`
+	L               int64  `json:"l"`
+	Rs              int64  `json:"rs"`
+	Ra              int64  `json:"ra"`
+	Streak          int64  `json:"streak"`
+	Last10          string `json:"last10"`
+	BestWinStreak   int64  `json:"best_win_streak"`
+	WorstLossStreak int64  `json:"worst_loss_streak"`
 }
 
 func (q *Queries) UpsertStanding(ctx context.Context, arg UpsertStandingParams) error {
@@ -112,6 +119,8 @@ func (q *Queries) UpsertStanding(ctx context.Context, arg UpsertStandingParams) 
 		arg.Ra,
 		arg.Streak,
 		arg.Last10,
+		arg.BestWinStreak,
+		arg.WorstLossStreak,
 	)
 	return err
 }

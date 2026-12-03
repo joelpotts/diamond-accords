@@ -191,7 +191,25 @@ func allEnvelopes(ctx context.Context, q *db.Queries, gameID string) ([]events.E
 	return out, nil
 }
 
-// writeLines inserts a game's batting, pitching and fielding lines.
+// teamLine is one side's team_lines row (E18.1).
+func teamLine(gameID string, box stats.BoxScore, side int) db.InsertTeamLineParams {
+	t, opp, tg := box.Totals[side], box.Totals[1-side], box.Team[side]
+	return db.InsertTeamLineParams{
+		GameID: gameID, TeamID: string(box.Pitching[side].TeamID), Home: b2i(side == stats.Home),
+		Won: b2i(t.R > opp.R), Rs: int64(t.R), Ra: int64(opp.R), Innings: int64(box.Innings),
+		E: int64(t.E), Lob: int64(t.LOB), DpTurned: int64(tg.DPTurned), MaxDeficit: int64(tg.MaxDeficit),
+		WalkOffLoss: b2i(tg.WalkOffLoss),
+	}
+}
+
+func b2i(b bool) int64 {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// writeLines inserts a game's batting, pitching, fielding and team lines.
 func writeLines(ctx context.Context, q *db.Queries, gameID string, box stats.BoxScore) error {
 	for side := range 2 {
 		for _, l := range box.Batting[side] {
@@ -201,6 +219,8 @@ func writeLines(ctx context.Context, q *db.Queries, gameID string, box stats.Box
 				Pa: int64(l.PA), Ab: int64(l.AB), R: int64(l.R), H: int64(l.H), D2b: int64(l.D2B), D3b: int64(l.D3B),
 				Hr: int64(l.HR), Rbi: int64(l.RBI), Bb: int64(l.BB), So: int64(l.SO), Hbp: int64(l.HBP),
 				Sb: int64(l.SB), Cs: int64(l.CS), Sf: int64(l.SF), Sh: int64(l.SH), Lob: int64(l.LOB),
+				PitchesSeen: int64(l.PitchesSeen), Fouls: int64(l.Fouls), Bunts: int64(l.Bunts),
+				WtFlyouts: int64(l.WTFlyouts), HrLongFt: int64(l.HRLongFt), AbilityTriggers: int64(l.AbilityTriggers),
 			}); err != nil {
 				return fmt.Errorf("store: batting line %s: %w", l.PlayerID, err)
 			}
@@ -214,9 +234,12 @@ func writeLines(ctx context.Context, q *db.Queries, gameID string, box stats.Box
 			GameID: gameID, PlayerID: string(p.PlayerID), TeamID: string(p.TeamID),
 			Outs: int64(p.Outs), Bf: int64(p.BF), H: int64(p.H), R: int64(p.R), Er: int64(p.ER), Bb: int64(p.BB),
 			So: int64(p.SO), Hbp: int64(p.HBP), Hr: int64(p.HR), Pitches: int64(p.Pitches), Strikes: int64(p.Strikes),
-			Decision: decision,
+			Decision: decision, Wp: int64(p.WP),
 		}); err != nil {
 			return fmt.Errorf("store: pitching line %s: %w", p.PlayerID, err)
+		}
+		if err := q.InsertTeamLine(ctx, teamLine(gameID, box, side)); err != nil {
+			return fmt.Errorf("store: team line %s: %w", p.TeamID, err)
 		}
 		for _, f := range box.Fielding[side] {
 			if err := q.InsertFieldingLine(ctx, db.InsertFieldingLineParams{
@@ -252,6 +275,7 @@ func applyResult(ctx context.Context, q *db.Queries, seasonID, away, home string
 		if err := q.UpsertStanding(ctx, db.UpsertStandingParams{
 			SeasonID: seasonID, TeamID: t.team, W: next.W, L: next.L, Rs: next.Rs, Ra: next.Ra,
 			Streak: next.Streak, Last10: next.Last10,
+			BestWinStreak: next.BestWinStreak, WorstLossStreak: next.WorstLossStreak,
 		}); err != nil {
 			return err
 		}
@@ -260,7 +284,8 @@ func applyResult(ctx context.Context, q *db.Queries, seasonID, away, home string
 }
 
 // addResult is one game's change to a standing: W or L, runs, the signed
-// streak, and last10 (newest first, at most 10).
+// streak, the season's longest winning and losing streaks so far (E18.1),
+// and last10 (newest first, at most 10).
 func addResult(s db.Standing, won bool, rs, ra int) (db.Standing, error) {
 	var last10 []string
 	if err := json.Unmarshal([]byte(s.Last10), &last10); err != nil {
@@ -277,6 +302,8 @@ func addResult(s db.Standing, won bool, rs, ra int) (db.Standing, error) {
 		s.L++
 		s.Streak = min(s.Streak, 0) - 1
 	}
+	s.BestWinStreak = max(s.BestWinStreak, s.Streak)
+	s.WorstLossStreak = max(s.WorstLossStreak, -s.Streak)
 	last10 = append([]string{mark}, last10...)
 	if len(last10) > 10 {
 		last10 = last10[:10]
@@ -393,7 +420,7 @@ func (s *Store) ResetFailedGame(ctx context.Context, gameID, engineVersion strin
 		}
 		// A failed game normally has no lines (FinishGame is atomic), but a
 		// replay must start clean whatever happened before.
-		for _, del := range []func(context.Context, string) error{q.DeleteBattingLines, q.DeletePitchingLines, q.DeleteFieldingLines} {
+		for _, del := range lineDeleters(q) {
 			if err := del(ctx, gameID); err != nil {
 				return err
 			}
@@ -441,7 +468,7 @@ func (s *Store) ReplaceLines(ctx context.Context, gameID string, dryRun bool) (c
 		if dryRun || !changed {
 			return nil
 		}
-		for _, del := range []func(context.Context, string) error{q.DeleteBattingLines, q.DeletePitchingLines, q.DeleteFieldingLines} {
+		for _, del := range lineDeleters(q) {
 			if err := del(ctx, gameID); err != nil {
 				return err
 			}
@@ -460,7 +487,13 @@ func (s *Store) ReplaceLines(ctx context.Context, gameID string, dryRun bool) (c
 	return changed, err
 }
 
-// linesDiffer compares the stored lines with box.
+// lineDeleters deletes every kind of per-game line.
+func lineDeleters(q *db.Queries) []func(context.Context, string) error {
+	return []func(context.Context, string) error{q.DeleteBattingLines, q.DeletePitchingLines, q.DeleteFieldingLines, q.DeleteTeamLines}
+}
+
+// linesDiffer compares the stored lines with box. Rows missing since a
+// newer migration (team_lines before E18.1) count as a difference.
 func linesDiffer(ctx context.Context, q *db.Queries, gameID string, box stats.BoxScore) (bool, error) {
 	bat, err := q.ListBattingLines(ctx, gameID)
 	if err != nil {
@@ -474,31 +507,41 @@ func linesDiffer(ctx context.Context, q *db.Queries, gameID string, box stats.Bo
 	if err != nil {
 		return false, err
 	}
+	tls, err := q.ListTeamLines(ctx, gameID)
+	if err != nil {
+		return false, err
+	}
 	want := map[string]bool{}
 	for side := range 2 {
 		for _, l := range box.Batting[side] {
-			want[fmt.Sprintf("b|%s|%s|%d|%s|%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", l.PlayerID, l.TeamID, l.BattingOrder,
-				l.Position, l.PA, l.AB, l.R, l.H, l.D2B, l.D3B, l.HR, l.RBI, l.BB, l.SO, l.HBP, l.SB, l.CS, l.SF, l.SH, l.LOB)] = true
+			want[fmt.Sprintf("b|%s|%s|%d|%s|%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d|%d %d %d %d %d %d", l.PlayerID, l.TeamID, l.BattingOrder,
+				l.Position, l.PA, l.AB, l.R, l.H, l.D2B, l.D3B, l.HR, l.RBI, l.BB, l.SO, l.HBP, l.SB, l.CS, l.SF, l.SH, l.LOB,
+				l.PitchesSeen, l.Fouls, l.Bunts, l.WTFlyouts, l.HRLongFt, l.AbilityTriggers)] = true
 		}
 		p := box.Pitching[side]
-		want[fmt.Sprintf("p|%s|%s|%d %d %d %d %d %d %d %d %d %d %d|%s", p.PlayerID, p.TeamID, p.Outs, p.BF, p.H, p.R, p.ER,
-			p.BB, p.SO, p.HBP, p.HR, p.Pitches, p.Strikes, p.Decision)] = true
+		want[fmt.Sprintf("p|%s|%s|%d %d %d %d %d %d %d %d %d %d %d %d|%s", p.PlayerID, p.TeamID, p.Outs, p.BF, p.H, p.R, p.ER,
+			p.BB, p.SO, p.HBP, p.HR, p.Pitches, p.Strikes, p.WP, p.Decision)] = true
+		want[teamLineKey(db.TeamLine(teamLine(gameID, box, side)))] = true
 		for _, f := range box.Fielding[side] {
 			want[fmt.Sprintf("f|%s|%s|%s|%d %d %d %d", f.PlayerID, f.TeamID, f.Position, f.PO, f.A, f.E, f.DP)] = true
 		}
 	}
 	have := map[string]bool{}
 	for _, l := range bat {
-		have[fmt.Sprintf("b|%s|%s|%d|%s|%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", l.PlayerID, l.TeamID, l.BattingOrder,
-			l.Position, l.Pa, l.Ab, l.R, l.H, l.D2b, l.D3b, l.Hr, l.Rbi, l.Bb, l.So, l.Hbp, l.Sb, l.Cs, l.Sf, l.Sh, l.Lob)] = true
+		have[fmt.Sprintf("b|%s|%s|%d|%s|%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d|%d %d %d %d %d %d", l.PlayerID, l.TeamID, l.BattingOrder,
+			l.Position, l.Pa, l.Ab, l.R, l.H, l.D2b, l.D3b, l.Hr, l.Rbi, l.Bb, l.So, l.Hbp, l.Sb, l.Cs, l.Sf, l.Sh, l.Lob,
+			l.PitchesSeen, l.Fouls, l.Bunts, l.WtFlyouts, l.HrLongFt, l.AbilityTriggers)] = true
 	}
 	for _, p := range pit {
 		d := ""
 		if p.Decision != nil {
 			d = *p.Decision
 		}
-		have[fmt.Sprintf("p|%s|%s|%d %d %d %d %d %d %d %d %d %d %d|%s", p.PlayerID, p.TeamID, p.Outs, p.Bf, p.H, p.R, p.Er,
-			p.Bb, p.So, p.Hbp, p.Hr, p.Pitches, p.Strikes, d)] = true
+		have[fmt.Sprintf("p|%s|%s|%d %d %d %d %d %d %d %d %d %d %d %d|%s", p.PlayerID, p.TeamID, p.Outs, p.Bf, p.H, p.R, p.Er,
+			p.Bb, p.So, p.Hbp, p.Hr, p.Pitches, p.Strikes, p.Wp, d)] = true
+	}
+	for _, t := range tls {
+		have[teamLineKey(t)] = true
 	}
 	for _, f := range fld {
 		have[fmt.Sprintf("f|%s|%s|%s|%d %d %d %d", f.PlayerID, f.TeamID, f.Position, f.Po, f.A, f.E, f.Dp)] = true
@@ -512,4 +555,9 @@ func linesDiffer(ctx context.Context, q *db.Queries, gameID string, box stats.Bo
 		}
 	}
 	return false, nil
+}
+
+func teamLineKey(t db.TeamLine) string {
+	return fmt.Sprintf("t|%s|%d %d %d %d %d %d %d %d %d %d", t.TeamID, t.Home, t.Won, t.Rs, t.Ra, t.Innings, t.E, t.Lob,
+		t.DpTurned, t.MaxDeficit, t.WalkOffLoss)
 }

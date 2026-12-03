@@ -19,7 +19,9 @@ func applySeasonTotals(ctx context.Context, q *db.Queries, seasonID string, box 
 				SeasonID: seasonID, PlayerID: string(l.PlayerID), TeamID: string(l.TeamID),
 				Pa: int64(l.PA), Ab: int64(l.AB), R: int64(l.R), H: int64(l.H), D2b: int64(l.D2B), D3b: int64(l.D3B),
 				Hr: int64(l.HR), Rbi: int64(l.RBI), Bb: int64(l.BB), So: int64(l.SO), Hbp: int64(l.HBP),
-				Sb: int64(l.SB), Cs: int64(l.CS), Sf: int64(l.SF),
+				Sb: int64(l.SB), Cs: int64(l.CS), Sf: int64(l.SF), Sh: int64(l.SH), Lob: int64(l.LOB),
+				PitchesSeen: int64(l.PitchesSeen), Fouls: int64(l.Fouls), Bunts: int64(l.Bunts),
+				WtFlyouts: int64(l.WTFlyouts), HrLongFt: int64(l.HRLongFt), AbilityTriggers: int64(l.AbilityTriggers),
 			}); err != nil {
 				return fmt.Errorf("store: season batting of %s: %w", l.PlayerID, err)
 			}
@@ -35,7 +37,7 @@ func applySeasonTotals(ctx context.Context, q *db.Queries, seasonID string, box 
 		if err := q.AddSeasonPitching(ctx, db.AddSeasonPitchingParams{
 			SeasonID: seasonID, PlayerID: string(p.PlayerID), TeamID: string(p.TeamID),
 			Outs: int64(p.Outs), Bf: int64(p.BF), H: int64(p.H), R: int64(p.R), Er: int64(p.ER), Bb: int64(p.BB),
-			So: int64(p.SO), Hbp: int64(p.HBP), Hr: int64(p.HR), W: w, L: l, Pitches: int64(p.Pitches),
+			So: int64(p.SO), Hbp: int64(p.HBP), Hr: int64(p.HR), W: w, L: l, Pitches: int64(p.Pitches), Wp: int64(p.WP),
 		}); err != nil {
 			return fmt.Errorf("store: season pitching of %s: %w", p.PlayerID, err)
 		}

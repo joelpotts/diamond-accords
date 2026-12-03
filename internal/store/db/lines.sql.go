@@ -36,35 +36,51 @@ func (q *Queries) DeletePitchingLines(ctx context.Context, gameID string) error 
 	return err
 }
 
+const deleteTeamLines = `-- name: DeleteTeamLines :exec
+DELETE FROM team_lines WHERE game_id = ?
+`
+
+func (q *Queries) DeleteTeamLines(ctx context.Context, gameID string) error {
+	_, err := q.db.ExecContext(ctx, deleteTeamLines, gameID)
+	return err
+}
+
 const insertBattingLine = `-- name: InsertBattingLine :exec
 
 INSERT INTO batting_lines (game_id, player_id, team_id, batting_order, position,
-    pa, ab, r, h, d2b, d3b, hr, rbi, bb, so, hbp, sb, cs, sf, sh, lob)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    pa, ab, r, h, d2b, d3b, hr, rbi, bb, so, hbp, sb, cs, sf, sh, lob,
+    pitches_seen, fouls, bunts, wt_flyouts, hr_long_ft, ability_triggers)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type InsertBattingLineParams struct {
-	GameID       string `json:"game_id"`
-	PlayerID     string `json:"player_id"`
-	TeamID       string `json:"team_id"`
-	BattingOrder int64  `json:"batting_order"`
-	Position     string `json:"position"`
-	Pa           int64  `json:"pa"`
-	Ab           int64  `json:"ab"`
-	R            int64  `json:"r"`
-	H            int64  `json:"h"`
-	D2b          int64  `json:"d2b"`
-	D3b          int64  `json:"d3b"`
-	Hr           int64  `json:"hr"`
-	Rbi          int64  `json:"rbi"`
-	Bb           int64  `json:"bb"`
-	So           int64  `json:"so"`
-	Hbp          int64  `json:"hbp"`
-	Sb           int64  `json:"sb"`
-	Cs           int64  `json:"cs"`
-	Sf           int64  `json:"sf"`
-	Sh           int64  `json:"sh"`
-	Lob          int64  `json:"lob"`
+	GameID          string `json:"game_id"`
+	PlayerID        string `json:"player_id"`
+	TeamID          string `json:"team_id"`
+	BattingOrder    int64  `json:"batting_order"`
+	Position        string `json:"position"`
+	Pa              int64  `json:"pa"`
+	Ab              int64  `json:"ab"`
+	R               int64  `json:"r"`
+	H               int64  `json:"h"`
+	D2b             int64  `json:"d2b"`
+	D3b             int64  `json:"d3b"`
+	Hr              int64  `json:"hr"`
+	Rbi             int64  `json:"rbi"`
+	Bb              int64  `json:"bb"`
+	So              int64  `json:"so"`
+	Hbp             int64  `json:"hbp"`
+	Sb              int64  `json:"sb"`
+	Cs              int64  `json:"cs"`
+	Sf              int64  `json:"sf"`
+	Sh              int64  `json:"sh"`
+	Lob             int64  `json:"lob"`
+	PitchesSeen     int64  `json:"pitches_seen"`
+	Fouls           int64  `json:"fouls"`
+	Bunts           int64  `json:"bunts"`
+	WtFlyouts       int64  `json:"wt_flyouts"`
+	HrLongFt        int64  `json:"hr_long_ft"`
+	AbilityTriggers int64  `json:"ability_triggers"`
 }
 
 // Per-game stat lines (E6.4), written by FinishGame and rebuilt by
@@ -92,6 +108,12 @@ func (q *Queries) InsertBattingLine(ctx context.Context, arg InsertBattingLinePa
 		arg.Sf,
 		arg.Sh,
 		arg.Lob,
+		arg.PitchesSeen,
+		arg.Fouls,
+		arg.Bunts,
+		arg.WtFlyouts,
+		arg.HrLongFt,
+		arg.AbilityTriggers,
 	)
 	return err
 }
@@ -128,8 +150,8 @@ func (q *Queries) InsertFieldingLine(ctx context.Context, arg InsertFieldingLine
 
 const insertPitchingLine = `-- name: InsertPitchingLine :exec
 INSERT INTO pitching_lines (game_id, player_id, team_id, outs, bf, h, r, er, bb, so, hbp, hr,
-    pitches, strikes, decision)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    pitches, strikes, decision, wp)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type InsertPitchingLineParams struct {
@@ -148,6 +170,7 @@ type InsertPitchingLineParams struct {
 	Pitches  int64   `json:"pitches"`
 	Strikes  int64   `json:"strikes"`
 	Decision *string `json:"decision"`
+	Wp       int64   `json:"wp"`
 }
 
 func (q *Queries) InsertPitchingLine(ctx context.Context, arg InsertPitchingLineParams) error {
@@ -167,12 +190,52 @@ func (q *Queries) InsertPitchingLine(ctx context.Context, arg InsertPitchingLine
 		arg.Pitches,
 		arg.Strikes,
 		arg.Decision,
+		arg.Wp,
+	)
+	return err
+}
+
+const insertTeamLine = `-- name: InsertTeamLine :exec
+INSERT INTO team_lines (game_id, team_id, home, won, rs, ra, innings, e, lob, dp_turned, max_deficit, walk_off_loss)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`
+
+type InsertTeamLineParams struct {
+	GameID      string `json:"game_id"`
+	TeamID      string `json:"team_id"`
+	Home        int64  `json:"home"`
+	Won         int64  `json:"won"`
+	Rs          int64  `json:"rs"`
+	Ra          int64  `json:"ra"`
+	Innings     int64  `json:"innings"`
+	E           int64  `json:"e"`
+	Lob         int64  `json:"lob"`
+	DpTurned    int64  `json:"dp_turned"`
+	MaxDeficit  int64  `json:"max_deficit"`
+	WalkOffLoss int64  `json:"walk_off_loss"`
+}
+
+// A team's facts for one game (E18.1), for the Audit's team categories.
+func (q *Queries) InsertTeamLine(ctx context.Context, arg InsertTeamLineParams) error {
+	_, err := q.db.ExecContext(ctx, insertTeamLine,
+		arg.GameID,
+		arg.TeamID,
+		arg.Home,
+		arg.Won,
+		arg.Rs,
+		arg.Ra,
+		arg.Innings,
+		arg.E,
+		arg.Lob,
+		arg.DpTurned,
+		arg.MaxDeficit,
+		arg.WalkOffLoss,
 	)
 	return err
 }
 
 const listBattingLines = `-- name: ListBattingLines :many
-SELECT game_id, player_id, team_id, batting_order, position, pa, ab, r, h, d2b, d3b, hr, rbi, bb, so, hbp, sb, cs, sf, sh, lob FROM batting_lines WHERE game_id = ? ORDER BY team_id, batting_order
+SELECT game_id, player_id, team_id, batting_order, position, pa, ab, r, h, d2b, d3b, hr, rbi, bb, so, hbp, sb, cs, sf, sh, lob, pitches_seen, fouls, bunts, wt_flyouts, hr_long_ft, ability_triggers FROM batting_lines WHERE game_id = ? ORDER BY team_id, batting_order
 `
 
 func (q *Queries) ListBattingLines(ctx context.Context, gameID string) ([]BattingLine, error) {
@@ -206,6 +269,12 @@ func (q *Queries) ListBattingLines(ctx context.Context, gameID string) ([]Battin
 			&i.Sf,
 			&i.Sh,
 			&i.Lob,
+			&i.PitchesSeen,
+			&i.Fouls,
+			&i.Bunts,
+			&i.WtFlyouts,
+			&i.HrLongFt,
+			&i.AbilityTriggers,
 		); err != nil {
 			return nil, err
 		}
@@ -257,7 +326,7 @@ func (q *Queries) ListFieldingLines(ctx context.Context, gameID string) ([]Field
 }
 
 const listPitchingLines = `-- name: ListPitchingLines :many
-SELECT game_id, player_id, team_id, outs, bf, h, r, er, bb, so, hbp, hr, pitches, strikes, decision FROM pitching_lines WHERE game_id = ? ORDER BY player_id
+SELECT game_id, player_id, team_id, outs, bf, h, r, er, bb, so, hbp, hr, pitches, strikes, decision, wp FROM pitching_lines WHERE game_id = ? ORDER BY player_id
 `
 
 func (q *Queries) ListPitchingLines(ctx context.Context, gameID string) ([]PitchingLine, error) {
@@ -285,6 +354,47 @@ func (q *Queries) ListPitchingLines(ctx context.Context, gameID string) ([]Pitch
 			&i.Pitches,
 			&i.Strikes,
 			&i.Decision,
+			&i.Wp,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTeamLines = `-- name: ListTeamLines :many
+SELECT game_id, team_id, home, won, rs, ra, innings, e, lob, dp_turned, max_deficit, walk_off_loss FROM team_lines WHERE game_id = ? ORDER BY home
+`
+
+func (q *Queries) ListTeamLines(ctx context.Context, gameID string) ([]TeamLine, error) {
+	rows, err := q.db.QueryContext(ctx, listTeamLines, gameID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TeamLine
+	for rows.Next() {
+		var i TeamLine
+		if err := rows.Scan(
+			&i.GameID,
+			&i.TeamID,
+			&i.Home,
+			&i.Won,
+			&i.Rs,
+			&i.Ra,
+			&i.Innings,
+			&i.E,
+			&i.Lob,
+			&i.DpTurned,
+			&i.MaxDeficit,
+			&i.WalkOffLoss,
 		); err != nil {
 			return nil, err
 		}

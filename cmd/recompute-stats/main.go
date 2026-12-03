@@ -9,10 +9,14 @@
 //	    --concurrency N               games recomputed at once (default 4)
 //
 // For each final game it scores the log with stats.FromEvents and, in one
-// transaction, replaces the game's batting, pitching and fielding lines
-// (and its scores and innings if they differ). Then it rebuilds the
+// transaction, replaces the game's batting, pitching, fielding and team
+// lines (and its scores and innings if they differ). Then it rebuilds the
 // standings of every season it touched. Running it twice changes nothing
 // the second time.
+//
+// It also fills what newer migrations added for games played before them:
+// the Audit's counters and team_lines (E18.1) need `recompute-stats --all`
+// once on a database from before that migration.
 package main
 
 import (
