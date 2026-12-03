@@ -50,7 +50,7 @@ type app struct {
 	flavor        *flavor.Catalog         // content/flavor, validated at start (E10.4)
 	categories    *offseason.CategoryPool // content/categories, validated at start (E18.3); the Audit (E18.4) draws from it
 	sky           []league.SkyColor       // content/sky/colors.yaml, validated at start (E18.2); the close picks next season's sky
-	items         *offseason.Registry     // content/items and the code items, validated at start (E19.1); the Audit draws from them
+	items         *offseason.Registry     // content/items and the code items, validated at start (E19.1); the Audit draws from them, the Reveal applies them
 
 	// The persistent league (E16.2): the league file, validated at start,
 	// its hash, and what seeding it needs.
@@ -152,6 +152,10 @@ func newGameServices(a app, st *store.Store) gameServices {
 				Close: league.CloseDeps{Sky: a.sky, Log: a.logger}.Step(), // E18.2
 				Audit: (&weekend.Auditor{ // E18.4
 					Categories: a.categories, Items: a.items, Abilities: a.abilities, Weights: a.weights,
+					RosterSeason: league.CurrentRosterSeason, Log: a.logger,
+				}).Step(),
+				Reveal: (&weekend.Revealer{ // E19.6
+					Items: a.items, Abilities: a.abilities, Weights: a.weights,
 					RosterSeason: league.CurrentRosterSeason, Log: a.logger,
 				}).Step(),
 			},

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -54,6 +55,8 @@ func (e *leagueEnv) audit(t *testing.T) {
 	if err := a.Run(ctx, storetest.Season); err != nil {
 		t.Fatal(err)
 	}
+	e.revealer = &weekend.Revealer{Store: e.st, Items: items, Abilities: abs, Weights: w, RosterSeason: storetest.Season,
+		Now: func() time.Time { return time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC) }}
 }
 
 func TestOffseasonEndpoint(t *testing.T) {
@@ -138,6 +141,97 @@ func TestOffseasonEndpoint(t *testing.T) {
 	}
 	// Never served: lore, tags, targets, rank lists or attribute values.
 	for _, bad := range []string{"faction", "origin", "tags", "targets", "ranks", "Horsehide", "Synthexa", `"players"`} {
+		if strings.Contains(body, bad) {
+			t.Errorf("the response has %q", bad)
+		}
+	}
+	for _, d := range domain.AllAttrs() {
+		if strings.Contains(body, `"`+d.Key+`":`) {
+			t.Errorf("the response has the attribute key %s", d.Key)
+		}
+	}
+}
+
+func TestOffseasonRevealEndpoint(t *testing.T) {
+	e := newLeagueEnv(t)
+	e.h = New(Deps{Logger: discardLogger(), Teams: e.st, League: e.st, Offseason: e.st, Config: config.Config{AdminToken: adminToken}})
+	path := "/api/v1/seasons/" + storetest.Season + "/offseason"
+	e.audit(t)
+	if got := raw(t, e, path); got["audit"] == nil || got["reveal"] != nil {
+		t.Fatalf("after the Audit, before the Reveal: reveal %v", got["reveal"])
+	}
+	if err := e.revealer.Run(context.Background(), storetest.Season); err != nil {
+		t.Fatal(err)
+	}
+	rec := e.get(path)
+	body := rec.Body.String()
+	got := raw(t, e, path)
+	rev := got["reveal"].(map[string]any)
+	if k := keys(rev); k != "hopper,publishedAt,sky,teams" || rev["publishedAt"] != "2026-12-20T12:00:00Z" || rev["hopper"] != nil {
+		t.Fatalf("reveal %v", rev)
+	}
+	if k := keys(rev["sky"].(map[string]any)); k != "color,name" {
+		t.Errorf("sky keys %s", k)
+	}
+	teams := rev["teams"].([]any)
+	if len(teams) != 4 {
+		t.Fatalf("%d teams", len(teams))
+	}
+	for i, tm := range teams {
+		tmm := tm.(map[string]any)
+		if k := keys(tmm); k != "gear,item,rank,settlement,team,teamAbility" || tmm["rank"].(float64) != float64(4-i) ||
+			tmm["settlement"] != nil || tmm["teamAbility"] != nil || len(tmm["gear"].([]any)) != 0 {
+			t.Errorf("team %d: %v", i, tmm)
+		}
+		item := tmm["item"].(map[string]any)
+		k := keys(item)
+		if k != "changes,description,drawnFrom,itemId,name" && k != "changes,description,drawnFrom,fallbackFrom,itemId,name" {
+			t.Errorf("item keys %s", k)
+		}
+		if len(item["drawnFrom"].([]any)) != 3 || len(item["changes"].([]any)) == 0 {
+			t.Errorf("item %v", item)
+		}
+		for _, ch := range item["changes"].([]any) {
+			chm := ch.(map[string]any)
+			switch chm["kind"] {
+			case "attribute":
+				if k := keys(chm); k != "delta,kind,label,player" || chm["delta"].(float64) == 0 {
+					t.Errorf("attribute change %v", chm)
+				}
+			case "none":
+				if k := keys(chm); k != "kind,label" {
+					t.Errorf("none change %v", chm)
+				}
+			default:
+				t.Errorf("unexpected change kind %v", chm["kind"])
+			}
+		}
+	}
+	// The deltas match the ledger; its values are never served.
+	ledger, err := e.st.OffseasonReveal(context.Background(), storetest.Season)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, tv := range ledger.Teams {
+		var want []float64
+		for _, c := range tv.Changes {
+			for _, d := range domain.AllAttrs() {
+				if a, ok := c.After.Attrs[d.Key]; ok && a != c.Before.Attrs[d.Key] {
+					want = append(want, float64(a-c.Before.Attrs[d.Key]))
+				}
+			}
+		}
+		var deltas []float64
+		for _, ch := range teams[i].(map[string]any)["item"].(map[string]any)["changes"].([]any) {
+			if d, ok := ch.(map[string]any)["delta"].(float64); ok {
+				deltas = append(deltas, d)
+			}
+		}
+		if fmt.Sprint(deltas) != fmt.Sprint(want) {
+			t.Errorf("team %d: deltas %v, ledger %v", i, deltas, want)
+		}
+	}
+	for _, bad := range []string{"faction", "origin", "targets", `"before"`, `"after"`, `"attrs"`, `"visible"`, "Horsehide"} {
 		if strings.Contains(body, bad) {
 			t.Errorf("the response has %q", bad)
 		}

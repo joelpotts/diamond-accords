@@ -47,6 +47,7 @@ commands:
   calibrate         simulate an average league and compare its rates with targets
   schedule          generate a season schedule and report on it
   items             apply offseason items to a fixture league's last-place team
+  offseason         run an Audit and a Reveal on a fixture league
   version           print the engine version and sim config hash
 
 run "simcli <command> -h" for a command's flags`
@@ -80,6 +81,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		cmd = cmdSchedule
 	case "items":
 		cmd = cmdItems
+	case "offseason":
+		cmd = cmdOffseason
 	case "version":
 		cmd = cmdVersion
 	case "-h", "--help", "help":

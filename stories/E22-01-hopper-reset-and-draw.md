@@ -13,6 +13,8 @@
 
 > **Revised 2026-11-26 (planned):** Provide the real `HopperHistory` that E19.3's Heirloom reads (its default says no reset has happened, so Heirloom is never eligible before this story).
 
+> **Revised 2026-12-03 (planned):** From E19.6 (implemented): plug in through `weekend.Revealer.Steps` (return `offseason.Steps{Hopper: ...}`) and set `Auditor.HopperCalls` to agree with it: a team with no candidates that `HopperStep.Hoppered` doesn't name fails the Reveal. Every change `HopperStep.Apply` returns must set `TeamID` (the Reveal errors otherwise); it gets `Source: hopper` and `reveal_order = n + 1`. A Hoppered team's `offseason_draws` row has `hoppered = 1` and no slot or item; its team-ability step still runs. Fill `RevealDTO.Hopper` (`internal/api/dto/reveal.go`, typed `any`, `null` today).
+
 ## User story
 
 As a fan, I want a team that wins its third crown to go back into the Great Hopper at the end of the Reveal, and to see now and then an old face come back out of it, so that dynasties end and the league's history keeps turning up.

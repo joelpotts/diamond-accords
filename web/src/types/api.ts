@@ -728,7 +728,7 @@ export interface CycleRetriedDTO {
 export interface OffseasonDTO {
   season: { id: string; number: number | null }
   audit: AuditDTO | null
-  /** the Reveal (E19.6); null until then */
+  /** the Reveal (E19.6, served; see docs/api.md); null until it has run. Typed by E23.1. */
   reveal: unknown | null
 }
 

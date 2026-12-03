@@ -250,14 +250,23 @@ E17.2. `{season, records: [{team, opponent, w, l}]}`: every ordered pair of team
 
 ### `GET /seasons/{id}/offseason`
 
-The offseason page (E18.4's Audit; E19.6 adds the Reveal). `{season: {id, number}, audit, reveal}`: `audit` is `null` until the season's Audit has run (Saturday 00:00 UTC on the persistent league), `reveal` is `null` until E19.6. An unknown season is 404 `not_found`. Cached 60 s.
+The offseason page (E18.4's Audit, E19.6's Reveal). `{season: {id, number}, audit, reveal}`: `audit` is `null` until the season's Audit has run (Saturday 00:00 UTC on the persistent league), `reveal` is `null` until its Reveal has run (Sunday 12:00 UTC). An unknown season is 404 `not_found`. Cached 60 s.
 
 - `audit.publishedAt`: when the Audit ran (RFC3339 UTC).
 - `audit.results`: `champion`, `runnerUp` and `last` from the season's close (E18.2), each `{team, w, l, crowns}` with the team's crowns after that season; `null` when missing.
 - `audit.categories`: the week's drawn categories in draw order, `{id, label, awardName, kind, scope, winner: {team, player?}, value}`. `label` is the category's name, `awardName` its award, `value` the winner's value as shown (`"41"`, `".287"`, `"463 ft"`); `winner.player` only for player categories.
 - `audit.verdicts`: `[]` until E21.2 adds Grievance verdicts.
 - `audit.teams`: every team in final-rank order, champion first: `{team, rank, crowns, knownFor, candidates}`. `knownFor` are its three drawn categories with its best ranks (`{categoryId, label, rank}`), `candidates` the items it may get on Sunday (`{slot, itemId, name, description, categoryId}`), one per known-for slot: up to 3, fewer while the item pool is small, `[]` for a team the Hopper calls.
-- Never served: factions, origins, tags, metric keys, every team's ranks, the candidates' preview targets, or attribute values.
+- `reveal.publishedAt`: when the Reveal ran (RFC3339 UTC). `reveal.sky`: next season's sky `{name, color}` from the close (E18.2); omitted when not set.
+- `reveal.teams`: every team in **reveal order, last place first** (the champion last): `{team, rank, item, settlement, gear, teamAbility}`. `rank` is the final rank. `item` is `null` for a team the Hopper takes; `settlement` (E21.2) and `teamAbility` (E21.3) are `null` and `gear` (E20.2) is `[]` until those stories fill them.
+- `item` (`RevealChangeDTO`): `{itemId, name, description, drawnFrom, fallbackFrom?, changes}`. The item is the one that applied, or the drawn one when none could (`changes` is then one `none` entry). `drawnFrom` is the names of the team's candidates in slot order. `fallbackFrom` is the drawn item's name, present only when it couldn't apply and another candidate did.
+- `changes` (`ChangeDTO`): `{kind, player?, from?: {team, player?}, label, delta?, detail?}`. One ledger row can give several entries:
+  - `attribute`: one per attribute that moved, `label` the attribute (`"Contact"`), `delta` the change (`5`, `-3`); never the value.
+  - `ability` (`label`: the ability's name), followed by `forget` when the player forgot one to make room.
+  - `pitch` (`label`: the pitch, `detail`: `"grade 52"`), `bats` (`label: "Bats"`, `detail: "S"`), `position` (`label`: the new position), `lineup` (`label: "Batting order"`, no player), `none` (`label: "No change"`).
+  - `from` is set for changes taken or copied from another team, with the source player when there is one.
+- `reveal.hopper`: `null` until E22.1.
+- Never served: factions, origins, tags, metric keys, every team's ranks, the candidates' preview targets, the ledger's `targets`/`before`/`after`, or attribute values.
 
 ### `GET /admin/players/{id}/attributes`
 

@@ -13,6 +13,8 @@
 
 > **Revised 2026-11-26 (planned):** E21.1 builds the Standings Grievance column and the team-page Grievance block, and E21.3 the team-ability badge fields (`StandingsRow.teamAbilities`, `TeamDetail.teamAbilities`): reuse them, don't add second versions. Crowns are `teams.crowns` and titles are counted from `season_results` (E18.2); the sky comes from the previous season's `sky_name`.
 
+> **Revised 2026-12-03 (planned):** From E19.6 (implemented): reuse `dto.OffseasonChanges(changes []offseason.Change, teams map[string]store.TeamRef, abilityNames map[string]string, names map[string]store.PlayerName)` for ledger rows (it turns `before`/`after` into deltas and skips kinds that have their own fields). `store.OffseasonReveal` shows the pattern for reading the ledger with explicit columns (`ListOffseasonLedger`) and the ability names (`ListAbilityNames`).
+
 ## User story
 
 As a fan, I want the Standings, Team and Player pages to show each team's crowns and current team ability, each team's and player's offseason history, and the current sky colour in the header, so that the persistent league is visible everywhere I already look.

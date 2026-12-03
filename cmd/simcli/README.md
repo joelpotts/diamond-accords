@@ -14,6 +14,7 @@ Use it to watch the engine play, to reproduce and debug a game from its seed, to
 - [simcli calibrate](#simcli-calibrate)
 - [simcli schedule](#simcli-schedule)
 - [simcli items](#simcli-items)
+- [simcli offseason](#simcli-offseason)
 - [simcli version](#simcli-version)
 - [Reproducibility](#reproducibility)
 - [Recipes](#recipes)
@@ -446,4 +447,29 @@ items: 1 item on the last-place team of a 6-team fixture league (seed 7)
 
 Altitude Training (altitude_training, data, upgrade): The pitcher: Velocity +4, Composure +2. If the pitcher has a Stamina ability: Stamina +5.
   attributes t06p9 (t06p9) Composure +2, Velocity +4
+```
+
+## simcli offseason
+
+Runs one weekend in memory (E19.6) on a seeded fixture league (`offseasontest`, no database), with the repo's categories and items: the Audit (the week's awards with their winners, each team's known-for categories and its candidates) and then the Reveal, last place first: each team's drawn slot and item, the fallback when the drawn item couldn't apply, and every ledger row with its `seq` and attribute deltas. E22.2's multi-season run is built from the same pieces.
+
+```sh
+simcli offseason [--seed 7] [--teams 6]
+```
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--seed` | `7` | The fixture league's seed, also the season seed for the draws and streams. |
+| `--teams` | `6` | Teams in the fixture league (at least 2). |
+
+```
+$ simcli offseason --seed 7
+...
+The Reveal (last place first)
+
+  1. T06 (rank 6) drew slot 1: Team-Building Retreat
+     seq 1 attributes t06p1 (t06p1) Clutch +2
+     ...
+  3. T04 (rank 4) drew slot 2: The Glove Blessing
+     seq 12 attributes t04p1 (t04p1) Hands +6, Reaction +2
 ```

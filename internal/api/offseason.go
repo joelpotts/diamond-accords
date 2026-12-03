@@ -12,13 +12,14 @@ import (
 // OffseasonReader serves the offseason page's reads (E18.4, E19.6).
 type OffseasonReader interface {
 	OffseasonAudit(ctx context.Context, season string) (*store.AuditView, error)
+	OffseasonReveal(ctx context.Context, season string) (*store.RevealView, error)
 	PlayerNames(ctx context.Context, ids []string) (map[string]store.PlayerName, error)
 }
 
 var _ OffseasonReader = (*store.Store)(nil)
 
 // getOffseason is GET /seasons/{id}/offseason: the Audit (null until the
-// season is audited) and the Reveal (null until E19.6).
+// season is audited) and the Reveal (null until it has run).
 func (s *server) getOffseason(w http.ResponseWriter, r *http.Request) {
 	si, err := s.deps.League.Season(r.Context(), r.PathValue("id"))
 	if err != nil {
@@ -30,7 +31,12 @@ func (s *server) getOffseason(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, leagueErr(err))
 		return
 	}
-	var ids []string
+	rv, err := s.deps.Offseason.OffseasonReveal(r.Context(), si.ID)
+	if err != nil {
+		httpx.WriteError(w, r, leagueErr(err))
+		return
+	}
+	ids := dto.RevealPlayerIDs(rv)
 	if v != nil {
 		for _, c := range v.Categories {
 			if c.WinnerPlayer != "" {
@@ -44,5 +50,5 @@ func (s *server) getOffseason(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.cached(w, 60)
-	httpx.WriteJSON(w, http.StatusOK, dto.NewOffseasonDTO(si, v, names))
+	httpx.WriteJSON(w, http.StatusOK, dto.NewOffseasonDTO(si, v, rv, names))
 }

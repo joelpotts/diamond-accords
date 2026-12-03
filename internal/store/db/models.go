@@ -183,6 +183,17 @@ type OffseasonChange struct {
 	RevealedAt  string  `json:"revealed_at"`
 }
 
+type OffseasonDraw struct {
+	SeasonID      string  `json:"season_id"`
+	TeamID        string  `json:"team_id"`
+	RevealOrder   int64   `json:"reveal_order"`
+	FinalRank     int64   `json:"final_rank"`
+	Slot          *int64  `json:"slot"`
+	ItemID        *string `json:"item_id"`
+	AppliedItemID *string `json:"applied_item_id"`
+	Hoppered      int64   `json:"hoppered"`
+}
+
 type OffseasonItem struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
@@ -198,6 +209,12 @@ type OffseasonKnownFor struct {
 	Slot       int64  `json:"slot"`
 	CategoryID string `json:"category_id"`
 	Rank       int64  `json:"rank"`
+}
+
+type OffseasonReveal struct {
+	SeasonID     string `json:"season_id"`
+	RevealedAt   string `json:"revealed_at"`
+	ItemsVersion string `json:"items_version"`
 }
 
 type PitchingLine struct {
