@@ -139,6 +139,14 @@ type SeasonConfig struct {
 	QualifyOutsPerGame float64          `json:"qualifyOutsPerGame"`
 	Rules              Rules            `json:"ruleset"`
 	Events             eventscfg.Config `json:"events"` // the wind and flavor events (E10.5)
+	Hopper             HopperConfig     `json:"hopper"` // the Hopper Draw (E22.1); never public
+}
+
+// HopperConfig tunes the Hopper Draw (E22.1).
+type HopperConfig struct {
+	// ReturnChance is each slot's chance to draw a pool player instead of a
+	// new one, 0-1.
+	ReturnChance float64 `json:"returnChance"`
 }
 
 // paced is about how long a live game takes at pace 1 (§13.1: 10-15 minutes).
@@ -276,6 +284,9 @@ func (c SeasonConfig) EndsAt() time.Time { return c.StartsAt.Add(c.SeasonDuratio
 func (c SeasonConfig) Validate() error {
 	var errs []error
 	add := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
+	if r := c.Hopper.ReturnChance; r < 0 || r > 1 {
+		add("hopper.returnChance (%v): want 0 to 1", r)
+	}
 	if strings.TrimSpace(c.Name) == "" {
 		add("name: must not be empty")
 	}

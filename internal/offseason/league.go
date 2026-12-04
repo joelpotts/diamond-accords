@@ -24,6 +24,9 @@ type Team struct {
 	domain.Team      // the current Roster and Lineup
 	FinalRank   int  // in the season just audited: 1 = champion (E18.2); 0 = unknown
 	Dirty       bool // lineup or roster changed
+	// RosterChanged: its players changed (the Hopper, E22.1), so the save
+	// rewrites its roster entries too, not only its lineup.
+	RosterChanged bool
 }
 
 // Player is one player of the league.

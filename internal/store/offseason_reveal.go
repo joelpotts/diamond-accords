@@ -85,6 +85,8 @@ type RevealView struct {
 	TeamsByID map[string]TeamRef
 	// AbilityNames are every ability's public name, by ID.
 	AbilityNames map[string]string
+	// Hopper is the Reveal's Hopper reset (E22.1), or nil.
+	Hopper *HopperResetView
 }
 
 // Sky is a season's sky colour.
@@ -194,6 +196,16 @@ func (s *Store) OffseasonReveal(ctx context.Context, season string) (*RevealView
 				}
 			}
 			v.Teams[i].Changes = append(v.Teams[i].Changes, c)
+		}
+		_, resets, err := loadHopperResets(ctx, q)
+		if err != nil {
+			return err
+		}
+		for i := range resets {
+			if resets[i].SeasonID == season {
+				v.Hopper = &resets[i]
+				break
+			}
 		}
 		return nil
 	})

@@ -152,6 +152,14 @@ type GearType struct {
 	Definition  string `json:"definition"`
 }
 
+type HopperPool struct {
+	PlayerID      string `json:"player_id"`
+	LeftTeamID    string `json:"left_team_id"`
+	Position      string `json:"position"`
+	EnteredSeason int64  `json:"entered_season"`
+	EnteredAt     string `json:"entered_at"`
+}
+
 type League struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`

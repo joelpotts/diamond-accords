@@ -623,6 +623,8 @@ export interface PlayerDetailDTO extends PlayerSummaryDTO {
   abilities: AbilitySummary[]
   /** the player's gear (E20.3), slot order bat, glove, kit; empty slots absent */
   gear: GearDTO[]
+  /** the player's Hopper history (E22.1): only for a player who has been in the pool */
+  hopper?: PlayerHopperDTO
   season: {
     id: string
     avg?: number
@@ -833,4 +835,37 @@ export interface GearEventDTO {
 export interface GearPageDTO {
   piece: GearDTO
   history: GearEventDTO[]
+}
+
+/** A player's trips into and out of the Hopper pool (E22.1). */
+export interface PlayerHopperDTO {
+  inPool: boolean
+  /** oldest first: entered names the team they left, returned the team they joined */
+  events: { seasonNumber: number; kind: 'entered' | 'returned'; team: TeamRef }[]
+}
+
+/** Who took a slot in a Hopper reset (E22.1). */
+export interface HopperArrivalDTO {
+  player: PlayerRef
+  order: number
+  position: string
+  fromHopper: boolean
+  lastTeam?: TeamRef
+  lastSeasonNumber?: number
+}
+
+/** GET /hopper (E22.1): the pool and every reset, newest first. */
+export interface HopperDTO {
+  pool: {
+    count: number
+    /** by entered season, then player ID; visible ratings only */
+    players: { player: PlayerSummaryDTO; lastTeam: TeamRef; enteredSeasonNumber: number }[]
+  }
+  resets: {
+    seasonId: string
+    seasonNumber: number
+    team: TeamRef
+    returns: number
+    arrived: HopperArrivalDTO[]
+  }[]
 }

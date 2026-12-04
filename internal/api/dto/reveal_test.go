@@ -128,3 +128,48 @@ func pref(t *testing.T, id string, names map[string]store.PlayerName) string {
 	b, _ := json.Marshal(NewPlayerRef(id, names))
 	return string(b)
 }
+
+// reveal.hopper (E22.1): the team, crowns before, the departed and the
+// arrived in batting order, a return with its last team and season.
+func TestRevealHopper(t *testing.T) {
+	ants, bees := store.TeamRef{ID: "A", Name: "Ants"}, store.TeamRef{ID: "B", Name: "Bees"}
+	v := &store.RevealView{PublishedAt: "2026-02-01T12:00:00Z", Hopper: &store.HopperResetView{
+		Team: ants, CrownsBefore: 3,
+		Departed: []store.HopperDeparture{{PlayerID: "p1", Order: 1, Position: "SS"}},
+		Arrived: []store.HopperArrival{
+			{PlayerID: "p9", Order: 1, Position: "SS", FromHopper: true, LastTeam: bees, LastSeasonNumber: 3},
+			{PlayerID: "p_new", Order: 2, Position: "P"},
+		},
+	}}
+	if ids := RevealPlayerIDs(v); !slices.Equal(ids, []string{"p1", "p9", "p_new"}) {
+		t.Errorf("ids %v", ids)
+	}
+	b, _ := json.Marshal(NewRevealDTO(v, map[string]store.PlayerName{"p9": {ID: "p9", FirstName: "Rex", LastName: "Calloway", Nickname: "The Piston"}}).Hopper)
+	var m map[string]any
+	_ = json.Unmarshal(b, &m)
+	keys := func(m map[string]any) string {
+		ks := make([]string, 0, len(m))
+		for k := range m {
+			ks = append(ks, k)
+		}
+		slices.Sort(ks)
+		return strings.Join(ks, ",")
+	}
+	if got := keys(m); got != "arrived,crownsBefore,departed,team" || m["crownsBefore"].(float64) != 3 {
+		t.Errorf("hopper %s", b)
+	}
+	arr := m["arrived"].([]any)
+	back, fresh := arr[0].(map[string]any), arr[1].(map[string]any)
+	if got := keys(back); got != "fromHopper,lastSeasonNumber,lastTeam,order,player,position" || back["player"].(map[string]any)["displayName"] != `Rex "The Piston" Calloway` {
+		t.Errorf("return %v", back)
+	}
+	if got := keys(fresh); got != "fromHopper,order,player,position" || fresh["fromHopper"] != false {
+		t.Errorf("new player %v", fresh)
+	}
+	if got := keys(m["departed"].([]any)[0].(map[string]any)); got != "order,player,position" {
+		t.Errorf("departed keys %s", got)
+	}
+	if NewRevealDTO(&store.RevealView{}, nil).Hopper != nil {
+		t.Error("hopper without a reset")
+	}
+}

@@ -9,7 +9,7 @@
 | **Blocks** | E22.2, E23.2, E23.3, E23.4 |
 | **Plan refs** | M5 plan §1 (Dynasties, Returning players, Roster churn), §2 (the Reveal), §8.7 (the Hopper and gear), §11.1, §12 (`capsule_pool`), §16 |
 | **Area** | backend |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-11-26 (planned):** Provide the real `HopperHistory` that E19.3's Heirloom reads (its default says no reset has happened, so Heirloom is never eligible before this story).
 
@@ -26,6 +26,18 @@
 As a fan, I want a team that wins its third crown to go back into the Great Hopper at the end of the Reveal, and to see now and then an old face come back out of it, so that dynasties end and the league's history keeps turning up.
 
 ## Context
+
+**Revised 2026-12-04 (implemented):** differences from the text below.
+- **No `store.HopperReset`.** The reset is a pure `hopper.Step` (`internal/league/hopper/step.go`) implementing E19.6's `offseason.HopperStep`: it swaps the team's nine in memory (arrivals added to `League.Players`, departed players left with no team), moves their gear to the Lost & Found through E20.2's helpers, and returns the ledger rows. `weekend.HopperSteps(genCfg)` builds it as `Revealer.Steps` when a team has three crowns (crowns, pool and `returnChance` loaded from the database). The Revealer saves the league (`store.SaveOffseasonLeague`, which now rewrites a team's roster entries when the new `offseason.Team.RosterChanged` is set), the gear, then `store.SaveHopper`, which derives the `hopper_pool` inserts and deletes and the crown reset from the Hopper ledger rows.
+- **Arrival IDs follow E16.2's scheme, not `p-h<N>-<team>-<slot>`:** `p_` + 12 hex digits of `rng.Hash64(seasonSeed, "hopper-player-id", teamID, order)` (`hopper.IDFor`). E16.2 made league IDs name no team because a player can leave through the Hopper; a team-named Hopper ID would carry that problem straight back. The season seed is part of the hash, so a team Hoppered twice gets different IDs.
+- **Signatures:** `hopper.Generate` returns `(domain.Player, error)` and `hopper.Draw` returns `([]Arrival, error)`; `Draw` sets a new player's ID. `PoolEntry` also carries `Generated` (attributes version 1) and `AbilityMeta`, so a returning player keeps their growth-cap base and abilities' meta. `Slot.TeamID` is a `domain.TeamID`.
+- **Settlements:** E19.6's Reveal already skips a Hoppered team's item *and* Settlement (and runs its team ability), so neither E19.6 nor E21.2 needs another "skip this team" check.
+- **Ledger order:** `hopper_reset`, the nine `hopper_out`, the `gear` rows of the pieces they held (source `hopper`), then the nine `hopper_in`; all with source `hopper` and reveal order n + 1. Numbers in `extra` read back as JSON numbers.
+- **A returning field player** gets a new attributes version only when their visible ratings change for the new position (`savePlayerWith`'s rule: attributes are unchanged).
+- **Config:** besides `config/season.dev.yaml`, the dev cycle's `config/cycle.dev.yaml` sets `hopper.returnChance: 0.5`: persistent-league seasons are built from `season.default.yaml` plus the cycle's overrides, so that's where the dev cycle reads it. A season stored before E22.1 uses 0.05. It's not one of the public config keys.
+- **`GET /hopper`'s** `arrived` entries also carry `order`. `Auditor.HopperCalls` is `weekend.ThirdCrown`; Heirloom's history is `store.LoadHopperHistory`, set as `Context.Hopper` in both the Audit and the Reveal.
+- **The worked example's `u` values** are illustrative; the tests check the rules (`TestDrawProperties` over 2,000 seeds, `TestReturnShare` over 100,000 slots, the edge cases), the step on a fixture league (`TestStep`, `TestStepInTheReveal`, where a Talent Subpoena that copied from the champion earlier in the Reveal still applies) and a full Audit and Reveal on a database (`TestHopperReset`, `TestHopperResetIsDeterministic`, with three forced returns).
+- **Readers:** `store.Players` lists only players on a roster in the season, so pool players drop out of player lists; `GET /players/{id}` already handles a player with no team. `cmd/seed --reset` deletes `hopper_pool` with the players.
 
 **Product decisions (already made):**
 - **Three titles in total** (not in a row) send a team into the Hopper (M5 plan §1, §11.1). A title adds a crown at Friday's close (E18.2). The Hopper reset happens **at the end of Sunday's Reveal**, as its last and climactic step (§2, §11.1).
@@ -63,7 +75,7 @@ As a fan, I want a team that wins its third crown to go back into the Great Hopp
 
 ## Scope
 
-- [ ] **Migration** `migrations/000NN_hopper_pool.sql` (`make migrate-new name=hopper_pool`):
+- [x] **Migration** `migrations/000NN_hopper_pool.sql` (`make migrate-new name=hopper_pool`):
   ```sql
   -- Players in the Great Hopper's pool (E22.1). A row exists only while the
   -- player is in the pool; entering and leaving are in offseason_changes.
@@ -77,8 +89,8 @@ As a fan, I want a team that wins its third crown to go back into the Great Hopp
   CREATE INDEX hopper_pool_eligible ON hopper_pool (position, entered_season);
   ```
   Queries in `queries/hopper.sql` (`make sqlc`): `InsertPoolPlayer`, `DeletePoolPlayer`, `ListPool` (ordered by `player_id`), `CountPool`.
-- [ ] **Config:** `league.SeasonConfig` gains `Hopper HopperConfig` (`returnChance float64`, default 0.05; `config/season.default.yaml`, dev 0.5 in `config/season.dev.yaml`). `Validate` rejects a value outside 0..1. `GET /seasons/{id}` keeps it out of the public `config` (it isn't one of the public keys).
-- [ ] **The Hopper Draw** in a new package `internal/league/hopper` (pure: no `store`, `os`, clock or `database/sql` imports; add it to the purity rules in `.golangci.yml` next to `league/schedule`):
+- [x] **Config:** `league.SeasonConfig` gains `Hopper HopperConfig` (`returnChance float64`, default 0.05; `config/season.default.yaml`, dev 0.5 in `config/season.dev.yaml`). `Validate` rejects a value outside 0..1. `GET /seasons/{id}` keeps it out of the public `config` (it isn't one of the public keys).
+- [x] **The Hopper Draw** in a new package `internal/league/hopper` (pure: no `store`, `os`, clock or `database/sql` imports; add it to the purity rules in `.golangci.yml` next to `league/schedule`):
   ```go
   // Slot is one place in a team's lineup that needs a player.
   type Slot struct {
@@ -112,8 +124,8 @@ As a fan, I want a team that wins its third crown to go back into the Great Hopp
   1. `r := rng.New(seasonSeed).Stream("hopper:" + slot.TeamID + ":" + strconv.Itoa(slot.Order))`: one stream per slot, so a slot's draw never depends on another's.
   2. Eligible = pool entries with `EnteredSeason < season`, not drawn earlier in this call, and `Position == P` for the pitcher slot or `Position != P` for a field slot; sorted by player ID (never map order).
   3. `u := r.Float64()` (always drawn). If `u < returnChance` and eligible is not empty: `i := r.IntN(len(eligible))`, the arrival is `eligible[i]` as they left, with `Positions` set to `[{slot.Position, their old proficiency}]` (a pitcher already has P). Otherwise the arrival is `gen(rng.Hash64(seasonSeed, "hopper", slot.TeamID, strconv.Itoa(slot.Order)), slot)`.
-- [ ] **The generator wrapper** (`internal/league/hopper` or `cmd/server` wiring): calls E16.2's league player function with that seed and the slot's position, in normal mode with the ability pool from `abilities.Registry.Drawable` (as `cmd/seed` does), then sets `ID = "p-h<season>-<teamID>-<order>"`. No gear.
-- [ ] **The reset step** `store.HopperReset(ctx, q, in HopperResetInput)` (or the equivalent in the package that holds E19.6's steps), run **inside E19.6's Reveal transaction, after every other Reveal change**, for each team whose crown count is 3 (at most one per Reveal: one champion per season):
+- [x] **The generator wrapper** (`internal/league/hopper` or `cmd/server` wiring): calls E16.2's league player function with that seed and the slot's position, in normal mode with the ability pool from `abilities.Registry.Drawable` (as `cmd/seed` does), then sets `ID = "p-h<season>-<teamID>-<order>"`. No gear.
+- [x] **The reset step** `store.HopperReset(ctx, q, in HopperResetInput)` (or the equivalent in the package that holds E19.6's steps), run **inside E19.6's Reveal transaction, after every other Reveal change**, for each team whose crown count is 3 (at most one per Reveal: one champion per season):
   1. Load the team's current nine (roster and lineup of the current roster season) and the whole pool.
   2. For each of the nine, in batting order: insert a `hopper_pool` row (`left_team_id`, lineup `position`, `entered_season = N`, `entered_at` = the Reveal time); move every gear piece they hold to the Lost & Found (`holder_player_id = NULL`) with E20.2's gear-move ledger row.
   3. `hopper.Draw` for the nine slots (team ID, order, position), with season N's seed and `returnChance`, and the pool as loaded in step 1 (the nine who just entered are excluded by `EnteredSeason < N` anyway).
@@ -124,13 +136,13 @@ As a fan, I want a team that wins its third crown to go back into the Great Hopp
      - one `hopper_reset` row for the team: before `{"crowns": 3, "players": [nine IDs in batting order]}`, after `{"crowns": 0, "players": [nine IDs]}`;
      - one `hopper_out` row per departing player, in batting order: before `{"teamId", "order", "position"}`, after `{"pool": true}`;
      - one `hopper_in` row per arrival, in batting order: after `{"teamId", "order", "position", "source": "generated"|"pool"}` plus, for a pool player, `"lastTeamId"` and `"lastSeasonNumber"` (the season number their old team's Reveal sent them, i.e. `entered_season`).
-- [ ] **E19.6 integration:** the Hoppered team gets no candidate item and no Settlement (Decisions above); its Reveal entry says so. Plug the reset into E19.6's Hopper extension point (a no-op until now).
-- [ ] **API** (`internal/api`, DTOs in `internal/api/dto`, documented in `docs/api.md`, types in `web/src/types/api.ts`, exact-key tests):
+- [x] **E19.6 integration:** the Hoppered team gets no candidate item and no Settlement (Decisions above); its Reveal entry says so. Plug the reset into E19.6's Hopper extension point (a no-op until now).
+- [x] **API** (`internal/api`, DTOs in `internal/api/dto`, documented in `docs/api.md`, types in `web/src/types/api.ts`, exact-key tests):
   - `GET /seasons/{id}/offseason` (E19.6's): `reveal.hopper` is `null` or
     `{team: TeamRef, crownsBefore: 3, departed: [{player: PlayerRef, order, position}], arrived: [{player: PlayerRef, order, position, fromHopper: boolean, lastTeam?: TeamRef, lastSeasonNumber?: number}]}`, both lists in batting order.
   - `GET /hopper` (new, `max-age=60`): `{pool: {count: number, players: [{player: PlayerSummary, lastTeam: TeamRef, enteredSeasonNumber: number}]}, resets: [{seasonId, seasonNumber, team: TeamRef, returns: number, arrived: [{player: PlayerRef, position, fromHopper, lastTeam?, lastSeasonNumber?}]}]}`, the pool ordered by `enteredSeasonNumber` then player ID, the resets newest first. No `returnChance` (a hidden knob).
   - `GET /players/{id}`: a new optional `hopper` object, present only for a player who has ever been in the pool: `{inPool: boolean, events: [{seasonNumber, kind: "entered"|"returned", team: TeamRef}]}`, oldest first, from the ledger. `entered` names the team they left; `returned` the team they joined. A player in the pool has no `team` (already optional).
-- [ ] **Docs:** `docs/league.md` gets a "The Hopper (E22.1)" section: when a reset happens, the draw algorithm with the worked example below, `hopper_pool`, the ledger kinds and the config key. `docs/schema.md` gets the table.
+- [x] **Docs:** `docs/league.md` gets a "The Hopper (E22.1)" section: when a reset happens, the draw algorithm with the worked example below, `hopper_pool`, the ledger kinds and the config key. `docs/schema.md` gets the table.
 
 ### Worked example
 
@@ -171,17 +183,17 @@ At the end of Season 9's Reveal:
 
 ## Acceptance criteria
 
-- [ ] A team that reaches 3 crowns at a close is Hoppered at the end of that season's Reveal: its nine players are in `hopper_pool`, its current roster and lineup hold nine other players in the same slots and positions, its crowns are 0 and its titles unchanged, and its departing players hold no gear (every piece they held is in the Lost & Found).
-- [ ] The Hoppered team has no candidate item and no Settlement in that Reveal; another team's Reveal change that took from it earlier in the Reveal still applies.
-- [ ] Season N's `roster_entries` and `lineups` are unchanged by the reset (byte-identical before and after).
-- [ ] `hopper.Draw` property test over 2,000 seeds and random pools: the pitcher slot only gets former pitchers or a new player; field slots never get a former pitcher; nobody who entered in the same season is drawn; nobody is drawn twice; an empty pool or no eligible player always generates.
-- [ ] Over 100,000 slot draws with an eligible pool and `returnChance` 0.05, the return share is 0.05 ± 0.003. With `returnChance` 0 nobody returns; with 1 every slot with an eligible player is a return.
-- [ ] A returning player keeps their attributes, abilities and pitches exactly (compared with the row before they entered the pool), has no gear, is removed from `hopper_pool`, and at a field slot plays the slot's position with their old proficiency.
-- [ ] A generated arrival has ID `p-h<N>-<teamID>-<order>`, abilities with `source = 'generated'` and `acquired_season = N`, and no gear; no ID collides with another player's.
-- [ ] Same database state and season seed, same arrivals and the same ledger rows (run twice on copies of one database; compare).
-- [ ] The ledger has one `hopper_reset`, nine `hopper_out` and nine `hopper_in` rows, after every other row of the Reveal in reveal order, with the before/after JSON above.
-- [ ] `GET /seasons/{id}/offseason` has the `reveal.hopper` object (or `null`); `GET /hopper` lists the pool and the resets; `GET /players/{id}` has `hopper` for a player who has been in the pool and none otherwise; exact-key tests cover each; no response holds an attribute, a faction, an origin or `returnChance`.
-- [ ] `returnChance` outside 0..1 fails season-config validation with the key named.
+- [x] A team that reaches 3 crowns at a close is Hoppered at the end of that season's Reveal: its nine players are in `hopper_pool`, its current roster and lineup hold nine other players in the same slots and positions, its crowns are 0 and its titles unchanged, and its departing players hold no gear (every piece they held is in the Lost & Found).
+- [x] The Hoppered team has no candidate item and no Settlement in that Reveal; another team's Reveal change that took from it earlier in the Reveal still applies.
+- [x] Season N's `roster_entries` and `lineups` are unchanged by the reset (byte-identical before and after).
+- [x] `hopper.Draw` property test over 2,000 seeds and random pools: the pitcher slot only gets former pitchers or a new player; field slots never get a former pitcher; nobody who entered in the same season is drawn; nobody is drawn twice; an empty pool or no eligible player always generates.
+- [x] Over 100,000 slot draws with an eligible pool and `returnChance` 0.05, the return share is 0.05 ± 0.003. With `returnChance` 0 nobody returns; with 1 every slot with an eligible player is a return.
+- [x] A returning player keeps their attributes, abilities and pitches exactly (compared with the row before they entered the pool), has no gear, is removed from `hopper_pool`, and at a field slot plays the slot's position with their old proficiency.
+- [x] A generated arrival has ID `p-h<N>-<teamID>-<order>`, abilities with `source = 'generated'` and `acquired_season = N`, and no gear; no ID collides with another player's.
+- [x] Same database state and season seed, same arrivals and the same ledger rows (run twice on copies of one database; compare).
+- [x] The ledger has one `hopper_reset`, nine `hopper_out` and nine `hopper_in` rows, after every other row of the Reveal in reveal order, with the before/after JSON above.
+- [x] `GET /seasons/{id}/offseason` has the `reveal.hopper` object (or `null`); `GET /hopper` lists the pool and the resets; `GET /players/{id}` has `hopper` for a player who has been in the pool and none otherwise; exact-key tests cover each; no response holds an attribute, a faction, an origin or `returnChance`.
+- [x] `returnChance` outside 0..1 fails season-config validation with the key named.
 
 ## Test plan
 

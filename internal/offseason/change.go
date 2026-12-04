@@ -14,18 +14,22 @@ type ChangeKind string
 // migrate): gear moves (E20.2), team_ability (E21.3), hopper_out and
 // hopper_in (E22.1).
 const (
-	ChangeAttributes ChangeKind = "attributes" // one player's attributes (one or more)
-	ChangeAbility    ChangeKind = "ability"    // gained one (and maybe forgot one)
-	ChangePitch      ChangeKind = "pitch"      // learned or regraded a pitch
-	ChangeBats       ChangeKind = "bats"
-	ChangePositions  ChangeKind = "positions"
-	ChangeLineup     ChangeKind = "lineup" // a team's batting order
-	ChangeNone       ChangeKind = "none"   // the drawn item couldn't change anything (E19.6)
-	ChangeGear       ChangeKind = "gear"   // one gear event: made, moved, upgraded, crafted, melted, lost (E20.2)
+	ChangeAttributes  ChangeKind = "attributes" // one player's attributes (one or more)
+	ChangeAbility     ChangeKind = "ability"    // gained one (and maybe forgot one)
+	ChangePitch       ChangeKind = "pitch"      // learned or regraded a pitch
+	ChangeBats        ChangeKind = "bats"
+	ChangePositions   ChangeKind = "positions"
+	ChangeLineup      ChangeKind = "lineup"       // a team's batting order
+	ChangeNone        ChangeKind = "none"         // the drawn item couldn't change anything (E19.6)
+	ChangeGear        ChangeKind = "gear"         // one gear event: made, moved, upgraded, crafted, melted, lost (E20.2)
+	ChangeHopperReset ChangeKind = "hopper_reset" // a team went into the Hopper (E22.1)
+	ChangeHopperOut   ChangeKind = "hopper_out"   // one of its players entered the pool
+	ChangeHopperIn    ChangeKind = "hopper_in"    // one arrival in its lineup
 )
 
 // ChangeKinds are the known kinds; later stories append.
-var ChangeKinds = []ChangeKind{ChangeAttributes, ChangeAbility, ChangePitch, ChangeBats, ChangePositions, ChangeLineup, ChangeNone, ChangeGear}
+var ChangeKinds = []ChangeKind{ChangeAttributes, ChangeAbility, ChangePitch, ChangeBats, ChangePositions, ChangeLineup, ChangeNone, ChangeGear,
+	ChangeHopperReset, ChangeHopperOut, ChangeHopperIn}
 
 // Valid reports whether k is a known kind.
 func (k ChangeKind) Valid() bool { return slices.Contains(ChangeKinds, k) }

@@ -18,7 +18,7 @@ type RevealDTO struct {
 	PublishedAt string          `json:"publishedAt"`
 	Sky         *SkyDTO         `json:"sky,omitempty"` // next season's sky (E18.2)
 	Teams       []RevealTeamDTO `json:"teams"`
-	Hopper      any             `json:"hopper"` // null until E22.1
+	Hopper      *HopperResetDTO `json:"hopper"` // the Hopper reset (E22.1), or null
 }
 
 // SkyDTO is a sky colour.
@@ -163,6 +163,9 @@ func RevealPlayerIDs(v *store.RevealView) []string {
 			}
 		}
 	}
+	if v.Hopper != nil {
+		ids = append(ids, HopperPlayerIDs(*v.Hopper)...)
+	}
 	slices.Sort(ids)
 	return slices.Compact(ids)
 }
@@ -172,7 +175,7 @@ func NewRevealDTO(v *store.RevealView, names map[string]store.PlayerName) *Revea
 	if v == nil {
 		return nil
 	}
-	out := &RevealDTO{PublishedAt: v.PublishedAt, Teams: []RevealTeamDTO{}}
+	out := &RevealDTO{PublishedAt: v.PublishedAt, Teams: []RevealTeamDTO{}, Hopper: NewHopperResetDTO(v.Hopper, names)}
 	if v.Sky != nil {
 		out.Sky = &SkyDTO{Name: v.Sky.Name, Color: v.Sky.Hex}
 	}

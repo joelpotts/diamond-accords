@@ -203,3 +203,29 @@ Try it with `simcli schedule` (see [cmd/simcli/README.md](../cmd/simcli/README.m
 
 A whole dev season (60 games, fast mode, a restart halfway) runs in about 1.5 s in `TestSchedulerSeasonEndToEndWithRestart`.
 
+## The Hopper (E22.1)
+
+A team that wins its **third crown** (three titles in total, not in a row: `teams.crowns`, +1 at each close, E18.2) goes back into the Great Hopper at the **end of Sunday's Reveal**, its last step.
+
+**What happens** (`hopper.Step`, `internal/league/hopper`, pure; plugged into the Reveal as `offseason.Steps.Hopper` by `weekend.HopperSteps`):
+- The Audit gives the team no candidates (`weekend.ThirdCrown` as `Auditor.HopperCalls`), and the Reveal skips its item and Settlement; its team-ability step still runs. Other teams' changes that take from it earlier in the Reveal (a Heist, a Talent Subpoena) still apply, against the players it had then.
+- Its nine players go into the **pool** (`hopper_pool`), keeping their attributes, abilities, pitches and history. Every gear piece they hold goes to the **Lost & Found** (a `lost` gear event, source `hopper`).
+- The **Hopper Draw** fills the nine slots: each arrival takes the departing player's batting-order slot and position, so the lineup's shape is unchanged.
+- Its **crowns go back to 0**; its name, park, colours and all-time titles stay.
+- Only the current roster season (`league.CurrentRosterSeason`) is rewritten (roster and lineup); season N's own `roster_entries` and `lineups` are never touched.
+
+**The Hopper Draw** (`hopper.Draw`), the one function that supplies every new player the league needs. For each slot, in batting order:
+1. Its own stream, `hopper:<teamID>:<order>` of the season seed.
+2. Eligible pool players: entered **before** this season, not drawn earlier in this draw, a former pitcher (`hopper_pool.position = 'P'`) for the pitcher slot and a former position player for a field slot; sorted by player ID.
+3. `u = r.Float64()`, always drawn. Below `hopper.returnChance` with someone eligible: `r.IntN(len(eligible))` picks who returns, as they left, playing the slot's position with their old proficiency (a new attributes version when their visible ratings change). Otherwise a **new player**: E16.2's league player generator (normal mode, the seeding ability pool, abilities `source = generated`, `acquired_season = N`) seeded with `rng.Hash64(seasonSeed, "hopper", teamID, order)`, with the ID `p_` + 12 hex digits of `rng.Hash64(seasonSeed, "hopper-player-id", teamID, order)`, like E16.2's IDs. New players arrive with no gear.
+
+Worked example: Season 9, the Dreamdeck Snoozers win their third crown; the pool holds the OmniDyne Ironclads' pitcher and 7 fielders from Season 3. At the end of the Reveal the Snoozers' nine enter the pool (17 rows, 8 eligible). Slot 2 (P) draws `u = 0.031 < 0.05`: the Ironclads' pitcher returns at P. Slot 4 (SS) draws `u = 0.048`: `IntN(7) = 4` picks the 5th fielder by ID, who left as LF with proficiency 61 and returns at SS, `positions = [{SS, 61}]`. The other seven slots generate. About 0.45 returns per reset are expected at 5%.
+
+**Config:** `hopper: { returnChance: 0.05 }` in the season config (`config/season.default.yaml`; the dev cycle, `config/cycle.dev.yaml`, and `config/season.dev.yaml` use 0.5 so returns show up). Validated to 0-1; read from season N's stored config (0.05 for a season stored before E22.1); never public. The crown count is a constant, `hopper.Crowns` = 3.
+
+**Stored** (in the Reveal's transaction): the new players and the team's roster and lineup (`store.SaveOffseasonLeague`, `Team.RosterChanged`), the gear moves (`store.SaveOffseasonGear`), then `store.SaveHopper`, which reads the Hopper ledger rows: each `hopper_out` inserts a `hopper_pool` row, each `hopper_in` from the pool deletes one, each `hopper_reset` sets the team's crowns to 0.
+
+**The ledger** (source `hopper`, reveal order n + 1, after every other row): one `hopper_reset` (before `{crowns, players}`, after `{crowns: 0, players}`), a `hopper_out` per departing player in batting order (before `{teamId, order, position}`, after `{pool: true}`), the `gear` rows of their pieces, and a `hopper_in` per arrival (after `{teamId, order, position, source: generated|pool}`, plus `lastTeamId` and `lastSeasonNumber` for a return). Heirloom (E19.3) reads the latest reset's `hopper_out` players (`store.LoadHopperHistory`, set as `Context.Hopper` in the Audit and the Reveal).
+
+**API:** `reveal.hopper` on `GET /seasons/{id}/offseason`, `GET /hopper` (the pool and the resets) and `hopper` on `GET /players/{id}` ([api.md](api.md)).
+

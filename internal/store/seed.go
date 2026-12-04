@@ -102,7 +102,7 @@ func checkSameLeague(ctx context.Context, q *db.Queries, want gen.LeagueOptions)
 // Seasons and ability definitions are kept; they aren't generated data.
 func resetReferenceData(ctx context.Context, tx *sql.Tx) error {
 	for _, table := range []string{
-		"gear_events", "gear", "lineups", "roster_entries", "player_abilities", "player_pitches", "player_attributes",
+		"gear_events", "gear", "hopper_pool", "lineups", "roster_entries", "player_abilities", "player_pitches", "player_attributes",
 		"players", "teams", "divisions", "leagues", "league_meta",
 	} {
 		// table comes from the fixed list above, never from input.
