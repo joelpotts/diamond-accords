@@ -1,0 +1,66 @@
+# Custom-piece name words (E20.1): "<Owner>'s <Word> <Noun>".
+# One per line; order matters (picks are by index), so append only.
+Thunderclap
+Moonbeam
+Jackhammer
+Lightning
+Blockbuster
+Afterburner
+Neon
+Chrome
+Comet
+Hot Rod
+Turbo
+Supernova
+Wrecking Ball
+Laser
+Rocket
+Gravity
+Volcano
+Disco
+Platinum
+Jetstream
+Avalanche
+Firecracker
+Nitro
+Starlight
+Tornado
+Hammerhead
+Midnight
+Daybreak
+Overdrive
+Sonic
+Quantum
+Bulldozer
+Dynamo
+Cyclone
+Whirlwind
+Gold Rush
+Lucky Seven
+Jackpot
+Grand Slam
+Showstopper
+Heartbreaker
+Earthquake
+Riptide
+Boomerang
+Wildcat
+Haymaker
+Knockout
+Glitter
+Meteor
+Satellite
+Megawatt
+Prime Time
+Encore
+Sunburst
+Jukebox
+Pinwheel
+Kaiju
+Snapdragon
+Firefly
+Wavelength
+Hotline
+Mainframe
+Payday
+Undertow

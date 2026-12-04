@@ -25,6 +25,7 @@ import (
 	"baseball-sim/internal/engine"
 	"baseball-sim/internal/flavor"
 	"baseball-sim/internal/games"
+	"baseball-sim/internal/gear"
 	"baseball-sim/internal/league"
 	"baseball-sim/internal/league/schedule"
 	"baseball-sim/internal/logging"
@@ -51,6 +52,8 @@ type app struct {
 	categories    *offseason.CategoryPool // content/categories, validated at start (E18.3); the Audit (E18.4) draws from it
 	sky           []league.SkyColor       // content/sky/colors.yaml, validated at start (E18.2); the close picks next season's sky
 	items         *offseason.Registry     // content/items and the code items, validated at start (E19.1); the Audit draws from them, the Reveal applies them
+	gear          *gear.Catalog           // content/gear, validated at start (E20.1); its types are upserted at every boot
+	gearConfig    gear.Config             // config/gear.yaml (embedded)
 
 	// The persistent league (E16.2): the league file, validated at start,
 	// its hash, and what seeding it needs.
@@ -113,9 +116,14 @@ type gameServices struct {
 
 // newBuilder makes each game's setup. Its hooks: the global ones (the
 // weather, E10.1; flavor events, E10.4), then each roster's abilities (E9.2).
+// Players carry their gear (E20.1).
 func newBuilder(a app, st *store.Store) *games.Builder {
-	return &games.Builder{Store: st, Constants: a.constants,
+	b := &games.Builder{Store: st, Constants: a.constants, Abilities: a.abilities,
 		Planner: games.Planners{games.GlobalEvents{Flavor: a.flavor}, games.RosterAbilities{Registry: a.abilities}}}
+	if st != nil {
+		b.Gear = st
+	}
+	return b
 }
 
 func newGameServices(a app, st *store.Store) gameServices {
@@ -221,13 +229,19 @@ func setup(logOut io.Writer) (app, error) {
 	if err != nil {
 		return app{}, fmt.Errorf("startup: %w", err)
 	}
+	// Gear (E20.1): a broken catalog stops the server too.
+	gearCatalog, err := gear.LoadDir(filepath.Join(cfg.ContentDir, "gear"), gear.Options{Abilities: abilityRegistry})
+	if err != nil {
+		return app{}, fmt.Errorf("startup: %w", err)
+	}
 	// Next season's sky colours (E18.2): a broken list stops the server too.
 	sky, err := league.LoadSkyColors(os.DirFS(cfg.ContentDir))
 	if err != nil {
 		return app{}, fmt.Errorf("startup: %w", err)
 	}
 	a := app{cfg: cfg, logger: logger, constants: constants, engineVersion: engine.Version(constants),
-		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog, categories: categories, sky: sky, items: items, weights: weights}
+		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog, categories: categories, sky: sky, items: items, weights: weights,
+		gear: gearCatalog, gearConfig: gear.DefaultConfig()}
 
 	// The persistent league (E16.2): names and the league file, validated
 	// here so a broken file stops the server before it touches the database.
@@ -264,7 +278,7 @@ func setup(logOut io.Writer) (app, error) {
 	// Config implements slog.LogValuer, so the admin token is masked here.
 	_, spaSource := spaFS(cfg.SPADir)
 	logger.Info("server starting", "config", cfg, "version", version, "web_app", spaSource, "engine_version", a.engineVersion, "narration_version", lib.Version(),
-		"abilities", len(abilityRegistry.IDs()), "flavor_events", flavorCatalog.Len())
+		"abilities", len(abilityRegistry.IDs()), "flavor_events", flavorCatalog.Len(), "gear_types", len(gearCatalog.IDs()))
 	return a, nil
 }
 
@@ -272,10 +286,21 @@ func setup(logOut io.Writer) (app, error) {
 // stored league against it (E16.2), and logs the outcome. A random league
 // (cmd/seed --teams) is left alone: the persistent league is off.
 func bootLeague(ctx context.Context, a app, st *store.Store) (league.BootResult, error) {
-	res, err := league.Boot(ctx, league.BootDeps{
+	// Gear types first (E20.1): starting gear and every later piece refer
+	// to them.
+	if a.gear != nil {
+		if err := st.UpsertGearTypes(ctx, a.gear.Types()); err != nil {
+			return league.BootResult{}, err
+		}
+	}
+	d := league.BootDeps{
 		Store: st, File: a.leagueFile, FileHash: a.leagueHash, Gen: a.genCfg, Weights: a.weights,
 		Abilities: a.abilityRows, Logger: a.logger,
-	})
+	}
+	if a.gear != nil {
+		d.StartingGear = league.StartingGear(a.gear, a.gearConfig, a.leagueFile.Seed)
+	}
+	res, err := league.Boot(ctx, d)
 	if err != nil {
 		return res, err
 	}

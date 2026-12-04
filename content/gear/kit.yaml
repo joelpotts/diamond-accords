@@ -1,0 +1,149 @@
+# Gear: kit, anything worn or carried (E20.1). Format and rules: README.md.
+- id: instant_replay_visor
+  name: "Instant-Replay Visor"
+  noun: "Visor"
+  description: "Shows every pitch again, slower, from a better angle."
+  slot: kit
+  rarity: standard
+  bonuses: {Eye: 4}
+  upgrade: {attr: AvoidK, ability: third_eye}
+  faction: NovaCast
+  origin: "NovaCast pipes its own replay feed into the lens and charges the league for the license."
+
+- id: glow_cleats
+  name: "Glow-Cleats"
+  noun: "Cleats"
+  description: "Light up with every step. Easy to spot, hard to catch."
+  slot: kit
+  rarity: standard
+  bonuses: {Stealing: 3}
+  upgrade: {attr: Speed, ability: speed_demon}
+  faction: Helios
+  origin: "Helios put a solar cell in each heel and markets every stolen base as clean energy."
+
+- id: firewall_chest_protector
+  name: "Firewall Chest Protector"
+  noun: "Protector"
+  description: "Nothing gets through. Updates itself overnight."
+  slot: kit
+  rarity: standard
+  bonuses: {Blocking: 4}
+  for: position
+  positions: [C]
+  upgrade: {attr: Framing, ability: code_of_honor}
+  faction: Byte Knights
+  origin: "The Byte Knights flash new firmware onto it every night and refuse to say what changed."
+
+- id: eternal_rosin_bag
+  name: "Eternal Rosin Bag"
+  noun: "Rosin Bag"
+  description: "It has never run out. It never will."
+  slot: kit
+  rarity: standard
+  bonuses: {Control: 4}
+  for: pitcher
+  upgrade: {attr: Composure, ability: seventh_heaven}
+  faction: Church of the Infinite Inning
+  origin: "The Church blesses each bag at a service that has not technically ended since it began."
+
+- id: high_score_wristbands
+  name: "High-Score Wristbands"
+  noun: "Wristbands"
+  description: "Keep a running tally of extra-base hits. Very competitive."
+  slot: kit
+  rarity: standard
+  bonuses: {Gap: 3}
+  upgrade: {attr: Contact, ability: pack_mentality}
+  faction: Arcadia
+  origin: "Arcadia sewed a scoreboard into a sweatband and added a leaderboard nobody can opt out of."
+
+- id: mag_lev_spikes
+  name: "Mag-Lev Spikes"
+  noun: "Spikes"
+  description: "Hover a quarter-inch off the basepaths. Mind the gap."
+  slot: kit
+  rarity: standard
+  bonuses: {Speed: 3}
+  upgrade: {attr: BaseRunning, ability: speed_demon}
+  faction: Maglev Transit
+  origin: "Maglev Transit cut them from a decommissioned train's levitation coils and kept the door chime."
+
+- id: torque_arm_brace
+  name: "Torque Arm Brace"
+  noun: "Arm Brace"
+  description: "Tightens with every pitch. Arms are not weapons."
+  slot: kit
+  rarity: standard
+  bonuses: {Velocity: 3}
+  for: pitcher
+  upgrade: {attr: Movement, ability: high_voltage}
+  faction: OmniDyne
+  origin: "OmniDyne built it as a torque wrench and found the pitching market far less regulated."
+
+- id: hover_cleats
+  name: "Hover-Cleats"
+  noun: "Cleats"
+  description: "Lift off on the first step, land on second."
+  slot: kit
+  rarity: custom
+  bonuses: {Speed: 4, BaseRunning: 2}
+  upgrade: {ability: speed_demon}
+  faction: Aurelian
+  origin: "Aurelian sells them as executive footwear for people who prefer not to touch the ground."
+
+- id: robo_pup_bat_boy
+  name: "Robo-Pup Bat Boy"
+  noun: "Bat Boy"
+  description: "Fetches bats, wags at runs, and is loyal to one player only."
+  slot: kit
+  rarity: custom
+  bonuses: {BaseRunning: 4, Speed: 2}
+  upgrade: {ability: pack_mentality}
+  faction: Petronix
+  origin: "Petronix imprints each unit on its first owner and ships no instructions for a second one."
+
+- id: monastery_cap
+  name: "Monastery Cap"
+  noun: "Cap"
+  description: "Woven by hand, in silence. Whoever wears it is very calm."
+  slot: kit
+  rarity: custom
+  bonuses: {Control: 3, Composure: 3}
+  for: pitcher
+  upgrade: {ability: strikeout_artist}
+  faction: Order of the Horsehide
+  origin: "The Order weaves one cap a season and considers asking how long it took a breach of etiquette."
+
+- id: lag_spike_cleats
+  name: "Lag-Spike Cleats"
+  noun: "Cleats"
+  description: "The runner always arrives a moment before the throw does."
+  slot: kit
+  rarity: custom
+  bonuses: {Stealing: 4, Speed: 2}
+  upgrade: {ability: speed_demon}
+  faction: PingPoint
+  origin: "PingPoint routes every step through its fastest server and blames the defense for the latency."
+
+- id: bottomless_cola_rally_cap
+  name: "Bottomless Cola Rally Cap"
+  noun: "Rally Cap"
+  description: "Refills itself. Nobody asks from where."
+  slot: kit
+  rarity: prototype
+  bonuses: {Clutch: 4, Contact: 2}
+  ability: sugar_rush
+  faction: Gulp
+  origin: "Gulp connected a cup holder to the stadium fountain line and calls it a loyalty program."
+
+- id: overclock_sleeve
+  name: "Overclock Sleeve"
+  noun: "Sleeve"
+  description: "Runs hot for the first three innings. That's normal."
+  slot: kit
+  rarity: prototype
+  bonuses: {Velocity: 3, Movement: 3}
+  ability: overclocked
+  for: pitcher
+  faction: Byte Knights
+  origin: "The Byte Knights removed the thermal limiter and issued a patch note that just says yes."

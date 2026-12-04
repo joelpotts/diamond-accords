@@ -2,6 +2,8 @@
 
 `internal/domain/gen` generates leagues, teams, parks and players from a seed (E1.3, E1.4). Their **names** follow [lore.md](../lore.md) (E1.7): the teams belong to the Sprawl's megacorps and factions, the parks to them, and players sound like action figures. This page covers where the names come from and the rules they follow.
 
+**Random leagues have no gear** (E20.1): starting gear is drawn only when the persistent league is seeded from its file ([gear.md](gear.md#starting-gear)), never in `internal/domain/gen`.
+
 **Names never move anything else.** For a seed, ratings, positions, hands, traits, repertoires, abilities, batting orders and park physics are the same whatever the name files say. Names are drawn from their own random streams, after the things they describe. `TestNamesNeverMoveAnything` pins three leagues with every name blanked; calibration is unaffected.
 
 ## Files: `content/names/`

@@ -1,0 +1,52 @@
+# A minimal valid gear catalog for tests whose ability catalog is small
+# (cmd/seed's): only clutch_gene, which any batter (pitchers bat) draws.
+- id: plain_bat
+  name: "Plain Bat"
+  noun: "Bat"
+  description: "A bat."
+  slot: bat
+  rarity: standard
+  bonuses: {Contact: 3}
+  upgrade: {attr: Eye, ability: clutch_gene}
+  faction: Gulp
+  origin: "Test data."
+- id: plain_glove
+  name: "Plain Glove"
+  noun: "Glove"
+  description: "A glove."
+  slot: glove
+  rarity: standard
+  bonuses: {Hands: 3}
+  upgrade: {attr: Range, ability: clutch_gene}
+  faction: Gulp
+  origin: "Test data."
+- id: plain_cap
+  name: "Plain Cap"
+  noun: "Cap"
+  description: "A cap."
+  slot: kit
+  rarity: standard
+  bonuses: {Speed: 3}
+  upgrade: {attr: Stealing, ability: clutch_gene}
+  faction: Gulp
+  origin: "Test data."
+- id: fancy_bat
+  name: "Fancy Bat"
+  noun: "Bat"
+  description: "A fancy bat."
+  slot: bat
+  rarity: custom
+  bonuses: {Power: 4, Gap: 2}
+  upgrade: {ability: clutch_gene}
+  faction: Gulp
+  origin: "Test data."
+- id: proto_bat
+  name: "Proto Bat"
+  noun: "Bat"
+  description: "A prototype bat."
+  slot: bat
+  rarity: prototype
+  bonuses: {Power: 5}
+  ability: clutch_gene
+  faction: Gulp
+  origin: "Test data."
