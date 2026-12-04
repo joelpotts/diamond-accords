@@ -102,8 +102,12 @@ type TemplateData struct {
 	Weather                                           WeatherInfo
 	Wind                                              WindInfo
 	Ability                                           *AbilityInfo
-	Payload                                           map[string]any // custom event fields (E8.3)
-	Tags                                              Tags
+	// Team and Opponent are the team a custom event is about and the team
+	// it plays (E21.3's team_ability_active, from the payload's side); nil
+	// for other events.
+	Team, Opponent *Team
+	Payload        map[string]any // custom event fields (E8.3)
+	Tags           Tags
 }
 
 // Directory looks up people and teams for a game.
@@ -194,6 +198,17 @@ func BuildData(ev events.Event, prev events.StateSnapshot, dir Directory, tags T
 		}
 		if at, err := events.ParseAbilityTriggered(p); err == nil {
 			d.Ability = &AbilityInfo{ID: at.AbilityID, Name: at.AbilityName, Effect: EffectText(at.Effects)}
+		}
+		// A team's event (E21.3) names the team and its opponent by side.
+		if _, ok := p.Fields["teamId"].(string); ok {
+			if side, ok := p.Fields["side"].(string); ok && (side == "away" || side == "home") {
+				us, them := 0, 1
+				if side == "home" {
+					us, them = 1, 0
+				}
+				t, o := dir.Team(us), dir.Team(them)
+				d.Team, d.Opponent = &t, &o
+			}
 		}
 	case events.WeatherReport:
 		d.Weather = NewWeatherInfo(p)
@@ -380,6 +395,9 @@ func Fixture(t events.Type) (TemplateData, bool) {
 			d.Player = dir.Person("p_3307")
 			d.Ability = &AbilityInfo{ID: "clutch_gene", Name: "Clutch Gene", Effect: "+12 Contact this PA"}
 			d.Payload = customFixtureFields()
+			// Team events (E21.3) name the team and its opponent.
+			t, o := d.Away, d.Home
+			d.Team, d.Opponent = &t, &o
 		}
 		return d, true
 	}
@@ -424,6 +442,9 @@ func customFixtureFields() map[string]any {
 		"reason": "a delay", // Interrupt's Reason (E8.3)
 		// flavor_event (E10.4); the catalog example's fields until then.
 		"eventId": "escaped_specimen", "kind": "action", "specimen": "a two-headed squirrel",
+		// team_ability_active (E21.3).
+		"abilityId": "grudge", "abilityName": "The Grudge", "abilityVersion": "1", "family": "Grudge",
+		"teamId": "t_1", "trigger": "pregame",
 		// gear_moment (E20.3).
 		"serial": "piston-bat-0042", "name": "Hot Sauce's Thunderclap Bat", "ref": "Hot Sauce's Thunderclap Bat",
 		"rarity": "custom", "slot": "bat", "side": "away", "stolen": false,
@@ -451,7 +472,7 @@ func keyType(key string) (events.Type, bool) {
 			return events.Type(rest), true
 		}
 		return "", false
-	case "custom", "ability", "flavor", "gear":
+	case "custom", "ability", "flavor", "gear", "team_ability":
 		return events.TypeCustom, true
 	}
 	if _, ok := events.Lookup(events.Type(head)); !ok {

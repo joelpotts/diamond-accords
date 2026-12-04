@@ -27,6 +27,7 @@ linters:
           files:
             - "**/internal/engine/**"
             - "**/internal/hooks/**"
+            - "**/internal/teamabilities/**"
             - "!**/internal/engine/events/gen/**"
             - "!**/internal/engine/trajectory/gen/**"
             - "!$test"

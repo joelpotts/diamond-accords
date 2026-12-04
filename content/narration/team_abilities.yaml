@@ -1,0 +1,9 @@
+# Team abilities (E21.3): a team's ability for the season announcing
+# itself. Each ability gets its own team_ability.<id>.active key (E21.4,
+# E21.5, E21.2); these generic lines cover any without one. Reference the
+# lore, never explain it: say the team has something going, never why.
+- key: custom.team_ability_active
+  text:
+    - "The {{.Team.Name}} have something extra going today."
+    - "Something is different about the {{.Team.City}} {{.Team.Name}} today."
+    - "The {{.Team.Name}} take the field with a little extra."

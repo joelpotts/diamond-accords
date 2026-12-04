@@ -146,7 +146,7 @@ A game's hooks are stored as **specs**, never as live objects, and hooks are alw
   - a factory's version differs (v1 needs an exact match);
   - a definition's hash differs;
   - a built hook's ID, priority or version differs from its spec.
-- **Kinds:** `global` (the weather, the wind, flavor events), `ability` (a player's ability), `debug` (exhibitions only) and `gear` (E20.3: the gear moments hook, planned by `games.GearMoments` only for a game with Custom or Prototype gear; [gear.md](gear.md#gear-moments-e203)). `NewManifest` refuses any other.
+- **Kinds:** `global` (the weather, the wind, flavor events), `ability` (a player's ability), `debug` (exhibitions only), `gear` (E20.3: the gear moments hook, planned by `games.GearMoments` only for a game with Custom or Prototype gear; [gear.md](gear.md#gear-moments-e203)) and `team` (E21.3: a team's ability for the season, `team:<id>:<team>`, planned by `games.TeamAbilities` from the snapshot's `teamAbilities`; announced at the top of the 1st's `InningStart`, after the weather report and before `inning_start`; [abilities.md](abilities.md#team-abilities-e213)). `NewManifest` refuses any other.
 - **API:** `GET /api/v1/games/{id}` lists each hook's `id`, `kind` and `version`.
 
 ## The weather hook (E10.1)

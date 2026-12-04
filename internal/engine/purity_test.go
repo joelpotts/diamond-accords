@@ -38,10 +38,11 @@ func isForbidden(path string) bool {
 }
 
 // TestEngineIsPure checks internal/engine and internal/hooks, which the
-// engine imports (E8.1).
+// engine imports (E8.1), and internal/teamabilities, whose hooks it runs
+// (E21.3).
 func TestEngineIsPure(t *testing.T) {
 	files := 0
-	for _, root := range []string{".", "../hooks"} {
+	for _, root := range []string{".", "../hooks", "../teamabilities"} {
 		walkPure(t, root, &files)
 	}
 	if files < 10 {

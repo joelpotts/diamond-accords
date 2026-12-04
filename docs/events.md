@@ -911,6 +911,33 @@ Its fields, next to `subtype` and the other named keys. Go type `events.AbilityT
 | `target` | string | self, team, opponent or all |
 | `scaled` (optional) | boolean | the amount scales with a hidden attribute, so it isn't shown (E24.4) |
 
+#### Subtype `team_ability_active` (E21.3)
+
+Its fields, next to `subtype` and the other named keys. Go type `events.TeamAbilityActive`.
+
+| Field | Type | Description |
+|---|---|---|
+| `abilityId` | string | the team ability, e.g. grudge |
+| `abilityName` | string | its display name |
+| `abilityVersion` | string | its version |
+| `family` | string | Grudge, Underdog or Injunction |
+| `teamId` | TeamId | the team it belongs to |
+| `side` | string | away or home |
+| `playerId` (optional) | PlayerId | the player it's about, when it's one player (the pitcher) |
+| `trigger` | string | pregame or first_trigger |
+| `effects` | AbilityEffect[] | its modifiers, target team |
+
+**AbilityEffect**
+
+| Field | Type | Description |
+|---|---|---|
+| `attr` | string | attribute or sim parameter |
+| `op` | string | add, multiply or set |
+| `amount` (optional) | number | the change; omitted when scaled |
+| `duration` | string | ThisPitch, ThisPA, ThisInning, ThisGame, UntilRemoved or NEvents(n) |
+| `target` | string | self, team, opponent or all |
+| `scaled` (optional) | boolean | the amount scales with a hidden attribute, so it isn't shown (E24.4) |
+
 #### Subtype `gear_moment` (E20.3)
 
 Its fields, next to `subtype` and the other named keys. Go type `events.GearMoment`.
