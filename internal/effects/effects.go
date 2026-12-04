@@ -85,6 +85,8 @@ func NewEventView(ev *events.Event) EventView {
 		v.BatterId, v.PitcherId = string(p.BatterID), string(p.PitcherID)
 	case events.Walk:
 		v.BatterId, v.PitcherId = string(p.BatterID), string(p.PitcherID)
+	case events.HitByPitch: // E24.5: Back Up Again arms on it
+		v.BatterId, v.PitcherId = string(p.BatterID), string(p.PitcherID)
 	case events.Pitch:
 		v.BatterId, v.PitcherId = string(p.BatterID), string(p.PitcherID)
 	case events.Fielded:
@@ -92,6 +94,10 @@ func NewEventView(ev *events.Event) EventView {
 	case events.Error:
 		v.FielderId = string(p.FielderID)
 	case events.RunnerAdvance:
+		v.RunnerId = string(p.RunnerID)
+	case events.StolenBase: // E24.5: Speed Demon and Full Tank announce on the owner's steal
+		v.RunnerId = string(p.RunnerID)
+	case events.CaughtStealing:
 		v.RunnerId = string(p.RunnerID)
 	case events.RunScored:
 		v.RunnerId, v.BatterId, v.PitcherId = string(p.RunnerID), string(p.BatterID), string(p.ResponsiblePitcherID)

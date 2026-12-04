@@ -61,6 +61,17 @@ func TestEventView(t *testing.T) {
 	if v := effects.NewEventView(hr); v.Distance != 451 || v.BatterId != "b" || v.PitcherId != "p" || v.Side != "away" {
 		t.Errorf("home run %+v", v)
 	}
+	// A steal and a caught stealing (E24.5): the runner.
+	for _, p := range []events.Payload{events.StolenBase{RunnerID: "r", From: 1, To: 2}, events.CaughtStealing{RunnerID: "r", From: 1, To: 2}} {
+		if v := effects.NewEventView(&events.Event{Type: p.EventType(), Payload: p}); v.RunnerId != "r" {
+			t.Errorf("%T: %+v", p, v)
+		}
+	}
+	// Hit by a pitch (E24.5): the batter and the pitcher.
+	hbp := &events.Event{Type: events.TypeHitByPitch, Payload: events.HitByPitch{BatterID: "b", PitcherID: "p"}}
+	if v := effects.NewEventView(hbp); v.BatterId != "b" || v.PitcherId != "p" {
+		t.Errorf("hit by pitch %+v", v)
+	}
 	fl := &events.Event{Type: events.TypeCustom, Payload: events.Custom{Subtype: "flavor_event", Fields: map[string]any{"eventId": "brownout", "kind": "hindrance"}}}
 	if v := effects.NewEventView(fl); v.EventId != "brownout" || v.Kind != "hindrance" || v.Subtype != "flavor_event" {
 		t.Errorf("flavor %+v", v)
