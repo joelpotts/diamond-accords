@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	balance "baseball-sim/internal/calibration/abilities"
 )
 
 // simcli team-abilities (E21.4): the same output for any --workers, a
@@ -42,6 +44,9 @@ func TestTeamAbilitiesCommand(t *testing.T) {
 	if runs := r.Metrics[0]; runs.Name != "runs/game" || runs.Delta.CILow <= 0 {
 		t.Errorf("the Grudge didn't add runs: %+v", runs)
 	}
+	if r.Flags == nil || len(r.Flags) != 0 {
+		t.Errorf("flags %v, want an empty list", r.Flags)
+	}
 
 	for name, a := range map[string][]string{
 		"no ability":      {"--games", "10"},
@@ -54,5 +59,26 @@ func TestTeamAbilitiesCommand(t *testing.T) {
 				t.Errorf("exit %d, stderr %q: want a failure with a reason", code, stderr)
 			}
 		})
+	}
+}
+
+// unexpected_sign (E21.5): a win% delta below zero by more than two
+// standard errors; other metrics never flag.
+func TestTeamFlags(t *testing.T) {
+	m := func(name string, delta, se float64) teamM {
+		return teamM{Name: name, Delta: balance.Estimate{Delta: delta, SE: se}}
+	}
+	for _, tt := range []struct {
+		ms   []teamM
+		want int
+	}{
+		{[]teamM{m("win%", -2.1, 1)}, 1},
+		{[]teamM{m("win%", -1.9, 1)}, 0},
+		{[]teamM{m("win%", 3, 1)}, 0},
+		{[]teamM{m("runs/game", -5, 1)}, 0},
+	} {
+		if got := teamFlags(tt.ms); len(got) != tt.want {
+			t.Errorf("%+v: flags %v", tt.ms, got)
+		}
 	}
 }

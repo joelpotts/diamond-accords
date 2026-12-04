@@ -249,7 +249,7 @@ simcli team-abilities --ability grudge [flags]
 | `--seed` | `1` | Base seed; game *i* uses `rng.Hash64(seed, i)` in both runs. |
 | `--workers` | `0` (all CPUs) | Changes the speed, never the results. |
 | `--teams` | `8` | Teams in the average league. |
-| `--json` | none | Also write the report as JSON (ability, engine version, games, seed, teams, metrics). |
+| `--json` | none | Also write the report as JSON (ability, engine version, games, seed, teams, metrics, flags). |
 | `--sim-config` | `config/sim.yaml` | The simulation constants file. |
 
 ```
@@ -263,6 +263,8 @@ batters AVG         0.241      0.261  +0.021 ± 0.002
 batters SLG         0.401      0.457  +0.057 ± 0.005
 pitcher RA/9         4.46       4.41  -0.06 ± 0.09
 ```
+
+A `flags:` line follows the table when there's something to flag: `unexpected_sign` when the win% delta is below zero by more than two standard errors (E21.5: a boon that loses games).
 
 Exit codes: 0, 1 usage (an unknown or missing `--ability`), 2 an engine error. It never writes to the database.
 
