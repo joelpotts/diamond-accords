@@ -75,6 +75,7 @@ const row = (
   diff: w - l,
   streak,
   last10: Array.from({ length: w + l }, (_, k) => (k < w ? 'W' : 'L')),
+  teamAbilities: [],
 })
 
 export const STANDINGS: StandingsDTO = {

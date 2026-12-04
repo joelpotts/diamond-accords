@@ -202,11 +202,11 @@ func parseFile(name string, data []byte) ([]*Entry, []Diagnostic) {
 		e.Key = fields["key"].Value
 		evType, known := keyType(e.Key)
 		if !known || !validKeyShape(e.Key) {
-			fail(item.Line, e.Key, -1, "unknown key %q: not an event key, color, fallback.<type>, custom.<subtype>, ability.<id>.trigger, flavor.<id>[.end] or gear.<slot>[.stolen]", e.Key)
+			fail(item.Line, e.Key, -1, "unknown key %q: not an event key, color, fallback.<type>, custom.<subtype>, ability.<id>.trigger, flavor.<id>[.end], gear.<slot>[.stolen] or team_ability.<id>.active", e.Key)
 			continue
 		}
 		if sub, ok := strings.CutPrefix(e.Key, "custom."); ok && !slices.Contains(events.CustomSubtypes, sub) ||
-			strings.HasPrefix(e.Key, "ability.") || strings.HasPrefix(e.Key, "flavor.") {
+			strings.HasPrefix(e.Key, "ability.") || strings.HasPrefix(e.Key, "flavor.") || strings.HasPrefix(e.Key, "team_ability.") {
 			warn(item.Line, e.Key, "no current custom subtype or ability uses this key yet")
 		}
 
@@ -280,6 +280,9 @@ func validKeyShape(key string) bool {
 	case "flavor":
 		// flavor.<id> and, after a pause, flavor.<id>.end (E10.4).
 		return len(parts) == 2 && parts[1] != "" || len(parts) == 3 && parts[1] != "" && parts[2] == "end"
+	case "team_ability":
+		// team_ability.<id>.active (E21.3).
+		return len(parts) == 3 && parts[1] != "" && parts[2] == "active"
 	case "gear":
 		// gear.<slot> and gear.<slot>.stolen (E20.3): the gear moments
 		// hook names exactly these, so they never warn.

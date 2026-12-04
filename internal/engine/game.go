@@ -270,12 +270,15 @@ func (g *Game) tagSet(tags []string) ([]string, events.EmitOpt) {
 	return ts.tags, ts.opt
 }
 
-// activeTag is the analytics tag for a modifier source: abilities, the
-// wind and flavor events only, never per-player IDs, so tags stay few.
+// activeTag is the analytics tag for a modifier source: abilities, team
+// abilities (E21.3), the wind and flavor events only, never per-player
+// IDs, so tags stay few.
 func activeTag(source string) string {
 	switch {
 	case strings.HasPrefix(source, "ability:"):
 		return "ability_active:" + strings.TrimPrefix(source, "ability:")
+	case strings.HasPrefix(source, "team:"):
+		return "team_active:" + strings.TrimPrefix(source, "team:")
 	case source == "wind":
 		return "wind_active"
 	case strings.HasPrefix(source, "flavor:"):

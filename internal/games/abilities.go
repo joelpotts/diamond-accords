@@ -12,6 +12,7 @@ import (
 	"baseball-sim/internal/flavor"
 	"baseball-sim/internal/gear"
 	"baseball-sim/internal/hooks"
+	"baseball-sim/internal/teamabilities"
 )
 
 // RosterAbilities plans a game's ability hooks: one per player ability,
@@ -118,4 +119,18 @@ func (GearMoments) PlanHooks(snap Snapshot) ([]hooks.Spec, map[string]json.RawMe
 		return nil, nil, nil
 	}
 	return []hooks.Spec{spec}, nil, nil
+}
+
+// TeamAbilities plans a game's team ability hooks (E21.3) from the
+// snapshot's grants: one spec of kind team per grant whose team plays and
+// whose ability applies against the opponent. No grants, no specs.
+type TeamAbilities struct{}
+
+// PlanHooks implements HookPlanner.
+func (TeamAbilities) PlanHooks(snap Snapshot) ([]hooks.Spec, map[string]json.RawMessage, error) {
+	if len(snap.TeamAbilities) == 0 {
+		return nil, nil, nil
+	}
+	specs, err := teamabilities.Plan(snap.TeamAbilities, snap.Away.Team.ID, snap.Home.Team.ID)
+	return specs, nil, err
 }

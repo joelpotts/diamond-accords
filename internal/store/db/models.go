@@ -438,6 +438,14 @@ type Team struct {
 	Crowns     int64  `json:"crowns"`
 }
 
+type TeamAbilityGrant struct {
+	SeasonNumber int64  `json:"season_number"`
+	TeamID       string `json:"team_id"`
+	AbilityID    string `json:"ability_id"`
+	Params       string `json:"params"`
+	Source       string `json:"source"`
+}
+
 type TeamLine struct {
 	GameID      string `json:"game_id"`
 	TeamID      string `json:"team_id"`

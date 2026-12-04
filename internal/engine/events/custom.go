@@ -16,11 +16,12 @@ import (
 // emit others, as long as they match SubtypePattern; narration warns about
 // lines for subtypes nobody emits.
 var CustomSubtypes = []string{
-	"delay",             // a pacing pause (Interrupt with no subtype, E8.3)
-	"flavor_event",      // a flavor event: hindrance, boon or action (E10.4)
-	"ability_triggered", // an ability fired (E9.4)
-	"crowd_frenzy",      // the Moonshot ability's crowd moment (E9.3)
-	"gear_moment",       // a Custom or Prototype piece's first useful moment in a game (E20.3)
+	"delay",               // a pacing pause (Interrupt with no subtype, E8.3)
+	"flavor_event",        // a flavor event: hindrance, boon or action (E10.4)
+	"ability_triggered",   // an ability fired (E9.4)
+	"crowd_frenzy",        // the Moonshot ability's crowd moment (E9.3)
+	"gear_moment",         // a Custom or Prototype piece's first useful moment in a game (E20.3)
+	"team_ability_active", // a team ability announces itself: before first pitch or when it first triggers (E21.3)
 }
 
 // SubtypePattern is what a custom subtype must look like.
@@ -282,6 +283,42 @@ func ParseFlavorEvent(c Custom) (FlavorEvent, error) {
 	return f, nil
 }
 
+// TeamAbilityActive is a team_ability_active's payload (E21.3): a team's
+// ability for the season announcing itself in a game.
+type TeamAbilityActive struct {
+	AbilityID      string          `json:"abilityId" doc:"the team ability, e.g. grudge"`
+	AbilityName    string          `json:"abilityName" doc:"its display name"`
+	AbilityVersion string          `json:"abilityVersion" doc:"its version"`
+	Family         string          `json:"family" doc:"Grudge, Underdog or Injunction"`
+	TeamID         domain.TeamID   `json:"teamId" doc:"the team it belongs to"`
+	Side           string          `json:"side" doc:"away or home"`
+	PlayerID       domain.PlayerID `json:"playerId,omitempty" doc:"the player it's about, when it's one player (the pitcher)"`
+	Trigger        string          `json:"trigger" doc:"pregame or first_trigger"`
+	Effects        []AbilityEffect `json:"effects" doc:"its modifiers, target team"`
+}
+
+// Fields is the payload as Custom fields (JSON values).
+func (t TeamAbilityActive) Fields() map[string]any {
+	b, _ := json.Marshal(t)
+	var m map[string]any
+	_ = json.Unmarshal(b, &m)
+	return m
+}
+
+// ParseTeamAbilityActive reads a team_ability_active event's payload.
+func ParseTeamAbilityActive(c Custom) (TeamAbilityActive, error) {
+	var t TeamAbilityActive
+	if c.Subtype != "team_ability_active" {
+		return t, fmt.Errorf("events: custom %q is not team_ability_active", c.Subtype)
+	}
+	b, err := json.Marshal(c.Fields)
+	if err != nil {
+		return t, err
+	}
+	err = json.Unmarshal(b, &t)
+	return t, err
+}
+
 // GearMoment is a gear_moment's payload (E20.3): the first time in a game
 // a Custom or Prototype piece helps its holder. Public facts only.
 type GearMoment struct {
@@ -317,6 +354,11 @@ var SubtypePayloads = []SubtypePayload{
 		AbilityID: "clutch_gene", AbilityName: "Clutch Gene", AbilityVersion: "1", PlayerID: "p_1042", Side: "away",
 		Polarity: "positive", Trigger: "PlateAppearanceStart",
 		Effects: []AbilityEffect{{Attr: "Contact", Op: "add", Amount: 12, Duration: "ThisPA", Target: "self"}},
+	}},
+	{Subtype: "team_ability_active", Story: "E21.3", Example: TeamAbilityActive{
+		AbilityID: "grudge", AbilityName: "The Grudge", AbilityVersion: "1", Family: "Grudge",
+		TeamID: "omnidyne-ironclads", Side: "home", Trigger: "pregame",
+		Effects: []AbilityEffect{{Attr: "Contact", Op: "add", Amount: 3, Duration: "ThisGame", Target: "team"}},
 	}},
 	{Subtype: "gear_moment", Story: "E20.3", Example: GearMoment{
 		Serial: "piston-bat-0042", Name: "Hot Sauce's Thunderclap Bat", Ref: "Hot Sauce's Thunderclap Bat",

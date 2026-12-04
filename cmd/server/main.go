@@ -119,7 +119,7 @@ type gameServices struct {
 // Players carry their gear (E20.1).
 func newBuilder(a app, st *store.Store) *games.Builder {
 	b := &games.Builder{Store: st, Constants: a.constants, Abilities: a.abilities,
-		Planner: games.Planners{games.GlobalEvents{Flavor: a.flavor}, games.RosterAbilities{Registry: a.abilities}, games.GearMoments{}}}
+		Planner: games.Planners{games.GlobalEvents{Flavor: a.flavor}, games.RosterAbilities{Registry: a.abilities}, games.GearMoments{}, games.TeamAbilities{}}}
 	if st != nil {
 		b.Gear = st
 	}

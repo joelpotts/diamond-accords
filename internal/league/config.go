@@ -21,6 +21,7 @@ import (
 	configfiles "baseball-sim/config"
 	"baseball-sim/internal/engine"
 	"baseball-sim/internal/eventscfg"
+	"baseball-sim/internal/teamabilities"
 )
 
 // Duration is a time.Duration written as "1h" or "5m30s" in YAML and JSON.
@@ -140,6 +141,9 @@ type SeasonConfig struct {
 	Rules              Rules            `json:"ruleset"`
 	Events             eventscfg.Config `json:"events"` // the wind and flavor events (E10.5)
 	Hopper             HopperConfig     `json:"hopper"` // the Hopper Draw (E22.1); never public
+	// TeamAbilities are the season's team ability grants (E21.3), sorted by
+	// team then ability; never public (the API serves badges instead).
+	TeamAbilities []teamabilities.Grant `json:"teamAbilities,omitempty"`
 }
 
 // HopperConfig tunes the Hopper Draw (E22.1).
@@ -286,6 +290,9 @@ func (c SeasonConfig) Validate() error {
 	add := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
 	if r := c.Hopper.ReturnChance; r < 0 || r > 1 {
 		add("hopper.returnChance (%v): want 0 to 1", r)
+	}
+	if err := teamabilities.Validate(c.TeamAbilities, nil); err != nil {
+		errs = append(errs, err)
 	}
 	if strings.TrimSpace(c.Name) == "" {
 		add("name: must not be empty")

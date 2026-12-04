@@ -42,7 +42,7 @@ For each event the narrator tries the most specific key first:
 | any other type | `<type>`, e.g. `home_run`, `walk`, `inning_end` |
 | every type | then `fallback.<type>`, which must exist for every event type and has no `when` |
 
-Other namespaces: `color` (color lines, E4b.5), `custom.<subtype>`, `ability.<id>.trigger`, `flavor.<id>[.end]`, and `gear.<slot>[.stolen]` (E20.3: `bat`, `glove`, `kit`; the gear moments hook names them, so they never warn).
+Other namespaces: `color` (color lines, E4b.5), `custom.<subtype>`, `ability.<id>.trigger`, `flavor.<id>[.end]`, `gear.<slot>[.stolen]` (E20.3: `bat`, `glove`, `kit`; the gear moments hook names them, so they never warn), and `team_ability.<id>.active` (E21.3: a team ability's announcement; anything else under `team_ability.` is rejected). A custom event whose payload has `teamId` and `side` (`team_ability_active`) sets `.Team` and `.Opponent` (`narration.Team`: `.City`, `.Name`, `.Abbrev`, `.Park`); they're nil on other events. `team_abilities.yaml` has the generic `custom.team_ability_active` lines.
 
 **Outcome content (E4b.2-E4b.4).** `outs.yaml` (outs by type, zone, quality and margin; inning-ending lines on `outs_after: ["3"]`), `hits.yaml` (hits, errors by `error_kind`, dives), `running.yaml` (runs, runner moves and the connective events of a play), `homeruns.yaml` and `strikeouts.yaml`.
 - **Pools:** the most specific tier of matching entries is the pool, so each key's plain lines carry a one-key filter every event of the key matches (`outs: ["0","1","2"]`), and the zone, quality and margin lines share a pool with them instead of repeating. Dramatic variants either have a second filter (a walk-off is `situation: walk_off` and `half: bottom`; a grand slam adds `outs`) or a higher `weight`.

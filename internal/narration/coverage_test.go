@@ -12,6 +12,7 @@ import (
 	"baseball-sim/internal/config/simcfg"
 	"baseball-sim/internal/engine/events"
 	"baseball-sim/internal/flavor"
+	"baseball-sim/internal/teamabilities"
 )
 
 func repoLibrary(t testing.TB) *Library {
@@ -284,6 +285,13 @@ func TestCustomKeysResolve(t *testing.T) {
 	for _, sub := range events.CustomSubtypes {
 		if !has("custom." + sub) {
 			t.Errorf("reserved subtype %s has no custom.%s line", sub, sub)
+		}
+	}
+	// Every registered team ability's key (E21.3; E21.4, E21.5, E21.2 add them).
+	for _, id := range teamabilities.IDs() {
+		m, _ := teamabilities.Lookup(id)
+		if !has(m.NarrationKey) {
+			t.Errorf("team ability %s: no lines for %s", id, m.NarrationKey)
 		}
 	}
 	// The gear moments' keys (E20.3): every slot, plain and stolen.

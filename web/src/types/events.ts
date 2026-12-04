@@ -515,6 +515,27 @@ export interface AbilityEffect {
   scaled?: boolean
 }
 
+export interface TeamAbilityActive {
+  /** the team ability, e.g. grudge */
+  abilityId: string
+  /** its display name */
+  abilityName: string
+  /** its version */
+  abilityVersion: string
+  /** Grudge, Underdog or Injunction */
+  family: string
+  /** the team it belongs to */
+  teamId: TeamId
+  /** away or home */
+  side: string
+  /** the player it's about, when it's one player (the pitcher) */
+  playerId?: PlayerId
+  /** pregame or first_trigger */
+  trigger: string
+  /** its modifiers, target team */
+  effects: AbilityEffect[]
+}
+
 export interface GearMoment {
   /** the piece, e.g. piston-bat-0042 */
   serial: string
@@ -600,6 +621,7 @@ export type EventType = keyof EventPayloads
 /** The fields of the custom subtypes that define them (next to subtype and the named keys). */
 export interface CustomSubtypeFields {
   ability_triggered: AbilityTriggered
+  team_ability_active: TeamAbilityActive
   gear_moment: GearMoment
   flavor_event: FlavorEvent
 }

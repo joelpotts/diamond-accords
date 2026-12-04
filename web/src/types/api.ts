@@ -458,6 +458,8 @@ export interface StandingsRowDTO {
   streak: string
   /** "W"/"L", newest first */
   last10: string[]
+  /** the team's abilities for the season (E21.3); [] for none */
+  teamAbilities: TeamAbilityDTO[]
 }
 
 /** GET /seasons/{id}/standings */
@@ -585,6 +587,8 @@ export interface TeamDetailDTO extends TeamRef {
   park: string
   season: string
   lineup: LineupEntryDTO[]
+  /** the team's abilities for the season (E21.3); [] for none */
+  teamAbilities: TeamAbilityDTO[]
   pitcherId?: string
   /** absent while the season's stats are sealed (E17.1), as are the lineup's lines */
   stats?: {
@@ -868,4 +872,14 @@ export interface HopperDTO {
     returns: number
     arrived: HopperArrivalDTO[]
   }[]
+}
+
+/** A team ability's badge (E21.3): never its params, faction or origin. */
+export interface TeamAbilityDTO {
+  id: string
+  /** the badge: "Grudge", "Underdog", "Injunction" */
+  family: string
+  name: string
+  /** with the opponent's full name filled in */
+  description: string
 }

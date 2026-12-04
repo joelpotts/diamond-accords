@@ -22,10 +22,10 @@ import (
 // crashed stores a game left in_progress by a crash after storing its
 // first n events (n < 0: all of them), and returns the uninterrupted
 // reference run of the same game.
-func (e *env) crashed(t *testing.T, id string, seed uint64, n int) []events.Envelope {
+func (e *env) crashed(t *testing.T, id string, seed uint64, n int, opts ...games.BuildOpt) []events.Envelope {
 	t.Helper()
 	ctx := context.Background()
-	prep, err := e.svc.Builder.Build(ctx, id, e.teams[0], e.teams[1], seed, games.RosterSeason)
+	prep, err := e.svc.Builder.Build(ctx, id, e.teams[0], e.teams[1], seed, games.RosterSeason, opts...)
 	if err != nil {
 		t.Fatal(err)
 	}

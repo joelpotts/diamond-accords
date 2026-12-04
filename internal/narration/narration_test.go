@@ -107,6 +107,12 @@ func TestValidationErrors(t *testing.T) {
 		{"bad ability key", `
 - key: ability.moonshot
   text: ["x"]`, []string{"unknown key \"ability.moonshot\""}},
+		{"team ability key without .active", `
+- key: team_ability.grudge
+  text: ["x"]`, []string{"unknown key \"team_ability.grudge\""}},
+		{"team ability key with another suffix", `
+- key: team_ability.grudge.trigger
+  text: ["x"]`, []string{"unknown key \"team_ability.grudge.trigger\""}},
 		{"fallback with a filter", `
 - key: fallback.hit
   when: { quality: solid }
@@ -320,5 +326,20 @@ func TestFallbackCoverage(t *testing.T) {
 				t.Errorf("no baseline line for %s", key)
 			}
 		}
+	}
+}
+
+// team_ability.<id>.active keys load (E21.3), and their lines may name
+// .Team and .Opponent.
+func TestTeamAbilityKey(t *testing.T) {
+	lib, _, err := Load(fstest.MapFS{"t.yaml": {Data: []byte(`
+- key: team_ability.grudge.active
+  text: ["The {{.Team.Name}} haven't forgotten the {{.Opponent.Name}}."]
+`)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lib.Entries("team_ability.grudge.active")) != 1 {
+		t.Error("the key didn't load")
 	}
 }

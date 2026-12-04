@@ -99,6 +99,12 @@ Migration 00017; rules in [gear.md](gear.md).
 
 SQLite treats NULLs as distinct, so the Lost & Found can hold many pieces of one slot. `cmd/seed --reset` deletes `gear_events` and `gear` with the players.
 
+## Team abilities (E21.3)
+
+| Table | Key | Contents |
+|---|---|---|
+| `team_ability_grants` | `(season_number, team_id, ability_id)` | a team ability granted to a team for the season it applies to: `params` (JSON), `source` (`runner_up`, `last_place`, `settlement`). Inserted with `INSERT OR IGNORE` (awarding twice gives the same rows); the next-season step copies a season's rows into its config's `teamAbilities`, which is the truth from then on |
+
 ## The Hopper (E22.1)
 
 | Table | Key | Contents |

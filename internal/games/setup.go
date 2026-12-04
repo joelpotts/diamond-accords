@@ -20,6 +20,7 @@ import (
 	"baseball-sim/internal/gear"
 	"baseball-sim/internal/hooks"
 	"baseball-sim/internal/store"
+	"baseball-sim/internal/teamabilities"
 )
 
 // Setup errors.
@@ -145,6 +146,16 @@ type BuildOpt func(*Snapshot)
 // planner's config (an exhibition's events override, E10.5).
 func WithEvents(cfg eventscfg.Config) BuildOpt { return func(s *Snapshot) { s.Events = &cfg } }
 
+// WithTeamAbilities gives the game its season's team ability grants
+// (E21.3); games.TeamAbilities plans the ones that apply to it.
+func WithTeamAbilities(grants []teamabilities.Grant) BuildOpt {
+	return func(s *Snapshot) {
+		if len(grants) > 0 {
+			s.TeamAbilities = append([]teamabilities.Grant(nil), grants...)
+		}
+	}
+}
+
 // WithRules plays the game by rs instead of the default rules (a season's
 // ruleset, E11.1).
 func WithRules(rs engine.RuleSet) BuildOpt { return func(s *Snapshot) { s.Rules = rs } }
@@ -255,6 +266,10 @@ type Snapshot struct {
 	// already carry its bonuses and attached abilities, so a replay never
 	// applies it again.
 	Gear map[domain.PlayerID][]gear.InPlay `json:"gear,omitempty"`
+	// TeamAbilities are the season's team ability grants (E21.3), stored so
+	// a replay that plans again plans the same team hooks; nil (and left
+	// out) for a game without any, such as an exhibition.
+	TeamAbilities []teamabilities.Grant `json:"teamAbilities,omitempty"`
 	// Definitions are the data definitions the game's hooks were built
 	// from (E8.5), by the name their spec gives: "ability:<id>" (E9.1),
 	// "flavor" (E10.4). Stored so an edited content file can't change a
