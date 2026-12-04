@@ -14,6 +14,9 @@ import (
 type League struct {
 	Teams   []*Team                     // sorted by ID: iterate this
 	Players map[domain.PlayerID]*Player // lookup only: never iterate
+	// Gear is the league's gear (E20.2); nil when it isn't loaded, and
+	// then gear items are never eligible.
+	Gear *GearState `json:",omitempty"`
 }
 
 // Team is one team of the league.
@@ -67,6 +70,7 @@ func (l *League) Clone() *League {
 		cp.AbilityMeta = slices.Clone(p.AbilityMeta)
 		c.Players[id] = &cp
 	}
+	c.Gear = l.Gear.Clone()
 	return c
 }
 

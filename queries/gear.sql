@@ -43,3 +43,21 @@ FROM gear_events WHERE serial = ? ORDER BY seq;
 
 -- name: ListGearTypes :many
 SELECT id, name, description, slot, rarity, definition FROM gear_types ORDER BY id;
+
+-- name: ListActiveGear :many
+-- Every piece not melted (E20.2: the offseason's gear state).
+SELECT serial, type_id, number, name, slot, rarity, bonuses, ability_id, holder_player_id, made_for_player_id,
+    acquired_season, source, retired_into, created_season
+FROM gear WHERE retired_into IS NULL ORDER BY serial;
+
+-- name: ListGearMaxNumbers :many
+SELECT type_id, CAST(MAX(number) AS INTEGER) AS max_number FROM gear GROUP BY type_id ORDER BY type_id;
+
+-- name: ClearGearHolder :exec
+-- First step of saving moves: NULL holders never collide on (holder, slot).
+UPDATE gear SET holder_player_id = NULL WHERE serial = ?;
+
+-- name: UpdateGear :exec
+UPDATE gear SET name = ?, rarity = ?, bonuses = ?, ability_id = ?, holder_player_id = ?, made_for_player_id = ?,
+    acquired_season = ?, source = ?, retired_into = ?
+WHERE serial = ?;

@@ -74,3 +74,57 @@ func TestOffseasonChanges(t *testing.T) {
 		}
 	}
 }
+
+// Gear changes (E20.2): public kinds, the piece's facts, from and to, the
+// bonuses largest first, the ability's name; melted pieces left out.
+func TestGearChanges(t *testing.T) {
+	teams := map[string]store.TeamRef{"A": {ID: "A", Name: "Ants"}, "B": {ID: "B", Name: "Bees"}}
+	names := map[string]store.PlayerName{"p1": {FirstName: "Ada", LastName: "Ash"}, "p9": {FirstName: "Bo", LastName: "Birch"}}
+	piece := func(holder, team, event string) offseason.Snapshot {
+		s := map[string]any{"serial": "piston-bat-0001", "name": "Piston Bat MK-II", "slot": "bat", "rarity": "prototype",
+			"bonuses": map[string]any{"Gap": 2.0, "Power": 4.0}, "ability": "hydraulic_swing", "event": event}
+		if holder != "" {
+			s["holderPlayerId"], s["holderTeamId"] = holder, team
+		}
+		return offseason.Snapshot{Extra: s}
+	}
+	changes := []offseason.Change{
+		{Kind: offseason.ChangeAttributes, PlayerID: "p1"},
+		{Kind: offseason.ChangeGear, PlayerID: "p1", OtherTeamID: "B", Before: piece("p9", "B", ""), After: piece("p1", "A", "stolen")},
+		{Kind: offseason.ChangeGear, PlayerID: "p1", After: piece("p1", "A", "made")},
+		{Kind: offseason.ChangeGear, PlayerID: "p9", Before: piece("p9", "B", ""), After: piece("", "", "melted")},
+		{Kind: offseason.ChangeGear, PlayerID: "p9", Before: piece("p9", "B", ""), After: piece("", "", "lost")},
+	}
+	got := GearChanges(changes, teams, map[string]string{"hydraulic_swing": "Hydraulic Swing"}, names)
+	b, _ := json.Marshal(got)
+	want := `[{"kind":"stolen","serial":"piston-bat-0001","name":"Piston Bat MK-II","rarity":"prototype","slot":"bat",` +
+		`"to":{"team":` + ref(t, teams["A"]) + `,"player":` + pref(t, "p1", names) + `},"from":{"team":` + ref(t, teams["B"]) + `,"player":` + pref(t, "p9", names) + `},` +
+		`"bonuses":[{"label":"Power","delta":4},{"label":"Gap","delta":2}],"ability":{"id":"hydraulic_swing","name":"Hydraulic Swing"}},` +
+		`{"kind":"granted","serial":"piston-bat-0001","name":"Piston Bat MK-II","rarity":"prototype","slot":"bat",` +
+		`"to":{"team":` + ref(t, teams["A"]) + `,"player":` + pref(t, "p1", names) + `},` +
+		`"bonuses":[{"label":"Power","delta":4},{"label":"Gap","delta":2}],"ability":{"id":"hydraulic_swing","name":"Hydraulic Swing"}},` +
+		`{"kind":"lost","serial":"piston-bat-0001","name":"Piston Bat MK-II","rarity":"prototype","slot":"bat",` +
+		`"from":{"team":` + ref(t, teams["B"]) + `,"player":` + pref(t, "p9", names) + `},` +
+		`"bonuses":[{"label":"Power","delta":4},{"label":"Gap","delta":2}],"ability":{"id":"hydraulic_swing","name":"Hydraulic Swing"}}]`
+	if string(b) != want {
+		t.Errorf("got\n%s\nwant\n%s", b, want)
+	}
+	if s := strings.ToLower(string(b)); strings.Contains(s, "faction") || strings.Contains(s, "origin") {
+		t.Error("design data leaked")
+	}
+	if len(OffseasonChanges(changes[1:], teams, nil, names)) != 0 {
+		t.Error("gear rows appear in the item's changes")
+	}
+}
+
+func ref(t *testing.T, r store.TeamRef) string {
+	t.Helper()
+	b, _ := json.Marshal(NewTeamRef(r))
+	return string(b)
+}
+
+func pref(t *testing.T, id string, names map[string]store.PlayerName) string {
+	t.Helper()
+	b, _ := json.Marshal(NewPlayerRef(id, names))
+	return string(b)
+}

@@ -21,10 +21,11 @@ const (
 	ChangePositions  ChangeKind = "positions"
 	ChangeLineup     ChangeKind = "lineup" // a team's batting order
 	ChangeNone       ChangeKind = "none"   // the drawn item couldn't change anything (E19.6)
+	ChangeGear       ChangeKind = "gear"   // one gear event: made, moved, upgraded, crafted, melted, lost (E20.2)
 )
 
 // ChangeKinds are the known kinds; later stories append.
-var ChangeKinds = []ChangeKind{ChangeAttributes, ChangeAbility, ChangePitch, ChangeBats, ChangePositions, ChangeLineup, ChangeNone}
+var ChangeKinds = []ChangeKind{ChangeAttributes, ChangeAbility, ChangePitch, ChangeBats, ChangePositions, ChangeLineup, ChangeNone, ChangeGear}
 
 // Valid reports whether k is a known kind.
 func (k ChangeKind) Valid() bool { return slices.Contains(ChangeKinds, k) }

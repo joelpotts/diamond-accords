@@ -27,11 +27,14 @@ const revealSeason = "S1"
 
 // newRevealEnv is a 4-team league whose season S1 (rosters and lineups
 // copied from the roster season, as E16.3 does) played 6 games and is
-// closed and audited.
-func newRevealEnv(t *testing.T) (*env, *Revealer) {
+// closed and audited. before runs before the Audit (gear, E20.2).
+func newRevealEnv(t *testing.T, before ...func(*env)) (*env, *Revealer) {
 	t.Helper()
 	ctx := context.Background()
 	e := newEnv(t)
+	for _, f := range before {
+		f(e)
+	}
 	if _, err := e.st.WriteDB().Exec(`INSERT INTO seasons (id, name, config, status, number, stats_sealed) VALUES (?, 'Season 1', '{"seed":"20261220"}', 'running', 1, 1)`, revealSeason); err != nil {
 		t.Fatal(err)
 	}

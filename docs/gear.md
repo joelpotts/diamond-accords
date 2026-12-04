@@ -75,7 +75,39 @@ Every player gets at most one piece; numbers per type follow this order. Unlike 
 
 ## The Lost & Found
 
-A league-wide pool of pieces without a holder (`holder_player_id` NULL, not melted): `store.LostAndFound`. Nothing puts pieces there yet (E20.2, E22.1).
+A league-wide pool of pieces without a holder (`holder_player_id` NULL, not melted): `store.LostAndFound`. A piece lands there when a stronger one takes its slot (E20.2) or its holder is Hoppered (E22.1).
+
+## Gear items (E20.2)
+
+Eight offseason items (code items in `internal/offseason/items/gear.go`, kind `gear`, M5 plan §8.7). Like every item they're pure: they change the league's gear in memory through `offseason.Context` helpers, and the Reveal saves it.
+
+**The gear state.** `offseason.League.Gear` (`*offseason.GearState`) holds every piece not melted, held or in the Lost & Found, each type's next number, the serials made this offseason, and a log of every gear event in order. It's cloned and restored with the league, so an item the Reveal rolls back (`ErrNoTarget` from `Apply`) rolls its gear back too. `store.LoadOffseasonGear` fills it; both `weekend.Auditor` and `weekend.Revealer` load it when their `Gear` catalog is set, so the Audit offers a gear item only when the Reveal could apply it. With no catalog (`Gear` nil) gear items are never eligible.
+
+**One rule for every move: `Context.GiveGear(piece, player, kind, source)`.** It gives the piece to the player in its slot. An empty slot holds it. A full slot keeps the stronger piece (`gear.Stronger`) and sends the weaker, whichever arrived, to the Lost & Found with a `lost` event. Every move sets the piece's `source` (the item) and `acquired_season` (the season just played). The items choose receivers so the new piece is the stronger one wherever they can.
+
+**Rankings:**
+- *Weakest gear in a slot* (`Context.WeakestHolder`): the team's players ordered by their piece in that slot, weakest first; an empty slot is the weakest of all; ties by batting order. Only players who can be handed the piece's type count.
+- *Best-geared* and *least gear* (`BestGeared`, `LeastGeared`): the sum over a player's pieces of `PieceScore` = (rarity rank + 1) × 10 + bonus total (Standard 1, Custom 2, Prototype 3); ties by batting order.
+- *Finished above*: a better final rank league-wide (`Context.Above`). *Directly above in the division* (`items.DirectlyAbove`): the division's team with the next better league rank.
+
+| Item | Tags | Eligible when | What it does |
+|---|---|---|---|
+| Equipment Grant | gear, contact, defense | a Standard piece would be held by someone | Rolls the rarity (75/20/5). Pairs (player, type of that rarity) the player can be handed, whose ability (a Prototype's) they could use, and that would be held: empty slots first, else pieces stronger than what they hold. One player (batting order), then one of their types (by ID). A rarity nobody can take falls back to Standard. Makes it (`made`) |
+| Sponsor Prototype | gear, oddity | some Prototype pair works | One pair (player, Prototype type) uniformly, same conditions. Makes it (`made`) |
+| The Workshop | gear, oddity | two pieces, or a grant would work | The team's two weakest pieces: A (stronger) and B. A keeps its serial, type, slot and holder; its rarity is one above the higher of the two (capped at Prototype); bonuses by `items.CraftBonuses` (per-attribute maximum, two largest, at most 7, a Custom with one attribute gains A's or B's type's `upgrade.attr` at +2, at least 5); a Prototype keeps A's ability, else B's, else gets A's type's. Renamed for its holder. B is melted into A (`retired_into`, `melted`); A gets `crafted`. With fewer than two pieces: an Equipment Grant, its rows marked `"fallback": "equipment_grant"` |
+| Custom Fitting | gear, team | a Standard or Custom piece | One of them (by serial) is upgraded one rarity for its holder (`upgraded`) |
+| Lost & Found Claim | gear, underdog | a Lost & Found piece would improve a slot | One such piece (by serial) to the team's weakest holder in its slot (`claimed`) |
+| The Heist | gear, underdog | a team above holds a piece | One piece held by a team that finished above (by serial; only pieces that would be held when there are any) to the receiver's weakest holder in that slot (`stolen`, `from_team_id` the victim). It keeps its name |
+| Repossession | gear, underdog | not first in its division, and the team directly above holds a piece | That team's strongest piece to the receiver's weakest holder in that slot (`repossessed`) |
+| Hand-Me-Down | gear, team | a pass would improve the receiver's slot | The best-geared player passes the least-geared other player the piece that gains them the most (`PieceScore` difference over what they hold there), ties by slot (`handed_down`) |
+
+Every choice sorts its candidates (players in batting order, pieces by serial, types by ID) before one `IntN` on the item's stream. Names (a Custom's word, a Prototype's suffix) are drawn in `Apply` from `offseason.GearNameStream` (`offseason.gearnames:<team>:<item>`), since `Apply` gets no stream. The equipment grant's slot hint from the candidate's category isn't used: items don't see the category behind their candidate.
+
+**The ledger.** Each gear event is one `offseason_changes` row of kind `gear` with the piece in `before`/`after` `extra` (`serial`, `name`, `slot`, `rarity`, `bonuses`, `ability`, `holderPlayerId`, `holderTeamId`, and in `after` the `event`), `targets.gear` the serial, the player it went to (or left, for `lost` and `melted`), and `other_team_id` when it came from another team. A new piece has no `before`.
+
+**Saving** (`store.SaveOffseasonGear`, in the Reveal's transaction): new pieces are inserted, changed ones updated, and every logged event is appended to `gear_events` with `change_id` set to its ledger row's `seq` in that season's `offseason_changes`. The log and the `gear` ledger rows match one to one, in order; a mismatch rolls the Reveal back. Because `UNIQUE (holder_player_id, slot)` is checked per statement, every touched piece's holder is cleared before the final rows are written.
+
+**In the Reveal API**, `reveal.teams[].gear` lists the gear changes ([api.md](api.md)).
 
 ## Where things are loaded
 

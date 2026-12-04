@@ -160,10 +160,12 @@ func newGameServices(a app, st *store.Store) gameServices {
 				Close: league.CloseDeps{Sky: a.sky, Log: a.logger}.Step(), // E18.2
 				Audit: (&weekend.Auditor{ // E18.4
 					Categories: a.categories, Items: a.items, Abilities: a.abilities, Weights: a.weights,
+					Gear: a.gear, GearWeights: a.gearConfig.RarityWeights,
 					RosterSeason: league.CurrentRosterSeason, Log: a.logger,
 				}).Step(),
 				Reveal: (&weekend.Revealer{ // E19.6
 					Items: a.items, Abilities: a.abilities, Weights: a.weights,
+					Gear: a.gear, GearWeights: a.gearConfig.RarityWeights,
 					RosterSeason: league.CurrentRosterSeason, Log: a.logger,
 				}).Step(),
 			},
