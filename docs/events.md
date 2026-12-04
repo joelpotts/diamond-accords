@@ -911,6 +911,21 @@ Its fields, next to `subtype` and the other named keys. Go type `events.AbilityT
 | `target` | string | self, team, opponent or all |
 | `scaled` (optional) | boolean | the amount scales with a hidden attribute, so it isn't shown (E24.4) |
 
+#### Subtype `gear_moment` (E20.3)
+
+Its fields, next to `subtype` and the other named keys. Go type `events.GearMoment`.
+
+| Field | Type | Description |
+|---|---|---|
+| `serial` | string | the piece, e.g. piston-bat-0042 |
+| `name` | string | its display name, e.g. Hot Sauce's Thunderclap Bat |
+| `ref` | string | the name as narration says it: with "the" for a Prototype (the Hover-Cleats MK-II), without for a Custom name |
+| `rarity` | string | custom or prototype |
+| `slot` | string | bat, glove or kit |
+| `playerId` | PlayerId | its holder |
+| `side` | string | their team: away or home |
+| `stolen` | boolean | the holder got it by the Heist, Repossession or a seizure |
+
 #### Subtype `flavor_event` (E10.4)
 
 Its fields, next to `subtype` and the other named keys. Go type `events.FlavorEvent`.

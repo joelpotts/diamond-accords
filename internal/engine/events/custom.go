@@ -20,6 +20,7 @@ var CustomSubtypes = []string{
 	"flavor_event",      // a flavor event: hindrance, boon or action (E10.4)
 	"ability_triggered", // an ability fired (E9.4)
 	"crowd_frenzy",      // the Moonshot ability's crowd moment (E9.3)
+	"gear_moment",       // a Custom or Prototype piece's first useful moment in a game (E20.3)
 }
 
 // SubtypePattern is what a custom subtype must look like.
@@ -281,6 +282,27 @@ func ParseFlavorEvent(c Custom) (FlavorEvent, error) {
 	return f, nil
 }
 
+// GearMoment is a gear_moment's payload (E20.3): the first time in a game
+// a Custom or Prototype piece helps its holder. Public facts only.
+type GearMoment struct {
+	Serial   string          `json:"serial" doc:"the piece, e.g. piston-bat-0042"`
+	Name     string          `json:"name" doc:"its display name, e.g. Hot Sauce's Thunderclap Bat"`
+	Ref      string          `json:"ref" doc:"the name as narration says it: with \"the\" for a Prototype (the Hover-Cleats MK-II), without for a Custom name"`
+	Rarity   string          `json:"rarity" doc:"custom or prototype"`
+	Slot     string          `json:"slot" doc:"bat, glove or kit"`
+	PlayerID domain.PlayerID `json:"playerId" doc:"its holder"`
+	Side     string          `json:"side" doc:"their team: away or home"`
+	Stolen   bool            `json:"stolen" doc:"the holder got it by the Heist, Repossession or a seizure"`
+}
+
+// Fields is the payload as Custom fields (JSON values).
+func (g GearMoment) Fields() map[string]any {
+	b, _ := json.Marshal(g)
+	var m map[string]any
+	_ = json.Unmarshal(b, &m)
+	return m
+}
+
 // SubtypePayload documents a custom subtype's own fields (docs/events.md,
 // web/src/types/events.ts).
 type SubtypePayload struct {
@@ -295,6 +317,10 @@ var SubtypePayloads = []SubtypePayload{
 		AbilityID: "clutch_gene", AbilityName: "Clutch Gene", AbilityVersion: "1", PlayerID: "p_1042", Side: "away",
 		Polarity: "positive", Trigger: "PlateAppearanceStart",
 		Effects: []AbilityEffect{{Attr: "Contact", Op: "add", Amount: 12, Duration: "ThisPA", Target: "self"}},
+	}},
+	{Subtype: "gear_moment", Story: "E20.3", Example: GearMoment{
+		Serial: "piston-bat-0042", Name: "Hot Sauce's Thunderclap Bat", Ref: "Hot Sauce's Thunderclap Bat",
+		Rarity: "custom", Slot: "bat", PlayerID: "p_1042", Side: "away", Stolen: false,
 	}},
 	{Subtype: "flavor_event", Story: "E10.4", Example: FlavorEvent{
 		EventID: "brownout", Name: "Brownout", Kind: "hindrance", Phase: "start",

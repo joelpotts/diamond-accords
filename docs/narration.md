@@ -42,7 +42,7 @@ For each event the narrator tries the most specific key first:
 | any other type | `<type>`, e.g. `home_run`, `walk`, `inning_end` |
 | every type | then `fallback.<type>`, which must exist for every event type and has no `when` |
 
-Other namespaces: `color` (color lines, E4b.5), `custom.<subtype>`, `ability.<id>.trigger`.
+Other namespaces: `color` (color lines, E4b.5), `custom.<subtype>`, `ability.<id>.trigger`, `flavor.<id>[.end]`, and `gear.<slot>[.stolen]` (E20.3: `bat`, `glove`, `kit`; the gear moments hook names them, so they never warn).
 
 **Outcome content (E4b.2-E4b.4).** `outs.yaml` (outs by type, zone, quality and margin; inning-ending lines on `outs_after: ["3"]`), `hits.yaml` (hits, errors by `error_kind`, dives), `running.yaml` (runs, runner moves and the connective events of a play), `homeruns.yaml` and `strikeouts.yaml`.
 - **Pools:** the most specific tier of matching entries is the pool, so each key's plain lines carry a one-key filter every event of the key matches (`outs: ["0","1","2"]`), and the zone, quality and margin lines share a pool with them instead of repeating. Dramatic variants either have a second filter (a walk-off is `situation: walk_off` and `half: bottom`; a grand slam adds `outs`) or a higher `weight`.
@@ -55,7 +55,8 @@ Other namespaces: `color` (color lines, E4b.5), `custom.<subtype>`, `ability.<id
 - `weather.yaml`: the `weather_report` (one filtered entry per `wind` tag, at least 10 lines) and wind colour after a fly ball (`color` with `wind: [blowing_out]` or `[blowing_in]` and `hit_type: [fly]`). It is always 72 degrees, and a test fails on any other temperature.
 - `flavor.yaml`: at least 5 lines per `flavor.<id>` key, 3 per `flavor.<id>.end`, and two generic `custom.flavor_event` lines per `flavor_kind` for an event that ships without its own.
 - `abilities.yaml`: at least 5 lines per starter ability key, 3 per catalog-batch key; `custom.crowd_frenzy` has 5 and `custom.delay` 3.
-- `TestCustomKeysResolve` checks that every reserved subtype, every flavor event (and its pause end) and every announcing ability has lines, so none is narrated by a fallback. `internal/eventscfg` plays 1,000 games with every hook on and narrates them with no last-resort text.
+- `gear.yaml` (E20.3): 5 lines per `gear.<slot>`, 3 per `gear.<slot>.stolen` and 3 for `custom.gear_moment`. `{{.Payload.ref}}` is the piece as said aloud ("the Hover-Cleats MK-II"; a Custom's possessive name has no article), `{{.Payload.name}}` the bare name; no line puts a verb right after a name, so plural names (Glow-Cleats) read as well as singular ones. `TestGearMomentsInGames` (`internal/games`) narrates 200 games with gear: every moment from its own lines, never a fallback.
+- `TestCustomKeysResolve` checks that every reserved subtype, every gear key, every flavor event (and its pause end) and every announcing ability has lines, so none is narrated by a fallback. `internal/eventscfg` plays 1,000 games with every hook on and narrates them with no last-resort text.
 
 ### Selection
 

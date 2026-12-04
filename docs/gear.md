@@ -109,6 +109,31 @@ Every choice sorts its candidates (players in batting order, pieces by serial, t
 
 **In the Reveal API**, `reveal.teams[].gear` lists the gear changes ([api.md](api.md)).
 
+## On the pages (E20.3)
+
+- **API:** `GET /players/{id}` lists the player's `gear`; `GET /gear/{serial}` is a piece and its history; `GET /gear/lost-and-found` pages the Lost & Found ([api.md](api.md)). Store views: `store.PlayerGearViews`, `GearView`, `LostAndFoundViews`; the wording of provenance and history lives in `dto.Provenance` and `dto.EventText`.
+- **Player page:** a Gear section after Abilities, in the same column: Bat, Glove and Kit, each a `GearItem` (name linking to the piece, a rarity badge, the serial name under a Custom or Prototype name, the effect, the provenance) or "Empty", and a link to the Lost & Found.
+- **`/gear/:serial`:** the piece's name as the h1, its badge, slot, serial and type names, description, effect, holder (player and team links) or "In the Lost & Found", and the history as a plain list. An unknown serial gets the themed "No such piece of gear".
+- **`/gear`:** the Lost & Found as a table (slot, name with badge, effect, since), 50 a page with Previous and Next (`?page=`), and "Nothing here. Everything has been claimed." when empty.
+- Static: text badges (`GearRarityBadge`: Standard plain, Custom accent, Prototype accent-2), no animation, a pointer on every link.
+
+## Gear moments (E20.3)
+
+The first time in a game a Custom or Prototype piece helps its holder, the broadcast mentions it. `games.GearMoments` plans one hook (ID `gear`, kind `gear`, factory `gear.moments` v1, priority 200) when the snapshot's `gear` has any such piece, with one params entry per piece (`playerId`, `side`, `serial`, `name`, `ref`, `rarity`, `slot`, `moment`, `stolen`) in player-ID then slot order. A game with only Standard gear, or none, gets no hook and stays byte-identical.
+
+The moment is the piece's primary bonus's (`gear.MomentFor`):
+
+| Primary bonus | Moment |
+|---|---|
+| Contact, Power, Gap, Bunting, Clutch, Consistency | the holder's first hit or home run |
+| Eye, AvoidK | the holder's first walk, hit or home run |
+| Speed, BaseRunning, Stealing | the holder's first stolen base or run scored |
+| Hands, Range, Reaction, ArmStrength, ArmAccuracy (and Framing/Blocking off the catcher) | the first out whose fielders include the holder |
+| Framing, Blocking, held by the catcher | the first strikeout while the holder's team is in the field |
+| Velocity, Movement, Control, Composure, Holding | the holder's first strikeout as pitcher |
+
+The hook runs on those events, draws nothing, and emits one `gear_moment` custom event per piece per game (`events.GearMoment`: `serial`, `name`, `ref`, `rarity`, `slot`, `playerId`, `side`, `stolen`), importance 1 (2 for a Prototype), tags `gear` and `gear:<rarity>`, narration key `gear.<slot>` or `gear.<slot>.stolen` (a piece got by the Heist, Repossession or a seizure reads as stolen). Lines are in `content/narration/gear.yaml` ([narration.md](narration.md)).
+
 ## Where things are loaded
 
 - The server and `cmd/seed` load `content/gear` at start (an invalid catalog stops them) and upsert `gear_types` (`store.UpsertGearTypes`). The server does it on every boot, since a Reveal can make a piece of any type long after seeding.

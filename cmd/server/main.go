@@ -72,7 +72,7 @@ type app struct {
 func newHandler(a app, st *store.Store, gs gameServices) http.Handler {
 	d := api.Deps{Logger: a.logger, Config: a.cfg, EngineVersion: a.engineVersion}
 	if st != nil {
-		d.Store, d.Events, d.GameReader, d.Teams, d.League, d.Seals, d.Offseason = st, st, st, st, st, st, st
+		d.Store, d.Events, d.GameReader, d.Teams, d.League, d.Seals, d.Offseason, d.Gear = st, st, st, st, st, st, st, st
 	}
 	if gs.games != nil {
 		d.Games = gs.games
@@ -119,7 +119,7 @@ type gameServices struct {
 // Players carry their gear (E20.1).
 func newBuilder(a app, st *store.Store) *games.Builder {
 	b := &games.Builder{Store: st, Constants: a.constants, Abilities: a.abilities,
-		Planner: games.Planners{games.GlobalEvents{Flavor: a.flavor}, games.RosterAbilities{Registry: a.abilities}}}
+		Planner: games.Planners{games.GlobalEvents{Flavor: a.flavor}, games.RosterAbilities{Registry: a.abilities}, games.GearMoments{}}}
 	if st != nil {
 		b.Gear = st
 	}
