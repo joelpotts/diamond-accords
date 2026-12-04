@@ -9,7 +9,7 @@
 | **Blocks** | E22.2 |
 | **Plan refs** | M5 plan §1 (Runner-up), §10.1, §10.3, §13 (Live game), §14 |
 | **Area** | backend / content |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-11-26 (planned):** Reverses this story's "Clutch +6 becomes Gap +6" decision, because the product owner decided how the unread attributes will count (2026-11-26): **Clutch** is a batter attribute that counts in pressure plate appearances (E24.1); **Composure** is a pitcher attribute (E24.2); **Consistency** is everyone's per-game form spread (E24.3); **Leadership, Stamina and Durability** are never read by the engine, only by abilities that scale with them (E24.4). The Grudge is the plan's original **Contact +6 and Clutch +6 for every batter, Composure +6 for the pitcher**, for the whole game against the champion. Clutch counts only in pressure plate appearances, which fits a grudge match. Depends on E24.1; until it lands, the Clutch part does nothing.
 
@@ -18,6 +18,14 @@
 As a fan, I want last season's runner-up to come out swinging whenever they meet the champion, with the broadcast saying so before first pitch, so that second place means something the next season.
 
 ## Context
+
+**Revised 2026-12-04 (implemented):** differences from the text below.
+- **The effect is the 2026-11-26 revision's,** not the Decisions section's Gap swap: Contact +6 and Clutch +6 for every batter (`actor.IsBatter`), Composure +6 for the pitcher (`actor.IsPitcher`). The Meta's Description says so: "Contact and Clutch +6 for every batter and Composure +6 for the pitcher in games against the {opponent}." The announcement's effects are those three.
+- **Built as specified otherwise:** `internal/teamabilities/grudge.go` (Meta, `Base` hook, `awardGrudge`, exported `GrudgeID` and amounts), the six narration lines, `simcli team-abilities`.
+- **Tuning** (`simcli team-abilities --ability grudge --games 4000`, engine `0.10.0+0ecd84d060cb`): win% +9.2 ± 1.8 points, inside the +4 to +12 target, so the amounts stay +6. Runs per game +0.96 ± 0.10, AVG +.021, SLG +.057; the pitcher's RA/9 −0.06 ± 0.09 (not significant: Composure +6 is small next to the batting boost).
+- **The A/B command** grants `{against: <opponent>}` with source `experiment`, reports runs per game, win%, AVG, SLG (per-game means) and the pitcher's RA/9 with paired 95% CIs, and prints no flags. Same output for any `--workers` (tested).
+- **Tests:** the effective values are read through the engine's modifier table by wrapping the pitch model (`PitchView.Players.Eff` on every pitch: R's batters +6 Contact and Clutch, R's pitcher +6 Composure, nobody on C moved), in ten all-average games and again after C is Hoppered (a new roster under C's team ID). E21.3's `TestAward` now also sees the real Grudge grant, and the league test uses the real Grudge instead of its stand-in `test_vendetta`, adding the move to season 2's runner-up.
+- `make calibrate-smoke` unchanged (no team abilities in calibration; no engine change).
 
 > **Revised 2026-12-04 (note):** E24.2 replaced the runners-in-scoring-position Composure rule cited below with Rattled: the pitcher's Composure +6 now shrinks the Control/Movement drop from their rattle level (`pitch.rattle`, `internal/engine/rattle.go`) on every pitch, not only with runners in scoring position.
 
