@@ -9,7 +9,7 @@
 | **Blocks** | E20.2, E20.3, E21.2, E22.1, E22.2 |
 | **Plan refs** | M5 plan §1 (Gear), §8.7, §11.2, §12, §16 |
 | **Area** | backend / engine / content |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-11-26 (planned):** The product owner decided how the unread attributes will count (2026-11-26): **Clutch** is a batter attribute that counts in pressure plate appearances (E24.1); **Composure** is a pitcher attribute (E24.2); **Consistency** is everyone's per-game form spread (E24.3); **Leadership, Stamina and Durability** are never read by the engine, only by abilities that scale with them (E24.4). Revise the inert-attribute rule: `gear.InertAttrs` becomes **Leadership, Stamina, Durability** only. Clutch and Consistency may be a piece's primary bonus (the **Bottomless Cola Rally Cap** goes back to the plan's **Clutch +4, Contact +2**, plus Sugar Rush; **Grandfather's Wooden Bat**'s Consistency +2 is no longer flavour). **Composure** may be a primary bonus only on pieces whose holder is a pitcher (`for: pitcher`). Leadership, Stamina and Durability may appear only on a Prototype whose ability scales with that attribute (E24.4), e.g. **Robo-Pup Bat Boy** keeps Leadership +3 only if it carries a Leadership-scaled ability. Otherwise replace it with BaseRunning.
 
@@ -20,6 +20,19 @@
 As a fan, I want some players to carry named pieces of gear (a Piston Bat, a Living Glove that bites, Hover-Cleats) that make them a little better in games, so that the league has physical treasures that can later be stolen, crafted and lost.
 
 ## Context
+
+**Revised 2026-12-04 (implemented):** differences from the text below.
+- **The 2026-11-26 revision is what shipped:** `gear.InertAttrs` is Leadership, Stamina and Durability, built from `domain.AbilityOnlyAttrs()` (E24.4). Clutch and Consistency may be any bonus; Composure may be the **primary** bonus only `for: pitcher` (it may be secondary anywhere, and an `upgrade.attr`); Leadership, Stamina or Durability may only be a secondary bonus of a Prototype whose ability scales with it (`Registry.ScalesWith`), never primary, never `upgrade.attr`. No shipped type carries one. The Rally Cap is **Clutch +4, Contact +2** plus Sugar Rush; Grandfather's Wooden Bat keeps Consistency +2.
+- **Robo-Pup Bat Boy is BaseRunning +4, Speed +2** (was BaseRunning +3, Leadership +3). It's a Custom, so it can't carry Leadership, and "replace it with BaseRunning" would have left a single attribute, which a Custom can't have. BaseRunning stays its theme and primary.
+- **Signatures:** `Upgrade` is a method, `(*Catalog).Upgrade(p, holder, r)`, since it needs the word and suffix lists (it finds the type by `p.TypeID`). `gear.Serial` returns `(string, error)`. `gear.Starting(cat, cfg, seed, teams []domain.Team) ([]NewPiece, error)`: the lineup is all it reads, so no `TeamRoster` type. `gear.Equip` takes a `gear.Usable` (`func(abilityID string, pitcher bool) bool`). `store.UpsertGearTypes` takes `[]gear.Type` (no `store.GearType`).
+- **Added for E20.2/E20.3:** `gear.Event` (a `gear_events` row) and its kind constants, `store.NextGearNumber(ctx, q, typeID)`, `store.GearEvents(ctx, serial)`, `gear.SortPieces`, `gear.SourceStarting`, `gear.ErrMaxRarity`, `Catalog.CustomName`/`PrototypeName`, `gear.HandedTo`. There is no store method yet that moves, upgrades or retires a piece: E20.2 adds them.
+- **Starting gear:** `league.StartingGear(cat, cfg, seed)` is the `BootDeps.StartingGear` hook and, wrapped, `FileSeedRequest.After` for `cmd/seed --league --reset`. The shipped league file gives **20 pieces** (12 types; 4 Arcade Paddles and 4 High-Score Wristbands). Unlike the rest of the league file, starting gear depends on team order (one stream, as specified); `docs/generation.md` says so.
+- **`cmd/seed --reset`** now deletes `gear_events` and `gear` before the players (`resetReferenceData`); without it the RESTRICT keys would block a reseed.
+- **Validation messages** name the file, line, type ID and rule number on every line ("gear.yaml:13 bat: rule 4: ..."): each problem is its own line, not a joined block. Ties for the primary bonus go to the first key alphabetically.
+- **The baseline** (`internal/games/testdata/gearless.golden`, commit "test(games): record a gear-less game before gear exists") holds hashes of a stored-team game's `setup_snapshot`, `games.hooks` and narrated events, built with the server's planners. `TestGearlessGamesUnchanged` checks it with `Builder.Gear == nil`; `TestGearlessWithAGearSource` checks a game with `Builder.Gear` and `Abilities` set and every gear type stored is the same bytes. Its update flag is the package's `-update`.
+- **`cmd/seed` tests** use `internal/gear/testdata/minimal` (five types using only `clutch_gene`), since their reduced ability catalog can't validate the repo's gear.
+- **`make gear-check`** runs `TestRepoContent` and `TestDefinitionHasNoFactionOrOrigin`.
+- **The API and events** are untouched, so they carry no gear at all (nothing to grep yet); `gear_types.definition` is checked in `internal/gear`, `internal/store` and `cmd/seed` tests.
 
 Gear is a **thing** a player carries, unlike an ability. It has a name, it can be seen, and in later stories it moves between players (E20.2) and shows on pages and in narration (E20.3). This story builds the foundation: the catalog, the data model, the rules for names and rarity, how gear reaches a game, and the starting gear of the new league.
 
@@ -85,7 +98,7 @@ Each catalog **type** has a native rarity and bonuses that fit it. A **piece** (
 
 ### 1. The catalog format (`content/gear/*.yaml`)
 
-- [ ] Three files: `bats.yaml`, `gloves.yaml`, `kit.yaml`, plus `custom-words.txt`, `model-suffixes.txt` and a short `README.md` (the format and the rules below, like `content/flavor/README.md`). Each YAML file is a list of types:
+- [x] Three files: `bats.yaml`, `gloves.yaml`, `kit.yaml`, plus `custom-words.txt`, `model-suffixes.txt` and a short `README.md` (the format and the rules below, like `content/flavor/README.md`). Each YAML file is a list of types:
 
 ```yaml
 - id: piston_bat                 # ^[a-z][a-z0-9_]*$, unique, never renamed
@@ -105,7 +118,7 @@ Each catalog **type** has a native rarity and bonuses that fit it. A **piece** (
   origin: "OmniDyne pneumatics, sold as sporting goods."   # internal only
 ```
 
-- [ ] **Validation** (`gear.Load(fs.FS, Options)` and `LoadDir`; `Options` carries the ability registry), every problem reported with file, id and rule, unknown keys rejected:
+- [x] **Validation** (`gear.Load(fs.FS, Options)` and `LoadDir`; `Options` carries the ability registry), every problem reported with file, id and rule, unknown keys rejected:
   1. `id` matches `^[a-z][a-z0-9_]*$` and is unique across files; `name` is unique, 1-30 characters, no double quotes; `noun` 1-14 characters; `description` 1-140 characters.
   2. `slot` is `bat`, `glove` or `kit`; `rarity` is `standard`, `custom` or `prototype`.
   3. Bonus keys are standard attributes (`domain.AttrByKey`, range 1-100; not `VsLHP`/`VsRHP`); values are whole numbers of at least 1.
@@ -118,7 +131,7 @@ Each catalog **type** has a native rarity and bonuses that fit it. A **piece** (
   10. No lore character name as a whole word in `name`, `noun` or `description` (export `gen.BannedWord(s string, person bool) string` from `internal/domain/gen/names.go:313` and use it with `person = false`).
   11. **Coverage:** for every slot and each group (position, pitcher) there is at least one Standard type it can be handed; for every rarity and each group there is at least one type it can be handed (so a rolled rarity always has a choice).
   12. `custom-words.txt`: 40-120 entries, unique, 3-14 characters, letters, spaces and hyphens only, each word capitalised, no banned names. `model-suffixes.txt`: 10-40 entries, unique, 1-10 characters. One entry per line, `#` comments, order matters (picks are by index).
-- [ ] A table-driven test with one case per rule above, written before the content.
+- [x] A table-driven test with one case per rule above, written before the content.
 
 ### 2. The catalog content (ship all of it)
 
@@ -172,32 +185,32 @@ The 14 pieces from M5 plan §8.7 (the Rally Cap's bonuses changed, see the Decis
 | `bottomless_cola_rally_cap` | Bottomless Cola Rally Cap | Rally Cap | prototype | Contact +4, Clutch +2 (flavour, not read); plan §8.7 said Clutch +4, Composure +2, see the Decision | `sugar_rush` | any | – | Gulp | Refills itself. Nobody asks from where. |
 | `overclock_sleeve` | Overclock Sleeve | Sleeve | prototype | Velocity +3, Movement +3 | `overclocked` | pitcher | – | Byte Knights | Runs hot for the first three innings. That's normal. |
 
-- [ ] Each type gets a one-sentence internal `origin` in the lore's voice (who made it and how they'd explain it with a straight face, lore §0). Origins are never shown.
-- [ ] `custom-words.txt` (64 words, in this order): Thunderclap, Moonbeam, Jackhammer, Lightning, Blockbuster, Afterburner, Neon, Chrome, Comet, Hot Rod, Turbo, Supernova, Wrecking Ball, Laser, Rocket, Gravity, Volcano, Disco, Platinum, Jetstream, Avalanche, Firecracker, Nitro, Starlight, Tornado, Hammerhead, Midnight, Daybreak, Overdrive, Sonic, Quantum, Bulldozer, Dynamo, Cyclone, Whirlwind, Gold Rush, Lucky Seven, Jackpot, Grand Slam, Showstopper, Heartbreaker, Earthquake, Riptide, Boomerang, Wildcat, Haymaker, Knockout, Glitter, Meteor, Satellite, Megawatt, Prime Time, Encore, Sunburst, Jukebox, Pinwheel, Kaiju, Snapdragon, Firefly, Wavelength, Hotline, Mainframe, Payday, Undertow.
-- [ ] `model-suffixes.txt` (24, in this order): MK-II, MK-III, MK-IV, Mark V, v2.0, v3.1, X, XL, Turbo, Prime, Ultra, 3000, 9000, Deluxe, Pro, Max, Zero, Omega, Plus, GT, EX, Neo, Elite, Infinity.
+- [x] Each type gets a one-sentence internal `origin` in the lore's voice (who made it and how they'd explain it with a straight face, lore §0). Origins are never shown.
+- [x] `custom-words.txt` (64 words, in this order): Thunderclap, Moonbeam, Jackhammer, Lightning, Blockbuster, Afterburner, Neon, Chrome, Comet, Hot Rod, Turbo, Supernova, Wrecking Ball, Laser, Rocket, Gravity, Volcano, Disco, Platinum, Jetstream, Avalanche, Firecracker, Nitro, Starlight, Tornado, Hammerhead, Midnight, Daybreak, Overdrive, Sonic, Quantum, Bulldozer, Dynamo, Cyclone, Whirlwind, Gold Rush, Lucky Seven, Jackpot, Grand Slam, Showstopper, Heartbreaker, Earthquake, Riptide, Boomerang, Wildcat, Haymaker, Knockout, Glitter, Meteor, Satellite, Megawatt, Prime Time, Encore, Sunburst, Jukebox, Pinwheel, Kaiju, Snapdragon, Firefly, Wavelength, Hotline, Mainframe, Payday, Undertow.
+- [x] `model-suffixes.txt` (24, in this order): MK-II, MK-III, MK-IV, Mark V, v2.0, v3.1, X, XL, Turbo, Prime, Ultra, 3000, 9000, Deluxe, Pro, Max, Zero, Omega, Plus, GT, EX, Neo, Elite, Infinity.
 
 ### 3. Rarity, names, serials and the upgrade rule (`internal/gear`)
 
-- [ ] `config/gear.yaml` (embedded through `config/embed.go` like the season defaults, unknown keys rejected, `Validate`):
+- [x] `config/gear.yaml` (embedded through `config/embed.go` like the season defaults, unknown keys rejected, `Validate`):
 
 ```yaml
 rarityWeights: {standard: 75, custom: 20, prototype: 5}
 startingGear: {rate: 0.10}
 ```
 
-- [ ] `gear.RollRarity(r *rand.Rand, w Weights) Rarity`: one `r.IntN(total)` draw.
-- [ ] **Serials.** Every piece has a number per type, from 1 (`gear.number`), and a serial slug `<type id with hyphens>-<4 digits>`: `piston-bat-0042`. The **serial name** is `<type name> #<4 digits>`: *Piston Bat #0042*. Numbers above 9999 are an error (never expected).
-- [ ] **Display names** (`gear.Name`), fixed when the piece is made or upgraded and never changed by a move:
+- [x] `gear.RollRarity(r *rand.Rand, w Weights) Rarity`: one `r.IntN(total)` draw.
+- [x] **Serials.** Every piece has a number per type, from 1 (`gear.number`), and a serial slug `<type id with hyphens>-<4 digits>`: `piston-bat-0042`. The **serial name** is `<type name> #<4 digits>`: *Piston Bat #0042*. Numbers above 9999 are an error (never expected).
+- [x] **Display names** (`gear.Name`), fixed when the piece is made or upgraded and never changed by a move:
   - Standard: the serial name, *Gavel Bat #0117*.
   - Custom: `<Owner>'s <Word> <Noun>`: *Hot Sauce's Thunderclap Bat*. Owner is the player's nickname if they have one, else their last name; the possessive of a name ending in `s` is `s'` (*Jones' Moonbeam Glove*), as narration's `possessive` helper does. Word is `r.IntN(len(words))` from `custom-words.txt`. The piece records `made_for_player_id`.
   - Prototype: `<type name> <suffix>`: *Hover-Cleats MK-II*, suffix `r.IntN(len(suffixes))`.
-- [ ] **Making a piece:** `gear.Make(cat *Catalog, typeID string, rarity Rarity, holder domain.Player, number int, r *rand.Rand) (Piece, error)`. At its type's native rarity it copies the type's bonuses and ability. Asked for a higher rarity, it applies the upgrade rule once or twice; a lower rarity than native is an error (callers pick types of the rarity they rolled).
-- [ ] **The upgrade rule** (`gear.Upgrade(p Piece, t Type, holder domain.Player, r *rand.Rand) (Piece, error)`, used by E20.2):
+- [x] **Making a piece:** `gear.Make(cat *Catalog, typeID string, rarity Rarity, holder domain.Player, number int, r *rand.Rand) (Piece, error)`. At its type's native rarity it copies the type's bonuses and ability. Asked for a higher rarity, it applies the upgrade rule once or twice; a lower rarity than native is an error (callers pick types of the rarity they rolled).
+- [x] **The upgrade rule** (`gear.Upgrade(p Piece, t Type, holder domain.Player, r *rand.Rand) (Piece, error)`, used by E20.2):
   - Standard to Custom: the bonus attribute becomes 4 (it stays 4 if it was 4) and `upgrade.attr` is added at +2, so the total is 6. The piece gets a Custom name for `holder` and `made_for_player_id = holder`.
   - Custom to Prototype: the bonuses stay; the ability becomes `upgrade.ability`; the piece gets a Prototype name. `made_for_player_id` stays.
   - A Prototype can't be upgraded (an error).
   - Worked example: *Gavel Bat #0117* (Contact +3, upgrade Eye / `clutch_gene`) held by Rex "Hot Sauce" Calloway becomes Custom *Hot Sauce's Jackpot Bat* (Contact +4, Eye +2), then Prototype *Gavel Bat Turbo* (Contact +4, Eye +2, Clutch Gene). Its serial stays `gavel-bat-0117`.
-- [ ] **Strength** (`gear.Stronger(a, b Piece) bool`), for "the weaker piece goes to the Lost & Found" (E20.2) and "the weakest gear in that slot": higher rarity, then higher bonus total, then having an ability, then the lower serial.
+- [x] **Strength** (`gear.Stronger(a, b Piece) bool`), for "the weaker piece goes to the Lost & Found" (E20.2) and "the weakest gear in that slot": higher rarity, then higher bonus total, then having an ability, then the lower serial.
 
 ### 4. The data model (one new goose migration, `make migrate-new name=gear`)
 
@@ -248,13 +261,13 @@ CREATE TABLE gear_events (
 ) STRICT;
 ```
 
-- [ ] Queries in `queries/gear.sql` (then `make sqlc`): upsert a gear type; insert a piece; the next number for a type (`COALESCE(MAX(number), 0) + 1`); the pieces held by a list of players; one piece by serial; the Lost & Found (holder NULL, not retired), ordered by serial; insert a gear event with the next `seq`.
-- [ ] Store methods (`internal/store/gear.go`): `UpsertGearTypes(ctx, []GearType)`, `PlayerGear(ctx, ids []domain.PlayerID) (map[domain.PlayerID][]gear.Piece, error)`, `LostAndFound(ctx)`, `GearBySerial(ctx, serial)`, and `InsertGear(ctx, q, piece, event)` for use inside a write transaction.
-- [ ] `cmd/seed` and `cmd/server` load `content/gear` at start (an invalid file stops them, like abilities) and upsert `gear_types` (the server too: see the Decisions). `make gear-check` runs `go test ./internal/gear -run TestRepoContent -count=1`.
+- [x] Queries in `queries/gear.sql` (then `make sqlc`): upsert a gear type; insert a piece; the next number for a type (`COALESCE(MAX(number), 0) + 1`); the pieces held by a list of players; one piece by serial; the Lost & Found (holder NULL, not retired), ordered by serial; insert a gear event with the next `seq`.
+- [x] Store methods (`internal/store/gear.go`): `UpsertGearTypes(ctx, []GearType)`, `PlayerGear(ctx, ids []domain.PlayerID) (map[domain.PlayerID][]gear.Piece, error)`, `LostAndFound(ctx)`, `GearBySerial(ctx, serial)`, and `InsertGear(ctx, q, piece, event)` for use inside a write transaction.
+- [x] `cmd/seed` and `cmd/server` load `content/gear` at start (an invalid file stops them, like abilities) and upsert `gear_types` (the server too: see the Decisions). `make gear-check` runs `go test ./internal/gear -run TestRepoContent -count=1`.
 
 ### 5. Gear in a game
 
-- [ ] `gear.Equip(p domain.Player, pitcher bool, pieces []Piece, usable func(abilityID string, pitcher bool) bool) (domain.Player, []InPlay)`: returns a clone of `p` with every piece's bonuses added and each attribute clamped to its max (`AttrDef.Clamp`), and each Prototype ability appended to `Abilities` (as `AbilityRef{ID: id}`, after the player's own, in slot order bat, glove, kit) if `usable` says so and the player doesn't already have it; otherwise it's recorded as dormant.
+- [x] `gear.Equip(p domain.Player, pitcher bool, pieces []Piece, usable func(abilityID string, pitcher bool) bool) (domain.Player, []InPlay)`: returns a clone of `p` with every piece's bonuses added and each attribute clamped to its max (`AttrDef.Clamp`), and each Prototype ability appended to `Abilities` (as `AbilityRef{ID: id}`, after the player's own, in slot order bat, glove, kit) if `usable` says so and the player doesn't already have it; otherwise it's recorded as dormant.
 
 ```go
 // InPlay is one piece as a game used it (setup_snapshot.gear).
@@ -271,24 +284,24 @@ type InPlay struct {
 }
 ```
 
-- [ ] `games.Builder` gets `Gear GearSource` (an interface with `PlayerGear(ctx, ids []domain.PlayerID) (map[domain.PlayerID][]gear.Piece, error)`; `*store.Store` implements it) and `Abilities *abilities.Registry` for `usable` (`Registry.Drawable(DrawPitcher or DrawPosition)` contains the ID). Nil `Gear` means no gear: tests, exhibitions in tests, and every existing caller stay as they are.
-- [ ] `Builder.team` (`internal/games/setup.go:160`): after `LoadTeam`, load the nine players' gear, `Equip` each (the lineup's `P` is the pitcher), then `engine.NewTeamSnapshot` with the equipped players. `Build` puts every `InPlay` in `Snapshot.Gear map[domain.PlayerID][]gear.InPlay` with `json:"gear,omitempty"` (nil when nobody has gear; each list in slot order).
-- [ ] `FromSnapshot` and `Prepare` don't change: a stored snapshot already has effective attributes, and its players' `Abilities` already include attached gear abilities, so `RosterAbilities` plans them on replay too.
-- [ ] `cmd/server` wires `Gear: st` and `Abilities: abilityRegistry` into the `games.Builder` (`cmd/server/main.go:92`).
+- [x] `games.Builder` gets `Gear GearSource` (an interface with `PlayerGear(ctx, ids []domain.PlayerID) (map[domain.PlayerID][]gear.Piece, error)`; `*store.Store` implements it) and `Abilities *abilities.Registry` for `usable` (`Registry.Drawable(DrawPitcher or DrawPosition)` contains the ID). Nil `Gear` means no gear: tests, exhibitions in tests, and every existing caller stay as they are.
+- [x] `Builder.team` (`internal/games/setup.go:160`): after `LoadTeam`, load the nine players' gear, `Equip` each (the lineup's `P` is the pitcher), then `engine.NewTeamSnapshot` with the equipped players. `Build` puts every `InPlay` in `Snapshot.Gear map[domain.PlayerID][]gear.InPlay` with `json:"gear,omitempty"` (nil when nobody has gear; each list in slot order).
+- [x] `FromSnapshot` and `Prepare` don't change: a stored snapshot already has effective attributes, and its players' `Abilities` already include attached gear abilities, so `RosterAbilities` plans them on replay too.
+- [x] `cmd/server` wires `Gear: st` and `Abilities: abilityRegistry` into the `games.Builder` (`cmd/server/main.go:92`).
 
 **Worked example.** Dash "Hot Sauce" Okafor (not the pitcher) has base Power 71, Gap 48, Eye 55, Contact 98, and the abilities `[clutch_gene]`. They hold *Hot Sauce's Thunderclap Bat* (Custom, Power +4, Gap +2) and *Instant-Replay Visor #0003* (Standard, Eye +4); their glove slot is empty. Their snapshot player has Power 75, Gap 50, Eye 59, Contact 98, abilities `[clutch_gene]`, and `gear["p_1042"]` lists the two pieces. If the bat were a *Chain-Wrapped Bat Pro* (Prototype, Power +5, `showboat`), Power would be 76 and abilities `[clutch_gene, showboat]`, and the game would plan the hook `ability:showboat:p_1042`. A player with Power 98 holding the same bat plays with 100.
 
 ### 6. Starting gear (E16.2's hook point)
 
-- [ ] `gear.Starting(cat *Catalog, cfg Config, leagueSeed uint64, teams []TeamRoster) []NewPiece`, pure. `r := rng.New(leagueSeed).Stream("gear:start")`. For each team **in `config/league.yaml` order**, for each lineup slot 1-9 in order: draw `r.Float64()`; if it's below `startingGear.rate`, list the Standard types the player can be handed (`for` matches pitcher or position; `positions` contains their lineup position if set), sorted by id, and pick `r.IntN(len)`. Every player gets at most one piece, so slots never collide. Numbers per type follow this order.
-- [ ] E16.2's seeding transaction inserts them with `source = 'starting'`, `acquired_season = 0`, `created_season = 0`, and one `gear_events` row each (`kind = 'issued'`). A fresh league has about 18 pieces among 180 players.
-- [ ] `cmd/seed --league ... --dry-run` prints the starting gear (player, slot, piece) and a count by type.
-- [ ] Random leagues (`cmd/seed` without `--league`, `simcli`, calibration) get **no** gear: the draw lives only in the league seeding path, never in `internal/domain/gen`, so `TestNamesNeverMoveAnything` and the generator goldens don't change.
+- [x] `gear.Starting(cat *Catalog, cfg Config, leagueSeed uint64, teams []TeamRoster) []NewPiece`, pure. `r := rng.New(leagueSeed).Stream("gear:start")`. For each team **in `config/league.yaml` order**, for each lineup slot 1-9 in order: draw `r.Float64()`; if it's below `startingGear.rate`, list the Standard types the player can be handed (`for` matches pitcher or position; `positions` contains their lineup position if set), sorted by id, and pick `r.IntN(len)`. Every player gets at most one piece, so slots never collide. Numbers per type follow this order.
+- [x] E16.2's seeding transaction inserts them with `source = 'starting'`, `acquired_season = 0`, `created_season = 0`, and one `gear_events` row each (`kind = 'issued'`). A fresh league has about 18 pieces among 180 players.
+- [x] `cmd/seed --league ... --dry-run` prints the starting gear (player, slot, piece) and a count by type.
+- [x] Random leagues (`cmd/seed` without `--league`, `simcli`, calibration) get **no** gear: the draw lives only in the league seeding path, never in `internal/domain/gen`, so `TestNamesNeverMoveAnything` and the generator goldens don't change.
 
 ### 7. Docs
 
-- [ ] New `docs/gear.md`: slots, rarity, names and serials, the upgrade rule, how gear reaches a game (the decision above), starting gear, the tables, the catalog rules, and how to add a type.
-- [ ] `docs/schema.md` (the three tables), `docs/hooks.md` ("Stored with the game": the snapshot's `gear` field and that attached gear abilities plan like player abilities), `docs/generation.md` (one line: random leagues have no gear).
+- [x] New `docs/gear.md`: slots, rarity, names and serials, the upgrade rule, how gear reaches a game (the decision above), starting gear, the tables, the catalog rules, and how to add a type.
+- [x] `docs/schema.md` (the three tables), `docs/hooks.md` ("Stored with the game": the snapshot's `gear` field and that attached gear abilities plan like player abilities), `docs/generation.md` (one line: random leagues have no gear).
 
 ## Out of scope
 
@@ -312,15 +325,15 @@ type InPlay struct {
 
 ## Acceptance criteria
 
-- [ ] `make gear-check` passes on the shipped content: 33 types (16 Standard, 10 Custom, 7 Prototype), including the 14 pieces of M5 plan §8.7 with their stated bonuses and abilities (the Rally Cap as decided above), 64 custom words and 24 suffixes.
-- [ ] Each validation rule of Scope §1 has a failing case in a table-driven test that names the file, id and rule.
-- [ ] `gear_types.definition`, `gear`, the API and events contain no `faction` or `origin` (a test greps the stored definition JSON).
-- [ ] `gear.Make` and `gear.Upgrade` produce the worked example's names and bonuses exactly (`gavel-bat-0117`, *Hot Sauce's Jackpot Bat* with the word index fixed by the test's stream).
-- [ ] `TestGearlessGamesUnchanged`: with `Builder.Gear` set and nobody holding gear, a season game's `setup_snapshot`, `games.hooks` and full event stream are byte-identical to the same game built with `Builder.Gear == nil`. The baseline is committed before the change.
-- [ ] A game with gear: the snapshot's players carry the effective attributes of the worked example, `gear` lists the pieces, an attached Prototype ability plans its hook, a dormant one doesn't, and a duplicate ability isn't added twice.
-- [ ] A stored game with gear replays from its `setup_snapshot` to the same events (`games.Service.Run` on the stored snapshot), and the replay doesn't apply the bonuses again.
-- [ ] Starting gear for the 20-team league seed is deterministic (the same pieces, serials and holders for the same seed), every piece is Standard and handed to an eligible player, and the count is between 8 and 30 (about 18 expected).
-- [ ] `make calibrate-smoke` output is identical to `main`'s.
+- [x] `make gear-check` passes on the shipped content: 33 types (16 Standard, 10 Custom, 7 Prototype), including the 14 pieces of M5 plan §8.7 with their stated bonuses and abilities (the Rally Cap as decided above), 64 custom words and 24 suffixes.
+- [x] Each validation rule of Scope §1 has a failing case in a table-driven test that names the file, id and rule.
+- [x] `gear_types.definition`, `gear`, the API and events contain no `faction` or `origin` (a test greps the stored definition JSON).
+- [x] `gear.Make` and `gear.Upgrade` produce the worked example's names and bonuses exactly (`gavel-bat-0117`, *Hot Sauce's Jackpot Bat* with the word index fixed by the test's stream).
+- [x] `TestGearlessGamesUnchanged`: with `Builder.Gear` set and nobody holding gear, a season game's `setup_snapshot`, `games.hooks` and full event stream are byte-identical to the same game built with `Builder.Gear == nil`. The baseline is committed before the change.
+- [x] A game with gear: the snapshot's players carry the effective attributes of the worked example, `gear` lists the pieces, an attached Prototype ability plans its hook, a dormant one doesn't, and a duplicate ability isn't added twice.
+- [x] A stored game with gear replays from its `setup_snapshot` to the same events (`games.Service.Run` on the stored snapshot), and the replay doesn't apply the bonuses again.
+- [x] Starting gear for the 20-team league seed is deterministic (the same pieces, serials and holders for the same seed), every piece is Standard and handed to an eligible player, and the count is between 8 and 30 (about 18 expected).
+- [x] `make calibrate-smoke` output is identical to `main`'s.
 
 ## Test plan
 
