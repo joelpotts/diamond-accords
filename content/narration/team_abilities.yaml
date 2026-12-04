@@ -18,3 +18,37 @@
     - "This one is personal for the {{.Team.City}} {{.Team.Name}}."
     - "The {{.Team.Name}} finished second last season. They know exactly who finished first."
     - "Same jersey across the field as last season. The {{.Team.Name}} are out for revenge."
+
+# The Underdog (E21.5): last season's last-place team, the first time its
+# ability applies in a game.
+- key: team_ability.nothing_to_lose.active
+  text:
+    - "Nothing to lose for the {{.Team.City}} {{.Team.Name}}."
+    - "Way down, and the {{.Team.Name}} look loose. Nothing to lose."
+    - "The {{.Team.Name}} are swinging free now. What's the worst that happens?"
+    - "Way behind, and the {{.Team.Name}} have stopped worrying about it."
+    - "The {{.Team.Name}} dugout has gone very calm. Nothing to lose."
+
+- key: team_ability.rally_caps.active
+  text:
+    - "Rally caps on in the {{.Team.Name}} dugout."
+    - "Late, behind, and the {{.Team.Name}} have turned their caps inside out."
+    - "The {{.Team.Name}} reach for the rally caps."
+    - "Rally caps! The {{.Team.City}} {{.Team.Name}} aren't done yet."
+    - "Every cap in the {{.Team.Name}} dugout is on backwards now."
+
+- key: team_ability.scrappy.active
+  text:
+    - "The {{.Team.Name}} are getting scrappy."
+    - "Behind, and the {{.Team.Name}} start running on everything."
+    - "The {{.Team.City}} {{.Team.Name}} will take any base they can get."
+    - "Scrappy baseball from the {{.Team.Name}}: dirt on every uniform."
+    - "The {{.Team.Name}} are running like there's a prize for extra bases."
+
+- key: team_ability.chip_on_the_shoulder.active
+  text:
+    - "{{.Player.Last}} takes the mound with a chip on the shoulder."
+    - "Behind, and {{.Player.Last}} is pitching angry."
+    - "The {{.Team.Name}} are down, and {{.Player.Last}} has taken it personally."
+    - "{{.Player.Last}} bears down. The {{.Team.Name}} aren't going quietly."
+    - "There's a chip on the shoulder of {{.Player.Last}} now, and the pitches show it."
