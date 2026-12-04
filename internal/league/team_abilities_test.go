@@ -6,34 +6,15 @@ import (
 	"reflect"
 	"testing"
 
-	"baseball-sim/internal/domain"
-	"baseball-sim/internal/hooks"
 	"baseball-sim/internal/league"
 	"baseball-sim/internal/store/db"
 	"baseball-sim/internal/teamabilities"
 )
 
-type noopTeamHook struct{}
-
-func (noopTeamHook) Phases() []hooks.Phase       { return []hooks.Phase{hooks.PhaseInningStart} }
-func (noopTeamHook) Handle(*hooks.Context) error { return nil }
-
-func init() {
-	teamabilities.Register("test_vendetta", func(domain.TeamID, int, map[string]any) (teamabilities.TeamHook, error) {
-		return noopTeamHook{}, nil
-	}, teamabilities.Meta{Name: "Vendetta", Description: "Against the {opponent}.", Family: "Grudge",
-		Faction: "Accord League", Origin: "Test data.", Version: "1", Announce: teamabilities.AnnouncePregame})
-	teamabilities.RegisterAwarder("test_vendetta", func(in teamabilities.AwardInput) []teamabilities.Grant {
-		if in.RunnerUp == "" {
-			return nil
-		}
-		return []teamabilities.Grant{{AbilityID: "test_vendetta", TeamID: in.RunnerUp, Source: "runner_up",
-			Params: map[string]any{"against": string(in.Champion)}}}
-	})
-}
-
 // Awarding is idempotent, and the next-season step puts the grants in the
-// new season's config (E21.3).
+// new season's config (E21.3): exactly one Grudge for the runner-up
+// against the champion (E21.4), which moves to the next runner-up a
+// season later.
 func TestAwardTeamAbilities(t *testing.T) {
 	st, seed, _ := fileLeague(t)
 	ctx := context.Background()
@@ -54,21 +35,25 @@ func TestAwardTeamAbilities(t *testing.T) {
 	}
 	rows.Close()
 	champ, runner, last := teams[0], teams[1], teams[2]
-	for i, r := range []struct {
-		team                string
-		champ, runner, last int
-	}{{champ, 1, 0, 0}, {runner, 0, 1, 0}, {last, 0, 0, 1}} {
-		if _, err := st.WriteDB().Exec(`INSERT INTO season_results (season_id, team_id, final_rank, w, l, champion, runner_up, last_place, crowns) VALUES ('S1', ?, ?, 10, 5, ?, ?, ?, 0)`,
-			r.team, i+1, r.champ, r.runner, r.last); err != nil {
-			t.Fatal(err)
+	results := func(season, champ, runner, last string) {
+		t.Helper()
+		for i, r := range []struct {
+			team                string
+			champ, runner, last int
+		}{{champ, 1, 0, 0}, {runner, 0, 1, 0}, {last, 0, 0, 1}} {
+			if _, err := st.WriteDB().Exec(`INSERT INTO season_results (season_id, team_id, final_rank, w, l, champion, runner_up, last_place, crowns) VALUES (?, ?, ?, 10, 5, ?, ?, ?, 0)`,
+				season, r.team, i+1, r.champ, r.runner, r.last); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
+	results("S1", champ, runner, last)
 
-	award := func() []teamabilities.Grant {
+	awardFor := func(closed int) []teamabilities.Grant {
 		var gs []teamabilities.Grant
 		err := st.WriteTx(ctx, func(q *db.Queries) error {
 			var err error
-			gs, err = league.AwardTeamAbilities(ctx, q, 1)
+			gs, err = league.AwardTeamAbilities(ctx, q, closed)
 			return err
 		})
 		if err != nil {
@@ -76,11 +61,11 @@ func TestAwardTeamAbilities(t *testing.T) {
 		}
 		return gs
 	}
-	first := award()
-	if len(first) != 1 || string(first[0].TeamID) != runner || first[0].Params["against"] != champ {
+	first := awardFor(1)
+	if len(first) != 1 || first[0].AbilityID != "grudge" || string(first[0].TeamID) != runner || first[0].Params["against"] != champ {
 		t.Fatalf("grants %+v", first)
 	}
-	award()
+	awardFor(1)
 	if n := count(t, st, `SELECT count(*) FROM team_ability_grants WHERE season_number = 2`); n != 1 {
 		t.Errorf("%d grant rows after awarding twice", n)
 	}
@@ -102,6 +87,19 @@ func TestAwardTeamAbilities(t *testing.T) {
 	var cfg league.SeasonConfig
 	if err := json.Unmarshal([]byte(row.Config), &cfg); err != nil || len(cfg.TeamAbilities) != 1 {
 		t.Errorf("stored S2 config: %v %+v", err, cfg.TeamAbilities)
+	}
+
+	// Season 2: the old champion finishes second behind the old last.
+	results("S2", last, champ, runner)
+	if err := league.SetStatus(ctx, st, "S2", league.StatusCompleted); err != nil {
+		t.Fatal(err)
+	}
+	s3, err := league.CreateNextSeason(ctx, st, spec(seed, 3, monday.AddDate(0, 0, 14)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g := s3.Config.TeamAbilities; len(g) != 1 || g[0].AbilityID != "grudge" || string(g[0].TeamID) != champ || g[0].Params["against"] != last {
+		t.Errorf("S3 grants %+v, want the Grudge for %s against %s", g, champ, last)
 	}
 }
 

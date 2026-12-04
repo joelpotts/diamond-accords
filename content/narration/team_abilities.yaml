@@ -7,3 +7,14 @@
     - "The {{.Team.Name}} have something extra going today."
     - "Something is different about the {{.Team.City}} {{.Team.Name}} today."
     - "The {{.Team.Name}} take the field with a little extra."
+
+# The Grudge (E21.4): last season's runner-up against last season's
+# champion, before first pitch.
+- key: team_ability.grudge.active
+  text:
+    - "The {{.Team.City}} {{.Team.Name}} haven't forgotten last season. They're out for revenge."
+    - "The {{.Opponent.Name}} on the schedule, and the {{.Team.Name}} remember every inning of last season."
+    - "Last season ended one way. The {{.Team.Name}} would like a word with the {{.Opponent.Name}} about it."
+    - "This one is personal for the {{.Team.City}} {{.Team.Name}}."
+    - "The {{.Team.Name}} finished second last season. They know exactly who finished first."
+    - "Same jersey across the field as last season. The {{.Team.Name}} are out for revenge."
