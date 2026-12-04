@@ -347,6 +347,6 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 |---|---|---|---|---|
 | E24.1 | Clutch in pressure situations *(added)* | 5 | Done | [E24-01-clutch.md](E24-01-clutch.md) |
 | E24.2 | Composure: Rattled *(added)* | 5 | Done | [E24-02-composure-rattled.md](E24-02-composure-rattled.md) |
-| E24.3 | Consistency: daily form *(added)* | 5 | To do | [E24-03-consistency-form.md](E24-03-consistency-form.md) |
+| E24.3 | Consistency: daily form *(added)* | 5 | Done | [E24-03-consistency-form.md](E24-03-consistency-form.md) |
 | E24.4 | Ability-scaled attributes: Leadership, Stamina, Durability *(added)* | 5 | Done | [E24-04-ability-scaled-attributes.md](E24-04-ability-scaled-attributes.md) |
 | E24.5 | Abilities that scale with Leadership, Stamina and Durability *(added)* | 3 | To do | [E24-05-scaled-abilities-batch.md](E24-05-scaled-abilities-batch.md) |
