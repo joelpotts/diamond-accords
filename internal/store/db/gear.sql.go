@@ -10,6 +10,16 @@ import (
 	"strings"
 )
 
+const clearGearHolder = `-- name: ClearGearHolder :exec
+UPDATE gear SET holder_player_id = NULL WHERE serial = ?
+`
+
+// First step of saving moves: NULL holders never collide on (holder, slot).
+func (q *Queries) ClearGearHolder(ctx context.Context, serial string) error {
+	_, err := q.db.ExecContext(ctx, clearGearHolder, serial)
+	return err
+}
+
 const getGear = `-- name: GetGear :one
 SELECT serial, type_id, number, name, slot, rarity, bonuses, ability_id, holder_player_id, made_for_player_id,
     acquired_season, source, retired_into, created_season
@@ -116,6 +126,51 @@ func (q *Queries) InsertGearEvent(ctx context.Context, arg InsertGearEventParams
 	return err
 }
 
+const listActiveGear = `-- name: ListActiveGear :many
+SELECT serial, type_id, number, name, slot, rarity, bonuses, ability_id, holder_player_id, made_for_player_id,
+    acquired_season, source, retired_into, created_season
+FROM gear WHERE retired_into IS NULL ORDER BY serial
+`
+
+// Every piece not melted (E20.2: the offseason's gear state).
+func (q *Queries) ListActiveGear(ctx context.Context) ([]Gear, error) {
+	rows, err := q.db.QueryContext(ctx, listActiveGear)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Gear
+	for rows.Next() {
+		var i Gear
+		if err := rows.Scan(
+			&i.Serial,
+			&i.TypeID,
+			&i.Number,
+			&i.Name,
+			&i.Slot,
+			&i.Rarity,
+			&i.Bonuses,
+			&i.AbilityID,
+			&i.HolderPlayerID,
+			&i.MadeForPlayerID,
+			&i.AcquiredSeason,
+			&i.Source,
+			&i.RetiredInto,
+			&i.CreatedSeason,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listGearByHolders = `-- name: ListGearByHolders :many
 SELECT serial, type_id, number, name, slot, rarity, bonuses, ability_id, holder_player_id, made_for_player_id,
     acquired_season, source, retired_into, created_season
@@ -197,6 +252,38 @@ func (q *Queries) ListGearEvents(ctx context.Context, serial string) ([]GearEven
 			&i.Source,
 			&i.ChangeID,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGearMaxNumbers = `-- name: ListGearMaxNumbers :many
+SELECT type_id, CAST(MAX(number) AS INTEGER) AS max_number FROM gear GROUP BY type_id ORDER BY type_id
+`
+
+type ListGearMaxNumbersRow struct {
+	TypeID    string `json:"type_id"`
+	MaxNumber int64  `json:"max_number"`
+}
+
+func (q *Queries) ListGearMaxNumbers(ctx context.Context) ([]ListGearMaxNumbersRow, error) {
+	rows, err := q.db.QueryContext(ctx, listGearMaxNumbers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListGearMaxNumbersRow
+	for rows.Next() {
+		var i ListGearMaxNumbersRow
+		if err := rows.Scan(&i.TypeID, &i.MaxNumber); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -297,6 +384,41 @@ func (q *Queries) NextGearNumber(ctx context.Context, typeID string) (int64, err
 	var next int64
 	err := row.Scan(&next)
 	return next, err
+}
+
+const updateGear = `-- name: UpdateGear :exec
+UPDATE gear SET name = ?, rarity = ?, bonuses = ?, ability_id = ?, holder_player_id = ?, made_for_player_id = ?,
+    acquired_season = ?, source = ?, retired_into = ?
+WHERE serial = ?
+`
+
+type UpdateGearParams struct {
+	Name            string  `json:"name"`
+	Rarity          string  `json:"rarity"`
+	Bonuses         string  `json:"bonuses"`
+	AbilityID       *string `json:"ability_id"`
+	HolderPlayerID  *string `json:"holder_player_id"`
+	MadeForPlayerID *string `json:"made_for_player_id"`
+	AcquiredSeason  int64   `json:"acquired_season"`
+	Source          string  `json:"source"`
+	RetiredInto     *string `json:"retired_into"`
+	Serial          string  `json:"serial"`
+}
+
+func (q *Queries) UpdateGear(ctx context.Context, arg UpdateGearParams) error {
+	_, err := q.db.ExecContext(ctx, updateGear,
+		arg.Name,
+		arg.Rarity,
+		arg.Bonuses,
+		arg.AbilityID,
+		arg.HolderPlayerID,
+		arg.MadeForPlayerID,
+		arg.AcquiredSeason,
+		arg.Source,
+		arg.RetiredInto,
+		arg.Serial,
+	)
+	return err
 }
 
 const upsertGearType = `-- name: UpsertGearType :exec

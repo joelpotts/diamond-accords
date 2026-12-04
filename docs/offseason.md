@@ -111,7 +111,7 @@ Same season, same seed: the same rows (`audited_at` aside). `GET /seasons/{id}/o
 Sunday 12:00 UTC, in one write transaction (`weekend.Revealer`, the weekly cycle's reveal step; `Run` for tools, `RunTx` on a caller's transaction, `Step()` for the cycle, which records the step's due time as `revealed_at`):
 
 1. **Only once, only audited.** A season with an `offseason_reveals` row returns nil and changes nothing. A season without an Audit is `weekend.ErrNotAudited`.
-2. **Read:** the season's seed and number, its stats, the current league (`store.LoadOffseasonLeague`) with final ranks, each `Revealer.Extensions` state (E20.1/E20.2 gear), Saturday's candidates (`store.RevealCandidates`), and the extension steps (`Revealer.Steps`, nil until E21.2/E21.3/E22.1).
+2. **Read:** the season's seed and number, its stats, the current league (`store.LoadOffseasonLeague`) with final ranks, the league's gear (`store.LoadOffseasonGear`, when `Revealer.Gear` is set, E20.2), each `Revealer.Extensions` state, Saturday's candidates (`store.RevealCandidates`), and the extension steps (`Revealer.Steps`, nil until E21.2/E21.3/E22.1).
 3. **Compute** (`offseason.Reveal`, pure). Every team in **reveal order, last place first** (reveal order 1 = last place, n = champion), gets a block:
    - **Its item.** One uniform draw from its candidates, from `offseason.draw:<team>` (`IntN(len(candidates))`). The drawn item runs with `offseason.ItemStream(seed, team, item)`, the stream Saturday's preview used. **Fallback:** Saturday's eligibility can be stale (a lower team's change, a full cap), so if the drawn item isn't eligible or returns `ErrNoTarget`, the others are tried in slot order; if none applies, the block is one `none` row for the drawn item. The draw is never redone, so the published draw is always the uniform pick. An `Apply` that returns `ErrNoTarget` is rolled back in memory, so nothing half-applies.
    - **Its Settlement** (`Steps.Settlement`, E21.2; stream `offseason.settlement:<team>`).
@@ -241,6 +241,10 @@ Two code items (kind `cross_team`, tag `underdog`) take from a team that **finis
 - **Hostile Takeover (of Stats) ⚖** swaps only where the source is better: the receiver gains, the source loses exactly as much, attribute by attribute (a partial swap when the receiver's cap is in the way). Two ledger rows in the receiver's block: the receiver's, and the source's on **the source's team**. `store.OffseasonReveal` groups ledger rows by block (reveal order), so the loss shows in the receiver's item, as the source player's negative deltas with `from` naming the receiver.
 - Both rows carry `other_team_id`, `targets.team`, `targets.others` and `targets.group`, and `after.extra` names the group and the other player and team.
 
+### Gear perks (E20.2)
+
+Eight code items (kind `gear`, tag `gear`) make, upgrade, craft and move gear: Equipment Grant, Sponsor Prototype, The Workshop, Custom Fitting, Lost & Found Claim, The Heist, Repossession and Hand-Me-Down. Their rules, the full-slot rule and how gear is loaded and saved are in [gear.md](gear.md#gear-items-e202). Each gear event is one ledger row of kind `gear` and one `gear_events` row. Gear is loaded by both the Audit and the Reveal (`Auditor.Gear`, `Revealer.Gear`), so a gear item is offered only when the Reveal could apply it; without a catalog no gear item is ever eligible.
+
 ### Code items
 
 One file per item in `internal/offseason/items`, registering from `init` with `offseason.Register(...)`; embed `offseason.Base{M: Meta{...}}`. An invalid Meta or a duplicate ID panics. `items.Shipped` lists them (a test checks the registry has exactly those). Commands that run the offseason import the package for that side effect.
@@ -257,7 +261,7 @@ One file per item in `internal/offseason/items`, registering from `init` with `o
 
 ### The ledger
 
-`offseason_changes` has one row per applied change: the season, `seq` (1.. over the whole Reveal), `reveal_order`, the receiving team, `source` (`item`, `settlement`, `team_ability`, `hopper`), the item, `kind` (`attributes`, `ability`, `pitch`, `bats`, `positions`, `lineup`, `none`; later stories add kinds in Go, so there's no DB constraint), the player and the other team, and `targets`, `before`, `after` as JSON. `before`/`after` hold real attribute values (hidden): public views show only deltas ("Contact +3") and visible ratings. `offseason_items` keeps each item's name, description, kind, implementation and version (`store.UpsertOffseasonItems`), so old rows keep a name; never the faction or origin. `player_abilities` gained `acquired_season` and `source` (`0`, `generated` for seeded ones).
+`offseason_changes` has one row per applied change: the season, `seq` (1.. over the whole Reveal), `reveal_order`, the receiving team, `source` (`item`, `settlement`, `team_ability`, `hopper`), the item, `kind` (`attributes`, `ability`, `pitch`, `bats`, `positions`, `lineup`, `none`, `gear` (E20.2); later stories add kinds in Go, so there's no DB constraint), the player and the other team, and `targets`, `before`, `after` as JSON. `before`/`after` hold real attribute values (hidden): public views show only deltas ("Contact +3") and visible ratings. `offseason_items` keeps each item's name, description, kind, implementation and version (`store.UpsertOffseasonItems`), so old rows keep a name; never the faction or origin. `player_abilities` gained `acquired_season` and `source` (`0`, `generated` for seeded ones).
 
 ### The harness
 

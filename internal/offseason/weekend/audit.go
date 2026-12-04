@@ -12,6 +12,7 @@ import (
 	"baseball-sim/internal/abilities"
 	"baseball-sim/internal/domain"
 	"baseball-sim/internal/domain/ratings"
+	"baseball-sim/internal/gear"
 	"baseball-sim/internal/league"
 	"baseball-sim/internal/offseason"
 	"baseball-sim/internal/store"
@@ -33,6 +34,11 @@ type Auditor struct {
 	// HopperCalls reports whether team's title this season was its third
 	// crown (E22.1 sets it from E18.2's crowns). nil: never.
 	HopperCalls func(ctx context.Context, q *db.Queries, season string, team domain.TeamID) (bool, error)
+	// Gear is the gear catalog (E20.2), loaded as the Revealer loads it so
+	// a gear item is offered only when the Reveal could apply it; nil: no
+	// gear items.
+	Gear        *gear.Catalog
+	GearWeights gear.Weights
 	Log         *slog.Logger
 }
 
@@ -117,6 +123,11 @@ func (a *Auditor) RunTx(ctx context.Context, q *db.Queries, season string) error
 	for _, r := range results {
 		if t := l.Team(domain.TeamID(r.TeamID)); t != nil {
 			t.FinalRank = int(r.FinalRank)
+		}
+	}
+	if a.Gear != nil {
+		if l.Gear, err = store.LoadOffseasonGear(ctx, q, a.Gear, a.GearWeights); err != nil {
+			return wrap(err)
 		}
 	}
 	last, err := store.PreviousCategoryIDs(ctx, q, season)

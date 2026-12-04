@@ -39,7 +39,7 @@ func TestRepoItems(t *testing.T) {
 	if r.Impl("gene_polish") != offseason.ImplCode || r.Impl("remedial_batting_clinic") != offseason.ImplData {
 		t.Error("impls")
 	}
-	if got := r.WithAnyTag(offseason.PoolCandidate, []string{"underdog"}); !slices.Equal(got, []string{"gene_polish", "hostile_takeover", "hover_hog_tune_up", "remedial_batting_clinic", "talent_subpoena"}) {
+	if got := r.WithAnyTag(offseason.PoolCandidate, []string{"underdog"}); !slices.Equal(got, []string{"gene_polish", "hostile_takeover", "hover_hog_tune_up", "lost_and_found_claim", "remedial_batting_clinic", "repossession", "talent_subpoena", "the_heist"}) {
 		t.Errorf("underdog items %v", got)
 	}
 	if v := r.Version(); len(v) != 64 {
@@ -49,8 +49,8 @@ func TestRepoItems(t *testing.T) {
 
 // Every registered item, data and code, on every team of a 6-team league
 // over 50 seeds, through the harness's invariants: with the repo's
-// abilities (E19.3's items give data abilities) and a Hopper reset
-// (Heirloom needs one).
+// abilities (E19.3's items give data abilities), a Hopper reset
+// (Heirloom needs one) and random gear (E20.2's items need some).
 func TestEveryItem(t *testing.T) {
 	r := repoRegistry(t)
 	abs := fullAbilities(t)
@@ -64,6 +64,7 @@ func TestEveryItem(t *testing.T) {
 			it, _ := r.Get(id)
 			c := offseasontest.Context(t, seed, 6)
 			c.Abilities, c.Hopper = abs, fakeHopper{}
+			withGear(t, c, seed)
 			for _, team := range c.League.Teams {
 				applied[id] += len(offseasontest.Apply(t, c, it, team.ID))
 			}

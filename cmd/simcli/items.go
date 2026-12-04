@@ -61,6 +61,9 @@ func cmdItems(_ context.Context, cfg config.Config, args []string, stdout, stder
 			return err
 		}
 		c.Abilities = e.abilities // the repo's: ability items (E19.3) give data abilities
+		if err := fixtureGear(cfg.ContentDir, e.abilities, c); err != nil {
+			return err
+		}
 		team := c.League.Teams[len(c.League.Teams)-1].ID
 		it, _ := reg.Get(id)
 		m := it.Meta()
@@ -96,6 +99,9 @@ func deltas(ch offseason.Change) string {
 	var parts []string
 	for _, k := range slices.Sorted(maps.Keys(ch.After.Attrs)) {
 		parts = append(parts, fmt.Sprintf("%s %+d", k, ch.After.Attrs[k]-ch.Before.Attrs[k]))
+	}
+	if ch.Kind == offseason.ChangeGear {
+		parts = append(parts, gearLine(ch))
 	}
 	if ch.Kind == offseason.ChangeAbility {
 		parts = append(parts, "learns "+ch.Targets.Ability)

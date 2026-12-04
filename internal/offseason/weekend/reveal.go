@@ -11,6 +11,7 @@ import (
 	"baseball-sim/internal/abilities"
 	"baseball-sim/internal/domain"
 	"baseball-sim/internal/domain/ratings"
+	"baseball-sim/internal/gear"
 	"baseball-sim/internal/league"
 	"baseball-sim/internal/offseason"
 	"baseball-sim/internal/store"
@@ -20,8 +21,9 @@ import (
 // ErrNotAudited: the Reveal needs Saturday's Audit (E18.4).
 var ErrNotAudited = errors.New("weekend: the season hasn't been audited")
 
-// StateExtension loads and saves state a later story adds to the League
-// (E20.1/E20.2: gear), inside the Reveal's transaction.
+// StateExtension loads and saves state a later story adds to the League,
+// inside the Reveal's transaction. (Gear, E20.2, is loaded and saved by
+// the Revealer itself: its events need the ledger rows' seq.)
 type StateExtension interface {
 	Name() string
 	Load(ctx context.Context, q *db.Queries, l *offseason.League) error
@@ -40,7 +42,11 @@ type Revealer struct {
 	// verdicts, E18.2 standings and crowns). nil: no steps.
 	Steps      func(ctx context.Context, q *db.Queries, season string, c *offseason.Context) (offseason.Steps, error)
 	Extensions []StateExtension
-	Log        *slog.Logger
+	// Gear is the gear catalog (E20.2); nil: gear isn't loaded and gear
+	// items are never eligible. GearWeights roll new pieces' rarity.
+	Gear        *gear.Catalog
+	GearWeights gear.Weights
+	Log         *slog.Logger
 }
 
 // Run reveals season in its own write transaction. Inside another
@@ -119,6 +125,11 @@ func (r *Revealer) RunTx(ctx context.Context, q *db.Queries, season string) erro
 			t.FinalRank = int(res.FinalRank)
 		}
 	}
+	if r.Gear != nil {
+		if l.Gear, err = store.LoadOffseasonGear(ctx, q, r.Gear, r.GearWeights); err != nil {
+			return wrap(err)
+		}
+	}
 	for _, ext := range r.Extensions {
 		if err := ext.Load(ctx, q, l); err != nil {
 			return wrap(fmt.Errorf("%s: load: %w", ext.Name(), err))
@@ -153,6 +164,9 @@ func (r *Revealer) RunTx(ctx context.Context, q *db.Queries, season string) erro
 	}
 	saved, err := store.SaveOffseasonLeague(ctx, q, l, r.RosterSeason, r.Weights)
 	if err != nil {
+		return wrap(err)
+	}
+	if err := store.SaveOffseasonGear(ctx, q, l.Gear, res.Changes); err != nil {
 		return wrap(err)
 	}
 	for _, ext := range r.Extensions {

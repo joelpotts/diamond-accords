@@ -8,5 +8,5 @@ package items
 // Shipped lists the code items this package registers; a test checks the
 // registry has exactly these.
 var Shipped = []string{
-	"batting_order_rewrite", "capsule_gift", "clutch_inheritance", "gene_polish", "glove_relic", "heirloom", "hostile_takeover", "mound_audition", "new_pitch_patent", "patch_notes_v2", "pitch_polish", "pitchers_secret", "position_swap", "signature_move", "switch_hitting_course", "talent_subpoena",
+	"batting_order_rewrite", "capsule_gift", "clutch_inheritance", "custom_fitting", "equipment_grant", "gene_polish", "glove_relic", "hand_me_down", "heirloom", "hostile_takeover", "lost_and_found_claim", "mound_audition", "new_pitch_patent", "patch_notes_v2", "pitch_polish", "pitchers_secret", "position_swap", "repossession", "signature_move", "sponsor_prototype", "switch_hitting_course", "talent_subpoena", "the_heist", "the_workshop",
 }

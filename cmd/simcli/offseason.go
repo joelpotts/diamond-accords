@@ -47,6 +47,9 @@ func cmdOffseason(_ context.Context, cfg config.Config, args []string, stdout, s
 		return err
 	}
 	c.Abilities = e.abilities // the repo's: ability items (E19.3) give data abilities
+	if err := fixtureGear(cfg.ContentDir, e.abilities, c); err != nil {
+		return err
+	}
 	audit, err := offseason.RunAudit(c, pool, reg, nil, nil)
 	if err != nil {
 		return err

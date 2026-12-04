@@ -284,6 +284,9 @@ func (l *League) restore(backup *League) {
 	for id, p := range backup.Players { // assignment only: order can't matter
 		*l.Players[id] = *p
 	}
+	if l.Gear != nil {
+		*l.Gear = *backup.Gear
+	}
 }
 
 // runStep runs a TeamStep with its own stream; changes without a Source
