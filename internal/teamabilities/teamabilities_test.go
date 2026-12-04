@@ -185,8 +185,10 @@ func TestAward(t *testing.T) {
 	in := teamabilities.AwardInput{Closed: 4, Champion: "A", RunnerUp: "B", Last: "F"}
 	a := teamabilities.Award(in, 99)
 	b := teamabilities.Award(in, 99)
-	// The real Grudge (E21.4) awards too: sorted by team, then ability.
-	if len(a) != 3 || a[0].AbilityID != "grudge" || a[1].AbilityID != "test_spite" || a[1].TeamID != "B" || a[2].TeamID != "F" || a[1].Params["against"] != "A" {
+	// The real Grudge (E21.4) and Underdog (E21.5) award too: sorted by
+	// team, then ability.
+	if len(a) != 4 || a[0].AbilityID != "grudge" || a[1].AbilityID != "test_spite" || a[1].TeamID != "B" ||
+		a[2].Source != "last_place" || a[3].AbilityID != "test_spark" || a[3].TeamID != "F" || a[1].Params["against"] != "A" {
 		t.Fatalf("grants %+v", a)
 	}
 	if a[1].Params["roll"] != b[1].Params["roll"] {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"reflect"
+	"slices"
 	"testing"
 
 	"baseball-sim/internal/league"
@@ -13,8 +14,9 @@ import (
 
 // Awarding is idempotent, and the next-season step puts the grants in the
 // new season's config (E21.3): exactly one Grudge for the runner-up
-// against the champion (E21.4), which moves to the next runner-up a
-// season later.
+// against the champion (E21.4) and one Underdog ability for last place
+// (E21.5), which move to the next runner-up and last place a season
+// later.
 func TestAwardTeamAbilities(t *testing.T) {
 	st, seed, _ := fileLeague(t)
 	ctx := context.Background()
@@ -62,11 +64,9 @@ func TestAwardTeamAbilities(t *testing.T) {
 		return gs
 	}
 	first := awardFor(1)
-	if len(first) != 1 || first[0].AbilityID != "grudge" || string(first[0].TeamID) != runner || first[0].Params["against"] != champ {
-		t.Fatalf("grants %+v", first)
-	}
+	checkGrants(t, first, runner, champ, last)
 	awardFor(1)
-	if n := count(t, st, `SELECT count(*) FROM team_ability_grants WHERE season_number = 2`); n != 1 {
+	if n := count(t, st, `SELECT count(*) FROM team_ability_grants WHERE season_number = 2`); n != 2 {
 		t.Errorf("%d grant rows after awarding twice", n)
 	}
 
@@ -85,7 +85,7 @@ func TestAwardTeamAbilities(t *testing.T) {
 		t.Fatal(err)
 	}
 	var cfg league.SeasonConfig
-	if err := json.Unmarshal([]byte(row.Config), &cfg); err != nil || len(cfg.TeamAbilities) != 1 {
+	if err := json.Unmarshal([]byte(row.Config), &cfg); err != nil || len(cfg.TeamAbilities) != 2 {
 		t.Errorf("stored S2 config: %v %+v", err, cfg.TeamAbilities)
 	}
 
@@ -98,8 +98,29 @@ func TestAwardTeamAbilities(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if g := s3.Config.TeamAbilities; len(g) != 1 || g[0].AbilityID != "grudge" || string(g[0].TeamID) != champ || g[0].Params["against"] != last {
-		t.Errorf("S3 grants %+v, want the Grudge for %s against %s", g, champ, last)
+	checkGrants(t, s3.Config.TeamAbilities, champ, last, runner)
+}
+
+// checkGrants wants exactly the Grudge for runnerUp against champ and one
+// Underdog ability for last.
+func checkGrants(t *testing.T, gs []teamabilities.Grant, runnerUp, champ, last string) {
+	t.Helper()
+	var grudge, underdog []teamabilities.Grant
+	for _, g := range gs {
+		switch {
+		case g.AbilityID == teamabilities.GrudgeID:
+			grudge = append(grudge, g)
+		case slices.Contains(teamabilities.UnderdogIDs, g.AbilityID):
+			underdog = append(underdog, g)
+		default:
+			t.Errorf("unexpected grant %+v", g)
+		}
+	}
+	if len(grudge) != 1 || string(grudge[0].TeamID) != runnerUp || grudge[0].Params["against"] != champ {
+		t.Errorf("Grudge grants %+v, want one for %s against %s", grudge, runnerUp, champ)
+	}
+	if len(underdog) != 1 || string(underdog[0].TeamID) != last || underdog[0].Source != "last_place" {
+		t.Errorf("Underdog grants %+v, want one for %s", underdog, last)
 	}
 }
 

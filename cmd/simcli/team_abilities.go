@@ -29,6 +29,9 @@ type teamABReport struct {
 	Seed          uint64  `json:"seed"`
 	Teams         int     `json:"teams"`
 	Metrics       []teamM `json:"metrics"`
+	// Flags: unexpected_sign when the win% delta is negative beyond two
+	// standard errors (E21.5): a boon that loses games.
+	Flags []string `json:"flags"`
 }
 
 // teamM is one metric: its mean without the grant, with it, and the
@@ -128,6 +131,7 @@ func cmdTeamAbilities(ctx context.Context, cfg config.Config, args []string, std
 		}
 		r.Metrics = append(r.Metrics, teamM{Name: m.name, Without: mean(y), With: mean(x), Delta: balance.PairedMean(x, y, 1.96)})
 	}
+	r.Flags = teamFlags(r.Metrics)
 	fmt.Fprint(stdout, r.text())
 	if *jsonPath != "" {
 		b, err := json.MarshalIndent(r, "", "  ")
@@ -194,6 +198,18 @@ func holderLine(box stats.BoxScore, side int) teamGame {
 	return g
 }
 
+// teamFlags flags a report: unexpected_sign when the win% delta is below
+// zero by more than two standard errors.
+func teamFlags(ms []teamM) []string {
+	flags := []string{}
+	for _, m := range ms {
+		if m.Name == "win%" && m.Delta.Delta < -2*m.Delta.SE {
+			flags = append(flags, "unexpected_sign")
+		}
+	}
+	return flags
+}
+
 func mean(xs []float64) float64 {
 	var s float64
 	for _, x := range xs {
@@ -215,6 +231,9 @@ func (r teamABReport) text() string {
 		}
 		fmt.Fprintf(&b, "%-14s %10s %10s  %s ± %s\n", m.Name, fmt.Sprintf(f, m.Without), fmt.Sprintf(f, m.With),
 			fmt.Sprintf("%+"+f[1:], m.Delta.Delta), fmt.Sprintf(f, m.Delta.CIHigh-m.Delta.Delta))
+	}
+	if len(r.Flags) > 0 {
+		fmt.Fprintf(&b, "flags: %s\n", strings.Join(r.Flags, ", "))
 	}
 	return b.String()
 }

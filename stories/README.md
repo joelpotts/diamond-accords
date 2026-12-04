@@ -325,7 +325,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 | E21.2 | Verdicts and Settlements *(added)* | 5 | To do | [E21-02-verdicts-and-settlements.md](E21-02-verdicts-and-settlements.md) |
 | E21.3 | Team abilities *(added)* | 5 | Done | [E21-03-team-abilities.md](E21-03-team-abilities.md) |
 | E21.4 | The Grudge *(added)* | 2 | Done | [E21-04-the-grudge.md](E21-04-the-grudge.md) |
-| E21.5 | The Underdog *(added)* | 3 | To do | [E21-05-the-underdog.md](E21-05-the-underdog.md) |
+| E21.5 | The Underdog *(added)* | 3 | Done | [E21-05-the-underdog.md](E21-05-the-underdog.md) |
 
 ### E22 — Crowns & the Hopper (M5)
 | ID | Story | Pts | Status | File |

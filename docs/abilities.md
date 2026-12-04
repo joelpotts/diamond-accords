@@ -451,3 +451,18 @@ Last season's runner-up, in its games against last season's champion (home and a
 - **Tuning** (`simcli team-abilities --ability grudge --games 4000`, engine `0.10.0+0ecd84d060cb`): the holder's win% +9.2 ± 1.8 points (target +4 to +12: a real edge in about 12 games a season, not a sure thing), runs per game +0.96 ± 0.10, AVG +.021 ± .002, SLG +.057 ± .005; the pitcher's RA/9 −0.06 ± 0.09 (Composure +6 is small next to the batting boost). The amounts stay at +6.
 - **Why Clutch, not Gap:** the story first swapped Clutch for Gap because the engine didn't read Clutch; the 2026-11-26 decision (E24.1 makes Clutch count) restored the plan's Contact, Clutch and Composure.
 
+### The Underdog (E21.5)
+
+Last season's last-place team draws one of four abilities for the next season (`internal/teamabilities/underdog.go`). Each applies in every game of the team (`AppliesTo` nil), **only while it trails**: the modifiers (`ThisGame`, on the team's side, added at the top of the 1st) carry a condition, so a game the team never trails plays exactly as without the grant. Each announces the first time it holds in a game (`first_trigger`, checked at `BeforePitch`, importance 1), narrated from `team_ability.<id>.active`; if the team falls behind again later the boost comes back without another announcement.
+
+| id | Name | Modifiers | Condition | Announces when |
+|---|---|---|---|---|
+| `nothing_to_lose` | Nothing to Lose | Eye +12, Contact +8 | `actor.IsBatter && state.ScoreDiff <= -3` | batting, down 3 or more |
+| `rally_caps` | Rally Caps | Contact +6, Clutch +10 | `actor.IsBatter && state.Inning >= 7 && state.ScoreDiff < 0` | batting, the 7th on, trailing |
+| `scrappy` | Scrappy | Speed +12, Stealing +12 | `state.ScoreDiff < 0` (the whole team) | batting, trailing, a runner on |
+| `chip_on_the_shoulder` | Chip on the Shoulder | Control +10, Movement +10 | `actor.IsPitcher && state.ScoreDiff < 0` | fielding, trailing (`playerId` is the pitcher, so narration has `.Player`) |
+
+- **Award:** the `underdog` awarder grants last place `UnderdogIDs[RNG.IntN(4)]` (sorted IDs, the awarder's own stream of the next season's seed), no params, source `last_place`. Uniform and independent of earlier seasons: a team last twice may draw the same one.
+- **Why not Composure for Nothing to Lose:** Composure is a pitcher attribute, so batters get Eye (patience) with Contact. Rally Caps keeps the plan's Clutch (it counts in pressure plate appearances since E24.1) plus Contact +6, which always helps (the 2026-11-26 decision).
+- **Tuning** (`simcli team-abilities --ability <id> --games 4000`, engine `0.10.0+0ecd84d060cb`; target: win% +1 to +6 points, since it only helps comebacks, and no `unexpected_sign`). As planned (Eye 10/Contact 5, Contact 6/Clutch 10, Speed 6/Stealing 8, Control 6/Movement 6): +0.75 ± 0.65, +2.75 ± 0.75, +0.70 ± 0.75, +0.70 ± 1.07. Rally Caps stays; the other three were raised: Nothing to Lose +1.65 ± 0.73 (runs per game +0.24), Scrappy +1.43 ± 0.92 (+0.10; at the +12 ceiling), Chip on the Shoulder +1.43 ± 1.24 (its pitcher's RA/9 −0.31 ± 0.07). No flags.
+

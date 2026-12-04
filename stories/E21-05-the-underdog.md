@@ -9,7 +9,7 @@
 | **Blocks** | E22.2 |
 | **Plan refs** | M5 plan §1 (Last place), §10.2, §10.3, §13 (Live game), §14 |
 | **Area** | backend / content |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-11-26 (planned):** The product owner decided how the unread attributes will count (2026-11-26): **Clutch** is a batter attribute that counts in pressure plate appearances (E24.1); **Composure** is a pitcher attribute (E24.2); **Consistency** is everyone's per-game form spread (E24.3); **Leadership, Stamina and Durability** are never read by the engine, only by abilities that scale with them (E24.4). Nothing to Lose keeps **Eye +10** (Composure is a pitcher attribute) with Contact +5. Rally Caps becomes **Contact +6 and Clutch +10** for batters, trailing in the 7th inning or later: the Contact part always helps, and the Clutch part adds to the pressure moments (down by one, or two outs with a runner in scoring position). Chip on the Shoulder's Composure is fine (pitcher). Depends on E24.1.
 
@@ -18,6 +18,14 @@
 As a fan of a last-place team, I want my team to get a spark that kicks in only when it's behind, announced the first time it happens each game, so that a bad season leads to fighting comebacks rather than a consolation prize.
 
 ## Context
+
+**Revised 2026-12-04 (implemented):** differences from the text below.
+- **The effects follow the 2026-11-26 revision,** not the Decisions section: Nothing to Lose gives batters Eye and Contact; Rally Caps gives batters Contact +6 **and Clutch +10** (not Contact +10). Scrappy and Chip on the Shoulder as written.
+- **Tuned amounts** (`simcli team-abilities --ability <id> --games 4000`, engine `0.10.0+0ecd84d060cb`; target win% +1 to +6). As planned: Nothing to Lose (Eye 10, Contact 5) +0.75 ± 0.65; Rally Caps (Contact 6, Clutch 10) +2.75 ± 0.75; Scrappy (Speed 6, Stealing 8) +0.70 ± 0.75; Chip (Control 6, Movement 6) +0.70 ± 1.07. Rally Caps ships as planned. Shipped: **Nothing to Lose Eye +12, Contact +8** (+1.65 ± 0.73), **Scrappy Speed +12, Stealing +12** (+1.43 ± 0.92; at the +12 ceiling), **Chip on the Shoulder Control +10, Movement +10** (+1.43 ± 1.24; RA/9 −0.31 ± 0.07). One trial, more than one step at a time, aiming clear of the +1 floor given the ±0.7-1.2 intervals. Public descriptions carry the shipped amounts. No `unexpected_sign`.
+- **`unexpected_sign` added to `simcli team-abilities`** (`Flags` in the JSON, a `flags:` line in the text): the win% delta below zero by more than two standard errors.
+- **Chip on the Shoulder's `playerId`:** the kit's `Base` gained a `Player` field that `announce` passes on; the hook sets it to `hc.State.PitcherID()` (the team is fielding when it holds).
+- **Tests:** scripted states read the effective values through `mods.Table` with `mods.NewCondEnv` (`TestUnderdogConditions`); the once-only announcement, including the worked example (`TestUnderdogAnnouncesOnce`); 60 real games per ability: at most one announcement, right before a pitch or pickoff, while trailing, and every game where the team never trailed is event-for-event identical to the game without the grant (`TestUnderdogInGames`). E21.3's `TestAward` and the league test now also see the Underdog grant (the league test checks exactly one, moving to the next last place).
+
 
 > **Revised 2026-12-04 (note):** E21.4 built `simcli team-abilities` (`cmd/simcli/team_abilities.go`). It grants the ability with `params: {against: <opponent>}` (abilities that don't read it ignore it) and reports runs per game, win%, AVG, SLG and the pitcher's RA/9 with paired 95% CIs, but prints **no flags**: the `unexpected_sign` check below needs adding (or reading off the win% CI by hand).
 

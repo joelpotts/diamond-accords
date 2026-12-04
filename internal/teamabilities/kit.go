@@ -74,6 +74,9 @@ type Base struct {
 	Team      domain.TeamID
 	Side      int
 	Modifiers []mods.Modifier // added once at the start
+	// Player is the player the announcement is about, if one (E21.5's
+	// Chip on the Shoulder sets its pitcher before FirstTrigger).
+	Player    domain.PlayerID
 	started   bool
 	announced bool
 }
@@ -109,7 +112,7 @@ func (b *Base) announce(hc *hooks.Context, trigger string) {
 	for _, m := range b.Modifiers {
 		effects = append(effects, EffectOf(m))
 	}
-	Announce(hc, Announcement{AbilityID: b.ID, Meta: b.meta(), Team: b.Team, Side: b.Side, Trigger: trigger, Effects: effects})
+	Announce(hc, Announcement{AbilityID: b.ID, Meta: b.meta(), Team: b.Team, Side: b.Side, PlayerID: b.Player, Trigger: trigger, Effects: effects})
 }
 
 // meta is the registered Meta, else the one given.
