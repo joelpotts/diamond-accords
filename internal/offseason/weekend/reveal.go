@@ -176,6 +176,13 @@ func (r *Revealer) RunTx(ctx context.Context, q *db.Queries, season string) erro
 	if err := store.SaveHopper(ctx, q, c.SeasonNumber, now(), res.Changes); err != nil {
 		return wrap(err)
 	}
+	// Next season's team abilities (E21.3), so the Reveal can list them;
+	// the next-season step awards again and gets the same rows.
+	if c.SeasonNumber > 0 {
+		if _, err := league.AwardTeamAbilities(ctx, q, c.SeasonNumber); err != nil {
+			return wrap(err)
+		}
+	}
 	for _, ext := range r.Extensions {
 		if err := ext.Save(ctx, q, season, l); err != nil {
 			return wrap(fmt.Errorf("%s: save: %w", ext.Name(), err))

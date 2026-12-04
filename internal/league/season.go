@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"time"
 
+	"baseball-sim/internal/domain"
 	"baseball-sim/internal/store"
 	"baseball-sim/internal/store/db"
+	"baseball-sim/internal/teamabilities"
 )
 
 // SeasonID names a season. Random-league seasons are the year they start
@@ -243,6 +245,18 @@ func CreateNextSeasonTx(ctx context.Context, q *db.Queries, layout Structure, sp
 	cfg.Teams, cfg.Leagues = len(layout.Teams()), len(layout.Leagues)
 	if len(layout.Leagues) > 0 {
 		cfg.DivisionsPerLeague = len(layout.Leagues[0].Divisions)
+	}
+	// Team abilities (E21.3): award for the closed season, then copy every
+	// grant for this one into its config, where they stay.
+	if cfg.TeamAbilities, err = seasonGrants(ctx, q, spec.Number); err != nil {
+		return CreatedSeason{}, err
+	}
+	teams := make([]domain.TeamID, 0, len(layout.Teams()))
+	for _, t := range layout.Teams() {
+		teams = append(teams, domain.TeamID(t))
+	}
+	if err := teamabilities.Validate(cfg.TeamAbilities, teams); err != nil {
+		return CreatedSeason{}, fmt.Errorf("%w: %w", ErrInvalidConfig, err)
 	}
 	if err := cfg.Validate(); err != nil {
 		return CreatedSeason{}, fmt.Errorf("%w: %w", ErrInvalidConfig, err)

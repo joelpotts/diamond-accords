@@ -203,6 +203,10 @@ Try it with `simcli schedule` (see [cmd/simcli/README.md](../cmd/simcli/README.m
 
 A whole dev season (60 games, fast mode, a restart halfway) runs in about 1.5 s in `TestSchedulerSeasonEndToEndWithRestart`.
 
+## Team ability grants (E21.3)
+
+The next-season step (`CreateNextSeasonTx`) awards team abilities for the closed season (`AwardTeamAbilities`, idempotent: the Reveal already ran it) and copies every `team_ability_grants` row for the new season number into its config's `teamAbilities`, validated against the league's teams. From then on the config is the truth, and each game stores its own copy ([abilities.md](abilities.md#team-abilities-e213)).
+
 ## The Hopper (E22.1)
 
 A team that wins its **third crown** (three titles in total, not in a row: `teams.crowns`, +1 at each close, E18.2) goes back into the Great Hopper at the **end of Sunday's Reveal**, its last step.
