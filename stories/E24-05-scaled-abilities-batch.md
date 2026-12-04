@@ -9,13 +9,22 @@
 | **Blocks** | E22.2 |
 | **Plan refs** | M5 plan §1 (Unread attributes), §8.1, §8.2, §15; [lore.md](../lore.md) §0.3, §4-§5, §8.3; [ability-catalog.md](../ability-catalog.md) |
 | **Area** | content |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As a fan, I want a dozen more abilities where a player's Leadership, Stamina or Durability decides how big or how often the effect is, so that those attributes show up across many rosters and the offseason boosts to them (E19.2) land somewhere.
 
 ## Context
+
+**Revised 2026-12-04 (implemented):** differences from the text below.
+- **Built as specified:** the twelve abilities in `content/abilities/scaled-batch-1.yaml` and their narration (4 lines each) as written, except the two below; `draw_for` comes from each owner's default where the YAML has none.
+- **Bottomless Refill gives Contact +8, not AvoidK +10,** on two-strike pitches. The A/B flagged AvoidK `unexpected_sign` at every attribute value (the holder's K% +0.3 to +0.6 points): in this engine AvoidK only turns two-strike contact into fouls (`pitch.FoulProb`), which lengthens the plate appearance and adds strikeouts. Lowering the amount can't fix a sign, so the effect changed; more contact still means more fouls, so the lines still fit. (AvoidK hurting a batter on its own is an engine modelling question, not this story's: Sewer Rat pairs it with Contact.)
+- **Field General scales 2/4/8 at Leadership 50/70/90** (`per: 5, min: 2, max: 8`; planned `per: 10, min: 1, max: 5`): +1 Control registered as nothing. Still `weak`: a fielder's metrics don't see the pitcher's Control, and its win% (+0.5 to +0.7) is inside the interval.
+- **Two Go changes, not one:** besides `hit_by_pitch`, `effects.NewEventView` gained `stolen_base` and `caught_stealing` (the runner). Full Tank's announcement (`on: stolen_base, when: event.RunnerId == actor.ID`) never fired without it, and nor had Speed Demon's since E9.3: now 0.10 and 0.15 a game. Announcements only; no roll changes.
+- **Measured** (replacing the Expected table): fire rates per owner per game: Rally Cry 0.51 announcements, Field General 0.99 (74 events changed), Victory Lap 0.12, Team First 0.65, Diesel 1.00, Bottomless Refill 0.95, Full Tank 0.10 (8.7 events), Overtime 0.08, Thick Skin 0.86, Short Memory 0.03, Dust Off 0.05, Back Up Again 0.02. Win% at 50: Rally Cry +0.3, Field General +0.5, Victory Lap +0.0, Team First +0.3, Diesel +0.1, Bottomless Refill +0.1, Full Tank −0.1, Overtime +0.1, Thick Skin +0.1, the three rare ones +0.0 (all ± 0.1-0.6). At 90 vs 10, each is larger or equal within the interval. `weak`: the three rare ones, Victory Lap and Field General; no `strong` or `unexpected_sign`. Tables in `docs/abilities.md`.
+- **The Glove Relic** (E19.3) needs a position decision for every fielder ability: Field General and Short Memory read no position, so both are in `items.GloveEveryPosition` (so a catcher can now learn one). `TestGloveRelic` gives the team those two for its original cases and adds one where the catcher learns one.
+- **Tests:** `internal/abilities/scaledbatch1_test.go` (each in its situation and not outside it, the arming events, the scaled amounts at 10/50/90, every limit at 10/50/90 over 15 chances); E24.4's and E9.6's tests now count the twelve.
 
 > **Revised 2026-12-04 (note):** E24.2 landed: Composure counts through the rattle shield (`shield = clamp((100 − Composure)/50, 0, 2)`, `calmBonus` 2.3, `k` 1.5); a Composure boost matters only while the pitcher carries a load.
 
