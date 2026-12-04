@@ -185,13 +185,14 @@ func TestAward(t *testing.T) {
 	in := teamabilities.AwardInput{Closed: 4, Champion: "A", RunnerUp: "B", Last: "F"}
 	a := teamabilities.Award(in, 99)
 	b := teamabilities.Award(in, 99)
-	if len(a) != 2 || a[0].TeamID != "B" || a[1].TeamID != "F" || a[0].Params["against"] != "A" {
+	// The real Grudge (E21.4) awards too: sorted by team, then ability.
+	if len(a) != 3 || a[0].AbilityID != "grudge" || a[1].AbilityID != "test_spite" || a[1].TeamID != "B" || a[2].TeamID != "F" || a[1].Params["against"] != "A" {
 		t.Fatalf("grants %+v", a)
 	}
-	if a[0].Params["roll"] != b[0].Params["roll"] {
+	if a[1].Params["roll"] != b[1].Params["roll"] {
 		t.Error("not deterministic")
 	}
-	if c := teamabilities.Award(in, 100); c[0].Params["roll"] == a[0].Params["roll"] && c[0].Params["roll"] == teamabilities.Award(in, 101)[0].Params["roll"] {
+	if c := teamabilities.Award(in, 100); c[1].Params["roll"] == a[1].Params["roll"] && c[1].Params["roll"] == teamabilities.Award(in, 101)[1].Params["roll"] {
 		t.Error("the next season's seed doesn't reach the awarder's stream")
 	}
 	if len(teamabilities.Award(teamabilities.AwardInput{Closed: 1}, 1)) != 0 {

@@ -19,6 +19,8 @@ As a fan of a last-place team, I want my team to get a spark that kicks in only 
 
 ## Context
 
+> **Revised 2026-12-04 (note):** E21.4 built `simcli team-abilities` (`cmd/simcli/team_abilities.go`). It grants the ability with `params: {against: <opponent>}` (abilities that don't read it ignore it) and reports runs per game, win%, AVG, SLG and the pitcher's RA/9 with paired 95% CIs, but prints **no flags**: the `unexpected_sign` check below needs adding (or reading off the win% CI by hand).
+
 > **Revised 2026-12-04 (note):** E24.2 replaced the runners-in-scoring-position Composure rule cited below with Rattled: a pitcher's Composure (Chip on the Shoulder) now shrinks the Control/Movement drop from their rattle level (`pitch.rattle`, `internal/engine/rattle.go`) on every pitch.
 
 The second family of team abilities on E21.3's mechanism. Last place gets no consolation item (M5 plan §1); it gets one of four Underdog abilities for the next season.

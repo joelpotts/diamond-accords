@@ -442,3 +442,12 @@ A **team ability** is attached to a team for one season and applies to its nine 
 - **Kit:** `TeamModifier` (a `ThisGame` modifier on a whole side, replace stacking, optional condition), `Announce` (the `team_ability_active` event, tags `team_ability` and `team_ability:<id>`), and `Base`: at the top of the 1st's `InningStart` it adds the ability's modifiers once and, for `pregame`, announces; a `first_trigger` ability also runs at `BeforePitch` and calls `Base.FirstTrigger(hc, holds)`, which announces the first time it holds (possibly one roll late).
 - **The announcement:** before first pitch the order is `game_start`, `lineups_announced`, `weather_report` (none under a dome), `custom` `team_ability_active`, `inning_start` ([events.md](events.md)).
 
+### The Grudge (E21.4)
+
+Last season's runner-up, in its games against last season's champion (home and away), gets **Contact +6 and Clutch +6 for every batter and Composure +6 for the pitcher**, for the whole game (`internal/teamabilities/grudge.go`, `GrudgeContact`/`GrudgeClutch`/`GrudgeComposure`). A fixed boost, whatever the champion's crowns. Clutch counts only in pressure plate appearances (E24.1) and Composure through the rattle shield (E24.2), which fits a grudge match.
+
+- **Award:** the `grudge` awarder grants `{abilityId: grudge, teamId: <runner-up>, params: {against: <champion>}, source: runner_up}` when both are known and differ; it draws nothing. Each season it moves to the new runner-up (or stays, if they're second again).
+- **Games:** `AppliesTo` passes when the opponent is `params.against`; the hook (`team:grudge:<team>`) adds the three `TeamModifier`s (`actor.IsBatter` for Contact and Clutch, `actor.IsPitcher` for Composure) and announces before first pitch: `team_ability_active`, importance 2 (the Live Board ticker), narrated from `team_ability.grudge.active`. It follows the team ID, so a Hoppered champion still counts.
+- **Tuning** (`simcli team-abilities --ability grudge --games 4000`, engine `0.10.0+0ecd84d060cb`): the holder's win% +9.2 ± 1.8 points (target +4 to +12: a real edge in about 12 games a season, not a sure thing), runs per game +0.96 ± 0.10, AVG +.021 ± .002, SLG +.057 ± .005; the pitcher's RA/9 −0.06 ± 0.09 (Composure +6 is small next to the batting boost). The amounts stay at +6.
+- **Why Clutch, not Gap:** the story first swapped Clutch for Gap because the engine didn't read Clutch; the 2026-11-26 decision (E24.1 makes Clutch count) restored the plan's Contact, Clutch and Composure.
+

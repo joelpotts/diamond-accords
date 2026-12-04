@@ -10,6 +10,7 @@ Use it to watch the engine play, to reproduce and debug a game from its seed, to
 - [simcli games](#simcli-games)
 - [simcli abilities](#simcli-abilities)
 - [simcli abilities-report](#simcli-abilities-report)
+- [simcli team-abilities](#simcli-team-abilities)
 - [simcli flavor](#simcli-flavor)
 - [simcli calibrate](#simcli-calibrate)
 - [simcli schedule](#simcli-schedule)
@@ -232,6 +233,38 @@ flags:
 ```
 
 Exit codes: 0, 1 usage, 2 an engine error in an experiment (the message names the ability and the game). It never writes to the database.
+
+## simcli team-abilities
+
+How much a team ability matters (E21.4): the same A/B idea as `abilities-report`, for a team. On the average league (calibration's all-average teams, neutral parks, no flavor events), game *i* is played twice with the same seed and the same two teams, once with the ability granted to one of them against the other (the opponent is the grant's `against`) and once without. The holder is home in odd games and away in even ones. Deltas are paired per game with a 95% CI (`PairedMean`); AVG and SLG are per-game means.
+
+```sh
+simcli team-abilities --ability grudge [flags]
+```
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--ability` | none | The team ability's ID (required). |
+| `--games` | `4000` | Games, each played twice. |
+| `--seed` | `1` | Base seed; game *i* uses `rng.Hash64(seed, i)` in both runs. |
+| `--workers` | `0` (all CPUs) | Changes the speed, never the results. |
+| `--teams` | `8` | Teams in the average league. |
+| `--json` | none | Also write the report as JSON (ability, engine version, games, seed, teams, metrics). |
+| `--sim-config` | `config/sim.yaml` | The simulation constants file. |
+
+```
+$ simcli team-abilities --ability grudge --games 4000
+team-abilities: A/B, grudge, 4000 games (each with and without it, same seeds), seed 1, 8-team average league, engine 0.10.0+0ecd84d060cb
+the holder team's lines; delta is with minus without ± a 95% CI (paired per game; AVG and SLG are per-game means)
+metric            without       with  delta
+runs/game            4.51       5.47  +0.96 ± 0.10
+win%                51.75      60.92  +9.18 ± 1.75
+batters AVG         0.241      0.261  +0.021 ± 0.002
+batters SLG         0.401      0.457  +0.057 ± 0.005
+pitcher RA/9         4.46       4.41  -0.06 ± 0.09
+```
+
+Exit codes: 0, 1 usage (an unknown or missing `--ability`), 2 an engine error. It never writes to the database.
 
 ## simcli flavor
 
