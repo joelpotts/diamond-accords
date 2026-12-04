@@ -15,6 +15,8 @@
 
 > **Revised 2026-12-03 (planned):** From E19.6 (implemented): reuse `dto.OffseasonChanges(changes []offseason.Change, teams map[string]store.TeamRef, abilityNames map[string]string, names map[string]store.PlayerName)` for ledger rows (it turns `before`/`after` into deltas and skips kinds that have their own fields). `store.OffseasonReveal` shows the pattern for reading the ledger with explicit columns (`ListOffseasonLedger`) and the ability names (`ListAbilityNames`).
 
+> **Revised 2026-12-04 (planned):** From E22.1 (implemented): `GET /players/{id}` already has `hopper` (`{inPool, events: [{seasonNumber, kind: entered|returned, team}]}`, only for a player who has been in the pool); `PlayerHopperDTO` is in `web/src/types/api.ts`.
+
 ## User story
 
 As a fan, I want the Standings, Team and Player pages to show each team's crowns and current team ability, each team's and player's offseason history, and the current sky colour in the header, so that the persistent league is visible everywhere I already look.

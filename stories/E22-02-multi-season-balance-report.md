@@ -11,6 +11,8 @@
 | **Area** | backend / infra |
 | **Status** | To do |
 
+> **Revised 2026-12-04 (planned):** From E22.1 (implemented): an in-memory run can reuse the pure Hopper: `hopper.Step{Crowns, Pool, ReturnChance, Gen}` as `offseason.Steps.Hopper` (`weekend.Generator(genCfg)` makes new players), with the pool carried from season to season as `[]hopper.PoolEntry`. Its ledger rows are `hopper_reset`, `hopper_out`, `gear` (lost) and `hopper_in` (`after.source`: `generated` or `pool`).
+
 ## User story
 
 As the developer tuning the offseason, I want `simcli seasons --n 20` to play twenty back-to-back seasons with the full offseason in fast mode and tell me whether the league stays sane, so that item sizes, gear and team abilities can be tuned against a gate instead of a feeling.
