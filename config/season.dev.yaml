@@ -17,3 +17,4 @@ maxConcurrentGames: 3
 qualifyPAPerGame: 3.1     # leaders: plate appearances per team game to rank in rate stats (E12.1)
 qualifyOutsPerGame: 3     # leaders: outs per team game to rank in ERA, WHIP, K/9
 ruleset: { innings: 9, extraInningRunner: false, infieldFly: true }
+hopper: { returnChance: 0.5 }  # E22.1: each Hopper slot's chance (50%, so returns show up in dev) to draw a pool player

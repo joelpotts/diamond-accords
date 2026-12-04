@@ -13,3 +13,4 @@ season:
   restDays: []
   paceMultiplier: 0.1
   maxConcurrentGames: 3
+  hopper: { returnChance: 0.5 }   # E22.1: returns show up in the dev cycle

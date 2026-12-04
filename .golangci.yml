@@ -130,6 +130,33 @@ linters:
               desc: "schedule-purity: the schedule knows nothing of live delivery"
             - pkg: "baseball-sim/internal/api"
               desc: "schedule-purity: the schedule knows nothing of the HTTP API"
+        # The Hopper Draw and reset step (E22.1) are a pure function of the
+        # league state and the season seed: same rules as the schedule.
+        hopper-purity:
+          files:
+            - "**/internal/league/hopper/**"
+            - "!$test"
+          deny:
+            - pkg: "os"
+              desc: "hopper-purity: the Hopper is pure; the Revealer does the I/O"
+            - pkg: "net"
+              desc: "hopper-purity: no network in the Hopper"
+            - pkg: "time"
+              desc: "hopper-purity: no clock; the Reveal's time is the Revealer's"
+            - pkg: "database/sql"
+              desc: "hopper-purity: storage belongs in internal/store"
+            - pkg: "log"
+              desc: "hopper-purity: return errors; callers log"
+            - pkg: "math/rand$"
+              desc: "hopper-purity: use math/rand/v2 with a seeded stream from internal/engine/rng"
+            - pkg: "crypto/rand"
+              desc: "hopper-purity: all randomness comes from seeded streams"
+            - pkg: "baseball-sim/internal/store"
+              desc: "hopper-purity: the Revealer loads and saves; the Hopper computes"
+            - pkg: "baseball-sim/internal/runner"
+              desc: "hopper-purity: the Hopper knows nothing of the runner"
+            - pkg: "baseball-sim/internal/api"
+              desc: "hopper-purity: the Hopper knows nothing of the HTTP API"
         # The standings order (E17.2) is pure too: the standings page and the
         # season's close (E18.2) call it with the records they read.
         standings-purity:

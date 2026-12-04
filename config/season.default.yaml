@@ -23,3 +23,4 @@ qualifyPAPerGame: 3.1     # leaders: plate appearances per team game to rank in 
 qualifyOutsPerGame: 3     # leaders: outs per team game to rank in ERA, WHIP, K/9
 ruleset: { innings: 9, extraInningRunner: false, infieldFly: true } # no DH: the pitcher bats
 # events: the wind and flavor events (config/events.yaml); omitted: its defaults.
+hopper: { returnChance: 0.05 }  # E22.1: each Hopper slot's chance (5%) to draw a pool player
