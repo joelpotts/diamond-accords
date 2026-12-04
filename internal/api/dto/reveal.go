@@ -2,6 +2,7 @@ package dto
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -32,7 +33,7 @@ type RevealTeamDTO struct {
 	Rank        int              `json:"rank"`
 	Item        *RevealChangeDTO `json:"item"`        // null for a Hoppered team
 	Settlement  *RevealChangeDTO `json:"settlement"`  // null until E21.2
-	Gear        []any            `json:"gear"`        // [] until E20.2
+	Gear        []GearChangeDTO  `json:"gear"`        // the item's gear changes (E20.2), in ledger order
 	TeamAbility any              `json:"teamAbility"` // null until E21.3
 }
 
@@ -59,6 +60,81 @@ type ChangeDTO struct {
 	Detail string     `json:"detail,omitempty"`
 }
 
+// GearChangeDTO is one gear change in a team's Reveal (E20.2): a piece
+// made, crafted, refitted, claimed, stolen, repossessed, handed down, or
+// sent to the Lost & Found. Public facts only: never faction or origin.
+type GearChangeDTO struct {
+	Kind    string          `json:"kind"` // granted, crafted, upgraded, claimed, stolen, repossessed, handed_down, lost (seized: E21.2)
+	Serial  string          `json:"serial"`
+	Name    string          `json:"name"`
+	Rarity  string          `json:"rarity"` // standard, custom, prototype
+	Slot    string          `json:"slot"`   // bat, glove, kit
+	To      *ChangeSrc      `json:"to,omitempty"`
+	From    *ChangeSrc      `json:"from,omitempty"`
+	Bonuses []GearBonusDTO  `json:"bonuses"` // largest first, ties by attribute
+	Ability *AbilitySummary `json:"ability,omitempty"`
+}
+
+// GearBonusDTO is one of a piece's bonuses: the attribute and its points.
+type GearBonusDTO struct {
+	Label string `json:"label"`
+	Delta int    `json:"delta"`
+}
+
+// AbilitySummary is an ability's ID and public name.
+type AbilitySummary struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// gearKinds maps gear_events kinds to the public kinds; melted pieces are
+// left out (the crafted piece is the change people see).
+var gearKinds = map[string]string{
+	"made": "granted", "crafted": "crafted", "upgraded": "upgraded", "claimed": "claimed", "stolen": "stolen",
+	"seized": "seized", "repossessed": "repossessed", "handed_down": "handed_down", "lost": "lost",
+}
+
+// GearChanges turns a block's ChangeGear ledger rows into public gear
+// changes, in ledger order.
+func GearChanges(changes []offseason.Change, teams map[string]store.TeamRef, abilityNames map[string]string, names map[string]store.PlayerName) []GearChangeDTO {
+	out := []GearChangeDTO{}
+	holder := func(player, team string) *ChangeSrc {
+		if player == "" {
+			return nil
+		}
+		p := NewPlayerRef(player, names)
+		return &ChangeSrc{Team: NewTeamRef(teams[team]), Player: &p}
+	}
+	for _, c := range changes {
+		if c.Kind != offseason.ChangeGear {
+			continue
+		}
+		after, ok := offseason.ParseGearSnapshot(c.After)
+		kind := gearKinds[after.Event]
+		if !ok || kind == "" {
+			continue
+		}
+		d := GearChangeDTO{Kind: kind, Serial: after.Serial, Name: after.Name, Rarity: after.Rarity, Slot: after.Slot,
+			To: holder(after.HolderPlayer, after.HolderTeam), Bonuses: []GearBonusDTO{}}
+		if before, ok := offseason.ParseGearSnapshot(c.Before); ok && before.HolderPlayer != after.HolderPlayer {
+			d.From = holder(before.HolderPlayer, before.HolderTeam)
+		}
+		for _, k := range slices.Sorted(maps.Keys(after.Bonuses)) {
+			d.Bonuses = append(d.Bonuses, GearBonusDTO{Label: k, Delta: after.Bonuses[k]})
+		}
+		slices.SortStableFunc(d.Bonuses, func(a, b GearBonusDTO) int { return b.Delta - a.Delta })
+		if after.Ability != "" {
+			n := after.Ability
+			if name, ok := abilityNames[after.Ability]; ok {
+				n = name
+			}
+			d.Ability = &AbilitySummary{ID: after.Ability, Name: n}
+		}
+		out = append(out, d)
+	}
+	return out
+}
+
 // ChangeSrc is where a cross-team change came from.
 type ChangeSrc struct {
 	Team   TeamRef    `json:"team"`
@@ -80,6 +156,11 @@ func RevealPlayerIDs(v *store.RevealView) []string {
 			if c.OtherTeamID != "" && len(c.Targets.Others) > 0 {
 				ids = append(ids, string(c.Targets.Others[0]))
 			}
+			for _, s := range []offseason.Snapshot{c.Before, c.After} { // gear holders (E20.2)
+				if g, ok := offseason.ParseGearSnapshot(s); ok && g.HolderPlayer != "" {
+					ids = append(ids, g.HolderPlayer)
+				}
+			}
 		}
 	}
 	slices.Sort(ids)
@@ -96,7 +177,7 @@ func NewRevealDTO(v *store.RevealView, names map[string]store.PlayerName) *Revea
 		out.Sky = &SkyDTO{Name: v.Sky.Name, Color: v.Sky.Hex}
 	}
 	for _, t := range v.Teams {
-		td := RevealTeamDTO{Team: NewTeamRef(t.Team), Rank: t.Rank, Gear: []any{}}
+		td := RevealTeamDTO{Team: NewTeamRef(t.Team), Rank: t.Rank, Gear: GearChanges(t.Changes, v.TeamsByID, v.AbilityNames, names)}
 		if !t.Hoppered && t.ItemID != "" {
 			td.Item = &RevealChangeDTO{ItemID: t.ItemID, Name: t.Name, Description: t.Description,
 				DrawnFrom: append([]string{}, t.DrawnFrom...), FallbackFrom: t.FallbackFrom,
@@ -111,7 +192,8 @@ func NewRevealDTO(v *store.RevealView, names map[string]store.PlayerName) *Revea
 // with E23.3): one attributes row gives one entry per attribute that
 // moved, with its delta; an ability row an ability entry and, when one was
 // forgotten, a forget entry. Kinds the public changes don't cover (gear,
-// team abilities, the Hopper) are left out: they have their own fields.
+// team abilities, the Hopper) are left out: they have their own fields
+// (gear: RevealTeamDTO.Gear, GearChanges).
 func OffseasonChanges(changes []offseason.Change, teams map[string]store.TeamRef, abilityNames map[string]string, names map[string]store.PlayerName) []ChangeDTO {
 	out := []ChangeDTO{}
 	for _, c := range changes {
