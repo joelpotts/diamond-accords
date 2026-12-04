@@ -33,7 +33,9 @@ var (
 		"human_vacuum": {domain.Pos1B, domain.Pos2B, domain.Pos3B, domain.PosSS}, // actor.IsInfielder
 		"cannon_arm":   {domain.PosLF, domain.PosCF, domain.PosRF},               // outfield throws
 	}
-	GloveEveryPosition = []string{}
+	// E24.5: Field General and Short Memory read no position (any fielder,
+	// the catcher too).
+	GloveEveryPosition = []string{"field_general", "short_memory"}
 )
 
 // gloveOrder is the eight position players by errors, fewest first, then

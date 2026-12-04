@@ -45,8 +45,8 @@ func TestCatalog1Load(t *testing.T) {
 			t.Errorf("%s: %+v", id, info)
 		}
 	}
-	if n := len(onlyStarters(all)) + len(catalog1) + len(scaledIDs); len(all) != n {
-		t.Errorf("%d data abilities, want %d (starters, the batch and E24.4's scaled four)", len(all), n)
+	if n := len(onlyStarters(all)) + len(catalog1) + len(scaledIDs) + len(scaledBatch1); len(all) != n {
+		t.Errorf("%d data abilities, want %d (starters, the batch, E24.4's scaled four and E24.5's twelve)", len(all), n)
 	}
 	// Narration: at least 3 lines for each key that announces.
 	lib, _, err := narration.Load(os.DirFS("../../content/narration"))

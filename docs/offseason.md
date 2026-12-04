@@ -211,7 +211,7 @@ Six code items (`internal/offseason/items`, sharing `abilityItem`) each teach **
 
 **Signature Move** ranks the player's skills by current value (ties in this order) and takes the first whose abilities include one they can receive: Contact (`home_cooking`, `sugar_rush`), Power (`hydraulic_swing`, `moonshot`, `showboat`), Eye (`third_eye`), AvoidK (`sewer_rat`), Gap (`pack_mentality`), Speed (`speed_demon`), Clutch (`clutch_gene`, `code_of_honor`, `night_owl`). `items.SignatureSkills`.
 
-**Glove Relic** fits: `human_vacuum` 1B, 2B, 3B, SS; `cannon_arm` LF, CF, RF (`items.GloveFits`); catchers get nothing today. A new fielder ability must be added to `GloveFits` or `GloveEveryPosition`, or `TestAbilityItemTables` fails.
+**Glove Relic** fits: `human_vacuum` 1B, 2B, 3B, SS; `cannon_arm` LF, CF, RF (`items.GloveFits`); `field_general` and `short_memory` every position, the catcher included (`items.GloveEveryPosition`, E24.5). A new fielder ability must be added to `GloveFits` or `GloveEveryPosition`, or `TestAbilityItemTables` fails.
 
 **Heirloom** reads `Context.Hopper` (`offseason.HopperHistory`: `LastReset() ([]HopperPlayer, bool)`, each player with the abilities they hold). E22.1 sets it in the Audit and the Reveal from the ledger's latest `hopper_out` rows (`store.LoadHopperHistory`); before the first reset it's nil, so Heirloom is never offered. When several reset players hold an ability, the lowest player ID is its holder: their params are copied and `after.extra.fromPlayerId` names them; they keep it.
 

@@ -1,0 +1,282 @@
+# Scaled abilities, batch 1 (story E24.5): each scales with Leadership,
+# Stamina or Durability, the owner's value at game start (E24.4). All data,
+# all boons. Format: docs/abilities.md ("Scaling with an attribute").
+# Numbers are starting points for the A/B run.
+#
+# faction and origin are internal design data (lore.md): never shown,
+# served or narrated outright.
+
+# ---------------------------------------------------------------- Leadership
+
+# Once a game, late and trailing: the rest of the inning hits behind them.
+# Leadership 50 -> +3, 70 -> +4, 80 -> +6, 90 and up -> +8.
+- id: rally_cry
+  name: "Rally Cry"
+  description: "Once a game, when this player bats in the 7th or later with the team behind, the whole lineup gets extra Contact for the inning. More with higher Leadership."
+  faction: Bleacher Battalions
+  origin: "Started the chants in the cheap seats before going pro. Still starts them, from the batter's box."
+  version: 1
+  polarity: positive
+  owner: batter
+  trigger: PlateAppearanceStart
+  condition: "actor.IsBatter && state.Inning >= 7 && state.ScoreDiff < 0"
+  effects:
+    - modifier:
+        target: team
+        attr: Contact
+        op: add
+        amount_from: { attr: Leadership, above: 50, per: 5, min: 3, max: 8 }
+        duration: ThisInning
+  limit: 1
+  proc_chance: 1.0
+  narration_key: ability.rally_cry.trigger
+  announce: always
+  importance: 2
+
+# Runners in scoring position: the pitcher gets Control on each pitch (team
+# target; only the pitcher reads Control). Leadership 50 -> +2, 70 -> +4,
+# 90 -> +8, 100 -> +8 (E24.5's A/B: +1 at 50 was too small to register).
+- id: field_general
+  name: "Field General"
+  description: "With runners in scoring position, this fielder steadies the pitcher: extra Control. More with higher Leadership."
+  faction: Byte Knights
+  origin: "Runs the defense like a tournament bracket. Honor in the code, signals in the glove."
+  version: 1
+  polarity: positive
+  owner: fielder
+  draw_for: [position]
+  trigger: BeforePitch
+  condition: "actor.IsFielder && !actor.IsPitcher && state.RunnersInScoringPosition"
+  effects:
+    - modifier:
+        target: team
+        attr: Control
+        op: add
+        amount_from: { attr: Leadership, above: 50, per: 5, min: 2, max: 8 }
+        duration: ThisPitch
+  proc_chance: 1.0
+  narration_key: ability.field_general.trigger
+  announce: once_per_game
+  importance: 1
+
+# After the owner's home run, everyone else gets Power for the inning.
+# Leadership 50 -> +2, 70 -> +2, 80 -> +3, 100 -> +5.
+- id: victory_lap
+  name: "Victory Lap"
+  description: "After this player homers, the rest of the lineup gets extra Power for the inning. More with higher Leadership."
+  faction: NovaCast
+  origin: "Media-trained to share the spotlight. Every home run is a group shot."
+  version: 1
+  polarity: positive
+  owner: batter
+  trigger: OnEvent(home_run)
+  condition: "event.BatterId == actor.ID"
+  effects:
+    - modifier:
+        target: team
+        attr: Power
+        op: add
+        amount_from: { attr: Leadership, above: 50, per: 10, min: 2, max: 6 }
+        duration: ThisInning
+  proc_chance: 1.0
+  narration_key: ability.victory_lap.trigger
+  announce: always
+  importance: 1
+
+# Batting or pitching while behind: Clutch and Contact at the plate,
+# Composure on the mound. Twice a game below Leadership 60, three times
+# from 60, four from 80.
+- id: team_first
+  name: "Team First"
+  description: "When the team is behind, extra Contact and Clutch at the plate or Composure on the mound, a few times a game. More times with higher Leadership."
+  faction: Accord League
+  origin: "Signed every page of the Accords handbook, including the one about team spirit. Read it twice."
+  version: 1
+  polarity: positive
+  owner: any
+  trigger: PlateAppearanceStart
+  condition: "state.ScoreDiff < 0 && (actor.IsBatter || actor.IsPitcher)"
+  effects:
+    - modifier: { attr: Contact, op: add, amount: 4, duration: ThisPA, condition: "actor.IsBatter" }
+    - modifier: { attr: Clutch, op: add, amount: 10, duration: ThisPA, condition: "actor.IsBatter" }
+    - modifier: { attr: Composure, op: add, amount: 8, duration: ThisPA, condition: "actor.IsPitcher" }
+  limit_from: { attr: Leadership, per: 20, min: 2, max: 4 }
+  proc_chance: 1.0
+  narration_key: ability.team_first.trigger
+  announce: once_per_game
+  importance: 1
+
+# ---------------------------------------------------------------- Stamina
+
+# Late innings: Velocity for a few batters. Stamina 25 -> 1, 50 -> 2,
+# 75 -> 3, 100 -> 4.
+- id: diesel
+  name: "Diesel"
+  description: "+8 Velocity for a few batters from the 7th inning on. More batters with higher Stamina."
+  faction: OmniDyne
+  origin: "OmniDyne Reinforced Chassis, rated for late innings. Warms up around the seventh."
+  version: 1
+  polarity: positive
+  owner: pitcher
+  trigger: PlateAppearanceStart
+  condition: "actor.IsPitcher && state.Inning >= 7"
+  effects:
+    - modifier: { attr: Velocity, op: add, amount: 8, duration: ThisPA }
+  limit_from: { attr: Stamina, per: 25, min: 1 }
+  proc_chance: 1.0
+  narration_key: ability.diesel.trigger
+  announce: once_per_game
+  importance: 1
+
+# Two-strike pitches: Contact, for a budget of pitches. Stamina 20 -> 2,
+# 50 -> 5, 100 -> 10. Contact, not the planned AvoidK: AvoidK alone only
+# turns two-strike contact into fouls, which raised the holder's K% in the
+# A/B (E24.5). More contact still means more fouls.
+- id: bottomless_refill
+  name: "Bottomless Refill"
+  description: "+8 Contact on two-strike pitches, for a number of pitches a game. More pitches with higher Stamina."
+  faction: Gulp
+  origin: "Carries a Gulp Bottomless Refill card in the back pocket. Keeps going back for more."
+  version: 1
+  polarity: positive
+  owner: batter
+  trigger: BeforePitch
+  condition: "actor.IsBatter && state.Strikes == 2"
+  effects:
+    - modifier: { attr: Contact, op: add, amount: 8, duration: ThisPitch }
+  limit_from: { attr: Stamina, per: 10, min: 2, max: 10 }
+  proc_chance: 1.0
+  narration_key: ability.bottomless_refill.trigger
+  announce: once_per_game
+  importance: 1
+
+# On base: Speed and BaseRunning for the plate appearance, a few times a
+# game. Stamina 20 -> 1, 60 -> 3, 100 -> 5.
+- id: full_tank
+  name: "Full Tank"
+  description: "+10 Speed and +5 BaseRunning while on base, a few times a game. More times with higher Stamina."
+  faction: Chrome Mongrels
+  origin: "The tank's always full on the night runs. Somebody else pays for the gas."
+  version: 1
+  polarity: positive
+  owner: runner
+  draw_for: [position, pitcher]
+  trigger: PlateAppearanceStart
+  condition: "actor.IsRunner"
+  effects:
+    - modifier: { attr: Speed, op: add, amount: 10, duration: ThisPA }
+    - modifier: { attr: BaseRunning, op: add, amount: 5, duration: ThisPA }
+  limit_from: { attr: Stamina, per: 20, min: 1 }
+  proc_chance: 1.0
+  narration_key: ability.full_tank.trigger
+  announce: { on: stolen_base, when: "event.RunnerId == actor.ID" }
+  importance: 1
+
+# Extra innings, either role. Stamina 20 -> 1, 60 -> 3, 100 -> 5 plate
+# appearances.
+- id: overtime
+  name: "Overtime"
+  description: "In extra innings, +8 Contact at the plate or +8 Control on the mound, a few times. More times with higher Stamina."
+  faction: Church of the Infinite Inning
+  origin: "Believes the tenth inning is where the game finally starts listening."
+  version: 1
+  polarity: positive
+  owner: any
+  trigger: PlateAppearanceStart
+  condition: "state.Inning >= 10 && (actor.IsBatter || actor.IsPitcher)"
+  effects:
+    - modifier: { attr: Contact, op: add, amount: 8, duration: ThisPA, condition: "actor.IsBatter" }
+    - modifier: { attr: Control, op: add, amount: 8, duration: ThisPA, condition: "actor.IsPitcher" }
+  limit_from: { attr: Stamina, per: 20, min: 1 }
+  proc_chance: 1.0
+  narration_key: ability.overtime.trigger
+  announce: once_per_game
+  importance: 2
+
+# ---------------------------------------------------------------- Durability
+
+# A home run allowed arms it; the next batter faces a sharper pitcher.
+# Durability 25 -> 1, 50 -> 2, 100 -> 4.
+- id: thick_skin
+  name: "Thick Skin"
+  description: "After giving up a home run, +8 Movement and +4 Control against the next batter, a few times a game. More times with higher Durability."
+  faction: Runoffs
+  origin: "Grew up in the storm drains, where getting knocked down is the warm-up."
+  version: 1
+  polarity: positive
+  owner: pitcher
+  trigger: PlateAppearanceStart
+  condition: "actor.IsPitcher"
+  arm: { on: home_run, when: "event.PitcherId == actor.ID" }
+  effects:
+    - modifier: { attr: Movement, op: add, amount: 8, duration: ThisPA }
+    - modifier: { attr: Control, op: add, amount: 4, duration: ThisPA }
+  limit_from: { attr: Durability, per: 25, min: 1 }
+  proc_chance: 1.0
+  narration_key: ability.thick_skin.trigger
+  announce: always
+  importance: 1
+
+# Their own error: Hands and Reaction for the rest of the inning.
+# Durability below 66 -> once a game, 66-98 -> twice, 99 and up -> three times.
+- id: short_memory
+  name: "Short Memory"
+  description: "After making an error, +10 Hands and +5 Reaction for the rest of the inning. More often with higher Durability."
+  faction: Order of the Horsehide
+  origin: "The monks teach that the last grounder is already in the past. So is the error."
+  version: 1
+  polarity: positive
+  owner: fielder
+  trigger: OnEvent(error)
+  condition: "event.FielderId == actor.ID"
+  effects:
+    - modifier: { attr: Hands, op: add, amount: 10, duration: ThisInning }
+    - modifier: { attr: Reaction, op: add, amount: 5, duration: ThisInning }
+  limit_from: { attr: Durability, per: 33, min: 1 }
+  proc_chance: 1.0
+  narration_key: ability.short_memory.trigger
+  announce: always
+  importance: 1
+
+# Grounding into a double play arms it; the next plate appearance gets
+# Power and Contact. Durability 25 -> 1, 50 -> 2, 100 -> 4.
+- id: dust_off
+  name: "Dust Off"
+  description: "After grounding into a double play, +8 Power and +4 Contact in the next plate appearance. More often with higher Durability."
+  faction: Aurelian
+  origin: "Fell off a Heights balcony once. Got up, dusted off, finished the drink."
+  version: 1
+  polarity: positive
+  owner: batter
+  trigger: PlateAppearanceStart
+  condition: "actor.IsBatter"
+  arm: { on: out, when: "event.BatterId == actor.ID && event.Kind == 'dp'" }
+  effects:
+    - modifier: { attr: Power, op: add, amount: 8, duration: ThisPA }
+    - modifier: { attr: Contact, op: add, amount: 4, duration: ThisPA }
+  limit_from: { attr: Durability, per: 25, min: 1 }
+  proc_chance: 1.0
+  narration_key: ability.dust_off.trigger
+  announce: always
+  importance: 1
+
+# Being hit by a pitch arms it (needs the hit_by_pitch case in
+# effects.NewEventView, E24.5). Durability 25 -> 1, 50 -> 2, 100 -> 4.
+- id: back_up_again
+  name: "Back Up Again"
+  description: "After being hit by a pitch, +10 Contact in the next plate appearance. More often with higher Durability."
+  faction: Synthexa
+  origin: "Synthexa shock-absorbing padding, worn under the jersey. Warrantied against bruises, not pride."
+  version: 1
+  polarity: positive
+  owner: batter
+  trigger: PlateAppearanceStart
+  condition: "actor.IsBatter"
+  arm: { on: hit_by_pitch, when: "event.BatterId == actor.ID" }
+  effects:
+    - modifier: { attr: Contact, op: add, amount: 10, duration: ThisPA }
+  limit_from: { attr: Durability, per: 25, min: 1 }
+  proc_chance: 1.0
+  narration_key: ability.back_up_again.trigger
+  announce: always
+  importance: 1
