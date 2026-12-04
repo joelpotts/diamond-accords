@@ -120,7 +120,7 @@ var registry = [NumAttrs]AttrDef{
 	Composure:   std(Composure, "Composure", GroupPitching, "Pitchers: how much a bad inning rattles them (high shrugs it off)"),
 	Holding:     std(Holding, "Holding", GroupPitching, "Holding runners, pickoffs"),
 	Durability:  abilityOnly(std(Durability, "Durability", GroupGeneral, "Ability-only: how often some abilities bounce back (Second Wind)")),
-	Consistency: std(Consistency, "Consistency", GroupGeneral, "Day-to-day variance"),
+	Consistency: std(Consistency, "Consistency", GroupGeneral, "Spread of the per-game form offset: higher is steadier"),
 	Leadership:  abilityOnly(std(Leadership, "Leadership", GroupGeneral, "Ability-only: how much some abilities help teammates (Captain, Huddle Up)")),
 }
 

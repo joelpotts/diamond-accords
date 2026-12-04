@@ -373,15 +373,16 @@ The engine checks a modifier when the hook's call returns. An unknown attribute,
 
 ### Effective values
 
-Every roll reads attributes through `PlayerSource.Eff`, which applies the active modifiers:
+Every roll reads attributes through `PlayerSource.Eff`, which adds the player's daily form (E24.3) and applies the active modifiers:
 
 ```
-v = (base + Σ add) × Π multiply
+v = clamp(base + form)                (the 22 form attributes; others: v = base)
+v = (v + Σ add) × Π multiply
 if any set applies: v = the latest set's amount
 clamp v to the attribute's range (1-100; -15..15 for the platoon splits)
 ```
 
-Only the result is clamped, never the steps: base 95, +20, × 0.8 gives 92. Values aren't rounded: the probability formulas take floats.
+Only the form step and the result are clamped, never the modifier steps: base 95, +20, × 0.8 gives 92. Values aren't rounded: the probability formulas take floats. Form is a whole number for the game ([engine README](../internal/engine/README.md), "Daily form"). A modifier on **Consistency** is rejected (by `mods.Table.Add` and when content loads): Consistency sets the form's spread, read once at game start, so a modifier would do nothing.
 
 In a pressure plate appearance (E24.1) the batter's Contact, Power and Eye also get `(effective Clutch − 50) × pressure.clutchK` on top of `Eff`, unclamped, so Clutch modifiers (Moonshot's crowd frenzy, Chant War, Lighter Vigil) count there. Moonshot fires about 0.002 times a game, so its A/B numbers don't move (`abilities-report --abilities moonshot --games 4000`: weak before and after).
 

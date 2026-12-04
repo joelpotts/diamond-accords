@@ -30,7 +30,7 @@ var goldenGames = []struct {
 	{seed: 2},
 	{seed: 3},
 	{seed: 4, opts: []enginetest.SetupOpt{enginetest.WithMode(gen.ModeAllAverage)}},
-	{seed: 34, extras: true},
+	{seed: 12, extras: true}, // E24.3: 34 stopped going to extras
 }
 
 func TestGolden(t *testing.T) {

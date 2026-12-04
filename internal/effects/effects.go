@@ -254,6 +254,8 @@ func (m *ModifierEffect) validate(params map[string]bool) error {
 	}
 	if def, ok := domain.AttrByKey(m.Attr); ok && def.AbilityOnly {
 		errs = append(errs, mods.AbilityOnlyError(def.Key))
+	} else if ok && def.ID == domain.Consistency {
+		errs = append(errs, mods.ErrConsistencyModifier)
 	} else if !ok && !params[m.Attr] {
 		errs = append(errs, fmt.Errorf("unknown attribute or parameter %q", m.Attr))
 	}

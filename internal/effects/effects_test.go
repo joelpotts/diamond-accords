@@ -123,6 +123,11 @@ func TestEffects(t *testing.T) {
 			t.Errorf("%s: accepted", name)
 		}
 	}
+	// Consistency sets daily form's spread at game start (E24.3).
+	if err := (effects.Effect{Modifier: &effects.ModifierEffect{Attr: "Consistency", Op: "add", Amount: 5, Duration: "ThisGame"}}).Validate(params); err == nil ||
+		!strings.Contains(err.Error(), "Consistency is read once at game start (daily form, E24.3): a modifier on it would do nothing") {
+		t.Errorf("a Consistency modifier: %v", err)
+	}
 	if err := (effects.Effect{Modifier: &effects.ModifierEffect{Attr: "bip.carry_ft", Op: "add", Amount: 20, Duration: "ThisPitch"}}).Validate(params); err != nil {
 		t.Errorf("param target: %v", err)
 	}

@@ -113,6 +113,7 @@ type rosterEntry struct {
 	p    domain.Player
 	side int // state.Away or state.Home
 	slot int // 0-17, for the modifier table's cache
+	form int // daily form offset (E24.3)
 }
 
 // Player returns a player (see PlayerSource).
@@ -123,14 +124,14 @@ func (r *Roster) Player(id domain.PlayerID) domain.Player {
 	return domain.Player{}
 }
 
-// Eff is the base attribute changed by the active modifiers. There is no
-// fatigue.
+// Eff is the base attribute (with daily form, E24.3) changed by the
+// active modifiers. There is no fatigue.
 func (r *Roster) Eff(id domain.PlayerID, attr domain.AttrID) float64 {
 	e := r.players[id]
 	if e == nil {
 		return 0
 	}
-	base := e.p.Attrs.Get(attr)
+	base := e.base(attr)
 	if r.mods == nil {
 		return float64(base)
 	}
@@ -145,7 +146,7 @@ func (r *Roster) Peek(id domain.PlayerID, attr domain.AttrID) float64 {
 	if e == nil {
 		return 0
 	}
-	base := e.p.Attrs.Get(attr)
+	base := e.base(attr)
 	if r.mods == nil {
 		return float64(base)
 	}

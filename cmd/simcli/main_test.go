@@ -36,6 +36,28 @@ func simcli(t *testing.T, args ...string) (stdout, stderr string, code int) {
 	return out.String(), errOut.String(), code
 }
 
+// simcli game --form (E24.3) prints the 18 hidden offsets after a text
+// game; ndjson never carries them.
+func TestGameForm(t *testing.T) {
+	testEnv(t)
+	out, stderr, code := simcli(t, "game", "--seed", "42", "--form")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	i := strings.Index(out, "form (hidden; E24.3)")
+	if i < 0 {
+		t.Fatalf("no form block:\n%s", out)
+	}
+	lines := strings.Split(strings.TrimSpace(out[i:]), "\n")
+	if len(lines) != 20 || !strings.HasPrefix(lines[2], "away     1") || !strings.HasPrefix(lines[19], "home     9") {
+		t.Errorf("form block:\n%s", out[i:])
+	}
+	nd, _, _ := simcli(t, "game", "--seed", "42", "--form", "--format", "ndjson")
+	if strings.Contains(nd, "form (hidden") || strings.Contains(nd, `"offset"`) || strings.Contains(nd, `"form"`) {
+		t.Error("ndjson output carries form")
+	}
+}
+
 func TestGameIsDeterministic(t *testing.T) {
 	db := testEnv(t)
 	a, stderr, code := simcli(t, "game", "--seed", "42", "--box")

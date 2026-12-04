@@ -78,6 +78,7 @@ func cmdGame(_ context.Context, cfg config.Config, args []string, stdout, stderr
 	mode := fs.String("mode", "normal", "normal, or average (all-average players, neutral parks)")
 	format := fs.String("format", "text", "text, json or ndjson")
 	box := fs.Bool("box", false, "print a box score after the play-by-play (text only)")
+	showForm := fs.Bool("form", false, "print each player's hidden daily form after the game (text only; E24.3)")
 	narrate := fs.Bool("narrate", true, "narrate events from content/narration; false prints a plain one-line format")
 	withAbilities := fs.Bool("abilities", true, "give players random abilities, as a seeded league has (E9.3)")
 	simConfig := fs.String("sim-config", cfg.SimConfigPath, "simulation constants file")
@@ -146,7 +147,34 @@ func cmdGame(_ context.Context, cfg config.Config, args []string, stdout, stderr
 	if err != nil {
 		return err
 	}
-	return out.end()
+	if err := out.end(); err != nil {
+		return err
+	}
+	if *showForm && *format == "text" {
+		return printForm(stdout, setup)
+	}
+	return nil
+}
+
+// printForm prints each lineup player's daily form (E24.3), hidden from
+// events and the API: engine.New on the same setup draws the same offsets.
+func printForm(w io.Writer, setup engine.Setup) error {
+	g, err := engine.New(setup)
+	if err != nil {
+		return err
+	}
+	teams := [2]engine.TeamSnapshot{setup.Away, setup.Home}
+	fmt.Fprintln(w, "\nform (hidden; E24.3)")
+	fmt.Fprintf(w, "%-5s %4s  %-24s %11s %4s %6s\n", "side", "slot", "player", "consistency", "sd", "offset")
+	for _, f := range g.Form() {
+		p := teams[f.Side].Players[f.PlayerID]
+		side := "away"
+		if f.Side == 1 {
+			side = "home"
+		}
+		fmt.Fprintf(w, "%-5s %4d  %-24s %11d %4.1f %+6d\n", side, f.Slot, p.FirstName+" "+p.LastName, f.Consistency, f.SD, f.Offset)
+	}
+	return nil
 }
 
 // output writes one game in a format.

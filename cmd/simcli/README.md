@@ -69,6 +69,7 @@ simcli game [flags]
 | `--abilities` | on | Give players random abilities (E9.3). All-average players never get any. |
 | `--format` | `text` | `text`, `json` or `ndjson` (see below). |
 | `--box` | off | Print a box score after the play-by-play (text format only). |
+| `--form` | off | After the game (and the box score), print each player's hidden daily form (E24.3): a block headed `form (hidden; E24.3)`, one line per lineup player with side, slot, name, Consistency, sd and offset. Text format only; never in `json` or `ndjson`. |
 | `--narrate` | on | Narrate events with the templates in `content/narration`. `--narrate=false` prints a plain one-line-per-event format instead. |
 | `--events` | `default` | The global events (E10.5): `off` (no wind, no flavor events), `default` (`config/events.yaml`) or a YAML file in its shape, merged over the defaults. |
 | `--sim-config` | `config/sim.yaml` | The simulation constants file. |

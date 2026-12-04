@@ -63,6 +63,8 @@ type Game struct {
 	ovrLog   []OverrideRecord
 	// rattle is each pitcher's rattle level (E24.2), by side.
 	rattle [2]rattle
+	// form is each lineup player's daily form (E24.3), away then home.
+	form []PlayerForm
 }
 
 // tagSet is a sorted tag slice and its emit option, made once.
@@ -104,6 +106,7 @@ func New(setup Setup) (*Game, error) {
 		params[k] = mods.ParamDef{Neutral: b.Neutral, Min: b.Min, Max: b.Max}
 	}
 	g.roster = &Roster{players: players, params: params}
+	g.drawForm() // E24.3: before any roll, from its own stream
 	g.em = events.NewEmitter(setup.GameID, g.snapshot, g.simTime)
 	if len(setup.Hooks) > 0 {
 		set, err := hooks.NewSet(setup.Hooks)

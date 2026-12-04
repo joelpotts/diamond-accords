@@ -16,7 +16,7 @@ const committed = "../../../config/sim.yaml"
 // The version of the committed config/sim.yaml. When you change a constant
 // on purpose, update this string in the same commit: it is the version new
 // games will record.
-const committedVersion = "0.10.0+0ecd84d060cb"
+const committedVersion = "0.11.0+1a762f013a9a"
 
 func TestLoadCommittedConfig(t *testing.T) {
 	c, err := Load(committed)
@@ -120,6 +120,9 @@ func TestErrorsNameTheKeyPath(t *testing.T) {
 		{"version 0", "version: 1", "version: 0", []string{"version: 0, want >= 1"}},
 		{"missing clutchK", "clutchK: 0.30", "clutchk: 0.30", []string{"pressure.clutchK: missing", "pressure.clutchk: unknown key"}},
 		{"negative clutchK", "clutchK: 0.30", "clutchK: -0.1", []string{"pressure.clutchK: -0.1, want >= 0"}},
+		{"negative form.maxSD", "maxSD: 5", "maxSD: -1", []string{"form.maxSD: -1, want >= 0"}},
+		{"zero form.clampSDs", "clampSDs: 2", "clampSDs: 0", []string{"form.clampSDs: 0, want a number > 0"}},
+		{"missing form", "form: # E24.3", "frm: # E24.3", []string{"form: missing", "frm: unknown key"}},
 		{"old composureK", "  rattle:\n", "  composureK: 0.2\n  rattle:\n", []string{"pitch.composureK: unknown key"}},
 		{"missing rattle", "  rattle:\n", "  rattl:\n", []string{"pitch.rattle: missing", "pitch.rattl: unknown key"}},
 		{"negative rattle hit", "    hit: 1.0\n", "    hit: -1.0\n", []string{"pitch.rattle.hit: -1, want >= 0"}},

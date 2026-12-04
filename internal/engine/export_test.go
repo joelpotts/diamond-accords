@@ -14,3 +14,9 @@ func (g *Game) Edit(f func(s *state.GameState)) {
 	f(&g.s)
 	g.next = beatPAStart
 }
+
+// Players is the game's PlayerSource, for reading effective values.
+func (g *Game) Players() *Roster { return g.roster }
+
+// FormOffset is formOffset (E24.3).
+var FormOffset = formOffset

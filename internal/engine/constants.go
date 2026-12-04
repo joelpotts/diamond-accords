@@ -26,7 +26,9 @@ type Constants struct {
 	Chaos   ChaosConstants `yaml:"chaos" json:"chaos"`
 	// Pressure is Clutch in pressure plate appearances (E24.1).
 	Pressure PressureConstants `yaml:"pressure" json:"pressure"`
-	Hooks    HookConstants     `yaml:"hooks" json:"hooks"`
+	// Form is daily form (E24.3).
+	Form  FormConstants `yaml:"form" json:"form"`
+	Hooks HookConstants `yaml:"hooks" json:"hooks"`
 	// Params are the sim parameters modifiers can target besides player
 	// attributes (E8.2), e.g. bip.carry_ft for the wind (E10.3).
 	Params map[string]ParamBounds `yaml:"params" json:"params"`
@@ -44,6 +46,14 @@ type ParamBounds struct {
 // rating points.
 type PressureConstants struct {
 	ClutchK float64 `yaml:"clutchK" json:"clutchK"`
+}
+
+// FormConstants are daily form (E24.3): each player's per-game offset is
+// N(0, sd) clamped to ±ClampSDs × sd and rounded, with
+// sd = MaxSD × (1 − Consistency/100). MaxSD 0 turns form off.
+type FormConstants struct {
+	MaxSD    float64 `yaml:"maxSD" json:"maxSD"`
+	ClampSDs float64 `yaml:"clampSDs" json:"clampSDs"`
 }
 
 // RattleConstants drive Rattled (E24.2). A pitcher's rattle level R rises
@@ -662,6 +672,11 @@ func (c Constants) Validate() error {
 	v.race(b.Fielding)
 	v.running(b.Running)
 	v.chaos(c.Chaos)
+	v.finite("form.maxSD", c.Form.MaxSD)
+	if c.Form.MaxSD < 0 {
+		v.add("form.maxSD", "%v, want >= 0 (0 turns form off)", c.Form.MaxSD)
+	}
+	v.positive("form.clampSDs", c.Form.ClampSDs)
 	v.finite("pressure.clutchK", c.Pressure.ClutchK)
 	if c.Pressure.ClutchK < 0 {
 		v.add("pressure.clutchK", "%v, want >= 0 (0 turns Clutch off)", c.Pressure.ClutchK)

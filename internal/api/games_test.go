@@ -273,12 +273,14 @@ func TestUnknownGameIs404(t *testing.T) {
 	}
 }
 
-// No response may carry hidden attributes, the setup snapshot or the seed.
+// No response may carry hidden attributes, the setup snapshot, the seed
+// or daily form (E24.3).
 func TestNoHiddenAttributesInResponses(t *testing.T) {
 	e := newGamesEnv(t)
 	storetest.FinishedGame(t, e.st, "EX-F", e.teams[0], e.teams[1], 42)
 	e.partialGame(t, "EX-P", 2, 3, 200, "2026-04-01T19:00:00Z")
-	forbidden := map[string]bool{"setup_snapshot": true, "setupsnapshot": true, "seed": true, "attrs": true, "attributes": true, "hidden": true}
+	forbidden := map[string]bool{"setup_snapshot": true, "setupsnapshot": true, "seed": true, "attrs": true, "attributes": true, "hidden": true,
+		"form": true, "offset": true}
 	for _, d := range domain.AllAttrs() {
 		forbidden[strings.ToLower(d.Key)] = true
 	}
