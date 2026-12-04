@@ -102,7 +102,7 @@ var registry = [NumAttrs]AttrDef{
 	VsLHP:       platoon(VsLHP, "VsLHP", "Platoon adjustment vs left-handed pitchers"),
 	VsRHP:       platoon(VsRHP, "VsRHP", "Platoon adjustment vs right-handed pitchers"),
 	Bunting:     std(Bunting, "Bunting", GroupHitting, "Sacrifice/bunt success"),
-	Clutch:      std(Clutch, "Clutch", GroupHitting, "Small boost in high-leverage situations"),
+	Clutch:      std(Clutch, "Clutch", GroupHitting, "Contact, Power and Eye in pressure plate appearances (late and close, or two outs with RISP)"),
 	Speed:       std(Speed, "Speed", GroupRunning, "Home-to-first time, outfield coverage"),
 	BaseRunning: std(BaseRunning, "BaseRunning", GroupRunning, "Extra-base decisions, tag-ups"),
 	Stealing:    std(Stealing, "Stealing", GroupRunning, "Jump and steal success"),

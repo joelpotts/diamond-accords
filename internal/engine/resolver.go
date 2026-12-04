@@ -164,6 +164,28 @@ type PitchView struct {
 	// Take: a runner is stealing, so the batter takes the pitch (E2b.5).
 	// Bunt: the batter squared around (E2b.6).
 	Take, Bunt bool
+	// Pressure: this is a pressure plate appearance (E24.1).
+	Pressure bool
+	// ClutchShift is added to the batter's effective Contact, Power and Eye:
+	// (effective Clutch − 50) × pressure.clutchK in a pressure PA, else 0.
+	ClutchShift float64
+}
+
+// clutched reports whether the pressure shift applies to an attribute:
+// the batter's Contact, Power and Eye (E24.1).
+func clutched(attr domain.AttrID) bool {
+	return attr == domain.Contact || attr == domain.Power || attr == domain.Eye
+}
+
+// BatterEff is the batter's effective attribute with the pressure shift
+// (E24.1): Contact, Power and Eye get ClutchShift, unclamped and unrounded
+// like the Composure shift; any other attribute is Eff.
+func (v PitchView) BatterEff(attr domain.AttrID) float64 {
+	e := v.Players.Eff(v.BatterID, attr)
+	if clutched(attr) {
+		e += v.ClutchShift
+	}
+	return e
 }
 
 // ContactInfo describes contact on a fair ball, handed from the pitch
@@ -209,6 +231,18 @@ type PlayView struct {
 	Park        domain.Park
 	Players     PlayerSource
 	InfieldFly  bool // the rule is on (E2b.7)
+	// Pressure and ClutchShift are the pitch view's (E24.1).
+	Pressure    bool
+	ClutchShift float64
+}
+
+// BatterEff is PitchView.BatterEff for a ball in play.
+func (v PlayView) BatterEff(attr domain.AttrID) float64 {
+	e := v.Players.Eff(v.BatterID, attr)
+	if clutched(attr) {
+		e += v.ClutchShift
+	}
+	return e
 }
 
 // PlayResult is the batter's result on a ball in play.

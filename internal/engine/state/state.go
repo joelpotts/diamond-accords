@@ -92,6 +92,12 @@ type GameState struct {
 	Wind Wind
 	Dome bool
 
+	// Pressure: the current plate appearance is a pressure PA (E24.1),
+	// decided when it starts: the 7th inning or later with the score
+	// within one run, or two outs with a runner on second or third. False
+	// between PAs.
+	Pressure bool
+
 	Over    bool
 	WalkOff bool
 	Seq     int64 // next event sequence number
@@ -112,6 +118,16 @@ func (s *GameState) Batting() int {
 
 // Fielding is the index of the team in the field.
 func (s *GameState) Fielding() int { return 1 - s.Batting() }
+
+// IsPressure reports whether a plate appearance starting now is a pressure
+// PA (E24.1): late and close (inning 7 or later, the margin within one run,
+// extra innings included) or two outs with a runner in scoring position.
+func (s *GameState) IsPressure() bool {
+	margin := s.Score[Home] - s.Score[Away]
+	late := s.Inning >= 7 && margin >= -1 && margin <= 1
+	risp := !s.Bases[1].Empty() || !s.Bases[2].Empty()
+	return late || (s.Outs == 2 && risp)
+}
 
 // BatterID is the batter due up (or at the plate).
 func (s *GameState) BatterID() domain.PlayerID {

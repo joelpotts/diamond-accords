@@ -73,7 +73,7 @@ func (r *Resolver) ResolvePitch(v engine.PitchView, streams engine.Streams) engi
 	// Swing stream: 3 draws (swing, HBP, framing).
 	ss := streams.Stream(rng.Swing)
 	swingRoll := ss.Float64()
-	swing := swingRoll < SwingProb(c, inZone, eff(v.BatterID, domain.Eye), movement, grade,
+	swing := swingRoll < SwingProb(c, inZone, v.BatterEff(domain.Eye), movement, grade,
 		v.Balls, v.Strikes, batter.Traits.Aggressiveness)
 	hbpRoll, frameRoll := ss.Float64(), ss.Float64()
 
@@ -90,7 +90,7 @@ func (r *Resolver) ResolvePitch(v engine.PitchView, streams engine.Streams) engi
 		// ball out of the zone (by Eye).
 		out.Bunt = true
 		b := r.bunt
-		pull := prob.LogisticAdjust(b.PullBack, b.KEye, eff(v.BatterID, domain.Eye)-50)
+		pull := prob.LogisticAdjust(b.PullBack, b.KEye, v.BatterEff(domain.Eye)-50)
 		swing = inZone || swingRoll >= pull
 		if swing {
 			r.buntAt(&out, v, eff(v.BatterID, domain.Bunting)-(movement+grade)/2, inZone, contactRoll, pt.Kind, grade, velo)
@@ -117,7 +117,7 @@ func (r *Resolver) ResolvePitch(v engine.PitchView, streams engine.Streams) engi
 		split = domain.VsLHP
 	}
 	platoon := PlatoonDiff(c, v.BattingSide, pitcher.Throws, eff(v.BatterID, split))
-	contact := eff(v.BatterID, domain.Contact)
+	contact := v.BatterEff(domain.Contact)
 	switch {
 	case contactRoll >= ContactProb(c, inZone, contact, movement, eff(v.PitcherID, domain.Velocity), grade, platoon):
 		out.Result = events.ResultSwingingStrike

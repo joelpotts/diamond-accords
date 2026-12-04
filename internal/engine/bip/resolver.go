@@ -71,7 +71,7 @@ func BIPInput(v engine.PlayView, ci engine.ContactInfo) Input {
 	batter, pitcher := v.Players.Player(v.BatterID), v.Players.Player(v.PitcherID)
 	return Input{
 		Batter: BatterView{
-			Power: v.Players.Eff(v.BatterID, domain.Power), Gap: v.Players.Eff(v.BatterID, domain.Gap),
+			Power: v.BatterEff(domain.Power), Gap: v.Players.Eff(v.BatterID, domain.Gap),
 			Bats: v.BattingSide, Traits: batter.Traits,
 		},
 		Pitcher:  PitcherView{Throws: pitcher.Throws},
