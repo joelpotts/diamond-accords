@@ -15,6 +15,8 @@
 
 > **Revised 2026-12-03 (planned):** From E19.5 (implemented): a change to another team's player (a theft's victim, a defendant) sets its own `TeamID` (the Reveal keeps it) and `OtherTeamID`; `store.OffseasonReveal` groups ledger rows by block (reveal order), so it shows in the receiver's entry. Pick victims with `Context.Above(team)` (teams that finished above, best first) and reuse `items.source`-style best-OPS picks with `Context.ByStat`.
 
+> **Revised 2026-12-04 (planned):** From E20.2 (implemented): there's no `gear.Receive`. Seized Property uses `c.GiveGear(piece, player, gear.EventSeized, "seized_property")` (the full-slot rule) and `c.WeakestHolder(team, slot, ok)` with `c.CanHand` as `ok`; the defendant's pieces are `c.GearOf(team)` (by serial). Gear is on `c.League.Gear` (nil without a catalog: then the item must be ineligible, `c.HasGear()`). `dto.GearChanges` already maps `seized` to the public kind `seized`.
+
 ## User story
 
 As a fan, I want each Grievance decided on Saturday by the head-to-head series, and every winning plaintiff paid a Settlement on Sunday at the defendant's expense, so that a season-long grudge ends with something changing hands.

@@ -19,6 +19,8 @@
 
 > **Revised 2026-12-04 (planned):** From E20.1 (implemented): sending a Hoppered player's gear to the Lost & Found means setting `holder_player_id` to NULL and appending a `lost` event; E20.1 has no store method for either (E20.2 adds moves). `cmd/seed --reset` already deletes `gear_events` and `gear` before players; a Hopper that deletes players must move their gear first (the foreign keys are RESTRICT).
 
+> **Revised 2026-12-04 (planned):** From E20.2 (implemented): in the Reveal, gear is on `c.League.Gear`; a Hoppered player's piece goes to the Lost & Found by setting `Holder = ""` and logging it (`c.RecordGear(c.Snap(p) /* before the change */, p, gear.EventLost, player, "hopper")`), which also gives the matching `gear` ledger row. `store.SaveOffseasonGear` saves it with the Reveal.
+
 ## User story
 
 As a fan, I want a team that wins its third crown to go back into the Great Hopper at the end of the Reveal, and to see now and then an old face come back out of it, so that dynasties end and the league's history keeps turning up.
