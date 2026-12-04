@@ -86,6 +86,18 @@ export function tallyGame(events: readonly EngineEvent[]): Tally {
   let pitcher = ''
   let ballInPlay = false
   let prevOuts = 0
+  // paDone: the plate appearance has an outcome. One cut short by the
+  // third out (caught stealing, a pickoff) or a walk-off between pitches
+  // isn't a plate appearance, as on the server.
+  let paDone = true
+  const endPA = () => {
+    if (batter && !paDone) bat(batter).pa--
+    paDone = true
+  }
+  // The last out or sacrifice of the plate appearance: a walk-off stops
+  // the play when the winning run scores, so the state can miss its out.
+  let playOuts = 0
+  let playFrom = 0
 
   for (const ev of events) {
     // Outs: every rise in the outs count goes to the pitcher on the mound.
@@ -95,10 +107,30 @@ export function tallyGame(events: readonly EngineEvent[]): Tally {
 
     switch (ev.type) {
       case 'plate_appearance_start':
+        endPA()
         batter = ev.payload.batterId
         pitcher = ev.payload.pitcherId
         ballInPlay = false
+        paDone = false
+        playOuts = 0
         bat(batter).pa++
+        break
+      case 'inning_end':
+        endPA()
+        playOuts = 0
+        break
+      case 'game_end':
+        endPA()
+        // A walk-off on an out (a groundout scoring the run from third):
+        // the out counts though the state never shows it.
+        if (ev.payload.walkOff && pitcher && playOuts > 0) {
+          pit(pitcher).outs += Math.max(0, playFrom + playOuts - outs)
+        }
+        break
+      case 'sacrifice':
+        paDone = true
+        playOuts = 1
+        playFrom = outs
         break
       case 'pitch':
         pit(ev.payload.pitcherId).pitches++
@@ -107,18 +139,22 @@ export function tallyGame(events: readonly EngineEvent[]): Tally {
         ballInPlay = true
         break
       case 'strikeout':
+        paDone = true
         bat(ev.payload.batterId).ab++
         bat(ev.payload.batterId).so++
         pit(ev.payload.pitcherId).so++
         break
       case 'walk':
+        paDone = true
         bat(ev.payload.batterId).bb++
         pit(ev.payload.pitcherId).bb++
         break
       case 'hit_by_pitch':
+        paDone = true
         bat(ev.payload.batterId).hbp++
         break
       case 'hit': {
+        paDone = true
         const l = bat(ev.payload.batterId)
         l.ab++
         l.h++
@@ -128,6 +164,7 @@ export function tallyGame(events: readonly EngineEvent[]): Tally {
         break
       }
       case 'home_run': {
+        paDone = true
         const l = bat(ev.payload.batterId)
         l.ab++
         l.h++
@@ -139,11 +176,17 @@ export function tallyGame(events: readonly EngineEvent[]): Tally {
         break
       }
       case 'out':
+        paDone = true
+        playOuts = Math.max(1, ev.payload.outsOnPlay)
+        playFrom = outs // the out's state is before the play
         bat(ev.payload.batterId).ab++ // a fielder's choice is an at-bat too
         break
       case 'error':
         // The batter reached on the error: an at-bat without a hit.
-        if (batter && ballInPlay) bat(batter).ab++
+        if (batter && ballInPlay) {
+          bat(batter).ab++
+          paDone = true
+        }
         ballInPlay = false
         charge(ev.payload.fielderId)
         break
