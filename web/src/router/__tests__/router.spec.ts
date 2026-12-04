@@ -15,11 +15,14 @@ describe('router', () => {
       ['/teams/t_1', 'team'],
       ['/players/p_1', 'player'],
       ['/leaders', 'leaders'],
+      ['/gear', 'lost-and-found'],
+      ['/gear/piston-bat-0042', 'gear'],
       ['/admin', 'admin'],
       ['/no/such/page', 'not-found'],
     ]
     for (const [path, name] of cases) expect(router.resolve(path).name).toBe(name)
     expect(router.resolve('/games/G1').params.id).toBe('G1')
+    expect(router.resolve('/gear/piston-bat-0042').params.serial).toBe('piston-bat-0042')
     expect(cases.map((c) => c[1]).sort()).toEqual(routes.map((r) => String(r.name)).sort())
   })
 

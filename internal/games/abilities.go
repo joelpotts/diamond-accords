@@ -4,10 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"slices"
 
 	"baseball-sim/internal/abilities"
+	"baseball-sim/internal/domain"
 	"baseball-sim/internal/eventscfg"
 	"baseball-sim/internal/flavor"
+	"baseball-sim/internal/gear"
 	"baseball-sim/internal/hooks"
 )
 
@@ -84,4 +87,35 @@ func (ps Planners) ValidateEvents(cfg eventscfg.Config) error {
 		}
 	}
 	return nil
+}
+
+// GearMoments plans the gear moments hook (E20.3) when a game's snapshot
+// has any Custom or Prototype piece in play: one entry per piece, in
+// player-ID then slot order. A game without such gear gets no hook, so it
+// stays byte-identical.
+type GearMoments struct{}
+
+// PlanHooks implements HookPlanner.
+func (GearMoments) PlanHooks(snap Snapshot) ([]hooks.Spec, map[string]json.RawMessage, error) {
+	var pieces []gear.MomentPiece
+	for _, id := range slices.Sorted(maps.Keys(snap.Gear)) {
+		side, team := "away", snap.Away.Team
+		if _, ok := snap.Home.Players[id]; ok {
+			side, team = "home", snap.Home.Team
+		}
+		catcher := slices.ContainsFunc(team.Lineup[:], func(s domain.LineupSlot) bool { return s.PlayerID == id && s.Position == domain.PosC })
+		for _, p := range snap.Gear[id] { // slot order already
+			if p.Rarity != gear.Custom && p.Rarity != gear.Prototype {
+				continue
+			}
+			pieces = append(pieces, gear.MomentPiece{PlayerID: id, Side: side, Serial: p.Serial, Name: p.Name,
+				Ref: gear.Ref(p.Name, p.Rarity), Rarity: p.Rarity, Slot: p.Slot,
+				Moment: gear.MomentFor(p.Bonuses, catcher), Stolen: gear.IsStolen(p.Source)})
+		}
+	}
+	spec, ok := gear.MomentsSpec(pieces)
+	if !ok {
+		return nil, nil, nil
+	}
+	return []hooks.Spec{spec}, nil, nil
 }

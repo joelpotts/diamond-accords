@@ -202,7 +202,7 @@ func parseFile(name string, data []byte) ([]*Entry, []Diagnostic) {
 		e.Key = fields["key"].Value
 		evType, known := keyType(e.Key)
 		if !known || !validKeyShape(e.Key) {
-			fail(item.Line, e.Key, -1, "unknown key %q: not an event key, color, fallback.<type>, custom.<subtype>, ability.<id>.trigger or flavor.<id>[.end]", e.Key)
+			fail(item.Line, e.Key, -1, "unknown key %q: not an event key, color, fallback.<type>, custom.<subtype>, ability.<id>.trigger, flavor.<id>[.end] or gear.<slot>[.stolen]", e.Key)
 			continue
 		}
 		if sub, ok := strings.CutPrefix(e.Key, "custom."); ok && !slices.Contains(events.CustomSubtypes, sub) ||
@@ -280,6 +280,11 @@ func validKeyShape(key string) bool {
 	case "flavor":
 		// flavor.<id> and, after a pause, flavor.<id>.end (E10.4).
 		return len(parts) == 2 && parts[1] != "" || len(parts) == 3 && parts[1] != "" && parts[2] == "end"
+	case "gear":
+		// gear.<slot> and gear.<slot>.stolen (E20.3): the gear moments
+		// hook names exactly these, so they never warn.
+		slot := len(parts) >= 2 && slices.Contains(GearSlots, parts[1])
+		return slot && (len(parts) == 2 || len(parts) == 3 && parts[2] == "stolen")
 	}
 	return true
 }

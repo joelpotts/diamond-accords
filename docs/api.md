@@ -224,9 +224,17 @@ Players on a roster of the season. `team` is a team id, `position` one of P, C, 
 
 ### `GET /players/{id}[?season=&gameLogLimit=&gameLogOffset=]`
 
-A `PlayerSummary` plus `pitches: [{kind, grade}]`, `abilities: [{id, name, description, polarity, owner}]` (never the faction or origin), `season: {id, avg?, hr?, era?, batting?, pitching?}` (the Live Game cards read `avg`, `hr` and `era`), and `gameLog`, a page of the player's final games in the season, latest first (default 20): `{gameId, gameDay, endedAt, opponent, home, score, batting?, pitching?}`. **Sealed season** (E17.1): `season` is `{id, sealed: true, unsealsAt?}` with no lines, and `gameLog` is empty (`total: 0`): a game log is the season line in pieces.
+A `PlayerSummary` plus `pitches: [{kind, grade}]`, `abilities: [{id, name, description, polarity, owner}]` (never the faction or origin), `gear` (E20.3: the pieces the player holds as `GearDTO`, slot order bat, glove, kit; empty slots absent; `[]` for none), `season: {id, avg?, hr?, era?, batting?, pitching?}` (the Live Game cards read `avg`, `hr` and `era`), and `gameLog`, a page of the player's final games in the season, latest first (default 20): `{gameId, gameDay, endedAt, opponent, home, score, batting?, pitching?}`. **Sealed season** (E17.1): `season` is `{id, sealed: true, unsealsAt?}` with no lines, and `gameLog` is empty (`total: 0`): a game log is the season line in pieces.
 
 `career` (E17.3) is the player's lines by season and team over every **unsealed** season, whatever `?season=` asks for: `{seasons: [{season: {id, name}, team: TeamRef, batting?, pitching?}], batting?, pitching?}`. `seasons` is oldest first (start time, season number, id, then team id; `[]` for none), one entry per season and team, so a player who changed teams has two in that season. The top-level `batting` and `pitching` are the sums of the rows, with rates recomputed from the summed counts (career AVG is total H / total AB, never an average of averages); absent with no rows of that kind. A sealed season's line never appears; it joins the career when its Audit unseals it. The Live Game and Replay cards read the season before the game's from it ("Last season").
+
+### `GET /gear/{serial}` (E20.3)
+
+One piece of gear and its history: `{piece: GearDTO, history: [{seq, season, kind, text, fromPlayer?, toPlayer?, fromTeam?, toTeam?}]}`, history oldest first. A `GearDTO` is `{serial, name, serialName, typeName, description, slot, rarity, bonuses: [{attr, amount}], ability?, madeFor?, holder?, holderTeam?, provenance}`: `bonuses` largest first (amounts, like ability effects, never attribute values), `ability` a Prototype's (`AbilityDTO`), `holder` and `holderTeam` absent in the Lost & Found. `provenance` is the piece's last event into its holder: "Issued before Season 1", "Made in Season N" ("A Sponsor Prototype, Season N"), "Claimed from the Lost & Found, Season N", "Stolen from the <team>, Season N" (likewise seized, repossessed), "Handed down by <player>, Season N", "Crafted in Season N", "Refitted in Season N"; in the Lost & Found "In the Lost & Found since Season N"; melted "Melted into <name>". Each history entry's `text` uses the same wording (plus "Sent to the Lost & Found, Season N" and "Melted into <name>, Season N"). A melted piece is still served, in its last state. Unknown serial: `404 not_found`. `max-age=60` (gear only changes during the Reveal). Never a faction, an origin or an attribute value.
+
+### `GET /gear/lost-and-found[?limit=&offset=]` (E20.3)
+
+`Page[GearDTO]` of the pieces without a holder (not melted), by serial; `limit` defaults to 50, at most 200. `max-age=60`.
 
 ### `GET /seasons`, `GET /seasons/{id}`
 

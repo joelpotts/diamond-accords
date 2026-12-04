@@ -78,3 +78,8 @@ func CandidateKeys(ev events.Event) []string {
 
 // FallbackKey is the guaranteed key for an event type.
 func FallbackKey(t events.Type) string { return "fallback." + string(t) }
+
+// GearSlots are the slots of gear.<slot>[.stolen] keys (E20.3): the gear
+// moments hook narrates a gear_moment from gear.<slot>, or
+// gear.<slot>.stolen for a stolen piece, before custom.gear_moment.
+var GearSlots = []string{"bat", "glove", "kit"}

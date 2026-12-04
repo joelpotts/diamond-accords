@@ -17,6 +17,7 @@ const (
 	KindGlobal  = "global"  // configured for every game: the wind, flavor events (E10)
 	KindAbility = "ability" // a player's ability (E9)
 	KindDebug   = "debug"   // test and debug hooks (exhibitions only)
+	KindGear    = "gear"    // the gear moments of a game with Custom or Prototype gear (E20.3)
 )
 
 // Spec is how a game's hook is stored (E8.5, §8.6): enough to build the
@@ -61,7 +62,7 @@ func NewManifest(specs []Spec) (Manifest, error) {
 		case seen[s.ID]:
 			errs = append(errs, fmt.Errorf("hooks: duplicate spec %q", s.ID))
 			continue
-		case s.Kind != KindGlobal && s.Kind != KindAbility && s.Kind != KindDebug:
+		case s.Kind != KindGlobal && s.Kind != KindAbility && s.Kind != KindDebug && s.Kind != KindGear:
 			errs = append(errs, fmt.Errorf("hooks: spec %q: kind %q", s.ID, s.Kind))
 			continue
 		}

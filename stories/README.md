@@ -316,7 +316,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 |---|---|---|---|---|
 | E20.1 | Gear: catalog, slots and play *(added)* | 8 | Done | [E20-01-gear-catalog-and-play.md](E20-01-gear-catalog-and-play.md) |
 | E20.2 | Gear items *(added)* | 5 | Done | [E20-02-gear-items.md](E20-02-gear-items.md) |
-| E20.3 | Gear in the UI and narration *(added)* | 3 | To do | [E20-03-gear-ui-and-narration.md](E20-03-gear-ui-and-narration.md) |
+| E20.3 | Gear in the UI and narration *(added)* | 3 | Done | [E20-03-gear-ui-and-narration.md](E20-03-gear-ui-and-narration.md) |
 
 ### E21 — Grievances & Team Abilities (M5)
 | ID | Story | Pts | Status | File |

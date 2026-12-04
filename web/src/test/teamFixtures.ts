@@ -16,6 +16,7 @@ import type {
   TeamDetailDTO,
 } from '../types/api'
 import type { AbilitySummary } from '../types/abilities'
+import { heldGear } from './gearFixtures'
 
 export const TEAM_REF = {
   id: 't_1',
@@ -248,6 +249,8 @@ export function playerDetail(id: string, offset = 0, limit = 20): PlayerDetailDT
     ...entry.player,
     pitches: entry.pitches ?? [],
     abilities: entry.abilities,
+    // the shortstop carries a Custom bat and a stolen Prototype glove (E20.3)
+    gear: entry.position === 'SS' ? heldGear(entry.player, TEAM_REF) : [],
     season: {
       id: 'S1',
       avg: entry.batting?.avg,

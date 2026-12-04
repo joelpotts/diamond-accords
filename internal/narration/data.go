@@ -424,6 +424,9 @@ func customFixtureFields() map[string]any {
 		"reason": "a delay", // Interrupt's Reason (E8.3)
 		// flavor_event (E10.4); the catalog example's fields until then.
 		"eventId": "escaped_specimen", "kind": "action", "specimen": "a two-headed squirrel",
+		// gear_moment (E20.3).
+		"serial": "piston-bat-0042", "name": "Hot Sauce's Thunderclap Bat", "ref": "Hot Sauce's Thunderclap Bat",
+		"rarity": "custom", "slot": "bat", "side": "away", "stolen": false,
 	}
 }
 
@@ -448,7 +451,7 @@ func keyType(key string) (events.Type, bool) {
 			return events.Type(rest), true
 		}
 		return "", false
-	case "custom", "ability", "flavor":
+	case "custom", "ability", "flavor", "gear":
 		return events.TypeCustom, true
 	}
 	if _, ok := events.Lookup(events.Type(head)); !ok {

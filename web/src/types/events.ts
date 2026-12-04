@@ -515,6 +515,25 @@ export interface AbilityEffect {
   scaled?: boolean
 }
 
+export interface GearMoment {
+  /** the piece, e.g. piston-bat-0042 */
+  serial: string
+  /** its display name, e.g. Hot Sauce's Thunderclap Bat */
+  name: string
+  /** the name as narration says it: with "the" for a Prototype (the Hover-Cleats MK-II), without for a Custom name */
+  ref: string
+  /** custom or prototype */
+  rarity: string
+  /** bat, glove or kit */
+  slot: string
+  /** its holder */
+  playerId: PlayerId
+  /** their team: away or home */
+  side: string
+  /** the holder got it by the Heist, Repossession or a seizure */
+  stolen: boolean
+}
+
 export interface FlavorEvent {
   /** the flavor event, e.g. brownout */
   eventId: string
@@ -581,6 +600,7 @@ export type EventType = keyof EventPayloads
 /** The fields of the custom subtypes that define them (next to subtype and the named keys). */
 export interface CustomSubtypeFields {
   ability_triggered: AbilityTriggered
+  gear_moment: GearMoment
   flavor_event: FlavorEvent
 }
 

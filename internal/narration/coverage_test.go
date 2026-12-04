@@ -286,6 +286,14 @@ func TestCustomKeysResolve(t *testing.T) {
 			t.Errorf("reserved subtype %s has no custom.%s line", sub, sub)
 		}
 	}
+	// The gear moments' keys (E20.3): every slot, plain and stolen.
+	for _, slot := range GearSlots {
+		for _, key := range []string{"gear." + slot, "gear." + slot + ".stolen"} {
+			if !has(key) {
+				t.Errorf("no lines for %s", key)
+			}
+		}
+	}
 	c, err := simcfg.Load("../../config/sim.yaml")
 	if err != nil {
 		t.Fatal(err)

@@ -60,7 +60,7 @@ func TestGameWithGear(t *testing.T) {
 	ctx := context.Background()
 	reg := repoAbilities(t)
 	cat := repoGear(t)
-	e.svc.Builder.Planner = games.RosterAbilities{Registry: reg}
+	e.svc.Builder.Planner = games.Planners{games.RosterAbilities{Registry: reg}, games.GearMoments{}}
 	e.svc.Builder.Gear, e.svc.Builder.Abilities = e.st, reg
 
 	// The abilities the pieces name must exist (gear.ability_id).
@@ -168,10 +168,13 @@ func TestGameWithGear(t *testing.T) {
 	if n := hookIDs[abilities.HookID("overclocked", other)]; n != 0 {
 		t.Errorf("the dormant ability planned a hook")
 	}
+	if hookIDs["gear"] != 1 {
+		t.Errorf("no gear moments hook for Prototype gear (E20.3): %v", hookIDs)
+	}
 
 	// Stored and replayed: the same log, and the stored snapshot's
 	// attributes are played as they are.
-	e.svc.Builder.Planner = games.RosterAbilities{Registry: reg}
+	e.svc.Builder.Planner = games.Planners{games.RosterAbilities{Registry: reg}, games.GearMoments{}}
 	ref := e.crashed(t, "EX-G", 7, 150)
 	stSnap, ok, err := games.ParseSnapshot(status(t, e.st, "EX-G").SetupSnapshot)
 	if err != nil || !ok {

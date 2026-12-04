@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query'
 import { ApiError } from '@/api/client'
 import { STALE, getPlayer, getTeams } from '@/api/league'
@@ -14,6 +14,8 @@ import StatTile from '@/components/ds/StatTile.vue'
 import GlossarySection from '@/components/ds/GlossarySection.vue'
 import RatingDetailRow from '@/components/ds/RatingDetailRow.vue'
 import AbilityItem from '@/components/ds/AbilityItem.vue'
+import GearItem from '@/components/gear/GearItem.vue'
+import { slotRows } from '@/components/gear/gearFormat'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import PlayerHero from '@/components/player/PlayerHero.vue'
 import PlayerLogCard from '@/components/player/PlayerLogCard.vue'
@@ -88,6 +90,8 @@ const pitcher = computed(() => (p.value ? isPitcher(p.value) : false))
 const ratings = computed(() => (p.value ? ratingRows(p.value) : []))
 const pitches = computed(() => (p.value ? pitchRows(p.value) : []))
 const abilities = computed(() => p.value?.abilities ?? [])
+// Bat, Glove and Kit, each with the player's piece or empty (E20.3).
+const gearRows = computed(() => slotRows(p.value?.gear ?? []))
 // More than fit beside the ratings (the design: four for a batter, seven
 // beside a pitcher's longer column) get a row of their own.
 const wide = computed(() => abilities.value.length > (pitcher.value ? 7 : 4))
@@ -229,34 +233,68 @@ const canGoBack = computed(() => typeof window !== 'undefined' && !!window.histo
         </div>
 
         <!-- Abilities beside the ratings; on wider screens a long list gets
-             its own row below instead (phones always list them here) -->
-        <section
-          aria-labelledby="abilities-heading"
-          :class="['flex min-w-0 flex-[2_1_320px] flex-col gap-3.5', wide ? 'md:hidden' : '']"
-        >
-          <SectionTitle id="abilities-heading" alt>
-            Abilities
-            <span
-              v-if="abilities.length"
-              class="bg-accent-2 px-2 py-0.5 font-mono text-[13px] font-bold text-on-accent-2"
-              data-test="ability-count"
-              >{{ abilities.length }}</span
-            >
-          </SectionTitle>
-          <ul
-            class="m-0 flex list-none flex-col divide-y-2 divide-raised border-2 border-line bg-surface p-0"
-            data-test="abilities"
+             its own row below instead (phones always list them here). Gear
+             (E20.3) follows in the same column: three rows, never longer. -->
+        <div class="flex min-w-0 flex-[2_1_320px] flex-col gap-7">
+          <section
+            aria-labelledby="abilities-heading"
+            :class="['flex flex-col gap-3.5', wide ? 'md:hidden' : '']"
           >
-            <li v-for="a in abilities" :key="a.id"><AbilityItem :ability="a" /></li>
-            <li
-              v-if="!abilities.length"
-              class="px-[18px] py-3.5 text-muted"
-              data-test="ability-empty"
+            <SectionTitle id="abilities-heading" alt>
+              Abilities
+              <span
+                v-if="abilities.length"
+                class="bg-accent-2 px-2 py-0.5 font-mono text-[13px] font-bold text-on-accent-2"
+                data-test="ability-count"
+                >{{ abilities.length }}</span
+              >
+            </SectionTitle>
+            <ul
+              class="m-0 flex list-none flex-col divide-y-2 divide-raised border-2 border-line bg-surface p-0"
+              data-test="abilities"
             >
-              No special abilities
-            </li>
-          </ul>
-        </section>
+              <li v-for="a in abilities" :key="a.id"><AbilityItem :ability="a" /></li>
+              <li
+                v-if="!abilities.length"
+                class="px-[18px] py-3.5 text-muted"
+                data-test="ability-empty"
+              >
+                No special abilities
+              </li>
+            </ul>
+          </section>
+
+          <section aria-labelledby="gear-heading" class="flex flex-col gap-3.5" data-test="gear">
+            <SectionTitle id="gear-heading" alt>
+              Gear
+              <template #aside>
+                <RouterLink
+                  :to="{ name: 'lost-and-found' }"
+                  class="focus-ring cursor-pointer text-sm font-semibold text-muted underline underline-offset-2"
+                  data-test="lost-and-found-link"
+                  >Lost &amp; Found</RouterLink
+                >
+              </template>
+            </SectionTitle>
+            <dl
+              class="m-0 flex flex-col divide-y-2 divide-raised border-2 border-line bg-surface"
+              data-test="gear-slots"
+            >
+              <div
+                v-for="row in gearRows"
+                :key="row.slot"
+                class="flex gap-3 py-3 pr-2.5 pl-3.5 md:py-3.5 md:pr-3 md:pl-[18px]"
+                :data-slot="row.slot"
+              >
+                <dt class="label-mono w-14 shrink-0 pt-1 text-muted">{{ row.label }}</dt>
+                <dd class="m-0 min-w-0 flex-auto">
+                  <GearItem v-if="row.piece" :piece="row.piece" />
+                  <span v-else class="text-muted" data-test="gear-empty">Empty</span>
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
       </div>
 
       <section

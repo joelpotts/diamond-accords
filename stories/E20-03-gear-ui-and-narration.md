@@ -9,7 +9,7 @@
 | **Blocks** | E23.1 |
 | **Plan refs** | M5 plan §8.7 (Making Custom and Prototype pieces feel special; In the game), §13 (Player page, Gear page), §14 (Narration) |
 | **Area** | backend / frontend / content |
-| **Status** | To do |
+| **Status** | Done |
 
 > **Revised 2026-12-04 (planned):** From E20.1 (implemented): a piece's history is `store.GearEvents(ctx, serial)` (`[]gear.Event`, oldest first); `setup_snapshot.gear` is left out when nobody carries gear, and each `gear.InPlay` has `ability` (attached, plans `ability:<id>:<player>`) or `dormantAbility`. `gear_types.definition` is the canonical JSON without faction or origin; the catalog's public text is `name`, `noun` and `description`. Starting pieces have `source = 'starting'` and an `issued` event with `to_team_id`.
 
@@ -20,6 +20,18 @@
 As a fan, I want to see each player's gear on their page, follow a piece's history on its own page, browse the Lost & Found, and hear the broadcast notice when a special piece makes a difference, so that gear feels like real, traceable treasure.
 
 ## Context
+
+**Revised 2026-12-04 (implemented):** differences from the text below.
+- **API:** a separate `api.GearReader` on `api.Deps` (`Gear`, set to the store in `cmd/server`), backed by new store views (`store.PlayerGearViews`, `GearView`, `LostAndFoundViews`, in `internal/store/gear_public.go`) that resolve the type's text, the ability's catalog entry, player names and team refs in a few queries. Provenance and history wording live in `dto.Provenance` and `dto.EventText`. `PlayerDetail.gear` is always present (`[]` without a gear reader). The holder's team is the team of the last event that brought the piece to them (players never change teams).
+- **Wording:** an issued piece says "Issued before Season 1" (season 0 reads "before Season 1"). History entries add "Sent to the Lost & Found, Season N" and "Melted into <name>, Season N". `GET /gear/lost-and-found` clamps a `limit` over 200 to 200 (the shared `ParseLimitOffset`), rather than rejecting it.
+- **No privacy reflection test** on `GearDTO`: it has no attribute field at all; `TestGearHidesDesignData` greps every gear response for faction, origin, the test's secret origin text and `attrs`.
+- **The moment hook** (`internal/gear/moments.go`) has a `side` param per piece (`away`/`home`, needed for the payload and the catching moment) beyond the listed ones. **Clutch and Consistency** primaries count as the batting moment (the story's table didn't map them; the Rally Cap's primary is Clutch). **Framing/Blocking** on a non-catcher count as fielding. The catching moment is a strikeout while the holder's team is in the field (lineups are fixed, so the catcher is the lineup's C).
+- **`ref`** puts "the" before a Prototype's (or Standard's) name and leaves a Custom's possessive name alone (`gear.Ref`).
+- **No warn rule change:** `gear.<slot>[.stolen]` keys are validated by shape (`validKeyShape`, `narration.GearSlots`) and never warn, since the hook always names them.
+- **The unknown-serial page** uses the themed `EmptyState` ("No such piece of gear", a Lost & Found button) like the player page, not `NotFoundView`, whose unthemed grey text was barely readable on the themed background (seen in the 1280 px screenshot).
+- **Lost & Found pages** with `?page=` (50 a page). The "since" column is the provenance without its prefix.
+- **E20.1's `TestGameWithGear`** now plans `GearMoments` too, so a crashed and recovered game with the gear hook replays to the same log.
+- **Measured** (200 games, `TestGearMomentsInGames`): every moment kind fires (bat_hit 179, eye 179, fielding 199, pitching 115, running 108, catching 70), none from a fallback or a reused line. Narration golden, engine goldens and `web/src/test/fixtures/game.ndjson` are unchanged.
 
 E20.1 made gear real in the data and in games; nothing shows it yet. This story adds the read API, three page pieces and one narration moment. It works with starting gear alone (E20.1); once E20.2 lands, histories fill up with grants, crafts and thefts.
 
@@ -58,7 +70,7 @@ E20.1 made gear real in the data and in games; nothing shows it yet. This story 
 
 ### 1. API
 
-- [ ] `dto.GearDTO` (public; never faction, origin or base attributes):
+- [x] `dto.GearDTO` (public; never faction, origin or base attributes):
 
 ```go
 type GearDTO struct {
@@ -78,29 +90,29 @@ type GearDTO struct {
 }
 ```
 
-- [ ] `provenance` comes from the piece's last `gear_events` row into its current holder: `issued` → "Issued before Season 1"; `made` → "Made in Season N" (or "A Sponsor Prototype, Season N" when `source = sponsor_prototype`); `claimed` → "Claimed from the Lost & Found, Season N"; `stolen` → "Stolen from the <team>, Season N"; `seized` → "Seized from the <team>, Season N"; `repossessed` → "Repossessed from the <team>, Season N"; `handed_down` → "Handed down by <player>, Season N"; `crafted` → "Crafted in Season N"; `upgraded` → "Refitted in Season N". In the Lost & Found: "In the Lost & Found since Season N".
-- [ ] `GET /api/v1/players/{id}`: `PlayerDetail.gear` (always an array, slot order bat, glove, kit; empty slots absent).
-- [ ] `GET /api/v1/gear/{serial}`: `{piece: GearDTO, history: [{seq, season, kind, text, fromPlayer?, toPlayer?, fromTeam?, toTeam?}]}`, oldest first; `text` is the same wording as `provenance`. A melted piece shows its last state and "Melted into <name>" with the kept serial. Unknown serial: 404 `not_found`.
-- [ ] `GET /api/v1/gear/lost-and-found?limit=&offset=`: `Page[GearDTO]` ordered by serial (`httpx.ParseLimitOffset`, default 50, max 200).
-- [ ] Cache headers like the league reads (`cached(w, 60)`: gear only changes during the Reveal). `docs/api.md`, the exact-key tests, and `web/src/types/api.ts` updated.
+- [x] `provenance` comes from the piece's last `gear_events` row into its current holder: `issued` → "Issued before Season 1"; `made` → "Made in Season N" (or "A Sponsor Prototype, Season N" when `source = sponsor_prototype`); `claimed` → "Claimed from the Lost & Found, Season N"; `stolen` → "Stolen from the <team>, Season N"; `seized` → "Seized from the <team>, Season N"; `repossessed` → "Repossessed from the <team>, Season N"; `handed_down` → "Handed down by <player>, Season N"; `crafted` → "Crafted in Season N"; `upgraded` → "Refitted in Season N". In the Lost & Found: "In the Lost & Found since Season N".
+- [x] `GET /api/v1/players/{id}`: `PlayerDetail.gear` (always an array, slot order bat, glove, kit; empty slots absent).
+- [x] `GET /api/v1/gear/{serial}`: `{piece: GearDTO, history: [{seq, season, kind, text, fromPlayer?, toPlayer?, fromTeam?, toTeam?}]}`, oldest first; `text` is the same wording as `provenance`. A melted piece shows its last state and "Melted into <name>" with the kept serial. Unknown serial: 404 `not_found`.
+- [x] `GET /api/v1/gear/lost-and-found?limit=&offset=`: `Page[GearDTO]` ordered by serial (`httpx.ParseLimitOffset`, default 50, max 200).
+- [x] Cache headers like the league reads (`cached(w, 60)`: gear only changes during the Reveal). `docs/api.md`, the exact-key tests, and `web/src/types/api.ts` updated.
 
 ### 2. Pages (`web/`)
 
-- [ ] `web/src/components/gear/GearRarityBadge.vue`: a static text badge, "Standard" (plain `Tag`), "Custom" (accent) or "Prototype" (accent-2), from the design system's `Tag`/`Pill`. No glow, no animation.
-- [ ] `web/src/components/gear/GearItem.vue`: one piece in a slot: name (a `RouterLink` to `/gear/:serial`, pointer cursor), the rarity badge, the serial name under a Custom or Prototype name, the effect ("Power +4 · Gap +2", plus the ability name for a Prototype), the provenance line. Pure formatting (effect text, provenance) in `gearFormat.ts` with unit tests.
-- [ ] **Player page:** a "Gear" section after Abilities in `PlayerView.vue`: three rows, Bat, Glove, Kit, each a `GearItem` or "Empty". It sits in the same column as Abilities (three rows can't grow, so the side-panel rule holds).
-- [ ] **Gear page** `/gear/:serial` (`web/src/views/GearView.vue`, `meta.title: 'Gear'`, `redesigned: true`): h1 is the piece's name; the badge, serial name, type name, description, effect, holder (player and team links) or "In the Lost & Found", then the history as a plain ordered list. 404 → `NotFoundView` with "No such piece of gear".
-- [ ] **Lost & Found page** `/gear` (`web/src/views/LostAndFoundView.vue`, `meta.title: 'Lost & Found'`): h1 "Lost & Found", a table (slot, name with badge, effect, since) inside `overflow-x-auto`, paginated with Previous/Next buttons; an empty state "Nothing here. Everything has been claimed."
-- [ ] A link to the Lost & Found from the gear page and from each player page's Gear section.
-- [ ] Vitest specs for the three views and the formatters (exact request URLs, none with `/admin/`), Playwright `smoke.spec.ts` entries for both routes, screenshots at 375 and 1280 px with no horizontal scroll.
+- [x] `web/src/components/gear/GearRarityBadge.vue`: a static text badge, "Standard" (plain `Tag`), "Custom" (accent) or "Prototype" (accent-2), from the design system's `Tag`/`Pill`. No glow, no animation.
+- [x] `web/src/components/gear/GearItem.vue`: one piece in a slot: name (a `RouterLink` to `/gear/:serial`, pointer cursor), the rarity badge, the serial name under a Custom or Prototype name, the effect ("Power +4 · Gap +2", plus the ability name for a Prototype), the provenance line. Pure formatting (effect text, provenance) in `gearFormat.ts` with unit tests.
+- [x] **Player page:** a "Gear" section after Abilities in `PlayerView.vue`: three rows, Bat, Glove, Kit, each a `GearItem` or "Empty". It sits in the same column as Abilities (three rows can't grow, so the side-panel rule holds).
+- [x] **Gear page** `/gear/:serial` (`web/src/views/GearView.vue`, `meta.title: 'Gear'`, `redesigned: true`): h1 is the piece's name; the badge, serial name, type name, description, effect, holder (player and team links) or "In the Lost & Found", then the history as a plain ordered list. 404 → `NotFoundView` with "No such piece of gear".
+- [x] **Lost & Found page** `/gear` (`web/src/views/LostAndFoundView.vue`, `meta.title: 'Lost & Found'`): h1 "Lost & Found", a table (slot, name with badge, effect, since) inside `overflow-x-auto`, paginated with Previous/Next buttons; an empty state "Nothing here. Everything has been claimed."
+- [x] A link to the Lost & Found from the gear page and from each player page's Gear section.
+- [x] Vitest specs for the three views and the formatters (exact request URLs, none with `/admin/`), Playwright `smoke.spec.ts` entries for both routes, screenshots at 375 and 1280 px with no horizontal scroll.
 
 ### 3. The gear moment (hook, event, narration)
 
-- [ ] `hooks.KindGear = "gear"`; `NewManifest` accepts it; `docs/hooks.md` lists it.
-- [ ] A planner `games.GearMoments{}` (added to `games.Planners` in `cmd/server/main.go:92`) plans one spec when `snap.Gear` has any Custom or Prototype piece: ID `gear`, kind `gear`, factory `gear.moments` version `1`, priority 200, params `{"pieces": [{"playerId", "serial", "name", "ref", "rarity", "slot", "moment", "stolen"}]}` in player-ID then slot order. `moment` is one of `bat_hit`, `eye`, `running`, `fielding`, `catching`, `pitching` (the rules in the Decisions), `ref` is the name with an article when it needs one ("the Hover-Cleats MK-II"; a Custom name, being possessive, has none: "Hot Sauce's Thunderclap Bat").
-- [ ] The hook (`internal/gear/moments.go`, registered with `hooks.Register("gear.moments", "1", ...)`): `PhaseOnEvent` for `hit`, `home_run`, `walk`, `stolen_base`, `run_scored`, `out`, `strikeout`; for each piece not yet announced this game whose moment matches the event, emit one custom event and mark it announced. At most one emit per piece per game; no randomness.
-- [ ] Subtype `gear_moment` added to `events.CustomSubtypes`, with payload `events.GearMoment{Serial, Name, Ref, Rarity, Slot, PlayerID, Side, Stolen}` in `SubtypePayloads` (story E20.3), then `make generate`. `narrationKey` is `gear.<slot>` or `gear.<slot>.stolen`; importance 1 (2 for a Prototype, so it reaches the Live Board ticker); tags `gear` and `gear:<rarity>`.
-- [ ] Narration namespace `gear.<slot>[.stolen]` (`bat`, `glove`, `kit`) in `keyType` and `validKeyShape`, the warn rule and `TestCustomKeysResolve`. New file `content/narration/gear.yaml` (at least 5 lines per slot key, 3 per `.stolen` key, 3 for `custom.gear_moment`):
+- [x] `hooks.KindGear = "gear"`; `NewManifest` accepts it; `docs/hooks.md` lists it.
+- [x] A planner `games.GearMoments{}` (added to `games.Planners` in `cmd/server/main.go:92`) plans one spec when `snap.Gear` has any Custom or Prototype piece: ID `gear`, kind `gear`, factory `gear.moments` version `1`, priority 200, params `{"pieces": [{"playerId", "serial", "name", "ref", "rarity", "slot", "moment", "stolen"}]}` in player-ID then slot order. `moment` is one of `bat_hit`, `eye`, `running`, `fielding`, `catching`, `pitching` (the rules in the Decisions), `ref` is the name with an article when it needs one ("the Hover-Cleats MK-II"; a Custom name, being possessive, has none: "Hot Sauce's Thunderclap Bat").
+- [x] The hook (`internal/gear/moments.go`, registered with `hooks.Register("gear.moments", "1", ...)`): `PhaseOnEvent` for `hit`, `home_run`, `walk`, `stolen_base`, `run_scored`, `out`, `strikeout`; for each piece not yet announced this game whose moment matches the event, emit one custom event and mark it announced. At most one emit per piece per game; no randomness.
+- [x] Subtype `gear_moment` added to `events.CustomSubtypes`, with payload `events.GearMoment{Serial, Name, Ref, Rarity, Slot, PlayerID, Side, Stolen}` in `SubtypePayloads` (story E20.3), then `make generate`. `narrationKey` is `gear.<slot>` or `gear.<slot>.stolen`; importance 1 (2 for a Prototype, so it reaches the Live Board ticker); tags `gear` and `gear:<rarity>`.
+- [x] Narration namespace `gear.<slot>[.stolen]` (`bat`, `glove`, `kit`) in `keyType` and `validKeyShape`, the warn rule and `TestCustomKeysResolve`. New file `content/narration/gear.yaml` (at least 5 lines per slot key, 3 per `.stolen` key, 3 for `custom.gear_moment`):
 
 ```yaml
 - key: gear.bat
@@ -147,7 +159,7 @@ type GearDTO struct {
 ```
 
   No line puts a verb right after a piece's name, so singular and plural names (*Glow-Cleats*, *Eternal Rosin Bag*) both read correctly; the bat and glove nouns in the catalog are all singular.
-- [ ] Narration golden (`go test ./internal/narration -run Golden`), engine goldens and `web/src/test/fixtures/game.ndjson` are unchanged, because the fixtures have no gear. A new test plays 200 games with fixture gear and checks: at most one `gear_moment` per piece per game, each after an event that matches its moment, every line resolves without a fallback, and no line repeats inside the window.
+- [x] Narration golden (`go test ./internal/narration -run Golden`), engine goldens and `web/src/test/fixtures/game.ndjson` are unchanged, because the fixtures have no gear. A new test plays 200 games with fixture gear and checks: at most one `gear_moment` per piece per game, each after an event that matches its moment, every line resolves without a fallback, and no line repeats inside the window.
 
 ## Out of scope
 
@@ -163,11 +175,11 @@ type GearDTO struct {
 
 ## Acceptance criteria
 
-- [ ] `GET /players/{id}` lists the player's gear with name, rarity, effect and provenance; `GET /gear/{serial}` returns the piece and its history; `GET /gear/lost-and-found` pages the Lost & Found; unknown serial is 404 in the §14 error format; exact-key tests pass.
-- [ ] The player page shows Bat, Glove and Kit with each piece (or "Empty"), with rarity badges; the gear and Lost & Found pages render at 375 and 1280 px without horizontal scroll, with pointer cursors on links and no animation classes.
-- [ ] In a game where a player carries a Custom bat, the first hit by that player is followed by one `gear_moment` event narrated from `gear.bat`; a second hit isn't. A stolen piece uses the `.stolen` lines.
-- [ ] Games without Custom or Prototype gear are byte-identical to before (events and hooks).
-- [ ] `make generate` regenerates `docs/events.md` with the `gear_moment` fields; `web/src/types/events*.ts` is regenerated, not hand-edited.
+- [x] `GET /players/{id}` lists the player's gear with name, rarity, effect and provenance; `GET /gear/{serial}` returns the piece and its history; `GET /gear/lost-and-found` pages the Lost & Found; unknown serial is 404 in the §14 error format; exact-key tests pass.
+- [x] The player page shows Bat, Glove and Kit with each piece (or "Empty"), with rarity badges; the gear and Lost & Found pages render at 375 and 1280 px without horizontal scroll, with pointer cursors on links and no animation classes.
+- [x] In a game where a player carries a Custom bat, the first hit by that player is followed by one `gear_moment` event narrated from `gear.bat`; a second hit isn't. A stolen piece uses the `.stolen` lines.
+- [x] Games without Custom or Prototype gear are byte-identical to before (events and hooks).
+- [x] `make generate` regenerates `docs/events.md` with the `gear_moment` fields; `web/src/types/events*.ts` is regenerated, not hand-edited.
 
 ## Test plan
 

@@ -249,6 +249,7 @@ type PlayerDetail struct {
 	PlayerSummary
 	Pitches   []PitchDTO       `json:"pitches"`
 	Abilities []AbilityDTO     `json:"abilities"`
+	Gear      []GearDTO        `json:"gear"` // slot order; empty slots absent (E20.3)
 	Season    PlayerSeason     `json:"season"`
 	GameLog   Page[GameLogRow] `json:"gameLog"`
 	// Career is every unsealed season's lines (E17.3), whatever ?season=.
