@@ -38,7 +38,7 @@ func top(outs, away, home int) events.StateSnapshot {
 //	PA1 b1 strikes out (tagged)   outs 0 -> 1
 //	PA2 b2 singles                outs 1 -> 1
 //	PA3 b3 hits a 2-run homer     outs 1 -> 1, two runs charged to P
-//	PA4 b4 grounds out, game ends outs 1 -> 2 (the last: counted by its events)
+//	PA4 b4 grounds out, game ends outs 1 -> 2 (the last: by game_end's state)
 func smallGame() []events.Event {
 	return []events.Event{
 		pa("b1", "P", top(0, 0, 0)),
@@ -52,7 +52,7 @@ func smallGame() []events.Event {
 		ev(events.RunScored{RunnerID: "b3", ResponsiblePitcherID: "P"}),
 		pa("b4", "P", top(1, 2, 0)),
 		ev(events.Out{BatterID: "b4", Kind: events.OutGround, OutsOnPlay: 1}),
-		ev(events.GameEnd{Away: 2, Home: 0}),
+		{Payload: events.GameEnd{Away: 2, Home: 0}, State: top(2, 2, 0)},
 	}
 }
 
@@ -68,7 +68,7 @@ func TestExtractPitcherLines(t *testing.T) {
 		t.Errorf("runs charged = %d, want 2", r.RA)
 	}
 	// Outs: PA1 by the next start's state (0 -> 1), PA2 and PA3 none, PA4 by
-	// its own events (the game ends there).
+	// game_end's state (1 -> 2).
 	if r.Outs != 2 {
 		t.Errorf("outs = %d, want 2", r.Outs)
 	}
