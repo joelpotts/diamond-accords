@@ -1,7 +1,7 @@
 {
   "envelope": {
     "gameId": "2026-S1-G0457",
-    "seq": 10,
+    "seq": 12,
     "type": "ball_in_play",
     "category": "play",
     "importance": 1,
@@ -46,7 +46,7 @@
   },
   "summary": {
     "g": "2026-S1-G0457",
-    "seq": 10,
+    "seq": 12,
     "t": "ball_in_play",
     "imp": 1,
     "txt": "Example narration for ball_in_play.",

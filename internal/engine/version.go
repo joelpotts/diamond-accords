@@ -10,7 +10,7 @@ import (
 
 // CodeVersion is the engine code's version. Bump it on any change that
 // alters game outcomes for the same seed and constants.
-const CodeVersion = "0.9.0" // 0.9.0: Clutch in pressure PAs (E24.1); 0.8.0: steals, pickoffs, WP/PB, bunts, the infield fly (E2b.5-E2b.7); 0.7.0: the runner race (E2b.4); 0.6.0: the fielder race (E2b.3); 0.5.0: trajectories and fences (E2b.2); 0.4.0: generated batted balls (E2b.1); 0.3.0: the wind in the state and parks (E10.1); 0.2.0: real pitch (E2.3) and ball-in-play (E2.4) models
+const CodeVersion = "0.10.0" // 0.10.0: Rattled replaces the Composure rule (E24.2); 0.9.0: Clutch in pressure PAs (E24.1); 0.8.0: steals, pickoffs, WP/PB, bunts, the infield fly (E2b.5-E2b.7); 0.7.0: the runner race (E2b.4); 0.6.0: the fielder race (E2b.3); 0.5.0: trajectories and fences (E2b.2); 0.4.0: generated batted balls (E2b.1); 0.3.0: the wind in the state and parks (E10.1); 0.2.0: real pitch (E2.3) and ball-in-play (E2.4) models
 
 // Version identifies the exact engine a game was played with: the code
 // version plus a hash of the constants, e.g. "0.1.0+3f2a9c1b7d4e". It is

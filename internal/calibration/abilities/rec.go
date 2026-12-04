@@ -153,7 +153,9 @@ func (x *extractor) observe(ev *events.Event) {
 		if p.Home > p.Away {
 			final = 1
 		}
-		x.closePA(final, nil)
+		// The final state counts every out of the last plate appearance,
+		// including a runner thrown out on a hit (E24.2 found one).
+		x.closePA(final, &ev.State)
 		x.r.Complete = true
 		forAway, forHome := p.Away, p.Home
 		if x.h.Home {
@@ -242,8 +244,9 @@ func (x *extractor) outcome(l Line, outs int, homeRun bool) {
 }
 
 // pitcherOuts counts outs by the events of the plate appearance. They
-// stand in for the state's outs only in a game's last plate appearance;
-// the others use the next plate appearance's starting state (see closePA).
+// stand in for the state's outs only in the last plate appearance of a game
+// cut short; the others use the next plate appearance's starting state, or
+// game_end's (see closePA).
 func (x *extractor) pitcherOuts(n int) { x.paOuts += n }
 
 func boolInt(b bool) int {
@@ -265,7 +268,7 @@ func (x *extractor) lookup(s events.StateSnapshot) float64 {
 // holder's batting or pitching, active or not, and its win probability
 // change to WPA if the ability was active in it. endWE is the home win
 // probability after it, and end the state the next plate appearance starts
-// in (nil at the end of the game).
+// in (game_end's at the end of the game, nil for a game cut short).
 func (x *extractor) closePA(endWE float64, end *events.StateSnapshot) {
 	if !x.inPA {
 		return

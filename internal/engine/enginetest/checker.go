@@ -44,6 +44,8 @@ type Checker struct {
 	halfStartScore [2]int          // score when the current half began
 	inningsStarted int
 	wind           *events.Wind // the last weather_report's (E10.1)
+	rattled        [2]bool      // per fielding side: pitcher_rattled seen, pitcher_settled not yet (E24.2)
+	pendingPA      bool         // a pitcher_rattled/settled awaits its plate_appearance_start (PA-start hooks' custom events may come between)
 }
 
 // NewChecker returns a checker for a game built from s.
@@ -91,6 +93,9 @@ func (c *Checker) check(ev events.Event) error {
 		return fmt.Errorf("%s crossed home but no run_scored followed", c.pendingRun)
 	}
 
+	if c.pendingPA && ev.Type != events.TypePlateAppearanceStart && ev.Type != events.TypeCustom {
+		return fmt.Errorf("pitcher_rattled/settled not followed by plate_appearance_start")
+	}
 	if err := c.apply(ev); err != nil {
 		return err
 	}
@@ -175,7 +180,26 @@ func (c *Checker) apply(ev events.Event) error {
 			c.bases[1] = c.lineups[b][(c.nextSlot[b]+domain.LineupSize-1)%domain.LineupSize]
 		}
 
+	// Rattled (E24.2): between plate appearances, right before the next
+	// one (only the PA-start hooks' custom events between), alternating per
+	// pitcher. The engine has reset the count.
+	case events.PitcherRattled, events.PitcherSettled:
+		rattled := ev.Type == events.TypePitcherRattled
+		if c.paOpen && !c.paOver {
+			return fmt.Errorf("inside an open plate appearance")
+		}
+		if id := pitcherOf(ev.Payload); id != c.pitchers[fld] {
+			return fmt.Errorf("pitcher %s, want the fielding team's pitcher %s", id, c.pitchers[fld])
+		}
+		if c.rattled[fld] == rattled {
+			return fmt.Errorf("two in a row for %s", c.pitchers[fld])
+		}
+		c.rattled[fld] = rattled
+		c.paOpen, c.paOver, c.balls, c.strikes = false, false, 0, 0
+		c.pendingPA = true
+
 	case events.PlateAppearanceStart:
+		c.pendingPA = false
 		want := c.lineups[bat][c.nextSlot[bat]]
 		if p.BatterID != want || p.LineupSlot != c.nextSlot[bat]+1 {
 			return fmt.Errorf("batter %s in slot %d, want %s in slot %d: batting order", p.BatterID, p.LineupSlot, want, c.nextSlot[bat]+1)
@@ -343,6 +367,13 @@ func (c *Checker) legalEnd(p events.GameEnd) error {
 		return fmt.Errorf("game_end %+v, events give %d-%d in %d, winner %s, walk-off %v", p, away, home, c.inning, winner, walkOff)
 	}
 	return nil
+}
+
+func pitcherOf(p events.Payload) domain.PlayerID {
+	if r, ok := p.(events.PitcherRattled); ok {
+		return r.PitcherID
+	}
+	return p.(events.PitcherSettled).PitcherID
 }
 
 // compare checks the event's snapshot against the folded state.

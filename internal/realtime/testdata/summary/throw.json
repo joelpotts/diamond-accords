@@ -1,7 +1,7 @@
 {
   "envelope": {
     "gameId": "2026-S1-G0457",
-    "seq": 12,
+    "seq": 14,
     "type": "throw",
     "category": "play",
     "importance": 2,
@@ -44,7 +44,7 @@
   },
   "summary": {
     "g": "2026-S1-G0457",
-    "seq": 12,
+    "seq": 14,
     "t": "throw",
     "imp": 2,
     "txt": "Example narration for throw.",

@@ -17,6 +17,8 @@ As a fan, I want a dozen more abilities where a player's Leadership, Stamina or 
 
 ## Context
 
+> **Revised 2026-12-04 (note):** E24.2 landed: Composure counts through the rattle shield (`shield = clamp((100 − Composure)/50, 0, 2)`, `calmBonus` 2.3, `k` 1.5); a Composure boost matters only while the pitcher carries a load.
+
 E24.4 builds the mechanism (`amount_from`, `limit_from`, `limit`, `arm`, the kit helpers) and ships four abilities: Captain and Huddle Up (Leadership), Workhorse (Stamina), Second Wind (Durability). Four is too few for E19.2's `requires_scaled` items to find holders on most teams, and for the attributes to feel real. This is a content batch on top, like E9.6 (`stories/E9-06-catalog-abilities-batch-1.md`, `content/abilities/catalog-1.yaml`): data abilities only, YAML and narration, no Go.
 
 ### Product decisions (already made)

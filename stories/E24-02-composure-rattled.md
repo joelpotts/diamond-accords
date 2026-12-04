@@ -9,13 +9,26 @@
 | **Blocks** | E19.2, E21.4, E21.5, E22.2, E24.5 |
 | **Plan refs** | M5 plan §1 (Unread attributes), §8.1, §10, §15 |
 | **Area** | engine |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As a fan, I want a pitcher who gets knocked around to come apart a little, and a composed pitcher to shrug it off, with the broadcast saying when a pitcher is rattled and when they settle down, so that Composure matters and a bad inning has a story.
 
 ## Context
+
+**Revised 2026-12-04 (implemented):** differences from the text below.
+- **Built as specified:** `pitch.rattle` (composureK removed; an old `sim.yaml` with it fails with `pitch.composureK: unknown key`), `RattleConstants` validated as listed, `internal/engine/rattle.go` (`rattle.observe`, `load`, `halfEnd`, `rattleShift`, plus `shield` and `cross` for the thresholds), `Game.rattle [2]rattle`, `PitchView.PitcherShift`, the resolver adding it to Control and Movement with no Composure read, `pitcher_rattled`/`pitcher_settled` with `{pitcherId}`, `composure.yaml`, `engine.CodeVersion` 0.10.0.
+- **calmBonus is 2.3,** not `k × mean load` rounded (2.25). At 2.25 the all-average league's mean shift was +0.033 but pitchers at Composure 45..55 in a normal league averaged −0.130, outside the ±0.1 criterion; 2.3 gives +0.086 and −0.079, both inside. Measurements in `docs/calibration.md`; `TestRattleNeutralOnAverage` checks both (±0.1 at `RATTLE_GAMES=20000`, ±0.25 at its default 2,000 games).
+- **`observe` is called from `Game.emit`, not `Game.record`:** without hooks `emit` bypasses `record`. Same events, every engine event once.
+- **`PitcherShift` is set in `Game.pitch`, right before `ResolvePitch`, not in `pitchView`:** `pitchView` also builds the pickoff, steal and wild-pitch views, and a Composure read there tagged `ability_active:bases_loaded_calm` on pickoffs and later pitches that the modifier didn't affect. Only the pitch model reads the shift.
+- **The threshold check reads Composure with a new `Roster.Peek` / `mods.Table.Peek`** (Eff without marking the modifier as having changed a roll): it decides only the broadcast, so it mustn't tag `plate_appearance_start` as ability-active.
+- **"Immediately before a `plate_appearance_start`"** means with only that PA's hook events between: the check runs before the PA-start hooks, as decided, so an ability announced at PA start comes after it (the ability report's extractor relies on the announcement being right before the PA start). `enginetest.Checker` enforces placement, the reset count and alternation over the 10,000-game invariant run.
+- **Worked example:** the table's last row has B at +1.05; `1.8 − 0.6 × 1.875` is 0.675 (A's −1.0 is −1.0125 rounded). `TestRattleWorkedExample` checks the computed values.
+- **Fallback lines** `fallback.pitcher_rattled` / `fallback.pitcher_settled` added (every type needs one); `internal/realtime` summary goldens and the `internal/engine/events` envelope goldens gained the two types (the existing goldens' seqs moved with the catalog).
+- **Tests that the new games exposed, not caused:** the ability report's extractor missed a runner thrown out on a hit in a game's last PA (it now closes the last PA with `game_end`'s state); `TestGrudgeHolderInGames` treated a bunt (which reads Bunting) as a swing; `TestOutcomeNarrationInGames` didn't allow a go-ahead line to tell a grand slam; `TestFieldingSpread` at 150 games gave 1.47× errors against a 1.5× bound (1.60× over 1,500 games), now 300 games.
+- **Results:** Composure 10 allows +0.48 ± 0.08 runs per 9 more than Composure 90 (4,000 paired games); about 3 rattled calls a game; `make calibrate` within half tolerance (BA .246 → .245, K% 22.1 → 22.1, BB% 8.4 → 8.3, R/G 4.43 → 4.48); Bases-Loaded Calm now flags *weak* in the A/B report.
+- **Goldens:** every engine golden differs from the first ball in play (seq 6-8) and now has 1-4 `pitcher_rattled` each, each right before a `plate_appearance_start`; seed 34 still goes to extras. Web fixture, gearless golden (691 → 710 events), narration golden (`pitcher_rattled#0.4@composure.yaml` at event 143) and `committedVersion` `0.10.0+0ecd84d060cb` regenerated.
 
 Composure is read today in one place: with runners in scoring position the pitcher's Control and Movement move by `(Composure − 50) × 0.2`. M5 hands out Composure to pitchers through items (E19.2), the Grudge (E21.4) and the Underdog's Chip on the Shoulder (E21.5). The product owner chose a new mechanic, **Rattled**, to replace that rule.
 

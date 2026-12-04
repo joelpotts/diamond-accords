@@ -214,6 +214,10 @@ func BuildData(ev events.Event, prev events.StateSnapshot, dir Directory, tags T
 		d.Weather = NewWeatherInfo(p)
 	case events.PlateAppearanceStart:
 		d.Batter, d.Pitcher = dir.Person(p.BatterID), dir.Person(p.PitcherID)
+	case events.PitcherRattled: // E24.2
+		d.Pitcher = dir.Person(p.PitcherID)
+	case events.PitcherSettled:
+		d.Pitcher = dir.Person(p.PitcherID)
 	case events.Pitch:
 		d.Batter, d.Pitcher, d.Catcher = dir.Person(p.BatterID), dir.Person(p.PitcherID), dir.Catcher(fielding)
 		d.Pitch = PitchInfo{Kind: PitchName(p.PitchKind.String()), Mph: p.Velocity, Result: string(p.Result)}

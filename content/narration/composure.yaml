@@ -1,0 +1,21 @@
+# Style guide: README.md in this directory.
+#
+# A pitcher becoming rattled and settling down again (E24.2). Say only that
+# it happened; never why in numbers.
+
+- key: pitcher_rattled
+  text:
+    - "{{.Pitcher.Last}} is visibly rattled."
+    - "{{.Pitcher.Last}} walks a slow circle around the mound."
+    - "{{.Pitcher.Last}} looks shaken out there."
+    - "That is not a comfortable look on {{.Pitcher.Last}}."
+    - "{{.Pitcher.Last}} takes a long breath. It doesn't seem to help."
+    - "The Arbiter hands over a new ball. {{.Pitcher.Last}} stares at it like it did something."
+
+- key: pitcher_settled
+  text:
+    - "{{.Pitcher.Last}} settles down."
+    - "{{.Pitcher.Last}} looks composed again."
+    - "Whatever was bothering {{.Pitcher.Last}}, it's gone now."
+    - "{{.Pitcher.Last}} has found a rhythm again."
+    - "{{.Pitcher.Last}} is breathing easy on the mound."

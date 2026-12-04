@@ -50,12 +50,9 @@ func (r *Resolver) ResolvePitch(v engine.PitchView, streams engine.Streams) engi
 	eff := func(id domain.PlayerID, a domain.AttrID) float64 { return float64(v.Players.Eff(id, a)) }
 	pitcher, batter := v.Players.Player(v.PitcherID), v.Players.Player(v.BatterID)
 
-	control, movement := eff(v.PitcherID, domain.Control), eff(v.PitcherID, domain.Movement)
-	if v.Bases[1] != "" || v.Bases[2] != "" { // runners in scoring position
-		adj := (eff(v.PitcherID, domain.Composure) - 50) * c.ComposureK
-		control += adj
-		movement += adj
-	}
+	// Rattled (E24.2): the engine's shift, added after Eff.
+	control := eff(v.PitcherID, domain.Control) + v.PitcherShift
+	movement := eff(v.PitcherID, domain.Movement) + v.PitcherShift
 
 	// Pitch stream: 8 draws (selection, in-zone, location 4 uniform + 1 normal, velocity 1 normal).
 	ps := streams.Stream(rng.Pitch)

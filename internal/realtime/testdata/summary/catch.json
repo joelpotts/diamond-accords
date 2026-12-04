@@ -1,7 +1,7 @@
 {
   "envelope": {
     "gameId": "2026-S1-G0457",
-    "seq": 13,
+    "seq": 15,
     "type": "catch",
     "category": "play",
     "importance": 2,
@@ -40,7 +40,7 @@
   },
   "summary": {
     "g": "2026-S1-G0457",
-    "seq": 13,
+    "seq": 15,
     "t": "catch",
     "imp": 2,
     "txt": "Example narration for catch.",

@@ -19,6 +19,8 @@ As a fan, I want last season's runner-up to come out swinging whenever they meet
 
 ## Context
 
+> **Revised 2026-12-04 (note):** E24.2 replaced the runners-in-scoring-position Composure rule cited below with Rattled: the pitcher's Composure +6 now shrinks the Control/Movement drop from their rattle level (`pitch.rattle`, `internal/engine/rattle.go`) on every pitch, not only with runners in scoring position.
+
 The first real team ability on E21.3's mechanism.
 
 ### Product decisions (already made)

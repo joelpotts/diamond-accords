@@ -21,6 +21,10 @@
 # At-bat
 - key: fallback.plate_appearance_start
   text: ["{{.Batter}} steps in against {{.Pitcher.Last}}."]
+- key: fallback.pitcher_rattled
+  text: ["{{.Pitcher.Last}} looks rattled."]
+- key: fallback.pitcher_settled
+  text: ["{{.Pitcher.Last}} settles down."]
 
 # Pitch
 - key: fallback.pitch

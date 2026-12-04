@@ -19,6 +19,8 @@ As a fan of a last-place team, I want my team to get a spark that kicks in only 
 
 ## Context
 
+> **Revised 2026-12-04 (note):** E24.2 replaced the runners-in-scoring-position Composure rule cited below with Rattled: a pitcher's Composure (Chip on the Shoulder) now shrinks the Control/Movement drop from their rattle level (`pitch.rattle`, `internal/engine/rattle.go`) on every pitch.
+
 The second family of team abilities on E21.3's mechanism. Last place gets no consolation item (M5 plan §1); it gets one of four Underdog abilities for the next season.
 
 ### Product decisions (already made)

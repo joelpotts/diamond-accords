@@ -236,3 +236,38 @@ func renumber(evts []events.Envelope) []events.Envelope {
 	}
 	return out
 }
+
+// pitcher_rattled and pitcher_settled (E24.2) count for nothing: the box
+// score, its Audit counters and the line score are the same without them.
+func TestRattledEventsIgnored(t *testing.T) {
+	c, err := simcfg.Load("../../config/sim.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := 0
+	for seed := range uint64(100) {
+		evts := enginetest.RunGame(t, enginetest.RandomSetup(seed, c))
+		var without []events.Envelope
+		for _, ev := range evts {
+			if ev.Type == events.TypePitcherRattled || ev.Type == events.TypePitcherSettled {
+				found++
+				continue
+			}
+			without = append(without, ev)
+		}
+		with, err := stats.FromEvents(evts)
+		if err != nil {
+			t.Fatalf("seed %d: %v", seed, err)
+		}
+		plain, err := stats.FromEvents(renumber(without))
+		if err != nil {
+			t.Fatalf("seed %d: %v", seed, err)
+		}
+		if !reflect.DeepEqual(with, plain) {
+			t.Fatalf("seed %d: the rattled events changed the box score:\nwith    %+v\nwithout %+v", seed, with, plain)
+		}
+	}
+	if found == 0 {
+		t.Fatal("no rattled events in 100 games")
+	}
+}

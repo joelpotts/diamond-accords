@@ -1,7 +1,7 @@
 {
   "envelope": {
     "gameId": "2026-S1-G0457",
-    "seq": 9,
+    "seq": 11,
     "type": "pickoff_attempt",
     "category": "pitch",
     "importance": 1,
@@ -42,7 +42,7 @@
   },
   "summary": {
     "g": "2026-S1-G0457",
-    "seq": 9,
+    "seq": 11,
     "t": "pickoff_attempt",
     "imp": 1,
     "txt": "Example narration for pickoff_attempt.",

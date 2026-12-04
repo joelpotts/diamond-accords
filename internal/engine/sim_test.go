@@ -323,17 +323,19 @@ func infielders(s domain.LineupSlot) bool {
 }
 
 // The fielder race (E2b.3): rangy fielders take hits away, and bad hands
-// make errors. Both against average hitters, over at least 5,000 PA.
+// make errors. Both against average hitters, over at least 10,000 PA.
 func TestFieldingSpread(t *testing.T) {
 	if testing.Short() {
-		t.Skip("simulates ~600 games")
+		t.Skip("simulates ~1,200 games")
 	}
 	teams, err := averageLeague()
 	if err != nil {
 		t.Fatal(err)
 	}
 	away, home := teams[0], teams[1]
-	const games = 150
+	// 300 a side: E24.2's pitching changes left 150 at 1.47x against a
+	// true ratio near 1.6 (1.60 over 1,500 games): too few errors to tell.
+	const games = 300
 	range80 := awayBatting(t, games, away, withAttr(t, home, fielders, set(domain.Range, 80)), noChaos)
 	range20 := awayBatting(t, games, away, withAttr(t, home, fielders, set(domain.Range, 20)), noChaos)
 	t.Logf("BABIP: against Range 80 %.3f, Range 20 %.3f", range80.BABIP(), range20.BABIP())

@@ -46,6 +46,30 @@ type PressureConstants struct {
 	ClutchK float64 `yaml:"clutchK" json:"clutchK"`
 }
 
+// RattleConstants drive Rattled (E24.2). A pitcher's rattle level R rises
+// with hits, walks and HBP, errors behind them, runs and home runs, falls
+// by OutRelief per out, and is multiplied by InningCarry after each
+// half-inning they pitch. The load L = min(R + RISP with a runner on 2nd or
+// 3rd, Max); Control and Movement move by
+// CalmBonus − K × L × clamp((100 − Composure)/50, 0, 2). The broadcast
+// calls the pitcher rattled when L × shield reaches RattledAt and settled
+// when it falls to SettledAt.
+type RattleConstants struct {
+	Hit         float64 `yaml:"hit" json:"hit"`
+	HomeRun     float64 `yaml:"homeRun" json:"homeRun"`
+	Walk        float64 `yaml:"walk" json:"walk"` // walks and hit by pitch
+	Error       float64 `yaml:"error" json:"error"`
+	Run         float64 `yaml:"run" json:"run"`
+	OutRelief   float64 `yaml:"outRelief" json:"outRelief"`
+	InningCarry float64 `yaml:"inningCarry" json:"inningCarry"`
+	RISP        float64 `yaml:"risp" json:"risp"`
+	Max         float64 `yaml:"max" json:"max"`
+	K           float64 `yaml:"k" json:"k"`
+	CalmBonus   float64 `yaml:"calmBonus" json:"calmBonus"`
+	RattledAt   float64 `yaml:"rattledAt" json:"rattledAt"`
+	SettledAt   float64 `yaml:"settledAt" json:"settledAt"`
+}
+
 // HookConstants limit what hooks can ask for (E8.1). E8.3 enforces them
 // when custom events are emitted.
 type HookConstants struct {
@@ -99,9 +123,9 @@ type PitchConstants struct {
 	// Framing: P(called strike) on a taken borderline ball; diff = catcher
 	// Framing − 50.
 	Framing FramingTerm `yaml:"framing" json:"framing"`
-	// ComposureK: with runners in scoring position, the pitcher's Control
-	// and Movement move by (Composure − 50) × ComposureK rating points.
-	ComposureK float64 `yaml:"composureK" json:"composureK"`
+	// Rattle: the pitcher's rattle level and its Control/Movement shift
+	// (E24.2, replaces the old runners-in-scoring-position Composure rule).
+	Rattle RattleConstants `yaml:"rattle" json:"rattle"`
 	// ContactQuality scores fair contact 0..1 for the ball-in-play model.
 	ContactQuality ContactQuality `yaml:"contactQuality" json:"contactQuality"`
 }
@@ -598,7 +622,7 @@ func (c Constants) Validate() error {
 	v.finite("pitch.hbp.kControl", p.HBP.KControl)
 	v.prob("pitch.framing.strikeRate", p.Framing.StrikeRate)
 	v.finite("pitch.framing.kFraming", p.Framing.KFraming)
-	v.finite("pitch.composureK", p.ComposureK)
+	v.rattle(p.Rattle)
 	v.sd("pitch.contactQuality.sd", p.ContactQuality.SD)
 	v.finite("pitch.contactQuality.kDiff", p.ContactQuality.KDiff)
 	v.finite("pitch.contactQuality.locationPenalty", p.ContactQuality.LocationPenalty)
@@ -692,6 +716,38 @@ func (b BIPConstants) Outcome(hitType, quality string) OutcomeRow {
 
 // validator collects range errors with their key paths.
 type validator struct{ errs []error }
+
+func (v *validator) rattle(r RattleConstants) {
+	nonNeg := []struct {
+		name string
+		x    float64
+	}{
+		{"hit", r.Hit}, {"homeRun", r.HomeRun}, {"walk", r.Walk}, {"error", r.Error}, {"run", r.Run},
+		{"outRelief", r.OutRelief}, {"risp", r.RISP}, {"k", r.K}, {"calmBonus", r.CalmBonus},
+	}
+	for _, f := range nonNeg {
+		path := "pitch.rattle." + f.name
+		v.finite(path, f.x)
+		if f.x < 0 {
+			v.add(path, "%v, want >= 0", f.x)
+		}
+	}
+	for _, f := range []struct {
+		name string
+		x    float64
+	}{{"inningCarry", r.InningCarry}, {"max", r.Max}, {"rattledAt", r.RattledAt}, {"settledAt", r.SettledAt}} {
+		v.finite("pitch.rattle."+f.name, f.x)
+	}
+	if !(r.InningCarry >= 0 && r.InningCarry <= 1) {
+		v.add("pitch.rattle.inningCarry", "%v, want a value in [0, 1]", r.InningCarry)
+	}
+	if !(r.Max > 0) {
+		v.add("pitch.rattle.max", "%v, want a number > 0", r.Max)
+	}
+	if !(r.SettledAt > 0 && r.SettledAt < r.RattledAt && r.RattledAt <= r.Max) {
+		v.add("pitch.rattle", "settledAt %v, rattledAt %v, max %v: want 0 < settledAt < rattledAt <= max", r.SettledAt, r.RattledAt, r.Max)
+	}
+}
 
 func (v *validator) add(path, format string, args ...any) {
 	v.errs = append(v.errs, fmt.Errorf("%s: "+format, append([]any{path}, args...)...))

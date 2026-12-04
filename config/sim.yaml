@@ -45,8 +45,29 @@ pitch: # E2.3
   hbp: { base: 0.025, kControl: -0.6 }
   # Called strike on a taken borderline ball; diff = catcher Framing - 50.
   framing: { strikeRate: 0.08, kFraming: 0.8 }
-  # Runners in scoring position: Control and Movement move by (Composure - 50) x this.
-  composureK: 0.2
+  # Rattled (E24.2), replaces composureK. Each pitcher has a rattle level R
+  # (0..max): hits, walks, HBP, errors behind them, runs and home runs raise
+  # it, outs lower it, and it's multiplied by inningCarry after each
+  # half-inning they pitch. The load L = min(R + risp if a runner is on 2nd
+  # or 3rd, max). Control and Movement move by
+  #   calmBonus - k x L x clamp((100 - Composure)/50, 0, 2).
+  # calmBonus makes the average pitcher's mean shift 0 (measured, E24.2).
+  # The broadcast calls a pitcher rattled when L x shield reaches rattledAt
+  # and settled when it falls to settledAt.
+  rattle:
+    hit: 1.0
+    homeRun: 2.5
+    walk: 1.0        # walks and hit by pitch
+    error: 0.5
+    run: 1.0
+    outRelief: 0.75
+    inningCarry: 0.5
+    risp: 1.0
+    max: 6
+    k: 1.5
+    calmBonus: 2.3   # measured (E24.2 §5): k x mean load at Composure 50
+    rattledAt: 4.0
+    settledAt: 2.0
   # Fair-contact score, 0..1: 0.5 + noise + skill - penalty x (distance from the middle - 0.8).
   # kDiff spreads BA between good and bad hitters (the extremes). E13.2: 0.12 -> 0.15.
   contactQuality: { sd: 0.15, kDiff: 0.23, locationPenalty: 0.04 }

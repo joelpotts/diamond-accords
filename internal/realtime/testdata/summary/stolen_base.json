@@ -1,7 +1,7 @@
 {
   "envelope": {
     "gameId": "2026-S1-G0457",
-    "seq": 25,
+    "seq": 27,
     "type": "stolen_base",
     "category": "running",
     "importance": 2,
@@ -41,7 +41,7 @@
   },
   "summary": {
     "g": "2026-S1-G0457",
-    "seq": 25,
+    "seq": 27,
     "t": "stolen_base",
     "imp": 2,
     "txt": "Example narration for stolen_base.",

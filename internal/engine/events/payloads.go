@@ -25,6 +25,8 @@ const (
 
 	// At-bat.
 	TypePlateAppearanceStart Type = "plate_appearance_start"
+	TypePitcherRattled       Type = "pitcher_rattled" // E24.2
+	TypePitcherSettled       Type = "pitcher_settled" // E24.2
 
 	// Pitch.
 	TypePitch          Type = "pitch"
@@ -132,6 +134,18 @@ type PlateAppearanceStart struct {
 	BatterID   domain.PlayerID `json:"batterId" doc:"batter"`
 	PitcherID  domain.PlayerID `json:"pitcherId" doc:"pitcher"`
 	LineupSlot int             `json:"lineupSlot" doc:"batter's place in the order, 1-9"`
+}
+
+// PitcherRattled: the pitcher crossed the rattled threshold (E24.2), right
+// before a plate_appearance_start. No values are exposed.
+type PitcherRattled struct {
+	PitcherID domain.PlayerID `json:"pitcherId" doc:"the pitcher"`
+}
+
+// PitcherSettled: a rattled pitcher fell back below the settled threshold
+// (E24.2), right before a plate_appearance_start. No values are exposed.
+type PitcherSettled struct {
+	PitcherID domain.PlayerID `json:"pitcherId" doc:"the pitcher"`
 }
 
 // PitchResult is what happened on a pitch.
@@ -470,6 +484,8 @@ func (StolenBase) EventType() Type           { return TypeStolenBase }
 func (CaughtStealing) EventType() Type       { return TypeCaughtStealing }
 func (WildPitch) EventType() Type            { return TypeWildPitch }
 func (PassedBall) EventType() Type           { return TypePassedBall }
+func (PitcherRattled) EventType() Type       { return TypePitcherRattled }
+func (PitcherSettled) EventType() Type       { return TypePitcherSettled }
 func (DivingPlay) EventType() Type           { return TypeDivingPlay }
 func (Strikeout) EventType() Type            { return TypeStrikeout }
 func (Walk) EventType() Type                 { return TypeWalk }

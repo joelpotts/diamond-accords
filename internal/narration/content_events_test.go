@@ -93,8 +93,11 @@ func TestOutcomeNarrationInGames(t *testing.T) {
 					}
 				}
 			}
-			// A grand slam is told as one.
-			if hr, ok := ev.Payload.(events.HomeRun); ok && hr.RBI == 4 {
+			// A grand slam is told as one, or by a line about what it did to
+			// the game (walk-off, go-ahead, tying: seed 29 has a late
+			// go-ahead slam since E24.2).
+			_, situational := e.When["situation"]
+			if hr, ok := ev.Payload.(events.HomeRun); ok && hr.RBI == 4 && !situational {
 				if rs, ok := e.When["runners_on"]; !ok || len(rs) != 1 || rs[0] != "3" {
 					t.Fatalf("seed %d, seq %d: a grand slam told by %s", seed, ev.Seq, r.LineID)
 				}

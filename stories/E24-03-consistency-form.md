@@ -17,6 +17,8 @@ As a fan, I want players to have good days and bad days, with steady players var
 
 ## Context
 
+> **Revised 2026-12-04 (note):** since E24.2 Composure is read through Rattled (`Game.pitcherShift`, the pitcher's effective Composure on every pitch; `Roster.Peek` for the broadcast check), not with runners in scoring position: a daily-form change to Composure counts there.
+
 Consistency ("Day-to-day variance", `internal/domain/attributes.go:115`) is never read by the engine. M5 hands it out through offseason items (E19.2: Sleep Study, Premium Coverage, Matching Jackets) and gear (E20.1: Grandfather's Wooden Bat), so it needs an effect before item tuning (E22.2).
 
 ### Product decisions (already made, 2026-11-26)
