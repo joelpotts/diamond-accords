@@ -113,6 +113,45 @@ type GameEvent struct {
 	CreatedAt  string  `json:"created_at"`
 }
 
+type Gear struct {
+	Serial          string  `json:"serial"`
+	TypeID          string  `json:"type_id"`
+	Number          int64   `json:"number"`
+	Name            string  `json:"name"`
+	Slot            string  `json:"slot"`
+	Rarity          string  `json:"rarity"`
+	Bonuses         string  `json:"bonuses"`
+	AbilityID       *string `json:"ability_id"`
+	HolderPlayerID  *string `json:"holder_player_id"`
+	MadeForPlayerID *string `json:"made_for_player_id"`
+	AcquiredSeason  int64   `json:"acquired_season"`
+	Source          string  `json:"source"`
+	RetiredInto     *string `json:"retired_into"`
+	CreatedSeason   int64   `json:"created_season"`
+}
+
+type GearEvent struct {
+	Serial       string  `json:"serial"`
+	Seq          int64   `json:"seq"`
+	SeasonNumber int64   `json:"season_number"`
+	Kind         string  `json:"kind"`
+	FromPlayerID *string `json:"from_player_id"`
+	ToPlayerID   *string `json:"to_player_id"`
+	FromTeamID   *string `json:"from_team_id"`
+	ToTeamID     *string `json:"to_team_id"`
+	Source       string  `json:"source"`
+	ChangeID     *int64  `json:"change_id"`
+}
+
+type GearType struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Slot        string `json:"slot"`
+	Rarity      string `json:"rarity"`
+	Definition  string `json:"definition"`
+}
+
 type League struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`

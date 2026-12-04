@@ -1,0 +1,110 @@
+# Gear: bats (E20.1). Format and rules: README.md.
+- id: gavel_bat
+  name: "Gavel Bat"
+  noun: "Bat"
+  description: "Turned from courtroom hardwood. Every hit sounds like a ruling."
+  slot: bat
+  rarity: standard
+  bonuses: {Contact: 3}
+  upgrade: {attr: Eye, ability: clutch_gene}
+  faction: Litigrate
+  origin: "Litigrate buys up retired judges' benches and calls the offcuts precedent-grade ash."
+
+- id: turbine_bat
+  name: "Turbine Bat"
+  noun: "Bat"
+  description: "Spins up with a whine before every swing."
+  slot: bat
+  rarity: standard
+  bonuses: {Power: 3}
+  upgrade: {attr: Gap, ability: night_owl}
+  faction: Helios
+  origin: "A Helios wind-farm blade, sanded down and certified as a renewable swing."
+
+- id: second_chance_bat
+  name: "Second-Chance Bat"
+  noun: "Bat"
+  description: "Comes with a policy covering foul tips. Terms apply."
+  slot: bat
+  rarity: standard
+  bonuses: {AvoidK: 4}
+  upgrade: {attr: Contact, ability: sewer_rat}
+  faction: Safe-T Mutual
+  origin: "Safe-T Mutual sells it bundled with a strikeout rider nobody has ever successfully claimed."
+
+- id: arcade_paddle
+  name: "Arcade Paddle"
+  noun: "Paddle"
+  description: "Flat on one side. Plays a jingle when the ball rolls fair."
+  slot: bat
+  rarity: standard
+  bonuses: {Bunting: 4}
+  upgrade: {attr: Speed, ability: sugar_rush}
+  faction: Arcadia
+  origin: "Arcadia's prize counter ran out of plush toys, so the top ticket tier became a bat."
+
+- id: piston_bat
+  name: "Piston Bat"
+  noun: "Bat"
+  description: "There's a piston in the handle. It hisses on the follow-through."
+  slot: bat
+  rarity: custom
+  bonuses: {Power: 4, Gap: 2}
+  upgrade: {ability: hydraulic_swing}
+  faction: OmniDyne
+  origin: "OmniDyne pneumatics, sold as sporting goods under a catalog number nobody questions."
+
+- id: grandfathers_wooden_bat
+  name: "Grandfather's Wooden Bat"
+  noun: "Bat"
+  description: "Plain ash, no chrome, older than the league. It has never broken."
+  slot: bat
+  rarity: custom
+  bonuses: {Contact: 4, Consistency: 2}
+  upgrade: {ability: clutch_gene}
+  faction: Order of the Horsehide
+  origin: "The Order hands one down whenever a member retires, and swears it is the same bat every time."
+
+- id: spliced_ash_bat
+  name: "Spliced-Ash Bat"
+  noun: "Bat"
+  description: "Grown, not carved. The grain moves a little when nobody is looking."
+  slot: bat
+  rarity: custom
+  bonuses: {Gap: 4, Power: 2}
+  upgrade: {ability: third_eye}
+  faction: Synthexa
+  origin: "Synthexa grows them in a vat from a single ash cutting and lists them as a wellness product."
+
+- id: chain_wrapped_bat
+  name: "Chain-Wrapped Bat"
+  noun: "Bat"
+  description: "Bats are not weapons. Even this one."
+  slot: bat
+  rarity: prototype
+  bonuses: {Power: 5}
+  ability: showboat
+  faction: Chrome Mongrels
+  origin: "The Chrome Mongrels wrapped it in a bike chain for grip and filed the paperwork as tape."
+
+- id: hydraulic_slugger
+  name: "Hydraulic Slugger"
+  noun: "Bat"
+  description: "Pressurized before every at-bat. Please stand clear of the hoses."
+  slot: bat
+  rarity: prototype
+  bonuses: {Power: 4, Contact: 2}
+  ability: hydraulic_swing
+  faction: OmniDyne
+  origin: "OmniDyne's industrial division tested it on rivets first, then on fastballs, for safety."
+
+- id: night_shift_bat
+  name: "Night-Shift Bat"
+  noun: "Bat"
+  description: "Hums in the early innings. Glows a soft orange after the 7th."
+  slot: bat
+  rarity: prototype
+  bonuses: {Contact: 3, Power: 3}
+  ability: night_owl
+  faction: Helios
+  origin: "Helios charges it on spare grid capacity and bills the overtime to the evening."

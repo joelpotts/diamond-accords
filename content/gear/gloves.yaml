@@ -1,0 +1,112 @@
+# Gear: gloves (E20.1). Format and rules: README.md.
+- id: memory_foam_mitt
+  name: "Memory-Foam Mitt"
+  noun: "Mitt"
+  description: "Remembers every ball it has ever caught. Very comfortable."
+  slot: glove
+  rarity: standard
+  bonuses: {Hands: 3}
+  upgrade: {attr: Reaction, ability: human_vacuum}
+  faction: Dreamdeck
+  origin: "Dreamdeck had surplus pillow foam and a marketing team that had never seen a baseball."
+
+- id: magnet_mitt
+  name: "Magnet Mitt"
+  noun: "Mitt"
+  description: "Pulled from a mine shaft. Loose change tends to wander toward it."
+  slot: glove
+  rarity: standard
+  bonuses: {Hands: 4}
+  upgrade: {attr: ArmStrength, ability: cannon_arm}
+  faction: Deepcore
+  origin: "Deepcore lines it with ore from the lower shafts and insists the baseballs have iron in them."
+
+- id: bubblegum_glove
+  name: "Bubblegum Glove"
+  noun: "Glove"
+  description: "Lightly sticky, lightly sweet. Ask before borrowing."
+  slot: glove
+  rarity: standard
+  bonuses: {Reaction: 3}
+  upgrade: {attr: Hands, ability: human_vacuum}
+  faction: Gulp
+  origin: "Gulp's chewing-gum line was recalled from shelves and re-released as fielding equipment."
+
+- id: cloud_catcher
+  name: "Cloud Catcher"
+  noun: "Glove"
+  description: "Stitched at altitude. Fly balls seem to drift toward it."
+  slot: glove
+  rarity: standard
+  bonuses: {Range: 3}
+  upgrade: {attr: Speed, ability: cannon_arm}
+  faction: Aurelian
+  origin: "Aurelian stitches them in the upper towers, where the air is thinner and the prices higher."
+
+- id: static_mitt
+  name: "Static Mitt"
+  noun: "Mitt"
+  description: "Every pitch it catches looks like a strike on camera."
+  slot: glove
+  rarity: standard
+  bonuses: {Framing: 4}
+  for: position
+  positions: [C]
+  upgrade: {attr: Blocking, ability: home_cooking}
+  faction: NovaCast
+  origin: "NovaCast built it to make the broadcast look better and is still surprised the umpires watch too."
+
+- id: living_glove
+  name: "Living Glove"
+  noun: "Glove"
+  description: "It bites."
+  slot: glove
+  rarity: custom
+  bonuses: {Hands: 4, Reaction: 2}
+  upgrade: {ability: human_vacuum}
+  faction: Synthexa
+  origin: "Synthexa grew it from a leather culture and describes the biting as enthusiasm."
+
+- id: iron_gauntlet
+  name: "Iron Gauntlet"
+  noun: "Glove"
+  description: "Bolted, not stitched. Not a weapon."
+  slot: glove
+  rarity: custom
+  bonuses: {Hands: 3, ArmStrength: 3}
+  upgrade: {ability: cannon_arm}
+  faction: OmniDyne
+  origin: "OmniDyne's legal team approved it once the word gauntlet was moved to the second line of the box."
+
+- id: compactor_mitt
+  name: "Compactor Mitt"
+  noun: "Mitt"
+  description: "Whatever goes in, it takes it from here."
+  slot: glove
+  rarity: custom
+  bonuses: {Hands: 3, ArmAccuracy: 3}
+  upgrade: {ability: human_vacuum}
+  faction: Sanitron
+  origin: "Sanitron adapted the jaw of a street compactor and says it has never lost a single piece of trash."
+
+- id: vacuum_glove
+  name: "Vacuum Glove"
+  noun: "Glove"
+  description: "Factory-rated for spilled fries. Works on grounders too."
+  slot: glove
+  rarity: prototype
+  bonuses: {Range: 3, Reaction: 3}
+  ability: human_vacuum
+  faction: Gulp
+  origin: "Gulp built it to clean the food court floors and noticed it caught baseballs on the way."
+
+- id: recoil_glove
+  name: "Recoil Glove"
+  noun: "Glove"
+  description: "Stores the sting of every catch and gives it back on the throw."
+  slot: glove
+  rarity: prototype
+  bonuses: {ArmStrength: 4, ArmAccuracy: 2}
+  ability: cannon_arm
+  faction: OmniDyne
+  origin: "OmniDyne fitted a recoil spring from a press line and calls it ergonomic energy recovery."

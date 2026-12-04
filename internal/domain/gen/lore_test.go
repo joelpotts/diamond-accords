@@ -52,8 +52,8 @@ func TestBannedWords(t *testing.T) {
 		{"Firewalls", false, ""},
 		{"Splicers", false, ""},
 	} {
-		if got := bannedWord(c.s, c.person); got != c.want {
-			t.Errorf("bannedWord(%q, %v) = %q, want %q", c.s, c.person, got, c.want)
+		if got := BannedWord(c.s, c.person); got != c.want {
+			t.Errorf("BannedWord(%q, %v) = %q, want %q", c.s, c.person, got, c.want)
 		}
 	}
 }
@@ -179,7 +179,7 @@ func TestLeaguesFollowTheLore(t *testing.T) {
 					t.Fatalf("%s: park %q, want %q (a %s park)", where, tm.Park.Name, want, profile)
 				}
 				for _, v := range []string{tm.City, tm.Name, tm.Park.Name} {
-					if w := bannedWord(v, false); w != "" {
+					if w := BannedWord(v, false); w != "" {
 						t.Fatalf("%s: %q uses %q", where, v, w)
 					}
 				}
@@ -200,11 +200,11 @@ func TestLeaguesFollowTheLore(t *testing.T) {
 			}
 			for _, p := range gl.Players {
 				for _, v := range []string{p.FirstName, p.LastName} {
-					if w := bannedWord(v, true); w != "" {
+					if w := BannedWord(v, true); w != "" {
 						t.Fatalf("%s: player %q uses %q", where, v, w)
 					}
 				}
-				if w := bannedWord(p.Nickname, false); w != "" {
+				if w := BannedWord(p.Nickname, false); w != "" {
 					t.Fatalf("%s: nickname %q uses %q", where, p.Nickname, w)
 				}
 			}

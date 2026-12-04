@@ -50,6 +50,7 @@ func mustSeed(t *testing.T, args string) {
 var tables = []string{
 	"leagues", "divisions", "teams", "players", "player_attributes", "player_pitches",
 	"player_abilities", "roster_entries", "lineups", "seasons", "league_meta", "abilities",
+	"gear_types", "gear", "gear_events",
 }
 
 // dump returns every row of every reference table as text, sorted, with
@@ -219,6 +220,10 @@ func TestSeedWritesAbilities(t *testing.T) {
 	if err := os.CopyFS(filepath.Join(content, "abilities"), os.DirFS("../../internal/abilities/testdata/plan")); err != nil {
 		t.Fatal(err)
 	}
+	// The repo's gear names abilities this catalog doesn't have (E20.1).
+	if err := os.CopyFS(filepath.Join(content, "gear"), os.DirFS("../../internal/gear/testdata/minimal")); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("CONTENT_DIR", content)
 	mustSeed(t, dev)
 	first := dump(t, path)
@@ -320,7 +325,8 @@ func TestLeagueDryRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"teams: 20", "ODI OmniDyne Ironclads", "The Foundry", "omnidyne", "parks:", "players: 180 (pitchers 20)"} {
+	for _, want := range []string{"teams: 20", "ODI OmniDyne Ironclads", "The Foundry", "omnidyne", "parks:", "players: 180 (pitchers 20)",
+		"starting gear: 20 pieces", "Arcade Paddle #0001", "starting gear by type:"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("dry run lacks %q:\n%s", want, out)
 		}
@@ -353,6 +359,16 @@ func TestLeagueSeedsThenChecks(t *testing.T) {
 	if !strings.Contains(first["league_meta"][0], "file") {
 		t.Errorf("league_meta %v", first["league_meta"])
 	}
+	// Starting gear (E20.1): every type upserted, about 10% of players
+	// holding one Standard piece, each with an "issued" event.
+	if len(first["gear_types"]) != 33 || len(first["gear"]) != 20 || len(first["gear_events"]) != 20 {
+		t.Errorf("%d gear types, %d pieces, %d events", len(first["gear_types"]), len(first["gear"]), len(first["gear_events"]))
+	}
+	for _, row := range first["gear_types"] {
+		if strings.Contains(row, "faction") || strings.Contains(row, "origin") {
+			t.Errorf("gear_types leaks design data: %s", row)
+		}
+	}
 	mustSeed(t, leagueFlag) // the boot check: nothing changes
 	if again := dump(t, path); !reflect.DeepEqual(again, first) {
 		t.Error("seeding the same file again changed the database")
@@ -366,6 +382,9 @@ func TestLeagueSeedsThenChecks(t *testing.T) {
 func TestLeagueOverRandomNeedsReset(t *testing.T) {
 	path := env(t)
 	mustSeed(t, dev)
+	if r := dump(t, path); len(r["gear"]) != 0 || len(r["gear_types"]) != 33 {
+		t.Errorf("a random league has gear (%d pieces) or lacks the types (%d)", len(r["gear"]), len(r["gear_types"]))
+	}
 	if _, err := seed(t, leagueFlag); err == nil || !strings.Contains(err.Error(), "a random league, 6 teams") || !strings.Contains(err.Error(), "--reset") {
 		t.Fatalf("err %v", err)
 	}
@@ -373,5 +392,8 @@ func TestLeagueOverRandomNeedsReset(t *testing.T) {
 	d := dump(t, path)
 	if len(d["teams"]) != 20 || !strings.Contains(strings.Join(d["teams"], "\n"), "omnidyne-ironclads") {
 		t.Errorf("teams after reset: %v", len(d["teams"]))
+	}
+	if len(d["gear"]) != 20 || len(d["gear_events"]) != 20 {
+		t.Errorf("starting gear after reset: %d pieces, %d events", len(d["gear"]), len(d["gear_events"]))
 	}
 }

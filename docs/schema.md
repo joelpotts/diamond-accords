@@ -87,6 +87,18 @@ Throughput: about 21,000 events/sec for ~1.1 KB envelopes on the development mac
 
 `player_abilities` gained `acquired_season` (the season number whose offseason gave it; 0 = generated) and `source` (`generated` or the item ID), migration 00014.
 
+## Gear (E20.1)
+
+Migration 00017; rules in [gear.md](gear.md).
+
+| Table | Key | Contents |
+|---|---|---|
+| `gear_types` | `id` | every catalog type (`store.UpsertGearTypes`, at every server boot and `cmd/seed`): `name`, `description`, `slot`, native `rarity`, `definition` (canonical JSON). Never the faction or origin |
+| `gear` | `serial`, unique `(type_id, number)` and `(holder_player_id, slot)` | every piece made: `number` (1-9999), display `name`, `slot`, `rarity`, `bonuses` (JSON), `ability_id`, `holder_player_id` (NULL: the Lost & Found), `made_for_player_id`, `acquired_season`, `source` (`starting` or an item ID), `retired_into` (melted, E20.2), `created_season`. Partial index `gear_lost_and_found` |
+| `gear_events` | `(serial, seq)` | a piece's history, `seq` from 1: `season_number`, `kind` (`issued`, `made`, `claimed`, `stolen`, `seized`, `repossessed`, `handed_down`, `upgraded`, `crafted`, `melted`, `lost`), from/to player and team, `source`, `change_id` (the E19.1 ledger row, E20.2) |
+
+SQLite treats NULLs as distinct, so the Lost & Found can hold many pieces of one slot. `cmd/seed --reset` deletes `gear_events` and `gear` with the players.
+
 ## The Audit (E18.4)
 
 | Table | Key | Contents |

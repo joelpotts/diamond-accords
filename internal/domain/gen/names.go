@@ -146,7 +146,7 @@ func (n Names) Validate() error {
 				add("%s: %q listed twice", l.file, v)
 			}
 			seen[v] = true
-			if w := bannedWord(v, l.person); w != "" {
+			if w := BannedWord(v, l.person); w != "" {
 				add("%s: %q uses %q, a lore character's name", l.file, v, w)
 			}
 			if strings.Contains(v, `"`) {
@@ -183,7 +183,7 @@ func (t TeamNames) Validate() error {
 		case strings.ContainsAny(v, "\"\n\t"):
 			add("%s: %q contains a quote or control character", where, v)
 		}
-		if w := bannedWord(v, false); w != "" {
+		if w := BannedWord(v, false); w != "" {
 			add("%s: %q uses %q, a lore character's name", where, v, w)
 		}
 	}
@@ -316,9 +316,9 @@ func words(s string) []string {
 	})
 }
 
-// bannedWord is the first lore character's name used as a whole word in s,
+// BannedWord is the first lore character's name used as a whole word in s,
 // or "". person adds the names only people may not have.
-func bannedWord(s string, person bool) string {
+func BannedWord(s string, person bool) string {
 	ws := words(s)
 	lists := [][]string{bannedAnywhere}
 	if person {

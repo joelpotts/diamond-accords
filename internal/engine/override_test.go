@@ -641,7 +641,7 @@ func TestOverrideFuzzDeterministic(t *testing.T) {
 			s.Hooks = []hooks.Hook{newFuzz("fuzz", &acc)}
 			return enginetest.Hash(enginetest.RunGame(t, s))
 		}
-		if run() != run() {
+		if first, second := run(), run(); first != second {
 			t.Fatalf("seed %d: two runs differ", seed)
 		}
 	}

@@ -1,0 +1,6 @@
+# Gear (E20.1, docs/gear.md).
+# rarityWeights: the rarity of every newly made piece (out of their total).
+rarityWeights: {standard: 75, custom: 20, prototype: 5}
+# startingGear.rate: the chance each player of a new persistent league
+# starts with one Standard piece (about 18 of 180 players).
+startingGear: {rate: 0.10}

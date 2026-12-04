@@ -1,0 +1,26 @@
+# Prototype model suffixes (E20.1): "<type name> <suffix>".
+# One per line; order matters (picks are by index), so append only.
+MK-II
+MK-III
+MK-IV
+Mark V
+v2.0
+v3.1
+X
+XL
+Turbo
+Prime
+Ultra
+3000
+9000
+Deluxe
+Pro
+Max
+Zero
+Omega
+Plus
+GT
+EX
+Neo
+Elite
+Infinity

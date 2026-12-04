@@ -11,6 +11,8 @@
 | **Area** | backend / frontend / content |
 | **Status** | To do |
 
+> **Revised 2026-12-04 (planned):** From E20.1 (implemented): a piece's history is `store.GearEvents(ctx, serial)` (`[]gear.Event`, oldest first); `setup_snapshot.gear` is left out when nobody carries gear, and each `gear.InPlay` has `ability` (attached, plans `ability:<id>:<player>`) or `dormantAbility`. `gear_types.definition` is the canonical JSON without faction or origin; the catalog's public text is `name`, `noun` and `description`. Starting pieces have `source = 'starting'` and an `issued` event with `to_team_id`.
+
 ## User story
 
 As a fan, I want to see each player's gear on their page, follow a piece's history on its own page, browse the Lost & Found, and hear the broadcast notice when a special piece makes a difference, so that gear feels like real, traceable treasure.

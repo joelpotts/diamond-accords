@@ -24,11 +24,14 @@ import (
 	"baseball-sim/internal/abilities"
 	"baseball-sim/internal/config"
 	"baseball-sim/internal/config/simcfg"
+	"baseball-sim/internal/domain"
 	"baseball-sim/internal/domain/gen"
 	"baseball-sim/internal/domain/ratings"
+	"baseball-sim/internal/gear"
 	"baseball-sim/internal/league"
 	"baseball-sim/internal/logging"
 	"baseball-sim/internal/store"
+	"baseball-sim/internal/store/db"
 
 	_ "baseball-sim/internal/abilities/code" // registers the code abilities (E9.2)
 )
@@ -129,6 +132,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 
+	// The gear catalog (E20.1): validated before anything is written.
+	gearCat, err := gear.LoadDir(filepath.Join(cfg.ContentDir, "gear"), gear.Options{Abilities: registry})
+	if err != nil {
+		return err
+	}
+
 	// Abilities are drawn at random from what each kind of player may roll
 	// (E9.3); all-average players get none.
 	genCfg := gen.DefaultConfig(names)
@@ -136,7 +145,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		Position: registry.Drawable(abilities.DrawPosition), Pitcher: registry.Drawable(abilities.DrawPitcher),
 	}
 	if f.league != "" {
-		return runLeagueFile(ctx, f, cfg, logger, genCfg, weights, catalog, registry, stdout)
+		return runLeagueFile(ctx, f, cfg, logger, genCfg, weights, catalog, registry, gearCat, stdout)
 	}
 
 	opts := gen.LeagueOptions{Seed: f.seed, Teams: f.teams, Leagues: f.leagues, DivisionsPerLeague: f.divisions}
@@ -169,6 +178,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	if err := st.UpsertAbilities(ctx, rows); err != nil {
+		return err
+	}
+	if err := st.UpsertGearTypes(ctx, gearCat.Types()); err != nil {
 		return err
 	}
 
@@ -217,7 +229,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 // applied and printed, structural ones refused) and a random league is
 // refused unless --reset replaces it.
 func runLeagueFile(ctx context.Context, f flags, cfg config.Config, logger *slog.Logger, genCfg gen.Config,
-	weights ratings.Weights, catalog *abilities.Catalog, registry *abilities.Registry, stdout io.Writer) error {
+	weights ratings.Weights, catalog *abilities.Catalog, registry *abilities.Registry, gearCat *gear.Catalog, stdout io.Writer) error {
 	data, err := os.ReadFile(f.league)
 	if err != nil {
 		return err
@@ -239,7 +251,7 @@ func runLeagueFile(ctx context.Context, f flags, cfg config.Config, logger *slog
 			fmt.Fprintf(stdout, "  %-30s %s\n", t.Park.Name, gen.ProfileOf(t.Park))
 		}
 		fmt.Fprint(stdout, gen.Summarize(gl.Players).String())
-		return nil
+		return printStartingGear(stdout, gearCat, gl, lf.Seed)
 	}
 
 	st, err := store.Open(ctx, cfg.DatabasePath)
@@ -254,6 +266,10 @@ func runLeagueFile(ctx context.Context, f flags, cfg config.Config, logger *slog
 	if err != nil {
 		return err
 	}
+	if err := st.UpsertGearTypes(ctx, gearCat.Types()); err != nil {
+		return err
+	}
+	startingGear := league.StartingGear(gearCat, gear.DefaultConfig(), lf.Seed)
 	meta, err := st.LeagueMeta(ctx)
 	if err != nil {
 		return err
@@ -263,7 +279,8 @@ func runLeagueFile(ctx context.Context, f flags, cfg config.Config, logger *slog
 		if err := st.UpsertAbilities(ctx, rows); err != nil {
 			return err
 		}
-		res, err := st.SeedFileLeague(ctx, store.FileSeedRequest{League: gl, Seed: lf.Seed, ConfigHash: hash, Weights: weights, Reset: true})
+		res, err := st.SeedFileLeague(ctx, store.FileSeedRequest{League: gl, Seed: lf.Seed, ConfigHash: hash, Weights: weights, Reset: true,
+			After: func(ctx context.Context, q *db.Queries) error { return startingGear(ctx, q, gl) }})
 		if err != nil {
 			return err
 		}
@@ -274,6 +291,7 @@ func runLeagueFile(ctx context.Context, f flags, cfg config.Config, logger *slog
 	}
 	res, err := league.Boot(ctx, league.BootDeps{
 		Store: st, File: lf, FileHash: hash, Gen: genCfg, Weights: weights, Abilities: rows, Logger: logger,
+		StartingGear: startingGear,
 	})
 	if err != nil {
 		return err
@@ -283,5 +301,32 @@ func runLeagueFile(ctx context.Context, f flags, cfg config.Config, logger *slog
 	}
 	logger.Info("league ready", slog.String("file", f.league), slog.String("mode", string(res.Mode)),
 		slog.Uint64("seed", res.LeagueSeed), slog.Int("teams", res.Teams), slog.Int("changes", len(res.Changes)))
+	return nil
+}
+
+// printStartingGear is --league --dry-run's starting gear (E20.1): each
+// piece's holder, slot and name, then a count by type.
+func printStartingGear(w io.Writer, cat *gear.Catalog, gl gen.GeneratedLeague, seed uint64) error {
+	pieces, err := gear.Starting(cat, gear.DefaultConfig(), seed, gl.Teams)
+	if err != nil {
+		return err
+	}
+	players := map[domain.PlayerID]domain.Player{}
+	for _, p := range gl.Players {
+		players[p.ID] = p
+	}
+	fmt.Fprintf(w, "starting gear: %d pieces\n", len(pieces))
+	count := map[string]int{}
+	for _, p := range pieces {
+		pl := players[p.Holder]
+		fmt.Fprintf(w, "  %-26s %-24s %-5s %s\n", p.TeamID, pl.FirstName+" "+pl.LastName, p.Slot, p.Name)
+		count[p.TypeID]++
+	}
+	fmt.Fprintln(w, "starting gear by type:")
+	for _, id := range cat.IDs() {
+		if count[id] > 0 {
+			fmt.Fprintf(w, "  %-26s %d\n", id, count[id])
+		}
+	}
 	return nil
 }

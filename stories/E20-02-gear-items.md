@@ -13,6 +13,8 @@
 
 > **Revised 2026-12-03 (planned):** From E19.5 (implemented): a change to another team's player (a theft's victim, a defendant) sets its own `TeamID` (the Reveal keeps it) and `OtherTeamID`; `store.OffseasonReveal` groups ledger rows by block (reveal order), so it shows in the receiver's entry. Pick victims with `Context.Above(team)` (teams that finished above, best first) and reuse `items.source`-style best-OPS picks with `Context.ByStat`.
 
+> **Revised 2026-12-04 (planned):** From E20.1 (implemented): upgrades are a method, `cat.Upgrade(piece, holder, r)` (`gear.ErrMaxRarity` for a Prototype); `gear.Make(cat, typeID, rarity, holder, number, r)`; there is no `gear.Name` (names are set by `Make`/`Upgrade`, through `Catalog.CustomName`/`PrototypeName`). Numbers come from `store.NextGearNumber(ctx, q, typeID)`; new pieces go in with `store.InsertGear(ctx, q, piece, gear.Event{...})` inside the Reveal's transaction. **No store method yet moves, upgrades or retires a piece**, or appends an event to an existing one (the `InsertGearEvent` query does, with the next `seq`): add them here. Items are pure, so the league's gear (`store.PlayerGear` for the rosters, `store.LostAndFound`) goes on `offseason.Context`, loaded in **both** `weekend.Auditor.RunTx` and `weekend.Revealer.RunTx`. Weights: `gear.DefaultConfig().RarityWeights` with `gear.RollRarity`. Robo-Pup Bat Boy is BaseRunning +4, Speed +2.
+
 ## User story
 
 As a fan following the offseason, I want teams to win, craft, claim and steal named gear, so that a stolen Piston Bat can be followed around the league season after season.

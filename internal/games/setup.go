@@ -10,12 +10,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"baseball-sim/internal/abilities"
 	"baseball-sim/internal/domain"
 	"baseball-sim/internal/engine"
 	"baseball-sim/internal/engine/models"
 	"baseball-sim/internal/eventscfg"
+	"baseball-sim/internal/gear"
 	"baseball-sim/internal/hooks"
 	"baseball-sim/internal/store"
 )
@@ -37,7 +39,23 @@ type Builder struct {
 	// Planner decides a new game's hooks; nil means none. E10.5 (global
 	// events from season config) and E9 (roster abilities) provide it.
 	Planner HookPlanner
+	// Gear loads the players' gear (E20.1); nil means no gear, as in
+	// tests and harnesses. A new game folds each piece's bonuses and
+	// usable Prototype abilities into the snapshot's players; a stored
+	// snapshot is never equipped again.
+	Gear GearSource
+	// Abilities decides whether a gear ability is usable by its holder
+	// (it must be drawable by their group); nil leaves every gear ability
+	// dormant.
+	Abilities *abilities.Registry
 }
+
+// GearSource loads the pieces players hold (*store.Store implements it).
+type GearSource interface {
+	PlayerGear(ctx context.Context, ids []domain.PlayerID) (map[domain.PlayerID][]gear.Piece, error)
+}
+
+var _ GearSource = (*store.Store)(nil)
 
 // HookPlanner decides which hooks a new game gets (§8.6): the global
 // hooks, the roster's abilities, any debug hooks. It returns their specs
@@ -143,34 +161,85 @@ func (b *Builder) ValidateEvents(cfg eventscfg.Config) error {
 // Build loads both teams (rosters of rosterSeason) and prepares a new game
 // between them, with the home park, default rules and planned hooks.
 func (b *Builder) Build(ctx context.Context, gameID, awayID, homeID string, seed uint64, rosterSeason string, opts ...BuildOpt) (Prepared, error) {
-	away, err := b.team(ctx, awayID, rosterSeason)
+	usable := b.usable()
+	away, awayGear, err := b.team(ctx, awayID, rosterSeason, usable)
 	if err != nil {
 		return Prepared{}, err
 	}
-	home, err := b.team(ctx, homeID, rosterSeason)
+	home, homeGear, err := b.team(ctx, homeID, rosterSeason, usable)
 	if err != nil {
 		return Prepared{}, err
 	}
 	snap := Snapshot{Away: away, Home: home, Park: home.Team.Park, Rules: engine.DefaultRules()}
+	for _, g := range []map[domain.PlayerID][]gear.InPlay{awayGear, homeGear} {
+		for id, list := range g {
+			if snap.Gear == nil {
+				snap.Gear = map[domain.PlayerID][]gear.InPlay{}
+			}
+			snap.Gear[id] = list
+		}
+	}
 	for _, o := range opts {
 		o(&snap)
 	}
 	return b.Prepare(gameID, seed, snap, nil)
 }
 
-func (b *Builder) team(ctx context.Context, id, season string) (engine.TeamSnapshot, error) {
+// usable is the gear-ability check for one Build: the holder's draw group
+// (the lineup's pitcher draws DrawPitcher, everyone else DrawPosition)
+// may draw the ability.
+func (b *Builder) usable() gear.Usable {
+	if b.Abilities == nil {
+		return nil
+	}
+	pos, pitch := b.Abilities.Drawable(abilities.DrawPosition), b.Abilities.Drawable(abilities.DrawPitcher)
+	return func(id string, pitcher bool) bool {
+		if pitcher {
+			return slices.Contains(pitch, id)
+		}
+		return slices.Contains(pos, id)
+	}
+}
+
+// team loads a team and, with a gear source, equips its players (E20.1):
+// the snapshot's players carry their effective attributes and attached
+// gear abilities, and the map lists the pieces in play by holder.
+func (b *Builder) team(ctx context.Context, id, season string, usable gear.Usable) (engine.TeamSnapshot, map[domain.PlayerID][]gear.InPlay, error) {
 	team, players, err := b.Store.LoadTeam(ctx, domain.TeamID(id), season)
 	if errors.Is(err, store.ErrNotFound) {
-		return engine.TeamSnapshot{}, fmt.Errorf("%w: %s", ErrTeamNotFound, id)
+		return engine.TeamSnapshot{}, nil, fmt.Errorf("%w: %s", ErrTeamNotFound, id)
 	}
 	if err != nil {
-		return engine.TeamSnapshot{}, err
+		return engine.TeamSnapshot{}, nil, err
+	}
+	var inPlay map[domain.PlayerID][]gear.InPlay
+	if b.Gear != nil {
+		ids := make([]domain.PlayerID, len(players))
+		for i, p := range players {
+			ids[i] = p.ID
+		}
+		held, err := b.Gear.PlayerGear(ctx, ids)
+		if err != nil {
+			return engine.TeamSnapshot{}, nil, fmt.Errorf("games: gear of %s: %w", id, err)
+		}
+		pitcher := team.Pitcher()
+		for i, p := range players {
+			if len(held[p.ID]) == 0 {
+				continue
+			}
+			var list []gear.InPlay
+			players[i], list = gear.Equip(p, p.ID == pitcher, held[p.ID], usable)
+			if inPlay == nil {
+				inPlay = map[domain.PlayerID][]gear.InPlay{}
+			}
+			inPlay[p.ID] = list
+		}
 	}
 	ts, err := engine.NewTeamSnapshot(team, players)
 	if err != nil {
-		return engine.TeamSnapshot{}, fmt.Errorf("%w: %s: %v", ErrInvalidRoster, id, err)
+		return engine.TeamSnapshot{}, nil, fmt.Errorf("%w: %s: %v", ErrInvalidRoster, id, err)
 	}
-	return ts, nil
+	return ts, inPlay, nil
 }
 
 // Snapshot is games.setup_snapshot: everything the engine reads that isn't
@@ -181,6 +250,11 @@ type Snapshot struct {
 	Home  engine.TeamSnapshot `json:"home"`
 	Park  domain.Park         `json:"park"`
 	Rules engine.RuleSet      `json:"rules"`
+	// Gear lists every piece in play by holder, in slot order (E20.1);
+	// nil (and left out) when nobody carries any. The players above
+	// already carry its bonuses and attached abilities, so a replay never
+	// applies it again.
+	Gear map[domain.PlayerID][]gear.InPlay `json:"gear,omitempty"`
 	// Definitions are the data definitions the game's hooks were built
 	// from (E8.5), by the name their spec gives: "ability:<id>" (E9.1),
 	// "flavor" (E10.4). Stored so an edited content file can't change a

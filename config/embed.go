@@ -25,3 +25,9 @@ var SeasonDevYAML []byte
 //
 //go:embed ratings.yaml
 var RatingsYAML []byte
+
+// GearYAML is config/gear.yaml: the gear rarity weights and the starting
+// gear rate (E20.1).
+//
+//go:embed gear.yaml
+var GearYAML []byte
