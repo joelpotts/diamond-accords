@@ -19,6 +19,8 @@
 
 > **Revised 2026-12-04 (planned):** From E20.2 and E20.3 (implemented): `reveal.teams[].gear` is already filled (`GearChangeDTO`, see `docs/api.md`); add its type to `web/src/types/api.ts`. Reuse `web/src/components/gear/GearRarityBadge.vue` (prop `rarity`) and `gearFormat.ts` (`RARITY_LABEL`, `SLOT_LABEL`); a gear name can link to `/gear/:serial` (route name `gear`). `GearItem` takes a full `GearDTO` (with provenance), which a `GearChangeDTO` isn't.
 
+> **Revised 2026-12-04 (planned):** From E21.3 (implemented): `TeamAbilityDTO` is `{id, family, name, description}` (`family`: `Grudge`, `Underdog`, `Injunction`), not `kind`; `reveal.teams[].teamAbility` is filled (a Settlement's grant isn't shown there). Add the type to `web/src/types/api.ts` from `TeamAbilityDTO`, which is already there.
+
 ## User story
 
 As a fan, I want an Offseason page that shows Saturday's Audit and Sunday's Reveal for the whole league at once, so that I can see who won what, what each team was up for, and what every team got, with the champion's crowning (and the Hopper) last.

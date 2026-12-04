@@ -9,13 +9,24 @@
 | **Blocks** | E21.2, E21.4, E21.5, E23.3, E23.4 |
 | **Plan refs** | M5 plan §1 (Runner-up, Last place), §2, §5, §10, §12, §13 (Live game) |
 | **Area** | backend / engine / content |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As a fan, I want some teams to carry a special ability for a whole season (a grudge, an underdog's spark), announced in the game when it matters, so that last season's results echo through the next one.
 
 ## Context
+
+**Revised 2026-12-04 (implemented):** differences from the text below.
+- **The Reveal awards, without a `TeamStep`:** `weekend.Revealer` calls `league.AwardTeamAbilities` after the Reveal's other saves (so the grants exist on Sunday), and `store.OffseasonReveal` reads the next season's `team_ability_grants` for each team. No ledger rows: the grants table is the record. `Steps.TeamAbility` stays free for an ability that changes something during the Reveal.
+- **`reveal.teams[].teamAbility` is filled** (E23.1's API table says E21.3 does it, though this story listed the Reveal as out of scope): the team's first grant by ability that isn't a Settlement's, as a `TeamAbilityDTO`, or `null`.
+- **Badge shape:** `{id, family, name, description}` as this story says, and arrays on standings rows and the team page (`teamAbilities`). E23.1 and E23.3 wrote `kind: 'grudge' | 'underdog'` and a singular `StandingsRowDTO.teamAbility`; notes added to both. `{opponent}` is filled from the grant's `against` param with the team's full name ("City Name"), "their rival" when unknown. Grants of abilities a binary doesn't know are left out of badges.
+- **`Base` reads its Meta from the registry** (the normalized one, so `NarrationKey` and `Importance` defaults apply); an ability may leave `Base.Meta` empty. `Base.Start` reports whether it ran, so an ability with more phases can tell. `teamabilities.EffectOf` turns a modifier into the payload's effect (`target: "team"`).
+- **Also exported:** `teamabilities.Spec`, `Lookup`, `IDs`, `Validate`, `SortGrants`, `HookID`, `Source`, `FactoryName`, `Award`; `league.TeamAbilityGrants` (and `store.TeamAbilityGrants` underneath). `league.SeasonConfig.Validate` checks known abilities, duplicates and sources; team membership is checked in `CreateNextSeasonTx` against the league's teams.
+- **The next-season step** is `CreateNextSeasonTx` (E16.3), so `league.CreateNextSeason` and the cycle both award and copy. A closed season without `season_results`, or a random league (no `league_meta`: team abilities are the persistent league's), grants nothing.
+- **Purity:** `internal/teamabilities` is in the engine purity test's roots and in golangci's engine-purity file list.
+- **Narration:** `.Team` and `.Opponent` are pointers (nil on other events), set for any custom event with `teamId` and `side`. `team_ability.<id>.active` keys warn like `ability.` keys (the loader can't see which abilities a binary registers); malformed ones are rejected. Narration and engine goldens and the web game fixture are unchanged.
+- **Tests:** `internal/teamabilities` (planning, validation, pregame and first-trigger announcements, awarders), `internal/games/teamabilities_test.go` (a test ability planned into its team's games only, the exact event order, `team_active` tags, the announcement narrated with the team's name, recovery to the same log, a replay that plans again from the snapshot), `internal/league/team_abilities_test.go` (idempotent awarding, grants in the next season's config), `internal/api/teamabilities_test.go` (badges with exact keys and no params, faction or origin), `dto.TestRevealTeamAbility`. Games without team abilities stay byte-identical (`TestGearlessGamesUnchanged`).
 
 A **team ability** is attached to a **team for one season** and applies to its nine players. This story builds the mechanism: where the grants are stored, how a game gets them, the hook contract, the `team_ability_active` announcement, narration and the API badges. The abilities themselves are E21.4 (the Grudge), E21.5 (the Underdog pool) and E21.2 (the Injunction Settlement).
 
@@ -52,7 +63,7 @@ A **team ability** is attached to a **team for one season** and applies to its n
 
 ### 1. Grants and the season config
 
-- [ ] Package `internal/teamabilities` (imports `domain`, `hooks`, `engine/events`, `engine/mods`; nothing above them).
+- [x] Package `internal/teamabilities` (imports `domain`, `hooks`, `engine/events`, `engine/mods`; nothing above them).
 
 ```go
 // Grant attaches a team ability to a team for one season.
@@ -64,8 +75,8 @@ type Grant struct {
 }
 ```
 
-- [ ] `league.SeasonConfig.TeamAbilities []teamabilities.Grant` (`json:"teamAbilities,omitempty"`), validated (known ability IDs, teams in the league, no duplicate `(abilityId, teamId)`), sorted by team ID then ability ID. It is not in `publicConfigKeys`.
-- [ ] Migration (`make migrate-new name=team_abilities`):
+- [x] `league.SeasonConfig.TeamAbilities []teamabilities.Grant` (`json:"teamAbilities,omitempty"`), validated (known ability IDs, teams in the league, no duplicate `(abilityId, teamId)`), sorted by team ID then ability ID. It is not in `publicConfigKeys`.
+- [x] Migration (`make migrate-new name=team_abilities`):
 
 ```sql
 CREATE TABLE team_ability_grants (
@@ -78,7 +89,7 @@ CREATE TABLE team_ability_grants (
 ) STRICT;
 ```
 
-- [ ] **Awarders:** `teamabilities.RegisterAwarder(name string, fn func(AwardInput) []Grant)`, called from `init`.
+- [x] **Awarders:** `teamabilities.RegisterAwarder(name string, fn func(AwardInput) []Grant)`, called from `init`.
 
 ```go
 type AwardInput struct {
@@ -90,8 +101,8 @@ type AwardInput struct {
 }
 ```
 
-- [ ] `league.AwardTeamAbilities(ctx, q, closedSeasonNumber)`: reads E18.2's `season_results` for the closed season, runs every awarder in name order, inserts the grants for `Closed+1` with `INSERT OR IGNORE`. `league.GrantTeamAbility(ctx, q, seasonNumber, grant)` is the same insert for one grant (E21.2's Injunction).
-- [ ] E16.3's next-season step calls `AwardTeamAbilities` for the closed season, then copies every `team_ability_grants` row for the new season number into `cfg.TeamAbilities` before `CreateSeason`. E19.6's team-abilities extension point calls `AwardTeamAbilities` too (to list them in the Reveal).
+- [x] `league.AwardTeamAbilities(ctx, q, closedSeasonNumber)`: reads E18.2's `season_results` for the closed season, runs every awarder in name order, inserts the grants for `Closed+1` with `INSERT OR IGNORE`. `league.GrantTeamAbility(ctx, q, seasonNumber, grant)` is the same insert for one grant (E21.2's Injunction).
+- [x] E16.3's next-season step calls `AwardTeamAbilities` for the closed season, then copies every `team_ability_grants` row for the new season number into `cfg.TeamAbilities` before `CreateSeason`. E19.6's team-abilities extension point calls `AwardTeamAbilities` too (to list them in the Reveal).
 
 ### 2. The hook contract
 
@@ -124,17 +135,17 @@ type Meta struct {
 func Register(id string, f Factory, m Meta) // panics on a duplicate or invalid Meta
 ```
 
-- [ ] `hooks.KindTeam = "team"`, accepted by `NewManifest`. Each grant becomes one spec: ID `team:<abilityID>:<teamID>`, kind `team`, factory `teamabilities.<abilityID>`, the Meta's version and priority, params `{"team": "<teamID>", "side": 0|1, "params": {...}}`. Source `team:<abilityID>` (the wrapper implements `hooks.SourceHook`).
-- [ ] `teamabilities.Plan(grants []Grant, away, home domain.TeamID) ([]hooks.Spec, error)`: a spec for each grant whose team plays in the game and whose `AppliesTo` passes for the opponent. `teamabilities.BuildHooks(grants, away, home)` builds them through specs, for `simcli` (like `abilities.Registry.BuildRoster`).
-- [ ] **Kit** (`internal/teamabilities/kit.go`):
+- [x] `hooks.KindTeam = "team"`, accepted by `NewManifest`. Each grant becomes one spec: ID `team:<abilityID>:<teamID>`, kind `team`, factory `teamabilities.<abilityID>`, the Meta's version and priority, params `{"team": "<teamID>", "side": 0|1, "params": {...}}`. Source `team:<abilityID>` (the wrapper implements `hooks.SourceHook`).
+- [x] `teamabilities.Plan(grants []Grant, away, home domain.TeamID) ([]hooks.Spec, error)`: a spec for each grant whose team plays in the game and whose `AppliesTo` passes for the opponent. `teamabilities.BuildHooks(grants, away, home)` builds them through specs, for `simcli` (like `abilities.Registry.BuildRoster`).
+- [x] **Kit** (`internal/teamabilities/kit.go`):
   - `TeamModifier(id, source string, side int, attr string, amount float64, cond string) mods.Modifier`: `mods.Side(side)`, `OpAdd`, `ThisGame`, `Stacking: Replace`, the condition (may be empty).
   - `Announce(hc, Announcement)` emits the custom event below with tags `team_ability` and `team_ability:<id>`.
   - `Base`, an embeddable helper for the common shape: at `InningStart` of the top of the 1st it adds the ability's modifiers once (so they cover every roll of the game) and, for `pregame`, announces. For `first_trigger`, an ability adds `PhaseBeforePitch` and calls `Base.FirstTrigger(hc, holds bool)`, which announces the first time `holds` is true in the game. The announcement can come one roll late (a steal attempt rolled before the pitch); accepted.
-- [ ] `activeTag` (`internal/engine/game.go:275`) maps a `team:<id>` source to `team_active:<id>`. No other engine change; `engine.CodeVersion` doesn't change (nothing that exists today has that source).
+- [x] `activeTag` (`internal/engine/game.go:275`) maps a `team:<id>` source to `team_active:<id>`. No other engine change; `engine.CodeVersion` doesn't change (nothing that exists today has that source).
 
 ### 3. The announcement event
 
-- [ ] Subtype `team_ability_active` in `events.CustomSubtypes`; payload `events.TeamAbilityActive` in `SubtypePayloads` (story E21.3), then `make generate`:
+- [x] Subtype `team_ability_active` in `events.CustomSubtypes`; payload `events.TeamAbilityActive` in `SubtypePayloads` (story E21.3), then `make generate`:
 
 ```go
 type TeamAbilityActive struct {
@@ -150,12 +161,12 @@ type TeamAbilityActive struct {
 }
 ```
 
-- [ ] **How a pre-game announcement is emitted, end to end:** the Grudge's spec is in `games.hooks`; at the top of the 1st the engine dispatches `InningStart`; the hook's `Handle` calls `AddModifier` three times and `teamabilities.Announce`; after `Handle` returns the engine applies the modifiers, then emits `custom` with `subtype: team_ability_active`, `source: team:grudge`, the state after the weather report, importance from the Meta; OnEvent hooks that want `custom:team_ability_active` run; then `inning_start` is emitted. A test asserts this exact order of event types for a seeded game.
+- [x] **How a pre-game announcement is emitted, end to end:** the Grudge's spec is in `games.hooks`; at the top of the 1st the engine dispatches `InningStart`; the hook's `Handle` calls `AddModifier` three times and `teamabilities.Announce`; after `Handle` returns the engine applies the modifiers, then emits `custom` with `subtype: team_ability_active`, `source: team:grudge`, the state after the weather report, importance from the Meta; OnEvent hooks that want `custom:team_ability_active` run; then `inning_start` is emitted. A test asserts this exact order of event types for a seeded game.
 
 ### 4. Games, narration, API
 
-- [ ] `games.Snapshot.TeamAbilities []teamabilities.Grant` (`json:"teamAbilities,omitempty"`), set by a new `games.WithTeamAbilities(grants)` BuildOpt. `league.BuilderSetups.PrepareSetup` passes `cfg.TeamAbilities`. A new planner `games.TeamAbilities{}` (in `games.Planners` at `cmd/server/main.go:92`) plans from `snap.TeamAbilities`. Exhibitions get none.
-- [ ] Narration: `TemplateData.Team` and `.Opponent` (type `narration.Team`), set for a custom event whose payload has `teamId`/`side`; the fixture sets both. Namespace `team_ability.<id>.active` in `keyType`, `validKeyShape` and the warn rule. `content/narration/team_abilities.yaml` gets the generic fallback:
+- [x] `games.Snapshot.TeamAbilities []teamabilities.Grant` (`json:"teamAbilities,omitempty"`), set by a new `games.WithTeamAbilities(grants)` BuildOpt. `league.BuilderSetups.PrepareSetup` passes `cfg.TeamAbilities`. A new planner `games.TeamAbilities{}` (in `games.Planners` at `cmd/server/main.go:92`) plans from `snap.TeamAbilities`. Exhibitions get none.
+- [x] Narration: `TemplateData.Team` and `.Opponent` (type `narration.Team`), set for a custom event whose payload has `teamId`/`side`; the fixture sets both. Namespace `team_ability.<id>.active` in `keyType`, `validKeyShape` and the warn rule. `content/narration/team_abilities.yaml` gets the generic fallback:
 
 ```yaml
 - key: custom.team_ability_active
@@ -166,8 +177,8 @@ type TeamAbilityActive struct {
 ```
 
   `TestCustomKeysResolve` covers the subtype and every registered team ability's key.
-- [ ] **API badges:** `dto.TeamAbilityDTO{ID, Family, Name, Description}` (description with `{opponent}` filled). `StandingsRow.teamAbilities` and `TeamDetail.teamAbilities` (always arrays) for the season's config. Never params, faction or origin. `docs/api.md`, exact-key tests and `web/src/types/api.ts` updated. UI badges are E23.3.
-- [ ] Docs: `docs/hooks.md` (the `team` kind, the contract, the announcement order), a "Team abilities" section in `docs/abilities.md`, `docs/events.md` via `make generate`, `docs/narration.md` (`.Team`, `.Opponent`, the namespace).
+- [x] **API badges:** `dto.TeamAbilityDTO{ID, Family, Name, Description}` (description with `{opponent}` filled). `StandingsRow.teamAbilities` and `TeamDetail.teamAbilities` (always arrays) for the season's config. Never params, faction or origin. `docs/api.md`, exact-key tests and `web/src/types/api.ts` updated. UI badges are E23.3.
+- [x] Docs: `docs/hooks.md` (the `team` kind, the contract, the announcement order), a "Team abilities" section in `docs/abilities.md`, `docs/events.md` via `make generate`, `docs/narration.md` (`.Team`, `.Opponent`, the namespace).
 
 ## Out of scope
 
@@ -184,12 +195,12 @@ type TeamAbilityActive struct {
 
 ## Acceptance criteria
 
-- [ ] A test team ability (registered in a `_test.go` file) granted in a season config is planned into exactly the games it applies to, stored in `games.hooks` with kind `team`, rebuilt identically on recovery and on a replay of a failed game.
-- [ ] Its pre-game announcement is a `custom` event with `subtype: team_ability_active` between `weather_report` (or `lineups_announced` under a dome) and the first `inning_start`; events its modifiers changed carry `team_active:<id>`.
-- [ ] `AwardTeamAbilities` is idempotent (twice gives the same rows) and E16.3's next-season step puts the grants in the new season's config.
-- [ ] `/seasons/{id}/standings` rows and `/teams/{id}` list the team's abilities with family, name and filled description, and no params, faction or origin.
-- [ ] Games and snapshots without team abilities are byte-identical to before; `make calibrate-smoke` is identical to `main`'s.
-- [ ] `make generate` documents `team_ability_active`; narration validation accepts `team_ability.<id>.active` and rejects malformed keys.
+- [x] A test team ability (registered in a `_test.go` file) granted in a season config is planned into exactly the games it applies to, stored in `games.hooks` with kind `team`, rebuilt identically on recovery and on a replay of a failed game.
+- [x] Its pre-game announcement is a `custom` event with `subtype: team_ability_active` between `weather_report` (or `lineups_announced` under a dome) and the first `inning_start`; events its modifiers changed carry `team_active:<id>`.
+- [x] `AwardTeamAbilities` is idempotent (twice gives the same rows) and E16.3's next-season step puts the grants in the new season's config.
+- [x] `/seasons/{id}/standings` rows and `/teams/{id}` list the team's abilities with family, name and filled description, and no params, faction or origin.
+- [x] Games and snapshots without team abilities are byte-identical to before; `make calibrate-smoke` is identical to `main`'s.
+- [x] `make generate` documents `team_ability_active`; narration validation accepts `team_ability.<id>.active` and rejects malformed keys.
 
 ## Test plan
 
