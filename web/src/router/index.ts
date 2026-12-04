@@ -64,6 +64,19 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: 'Player', redesigned: true },
   },
   {
+    path: '/gear',
+    name: 'lost-and-found',
+    component: () => import('@/views/LostAndFoundView.vue'),
+    meta: { title: 'Lost & Found', redesigned: true },
+  },
+  {
+    path: '/gear/:serial',
+    name: 'gear',
+    component: () => import('@/views/GearView.vue'),
+    props: true,
+    meta: { title: 'Gear', redesigned: true },
+  },
+  {
     path: '/leaders',
     name: 'leaders',
     component: () => import('@/views/LeadersView.vue'),

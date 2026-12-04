@@ -621,6 +621,8 @@ export interface GameLogRowDTO {
 export interface PlayerDetailDTO extends PlayerSummaryDTO {
   pitches: PitchDTO[]
   abilities: AbilitySummary[]
+  /** the player's gear (E20.3), slot order bat, glove, kit; empty slots absent */
+  gear: GearDTO[]
   season: {
     id: string
     avg?: number
@@ -776,4 +778,59 @@ export interface AuditDTO {
       categoryId: string
     }[]
   }[]
+}
+
+/** A gear slot (E20.1). */
+export type GearSlot = 'bat' | 'glove' | 'kit'
+
+/** A piece's rarity (E20.1). */
+export type GearRarity = 'standard' | 'custom' | 'prototype'
+
+/** One bonus a piece gives while carried: an attribute and its points. */
+export interface GearBonus {
+  attr: string
+  amount: number
+}
+
+/** A piece of gear on a public page (E20.3). Never a faction, an origin or an attribute value. */
+export interface GearDTO {
+  /** e.g. "piston-bat-0042" */
+  serial: string
+  /** display name, e.g. "Hot Sauce's Thunderclap Bat" */
+  name: string
+  /** e.g. "Piston Bat #0042" */
+  serialName: string
+  typeName: string
+  description: string
+  slot: GearSlot
+  rarity: GearRarity
+  /** largest first */
+  bonuses: GearBonus[]
+  /** a Prototype's ability */
+  ability?: AbilitySummary
+  madeFor?: PlayerRef
+  /** absent: in the Lost & Found */
+  holder?: PlayerRef
+  holderTeam?: TeamRef
+  /** e.g. "Issued before Season 1", "Stolen from the Helios Blackout, Season 4" */
+  provenance: string
+}
+
+/** One entry of a piece's history, oldest first. */
+export interface GearEventDTO {
+  seq: number
+  /** 0: before season 1 */
+  season: number
+  kind: string
+  text: string
+  fromPlayer?: PlayerRef
+  toPlayer?: PlayerRef
+  fromTeam?: TeamRef
+  toTeam?: TeamRef
+}
+
+/** GET /gear/{serial} (E20.3). */
+export interface GearPageDTO {
+  piece: GearDTO
+  history: GearEventDTO[]
 }

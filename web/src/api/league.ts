@@ -4,6 +4,8 @@
 
 import { apiGet } from './client'
 import type {
+  GearDTO,
+  GearPageDTO,
   HeadToHeadDTO,
   LeadersDTO,
   PlayerDetailDTO,
@@ -77,6 +79,16 @@ export function getPlayer(
   return apiGet<PlayerDetailDTO>(`/players/${encodeURIComponent(id)}`, { ...params })
 }
 
+/** getGear reads a piece of gear and its history (E20.3). */
+export function getGear(serial: string): Promise<GearPageDTO> {
+  return apiGet<GearPageDTO>(`/gear/${encodeURIComponent(serial)}`)
+}
+
+/** getLostAndFound reads a page of the Lost & Found, by serial (E20.3). */
+export function getLostAndFound(limit = 50, offset = 0): Promise<Page<GearDTO>> {
+  return apiGet<Page<GearDTO>>('/gear/lost-and-found', { limit, offset })
+}
+
 /** How long each read stays fresh before a refetch (E12.3). */
 export const STALE = {
   schedule: 30_000,
@@ -85,4 +97,6 @@ export const STALE = {
   seasons: 60_000,
   team: 30_000,
   player: 30_000,
+  /** gear only changes during the Reveal (E20.3) */
+  gear: 60_000,
 } as const

@@ -34,6 +34,10 @@ test('routes with an id render', async ({ page }) => {
     // The team and player pages (E12.4): loading, an error or not found.
     ['/teams/t_1', /^(Team|Team not found)$/],
     ['/players/p_1', /^(Player|Player not found)$/],
+    // The gear pages (E20.3): a piece (loading, an error or not found) and
+    // the Lost & Found, whose title never waits for the API.
+    ['/gear/piston-bat-0042', /^(Gear|No such piece of gear)$/],
+    ['/gear', /^Lost & Found$/],
   ] as const) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
