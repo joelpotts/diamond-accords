@@ -24,7 +24,9 @@ type Constants struct {
 	Pitch   PitchConstants `yaml:"pitch" json:"pitch"`
 	BIP     BIPConstants   `yaml:"bip" json:"bip"`
 	Chaos   ChaosConstants `yaml:"chaos" json:"chaos"`
-	Hooks   HookConstants  `yaml:"hooks" json:"hooks"`
+	// Pressure is Clutch in pressure plate appearances (E24.1).
+	Pressure PressureConstants `yaml:"pressure" json:"pressure"`
+	Hooks    HookConstants     `yaml:"hooks" json:"hooks"`
 	// Params are the sim parameters modifiers can target besides player
 	// attributes (E8.2), e.g. bip.carry_ft for the wind (E10.3).
 	Params map[string]ParamBounds `yaml:"params" json:"params"`
@@ -35,6 +37,13 @@ type ParamBounds struct {
 	Neutral float64 `yaml:"neutral" json:"neutral"`
 	Min     float64 `yaml:"min" json:"min"`
 	Max     float64 `yaml:"max" json:"max"`
+}
+
+// PressureConstants are Clutch in pressure plate appearances (E24.1): in
+// one, the batter's Contact, Power and Eye move by (Clutch − 50) × ClutchK
+// rating points.
+type PressureConstants struct {
+	ClutchK float64 `yaml:"clutchK" json:"clutchK"`
 }
 
 // HookConstants limit what hooks can ask for (E8.1). E8.3 enforces them
@@ -629,6 +638,10 @@ func (c Constants) Validate() error {
 	v.race(b.Fielding)
 	v.running(b.Running)
 	v.chaos(c.Chaos)
+	v.finite("pressure.clutchK", c.Pressure.ClutchK)
+	if c.Pressure.ClutchK < 0 {
+		v.add("pressure.clutchK", "%v, want >= 0 (0 turns Clutch off)", c.Pressure.ClutchK)
+	}
 	v.prob("bip.errors.base", b.Errors.Base)
 	v.finite("bip.errors.kHands", b.Errors.KHands)
 	v.finite("bip.errors.kArm", b.Errors.KArm)

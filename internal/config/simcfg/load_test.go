@@ -16,7 +16,7 @@ const committed = "../../../config/sim.yaml"
 // The version of the committed config/sim.yaml. When you change a constant
 // on purpose, update this string in the same commit: it is the version new
 // games will record.
-const committedVersion = "0.8.0+48a3884390ad"
+const committedVersion = "0.9.0+70de07fa6c4b"
 
 func TestLoadCommittedConfig(t *testing.T) {
 	c, err := Load(committed)
@@ -118,6 +118,8 @@ func TestErrorsNameTheKeyPath(t *testing.T) {
 		{"fence bands out of order", "outfield: [-38, -22", "outfield: [-22, -38", []string{"bip.zones.outfield[1]: -38, want ascending inside (-45, 45)"}},
 		{"not a mapping", "pitch: # E2.3\n", "pitch: 7 # E2.3\nnot_pitch:\n", []string{"pitch: want a mapping"}},
 		{"version 0", "version: 1", "version: 0", []string{"version: 0, want >= 1"}},
+		{"missing clutchK", "clutchK: 0.30", "clutchk: 0.30", []string{"pressure.clutchK: missing", "pressure.clutchk: unknown key"}},
+		{"negative clutchK", "clutchK: 0.30", "clutchK: -0.1", []string{"pressure.clutchK: -0.1, want >= 0"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

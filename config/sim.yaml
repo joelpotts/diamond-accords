@@ -274,6 +274,12 @@ chaos: # E2b.5 steals, pickoffs, wild pitches, passed balls; E2b.6 bunts
     dirtFt: 1.5         # lower than this: in the dirt, a wild pitch
     wideFt: 0.25        # more than this outside the zone: a wild pitch (else a passed ball)
 
+pressure: # E24.1
+  # A pressure PA: the 7th inning or later with the score within one run,
+  # or two outs with a runner in scoring position. In one, the batter's
+  # Contact, Power and Eye move by (Clutch - 50) x clutchK (Clutch 100: +15).
+  clutchK: 0.30
+
 hooks: # E8.1; E8.3 and E8.4 enforce them
   # Custom events one hook call may emit, and how deep hooks reacting to
   # custom events may chain.

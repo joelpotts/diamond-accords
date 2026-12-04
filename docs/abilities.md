@@ -53,7 +53,7 @@ An ability is a YAML entry in `content/abilities/*.yaml`. The server, `simcli` a
 
 | | Fields |
 |---|---|
-| `state.` | `Inning`, `Half`, `Outs`, `Balls`, `Strikes`, `RunnersOn`, `RunnersInScoringPosition`, `BasesLoaded`, `RunnerOnFirst`, `RunnerOnSecond`, `RunnerOnThird` (E24.4), `ScoreDiff` (the owner's team minus the other), `IsLateAndClose`, `Wind.Mph`, `Wind.Dir` (`calm`, `out_to_lf`/`cf`/`rf`, `in_from_lf`/`cf`/`rf`, `l_to_r`, `r_to_l`), `Park.Dome` (the weather hook sets the wind at game start, E10.1; calm and open without it) |
+| `state.` | `Inning`, `Half`, `Outs`, `Balls`, `Strikes`, `RunnersOn`, `RunnersInScoringPosition`, `BasesLoaded`, `RunnerOnFirst`, `RunnerOnSecond`, `RunnerOnThird` (E24.4), `ScoreDiff` (the owner's team minus the other), `IsLateAndClose`, `Pressure` (the current plate appearance is a pressure PA, E24.1; false between PAs), `Wind.Mph`, `Wind.Dir` (`calm`, `out_to_lf`/`cf`/`rf`, `in_from_lf`/`cf`/`rf`, `l_to_r`, `r_to_l`), `Park.Dome` (the weather hook sets the wind at game start, E10.1; calm and open without it) |
 | `actor.` | `ID`, `Side`, `IsHome`, `Position`, `IsBatter`, `IsPitcher`, `IsRunner`, `Base`, `IsFielder`, `IsInfielder`, `IsOutfielder`, `PitchCount`, `PAsVsPitcher` (finished plate appearances this game; one pitcher a side) |
 | `event.` | the triggering event, for `OnEvent` triggers and the ball-in-play phases: `Type`, `Subtype`, `EventId`, `Kind` (a flavor event's kind, or an out's: `ground`, `fly`, `line`, `pop`, `force`, `tag`, `dp`), `HitType`, `Quality`, `Zone`, `Distance` (home runs), `ExitVelo`, `FielderId`, `RunnerId`, `BatterId`, `PitcherId`, `Side` (the team at bat), `LeadChanged` (on `run_scored`). Fields an event doesn't have read as zero |
 | `params.` | the player's ability params (`player_abilities.params`) |
@@ -383,6 +383,8 @@ clamp v to the attribute's range (1-100; -15..15 for the platoon splits)
 
 Only the result is clamped, never the steps: base 95, +20, × 0.8 gives 92. Values aren't rounded: the probability formulas take floats.
 
+In a pressure plate appearance (E24.1) the batter's Contact, Power and Eye also get `(effective Clutch − 50) × pressure.clutchK` on top of `Eff`, unclamped, so Clutch modifiers (Moonshot's crowd frenzy, Chant War, Lighter Vigil) count there. Moonshot fires about 0.002 times a game, so its A/B numbers don't move (`abilities-report --abilities moonshot --games 4000`: weak before and after).
+
 ### Durations
 
 | Duration | Ends |
@@ -408,7 +410,7 @@ state.Inning >= 7 && state.RunnersInScoringPosition && actor.IsBatter
 |---|---|
 | `Inning`, `Half` ("top"/"bottom"), `Outs`, `Balls`, `Strikes` | `ID`, `Side` ("away"/"home"), `IsHome` |
 | `RunnersOn`, `RunnersInScoringPosition`, `BasesLoaded`, `RunnerOnFirst`, `RunnerOnSecond`, `RunnerOnThird` | `IsBatter`, `IsPitcher`, `IsRunner`, `Base` (1-3), `IsFielder` |
-| `ScoreDiff` (the actor's team minus the other), `IsLateAndClose` | |
+| `ScoreDiff` (the actor's team minus the other), `IsLateAndClose`, `Pressure` (a pressure PA, E24.1) | |
 
 A condition must be true or false; one that doesn't compile is rejected. The time builtins (`now()`, `date()`) are disabled, so replays match. A condition that fails while the game runs (say, a modulo by zero) doesn't apply, and is reported once. E9.1 adds more fields.
 

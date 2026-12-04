@@ -31,8 +31,11 @@ type CondState struct {
 	RunnerOnThird            bool
 	ScoreDiff                int  // the actor's team minus the other
 	IsLateAndClose           bool // 7th inning or later, within one run
-	Wind                     WindView
-	Park                     ParkView
+	// Pressure: the current plate appearance is a pressure PA (E24.1);
+	// false between plate appearances.
+	Pressure bool
+	Wind     WindView
+	Park     ParkView
 }
 
 // WindView is the wind (E10.1); calm until a hook sets it (the weather hook).
@@ -83,8 +86,9 @@ func NewCondEnv(s *state.GameState, actor domain.PlayerID) CondEnv {
 			RunnersOn: runners, RunnersInScoringPosition: !s.Bases[1].Empty() || !s.Bases[2].Empty(),
 			BasesLoaded: runners == 3, RunnerOnFirst: !s.Bases[0].Empty(), RunnerOnSecond: !s.Bases[1].Empty(),
 			RunnerOnThird: !s.Bases[2].Empty(), IsLateAndClose: s.Inning >= 7 && margin >= -1 && margin <= 1,
-			Wind: WindView{Mph: s.Wind.Mph, Dir: string(s.Wind.Direction())},
-			Park: ParkView{Dome: s.Dome},
+			Pressure: s.Pressure,
+			Wind:     WindView{Mph: s.Wind.Mph, Dir: string(s.Wind.Direction())},
+			Park:     ParkView{Dome: s.Dome},
 		},
 	}
 	if side < 0 {

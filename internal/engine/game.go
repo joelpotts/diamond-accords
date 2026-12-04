@@ -624,6 +624,9 @@ func (g *Game) halfStart() error {
 }
 
 func (g *Game) paStart() {
+	// Pressure (E24.1) is decided once, before the PA-start hooks, and holds
+	// for the whole plate appearance.
+	g.s.Pressure = g.s.IsPressure()
 	g.dispatch(hooks.PhasePlateAppearanceStart)
 	b := g.s.Batting()
 	g.emit(events.PlateAppearanceStart{
@@ -638,6 +641,7 @@ func (g *Game) halfEnd() {
 	// ThisPA modifiers must not follow him into the next inning.
 	g.expire(mods.DurPA)
 	g.expire(mods.DurInning) // before the InningEnd hooks, as for ThisPA
+	g.s.Pressure = false
 	g.dispatch(hooks.PhaseInningEnd)
 	runs, hits, errs := g.s.HalfRuns, g.s.HalfHits, g.s.HalfErrors
 	lob := g.s.EndHalf()
@@ -677,8 +681,25 @@ func (g *Game) pitchView() PitchView {
 		PitchCount:  s.Pitcher[s.Fielding()].PitchCount,
 		Players:     g.roster,
 		Defense:     s.Defense[s.Fielding()],
+		Pressure:    s.Pressure,
+		ClutchShift: g.clutchShift(batter.ID),
 	}
 }
+
+// clutchShift is the pressure shift on the batter's Contact, Power and Eye
+// (E24.1): (effective Clutch − 50) × pressure.clutchK in a pressure PA,
+// else 0. Read per pitch, so a ThisPitch Clutch modifier counts.
+func (g *Game) clutchShift(batter domain.PlayerID) float64 {
+	if !g.s.Pressure {
+		return 0
+	}
+	return ClutchShift(g.roster.Eff(batter, domain.Clutch), g.setup.Constants.Pressure.ClutchK)
+}
+
+// ClutchShift is the pressure shift for an effective Clutch (E24.1):
+// (clutch − 50) × k. Symmetric around 50, so the league average is
+// unchanged.
+func ClutchShift(clutch, k float64) float64 { return (clutch - 50) * k }
 
 func (g *Game) pitch() error {
 	g.dispatch(hooks.PhaseBeforePitch)
@@ -948,6 +969,7 @@ func (g *Game) endPA() {
 	g.expire(mods.DurPA)
 	g.dispatch(hooks.PhasePlateAppearanceEnd)
 	g.s.EndPA()
+	g.s.Pressure = false
 	switch {
 	case g.s.Over:
 		g.next = beatGameEnd // walk-off
@@ -992,6 +1014,7 @@ func (g *Game) contactMade(pv PitchView, contact ContactInfo, window bool) (Cont
 		Inning: s.Inning, Half: s.Half, Outs: s.Outs, Bases: s.Runners(),
 		BatterID: pv.BatterID, PitcherID: pv.PitcherID, BattingSide: pv.BattingSide,
 		Defense: s.Defense[s.Fielding()], Park: g.park, Players: g.roster, InfieldFly: g.setup.Rules.InfieldFly,
+		Pressure: pv.Pressure, ClutchShift: pv.ClutchShift,
 	}
 	var (
 		pending *events.Event

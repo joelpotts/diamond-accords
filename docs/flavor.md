@@ -57,7 +57,7 @@ Durations are short: `ThisPA`, `ThisInning` (the half-inning) or `NEvents(n)`. N
 
 | | |
 |---|---|
-| `state.` | the ability conditions' fields ([abilities.md](abilities.md#data-abilities)): `Inning`, `Half`, `Outs`, `RunnersOn`, `IsLateAndClose`, `Wind.Mph`, `Wind.Dir`, `Park.Dome`, ... (`ScoreDiff` is 0); `Tied` and `Margin` (runs between the teams, 0 or more); and `Flavor.Active` and `Flavor.Kind`, the running hindrance or boon's ID and kind, or `""` |
+| `state.` | the ability conditions' fields ([abilities.md](abilities.md#data-abilities)): `Inning`, `Half`, `Outs`, `RunnersOn`, `IsLateAndClose`, `Pressure` (E24.1), `Wind.Mph`, `Wind.Dir`, `Park.Dome`, ... (`ScoreDiff` is 0); `Tied` and `Margin` (runs between the teams, 0 or more); and `Flavor.Active` and `Flavor.Kind`, the running hindrance or boon's ID and kind, or `""` |
 | `event.` | the triggering event, for `OnEvent` triggers: as for abilities (`event.LeadChanged`, `event.Kind`, ...) |
 
 `actor.` fails when the file loads, like any unknown field.
@@ -114,7 +114,7 @@ events:
 
 **Tuning knobs:** per event, `enabled`, `weight` (random ones) and `chance` (triggered ones) in the hook's params (E10.5); the amounts and durations in the file (E13.4 tunes them). The random weights add up to 7.5 in an open park, 6.5 in a dome.
 
-**What a game sees** (`simcli flavor --n 2000`, a generated league): about 1.7 flavor events a game: 1 random (0.10–0.13 for each weight-1 event, half that for weight 0.5), 0.47 lighter vigils (tied late is common, and extra innings start tied), 0.14 chant wars and 0.09 scoreboard fixes. About 3 s of pauses a game at 1×. Runs a game and the home win rate are the same with and without them (9.07 and 0.498 vs 0.497 over 2,000 paired games; `TestStarterRates` checks the win rate over 10,000). Clutch (chant war, lighter vigil) and the fielding and running attributes (brownout, cheese flood) barely matter until the engine reads them (E2b.3, E2b.4): they load and fire, and grow teeth later.
+**What a game sees** (`simcli flavor --n 2000`, a generated league): about 1.7 flavor events a game: 1 random (0.10–0.13 for each weight-1 event, half that for weight 0.5), 0.47 lighter vigils (tied late is common, and extra innings start tied), 0.14 chant wars and 0.09 scoreboard fixes. About 3 s of pauses a game at 1×. Runs a game and the home win rate are the same with and without them (9.07 and 0.498 vs 0.497 over 2,000 paired games; `TestStarterRates` checks the win rate over 10,000). Clutch (chant war, lighter vigil) counts in pressure plate appearances since E24.1: the events their modifiers fed into a roll rose from 0.00 to 1.51 a game (chant war) and from 3.35 to 12.97 (lighter vigil) in `simcli flavor --n 2000`. The fielding and running attributes (brownout, cheese flood) count since E2b.3 and E2b.4.
 
 **Scoreboard Restored** is checked after each plate appearance, not at `InningStart` as first planned: every starter hindrance lasts the half-inning, so none is still running when the next one starts.
 

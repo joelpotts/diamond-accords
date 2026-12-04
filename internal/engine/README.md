@@ -218,6 +218,8 @@ Each team's pitcher (its player at position P) pitches the whole game and bats i
 
 With runners in scoring position, the pitcher's Control and Movement shift by `(Composure − 50) × composureK`.
 
+**Pressure (E24.1).** A plate appearance is a pressure PA when it starts in the 7th inning or later with the score within one run (extra innings included), or with two outs and a runner on second or third. It's decided once, in `paStart` before the `PlateAppearanceStart` hooks (`GameState.Pressure`, `GameState.IsPressure`; conditions read `state.Pressure`), and holds for the whole PA even if a steal or a wild pitch changes the state; it's false between PAs. In a pressure PA the batter's effective Contact, Power and Eye move by `(effective Clutch − 50) × pressure.clutchK` (0.30: Clutch 100 gives +15), added after `Eff`, unclamped and unrounded like the Composure shift. The engine computes it per pitch (`PitchView.ClutchShift`, copied to `PlayView`), so a `ThisPitch` Clutch modifier counts; resolvers read those three attributes through `view.BatterEff`. Clutch is symmetric around 50, so the all-average league is unchanged; no event carries a pressure flag (narration derives `late_close`, `risp` and `two_outs` from the state).
+
 ## The running game (E2b.5, E2b.6)
 
 `internal/engine/chaos` (an `engine.ChaosResolver` on the setup; nil in tests with stub models) rolls the chaos around each pitch. Nobody decides any of it: there's no manager (README assumption 4). Attempts read only the players' attributes and which bases are taken, never the score, inning, count, outs or batter; a runner may steal third with a ten-run lead in the ninth.

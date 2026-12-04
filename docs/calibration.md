@@ -104,6 +104,14 @@ That's the fully random generation, not the constants: each team has one pitcher
 
 ## Changelog
 
+### 2026-12-04: Clutch in pressure PAs (E24.1)
+
+Engine `0.8.0+48a3884390ad` → `0.9.0+70de07fa6c4b`. In a pressure plate appearance the batter's Contact, Power and Eye move by `(Clutch − 50) × pressure.clutchK` (0.30). No constants retuned.
+
+- **Average league:** `make calibrate-smoke` prints exactly the same metrics as before (every Clutch is 50, so the shift is 0).
+- **Generated league** (`simcli calibrate --league generated --games 20000`, seed 1): BA .239, OBP .304, SLG .393, K% 23.5, BB% 7.7, HR/PA 2.8% before and after: every line unchanged at three decimals (the story's bound was .006). Clutch is symmetric around 50.
+- **Paired extremes** (`TestMoreClutchHelpsInPressure`, 4,000 average-league games, every batter at Clutch 100 vs Clutch 1): +0.145 on-base and +0.367 total bases per pressure PA.
+
 ### 2026-11-13: the running game, bunts, the infield fly (E2b.5–E2b.7)
 
 Engine `0.7.0+b4c07d50817b` → `0.8.0+a2090c24d523`. Steals, pickoffs, wild pitches, passed balls and bunts are rolled around every pitch (`chaos`), and the infield fly rule applies. Errors per game counted only on balls in play now (a wild pickoff or steal throw isn't a plate appearance), and the batted-ball metrics leave bunts out.
