@@ -43,6 +43,7 @@ commands:
   games             play many games and print a summary
   abilities         play many games with every ability and report how often each fires
   abilities-report  how much each ability matters: an A/B experiment or a stored season
+  team-abilities    how much a team ability matters: an A/B experiment on the average league
   flavor            play many games with and without the flavor events and compare
   calibrate         simulate an average league and compare its rates with targets
   schedule          generate a season schedule and report on it
@@ -73,6 +74,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		cmd = cmdAbilities
 	case "abilities-report":
 		cmd = cmdAbilitiesReport
+	case "team-abilities":
+		cmd = cmdTeamAbilities
 	case "flavor":
 		cmd = cmdFlavor
 	case "calibrate":
