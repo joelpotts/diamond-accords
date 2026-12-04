@@ -57,6 +57,16 @@ func scaledHook(t *testing.T, r *abilities.Registry, id string, owner domain.Pla
 func TestScaledAbilitiesLoad(t *testing.T) {
 	r := starters(t)
 	want := map[string][]string{"captain": {"Leadership"}, "huddle_up": {"Leadership"}, "workhorse": {"Stamina"}, "second_wind": {"Durability"}}
+	// Batch 1 (E24.5).
+	for _, id := range []string{"rally_cry", "field_general", "victory_lap", "team_first"} {
+		want[id] = []string{"Leadership"}
+	}
+	for _, id := range []string{"diesel", "bottomless_refill", "full_tank", "overtime"} {
+		want[id] = []string{"Stamina"}
+	}
+	for _, id := range []string{"thick_skin", "short_memory", "dust_off", "back_up_again"} {
+		want[id] = []string{"Durability"}
+	}
 	shipped := append(repoCatalog(t).IDs(), code.Shipped...) // not the tests' own code abilities
 	for _, id := range shipped {
 		got := r.ScalesWith(id)

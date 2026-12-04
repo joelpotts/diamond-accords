@@ -4,6 +4,8 @@
 
 **Random leagues have no gear** (E20.1): starting gear is drawn only when the persistent league is seeded from its file ([gear.md](gear.md#starting-gear)), never in `internal/domain/gen`.
 
+**Abilities are drawn uniformly from the pool** (`gen.AbilityConfig`: one ability with probability 0.20, two with 0.03; all-average players none). The pool is every drawable ability for the player's kind (`abilities.Registry.Drawable`, filtered by `draw_for`), so each new ability makes every other one a little rarer: E24.4 added four scaled abilities and E24.5 twelve more, so a generated player now draws from 16 more abilities than before E24.4. A league seed's abilities change when the pool does; ratings and everything else don't.
+
 **Names never move anything else.** For a seed, ratings, positions, hands, traits, repertoires, abilities, batting orders and park physics are the same whatever the name files say. Names are drawn from their own random streams, after the things they describe. `TestNamesNeverMoveAnything` pins three leagues with every name blanked; calibration is unaffected.
 
 ## Files: `content/names/`

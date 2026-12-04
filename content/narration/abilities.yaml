@@ -180,3 +180,88 @@
     - "After the home run, {{.Player.Last}} has a word with the defense. Gloves up."
     - "{{.Player.Last}} shrugs it off, and somehow the whole defense does too."
     - "A quick huddle on the mound. {{.Player.Last}} does the talking."
+
+# Scaled abilities, batch 1 (E24.5).
+- key: ability.rally_cry.trigger
+  text:
+    - "{{.Player.Last}} turns to the dugout and yells something. The whole bench is on its feet."
+    - "{{.Player.Last}} isn't having it. Neither is anyone else in that dugout now."
+    - "Down late, and {{.Player.Last}} has the lineup believing."
+    - "{{.Player.Last}} starts a chant from the batter's box. It catches on."
+
+- key: ability.field_general.trigger
+  text:
+    - "{{.Player.Last}} jogs in for a word with the pitcher. Short and to the point."
+    - "{{.Player.Last}} is waving the defense into place. Everybody listens."
+    - "{{.Player.Last}} calls out the coverage, and the pitcher nods."
+    - "Runners in scoring position, and {{.Player.Last}} is running the show from the field."
+
+- key: ability.victory_lap.trigger
+  text:
+    - "{{.Player.Last}} high-fives the entire dugout. Every single hand."
+    - "{{.Player.Last}} rounds third pointing at the bench. They're next."
+    - "That home run lit up the whole dugout, not just {{.Player.Last}}."
+    - "{{.Player.Last}} gets back to the bench and hands out the confidence."
+
+- key: ability.team_first.trigger
+  text:
+    - "Behind, and {{.Player.Last}} isn't letting anyone hang their head."
+    - "{{.Player.Last}} has seen this team come back before."
+    - "{{.Player.Last}} plays like the scoreboard is a suggestion."
+    - "Trailing, and {{.Player.Last}} digs in for the team."
+
+- key: ability.diesel.trigger
+  text:
+    - "Late innings, and {{.Player.Last}} is only now warming up."
+    - "{{.Player.Last}} finds another gear in the seventh."
+    - "The radar gun is climbing. {{.Player.Last}} runs better late."
+    - "{{.Player.Last}} has plenty left in the tank."
+
+- key: ability.bottomless_refill.trigger
+  text:
+    - "Two strikes, and {{.Player.Last}} just keeps fouling them off."
+    - "{{.Player.Last}} is in no hurry. Another foul ball."
+    - "{{.Player.Last}} can do this all day, and might."
+    - "Foul, foul, foul. {{.Player.Last}} keeps going back for more."
+
+- key: ability.full_tank.trigger
+  text:
+    - "{{.Player.Last}} takes off and doesn't look back."
+    - "{{.Player.Last}} still has plenty of gas on the basepaths."
+    - "Another base for {{.Player.Last}}, who never seems to slow down."
+    - "{{.Player.Last}} runs like the night is young."
+
+- key: ability.overtime.trigger
+  text:
+    - "Extra innings, and {{.Player.Last}} looks like this is the part they came for."
+    - "{{.Player.Last}} is just getting started. The game keeps going."
+    - "Free baseball, and {{.Player.Last}} is fresh as the first inning."
+    - "The game never ends, and {{.Player.Last}} doesn't mind."
+
+- key: ability.thick_skin.trigger
+  text:
+    - "{{.Player.Last}} gave one up and doesn't care. Next batter."
+    - "That home run bounced right off {{.Player.Last}}."
+    - "{{.Player.Last}} gets a new ball and gets back to work."
+    - "{{.Player.Last}} has been knocked down before. Back up already."
+
+- key: ability.short_memory.trigger
+  text:
+    - "{{.Player.Last}} has already forgotten that error."
+    - "{{.Player.Last}} pounds the glove. Hit it here again."
+    - "{{.Player.Last}} shakes it off and gets set."
+    - "Whatever that was, {{.Player.Last}} is past it."
+
+- key: ability.dust_off.trigger
+  text:
+    - "{{.Player.Last}} hit into two outs last time. They've moved on."
+    - "{{.Player.Last}} dusts off and steps back in."
+    - "{{.Player.Last}} is back, and swinging bigger."
+    - "Last time was a double play. {{.Player.Last}} would like a do-over."
+
+- key: ability.back_up_again.trigger
+  text:
+    - "{{.Player.Last}} wore one last time. They're back at the plate like nothing happened."
+    - "{{.Player.Last}} rubs the bruise once and digs in."
+    - "Hit by a pitch earlier, and {{.Player.Last}} looks fine about it."
+    - "{{.Player.Last}} is back up again. Naturally."

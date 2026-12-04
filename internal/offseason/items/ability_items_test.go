@@ -262,11 +262,21 @@ func TestPitchersSecret(t *testing.T) {
 	}
 }
 
-// Fewest errors first, ties by most chances; the catcher fits nothing and
-// is skipped; the ability fits the position.
+// everywhere gives the whole team the every-position fielder abilities
+// (E24.5), so only the position-bound ones are left to learn.
+func everywhere(c *offseason.Context) {
+	for _, s := range c.League.Team(team).Lineup {
+		giveAll(c, s.PlayerID, items.GloveEveryPosition...)
+	}
+}
+
+// Fewest errors first, ties by most chances; with the every-position
+// abilities held, the catcher fits nothing and is skipped; the ability
+// fits the position. Without them held, the catcher learns one.
 func TestGloveRelic(t *testing.T) {
 	c := abilityContext(t, 7)
 	catcher, ss, lf := slot(c, team, domain.PosC), slot(c, team, domain.PosSS), slot(c, team, domain.PosLF)
+	everywhere(c)
 	setStats(c, team, func(s *offseason.PlayerStats) {
 		*s = offseason.PlayerStats{PlayerID: s.PlayerID, TeamID: team, Errors: 9, Chances: 100}
 		switch s.PlayerID {
@@ -295,9 +305,21 @@ func TestGloveRelic(t *testing.T) {
 			s.Errors, s.Chances = 1, 300
 		}
 	})
+	everywhere(c)
 	giveAll(c, lf, "cannon_arm")
 	if ch := learned(t, c, item(t, "glove_relic"), team); ch.PlayerID != ss || ch.Targets.Ability != "human_vacuum" {
 		t.Errorf("%s learned %s, want the shortstop and human_vacuum", ch.PlayerID, ch.Targets.Ability)
+	}
+	// Nobody holds them: the catcher, with the fewest errors, learns one.
+	c = abilityContext(t, 7)
+	setStats(c, team, func(s *offseason.PlayerStats) {
+		*s = offseason.PlayerStats{PlayerID: s.PlayerID, TeamID: team, Errors: 9, Chances: 100}
+		if s.PlayerID == catcher {
+			s.Errors = 0
+		}
+	})
+	if ch := learned(t, c, item(t, "glove_relic"), team); ch.PlayerID != catcher || !slices.Contains(items.GloveEveryPosition, ch.Targets.Ability) {
+		t.Errorf("%s learned %s, want the catcher and an every-position ability", ch.PlayerID, ch.Targets.Ability)
 	}
 }
 

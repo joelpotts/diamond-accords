@@ -1266,6 +1266,18 @@ often, a nickname.
 | **Captain** | Led the chants from the top row long before anyone handed them a bat. Still leads them, from first base. (Bleacher Battalions) |
 | **Second Wind** | Synthexa recovery patches, worn under the sleeve. Bounces back from anything; side effects pending review. |
 | **Huddle Up** | The monks circle up at the mound after every setback and say nothing at all. It helps. (Order of the Horsehide) |
+| **Rally Cry** | Started the chants in the cheap seats before going pro. Still starts them, from the batter's box. (Bleacher Battalions) |
+| **Field General** | Runs the defense like a tournament bracket. Honor in the code, signals in the glove. (Byte Knights) |
+| **Victory Lap** | Media-trained to share the spotlight. Every home run is a group shot. (NovaCast) |
+| **Team First** | Signed every page of the Accords handbook, including the one about team spirit. Read it twice. (Accord League) |
+| **Diesel** | OmniDyne Reinforced Chassis, rated for late innings. Warms up around the seventh. (OmniDyne) |
+| **Bottomless Refill** | Carries a Gulp Bottomless Refill card in the back pocket. Keeps going back for more. (Gulp) |
+| **Full Tank** | The tank's always full on the night runs. Somebody else pays for the gas. (Chrome Mongrels) |
+| **Overtime** | Believes the tenth inning is where the game finally starts listening. (Church of the Infinite Inning) |
+| **Thick Skin** | Grew up in the storm drains, where getting knocked down is the warm-up. (Runoffs) |
+| **Short Memory** | The monks teach that the last grounder is already in the past. So is the error. (Order of the Horsehide) |
+| **Dust Off** | Fell off a Heights balcony once. Got up, dusted off, finished the drink. (Aurelian) |
+| **Back Up Again** | Synthexa shock-absorbing padding, worn under the jersey. Warrantied against bruises, not pride. (Synthexa) |
 
 ---
 

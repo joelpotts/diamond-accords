@@ -433,6 +433,91 @@ With the per-game rule `RuleSet.DebugModifiers`, each event whose rolls a modifi
 
 Measured on an M1 (`BenchmarkGameTenModifiers`): ten active modifiers on every player make a game about 7% slower; a game with hooks but no modifiers, about 3%. Ten ability-sourced modifiers, which also add the `ability_active` tags, make it about 20% slower (`BenchmarkGameTenAbilityModifiers`); a real game has far fewer. Values are cached per player and attribute. Without conditional modifiers, the cache lasts until the modifiers change.
 
+## Scaled abilities, batch 1 (E24.5)
+
+Twelve more data abilities that scale with Leadership, Stamina or Durability (`content/abilities/scaled-batch-1.yaml`): with E24.4's four, 6 Leadership, 5 Stamina and 5 Durability abilities are in the pool. Leadership ones mostly help teammates (Rally Cry, Field General, Victory Lap, Team First), Stamina ones have per-game uses (Diesel, Bottomless Refill, Full Tank, Overtime), Durability ones bounce back after something bad (Thick Skin, Short Memory, Dust Off, Back Up Again). Thick Skin reworks the catalog's Spicy, Overtime its Extra-Innings Blessing, Victory Lap Fan Favorite's team boost.
+
+**Changed from the plan after the A/B:** Bottomless Refill gives **Contact +8**, not AvoidK +10, on two-strike pitches: AvoidK only turns two-strike contact into fouls (`FoulProb`), so alone it lengthens the plate appearance and raised the holder's K% (+0.5 ± 0.2 points, `unexpected_sign`, at every attribute value). Field General's Control scales 2/4/8 at Leadership 50/70/90 (planned 1/2/4): +1 Control didn't register.
+
+**Fire rates** (`simcli abilities --n 1000`, engine 0.11.0, every ability on one player a side, generated league):
+
+```
+ability              owners announce    max   active  AVG active      AB
+back_up_again          2000     0.02      2     0.11        .257      35
+bottomless_refill      2000     0.95      1     5.02        .255    1711
+diesel                 2000     1.00      1     7.93        .251    2123
+dust_off               2000     0.05      2     0.26        .354      82
+field_general          2000     0.99      1    73.93        .259   15595
+full_tank              2000     0.10      2     8.70        .274    1968
+overtime               2000     0.08      1     0.53        .310     168
+rally_cry              2000     0.51      1     8.04        .311    2301
+short_memory           2000     0.03      1     0.29        .380     100
+team_first             2000     0.65      1     6.23        .296    1794
+thick_skin             2000     0.86      2     5.80        .246    1565
+victory_lap            2000     0.12      2     0.98        .349     458
+```
+
+**The A/B** (`simcli abilities-report --abilities <the twelve> --games 4000`, engine 0.11.0, seed 1), with the holder's Leadership, Stamina and Durability at 50 (the default), 90 and 10; Field General and Bottomless Refill rerun with their shipped effects:
+
+**At 50**
+
+```
+ability              role     procs/g active/g  key rate                       win% delta           WPA/g  flag
+rally_cry            batter      0.48    1.42  BA +.001±.001                  +0.3±0.3 pts        +0.002
+field_general        fielder     0.99    9.15  OF assists/g +.002±.002        +0.5±0.6 pts        -0.042  weak
+victory_lap          batter      0.15    0.42  OBP -0.00±0.00                 +0.0±0.1 pts        +0.021  weak
+team_first           batter      0.63    1.08  SLG +.013±.004                 +0.3±0.4 pts        +0.002
+diesel               pitcher     1.00    2.00  K% +0.0±0.0 pts                +0.1±0.2 pts        +0.004
+bottomless_refill    batter      0.95    1.61  SLG +.015±.005                 +0.1±0.5 pts        -0.004
+full_tank            runner      0.00    1.35  SB att/g +.015±.004            -0.1±0.3 pts        +0.004
+overtime             batter      0.07    0.09  HR/PA +0.0±0.0 pts             +0.1±0.1 pts        +0.002
+thick_skin           pitcher     0.99    0.99  BB% -0.0±0.0 pts               +0.1±0.4 pts        +0.000
+short_memory         fielder     0.01    0.04  outs/chance +0.0±0.0 pts       +0.0±0.0 pts        -0.000  weak
+dust_off             batter      0.07    0.07  BB% -0.0±0.0 pts               +0.0±0.1 pts        +0.000  weak
+back_up_again        batter      0.04    0.04  OBP +0.00±0.00                 +0.0±0.1 pts        +0.000  weak
+```
+
+**At 90**
+
+```
+ability              role     procs/g active/g  key rate                       win% delta           WPA/g  flag
+rally_cry            batter      0.48    1.45  OBP +.003±.001                 +0.9±0.5 pts        +0.006
+field_general        fielder     0.99    9.06  outs/chance -0.4±0.4 pts       +0.7±1.0 pts        -0.037  weak
+victory_lap          batter      0.15    0.42  OBP -0.00±.001                 +0.1±0.2 pts        +0.022  weak
+team_first           batter      0.63    1.47  SLG +.016±.004                 +0.3±0.5 pts        +0.000
+diesel               pitcher     1.00    3.00  K% +0.0±0.0 pts                +0.2±0.2 pts        +0.002
+bottomless_refill    batter      0.95    1.92  SLG +.022±.006                 +0.2±0.6 pts        -0.004
+full_tank            runner      0.00    2.10  SB att/g +.018±.005            -0.2±0.3 pts        +0.009
+overtime             batter      0.07    0.09  HR/PA +0.0±0.0 pts             +0.1±0.1 pts        +0.002
+thick_skin           pitcher     1.10    1.10  BB% -0.0±0.0 pts               +0.1±0.4 pts        +0.000
+short_memory         fielder     0.01    0.04  outs/chance +0.0±0.0 pts       +0.0±0.0 pts        -0.000  weak
+dust_off             batter      0.07    0.07  BB% -0.0±0.0 pts               +0.0±0.1 pts        +0.000  weak
+back_up_again        batter      0.04    0.04  OBP +0.00±0.00                 +0.0±0.1 pts        +0.000  weak
+```
+
+**At 10**
+
+```
+ability              role     procs/g active/g  key rate                       win% delta           WPA/g  flag
+rally_cry            batter      0.48    1.42  BA +.001±.001                  +0.3±0.3 pts        +0.002
+field_general        fielder     0.99    9.15  OF assists/g +.002±.002        +0.5±0.6 pts        -0.042  weak
+victory_lap          batter      0.15    0.42  OBP -0.00±0.00                 +0.0±0.1 pts        +0.021  weak
+team_first           batter      0.63    1.08  SLG +.013±.004                 +0.3±0.4 pts        +0.002
+diesel               pitcher     1.00    1.00  K% +0.0±0.0 pts                +0.1±0.1 pts        +0.001
+bottomless_refill    batter      0.95    1.11  K% -0.4±0.1 pts                +0.1±0.4 pts        -0.004
+full_tank            runner      0.00    0.75  SB att/g +.009±.003            +0.0±0.2 pts        +0.002
+overtime             batter      0.07    0.07  HR/PA +0.0±0.0 pts             +0.0±0.1 pts        +0.001
+thick_skin           pitcher     0.68    0.68  BB% -0.0±0.0 pts               -0.1±0.3 pts        +0.000
+short_memory         fielder     0.01    0.04  outs/chance +0.0±0.0 pts       +0.0±0.0 pts        -0.000  weak
+dust_off             batter      0.07    0.07  BB% -0.0±0.0 pts               +0.0±0.1 pts        +0.000  weak
+back_up_again        batter      0.04    0.04  OBP +0.00±0.00                 +0.0±0.1 pts        +0.000  weak
+```
+
+Reading it:
+- **No `strong` or `unexpected_sign`.** Each ability's win% at 90 is at least its win% at 10 within the interval (Rally Cry +0.9 vs +0.3, Field General +0.7 vs +0.5, Diesel +0.2 vs +0.1, Thick Skin +0.1 vs −0.1; Team First, Full Tank, Overtime equal within it).
+- **`weak`:** Short Memory, Dust Off and Back Up Again fire a few times in a hundred games (errors, double plays and hit batters are rare), as the story expected; Victory Lap fires 0.15 times a game; Field General's effect is on its pitcher, which a fielder's metrics (outs per chance, assists) don't measure, and its win% (+0.5 to +0.7) is inside the interval at 4,000 games.
+- **Full Tank** announces on the owner's stolen base (0.10 a game). Its announcement, and Speed Demon's, never fired before E24.5: `effects.NewEventView` had no `stolen_base` case, so `event.RunnerId` was empty; E24.5 added it (and `caught_stealing`, and `hit_by_pitch` for Back Up Again).
+
 ## Team abilities (E21.3)
 
 A **team ability** is attached to a team for one season and applies to its nine players: a Grudge (E21.4), an Underdog's spark (E21.5), an Injunction (E21.2). They don't count toward the per-player cap. Code: `internal/teamabilities` (pure, like `hooks`).

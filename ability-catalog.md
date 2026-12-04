@@ -124,6 +124,26 @@ throws the whole game, this is a real third-time-through bonus.
 *Their reflexes buffer.*
 Each PA, 20% proc → nothing now, but Contact +15 on their **next** PA.
 
+**Rally Cry** (Bleacher Battalions · batter · data) · **shipped (E24.5)**
+*Started the chants in the cheap seats before going pro. Still starts them, from the batter's box.*
+Once a game, batting in the 7th or later while trailing → the whole lineup gets Contact +3..+8 for the inning (Leadership).
+
+**Victory Lap** (NovaCast · batter · data) · **shipped (E24.5)** (reworks Fan Favorite's team boost)
+*Media-trained to share the spotlight. Every home run is a group shot.*
+After the owner homers → the whole lineup gets Power +2..+6 for the inning (Leadership).
+
+**Bottomless Refill** (Gulp · batter · data) · **shipped (E24.5)**
+*Carries a Gulp Bottomless Refill card in the back pocket. Keeps going back for more.*
+Two strikes → AvoidK +10 for the pitch, 2-10 pitches a game (Stamina).
+
+**Dust Off** (Aurelian · batter · data) · **shipped (E24.5)**
+*Fell off a Heights balcony once. Got up, dusted off, finished the drink.*
+After grounding into a double play → Power +8 and Contact +4 in the next plate appearance, 1-4 times a game (Durability).
+
+**Back Up Again** (Synthexa · batter · data) · **shipped (E24.5)**
+*Synthexa shock-absorbing padding, worn under the jersey. Warrantied against bruises, not pride.*
+After being hit by a pitch → Contact +10 in the next plate appearance, 1-4 times a game (Durability).
+
 ---
 
 ## Runners
@@ -148,6 +168,10 @@ Innings 1–3, on 1st or 2nd → Stealing +20 and BaseRunning +10. [Needs: E2b.5
 *Hit by a stray Gridwatch line as a kid. Still buzzing.*
 After the owner reaches base → Speed +10 until the end of the inning.
 
+**Full Tank** (Chrome Mongrels · runner · data) · **shipped (E24.5)**
+*The tank's always full on the night runs. Somebody else pays for the gas.*
+On base → Speed +10 and BaseRunning +5 for the plate appearance, 1-5 times a game (Stamina).
+
 ---
 
 ## Pitchers
@@ -164,7 +188,7 @@ Innings 1–3 → Velocity +10 and Movement +5 for each pitch.
 *Studied under Sister Knuckle. The ball has its own prayer.*
 Every pitch → Movement +10.
 
-**Spicy** (Gulp · pitcher · data)
+**Spicy** (Gulp · pitcher · data) · *reworked into Thick Skin's arming event (E24.5)*
 *Volcanic Cola runs in the veins. Give up a homer and the lid blows.*
 After allowing a home run → Velocity +10 and Movement +5 for the rest of the inning.
 (Grudge Holder punishes the hitter; Spicy fires up the pitcher.)
@@ -176,6 +200,14 @@ Runner on 1st → Holding +15 for each pitch. [Needs: E2b.5]
 **Bases-Loaded Calm** (Order of the Horsehide · pitcher · data) · *starter, E9.3* (replaces Rattled)
 *Meditates between pitches. Three runners is just three more people to pray for.*
 Bases loaded → Composure +12 and Control +5 for each pitch.
+
+**Diesel** (OmniDyne · pitcher · data) · **shipped (E24.5)**
+*OmniDyne Reinforced Chassis, rated for late innings. Warms up around the seventh.*
+From the 7th inning → Velocity +8 for the batter, 1-4 batters a game (Stamina).
+
+**Thick Skin** (Runoffs · pitcher · data) · **shipped (E24.5)** (reworks Spicy)
+*Grew up in the storm drains, where getting knocked down is the warm-up.*
+After allowing a home run → Movement +8 and Control +4 against the next batter, 1-4 times a game (Durability).
 
 ---
 
@@ -209,6 +241,14 @@ On any ball in play to the owner → ArmAccuracy +10 and Hands +5.
 *Sky Guard drills: catching things that fall from the Heights.*
 Outfielder, fly ball, wind 15 mph or more → Hands +12. [Needs: E10.3, E2b.3]
 
+**Field General** (Byte Knights · fielder · data) · **shipped (E24.5)**
+*Runs the defense like a tournament bracket. Honor in the code, signals in the glove.*
+Runners in scoring position, in the field → the pitcher gets Control +1..+5 for each pitch (Leadership).
+
+**Short Memory** (Order of the Horsehide · fielder · data) · **shipped (E24.5)**
+*The monks teach that the last grounder is already in the past. So is the error.*
+After the owner's error → Hands +10 and Reaction +5 for the rest of the inning, 1-3 times a game (Durability).
+
 ---
 
 ## Anyone (owner `any`)
@@ -219,7 +259,15 @@ These change effect by role: each effect has its own condition (batting, pitchin
 *Stands for the stretch and feels the Eternal Game move through them.*
 In the 7th inning → batting: Contact +8; pitching: Control +8.
 
-**Extra-Innings Blessing** (Church of the Infinite Inning · any · data)
+**Team First** (Accord League · any · data) · **shipped (E24.5)**
+*Signed every page of the Accords handbook, including the one about team spirit. Read it twice.*
+While trailing → batting: Contact +4 and Clutch +10; pitching: Composure +8; for the plate appearance, 2-4 times a game (Leadership).
+
+**Overtime** (Church of the Infinite Inning · any · data) · **shipped (E24.5)** (reworks Extra-Innings Blessing)
+*Believes the tenth inning is where the game finally starts listening.*
+Inning 10+ → batting: Contact +8; pitching: Control +8; for the plate appearance, 1-5 times a game (Stamina).
+
+**Extra-Innings Blessing** (Church of the Infinite Inning · any · data) · *reworked into Overtime (E24.5)*
 *The game never ends. Neither does their focus.*
 Inning 10+ → batting: Contact +10 and Clutch +10; pitching: Composure +10.
 
@@ -227,7 +275,7 @@ Inning 10+ → batting: Contact +10 and Clutch +10; pitching: Composure +10.
 *Plugged into the stadium grid. Occasionally the grid answers.*
 Each PA, 5% proc → batting: Power +20; pitching: Velocity +15. Importance 2.
 
-**Fan Favorite** (Bleacher Battalions · any · data)
+**Fan Favorite** (Bleacher Battalions · any · data) · *its team boost reworked into Victory Lap (E24.5)*
 *"SECTION! SECTION! SECTION!"*
 At home, after the owner gets a hit → the whole team gets Clutch +3 for the rest of the inning.
 
