@@ -1,7 +1,7 @@
 {
   "envelope": {
     "gameId": "2026-S1-G0457",
-    "seq": 28,
+    "seq": 30,
     "type": "passed_ball",
     "category": "running",
     "importance": 1,
@@ -39,7 +39,7 @@
   },
   "summary": {
     "g": "2026-S1-G0457",
-    "seq": 28,
+    "seq": 30,
     "t": "passed_ball",
     "imp": 1,
     "txt": "Example narration for passed_ball.",

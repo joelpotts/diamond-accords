@@ -1,7 +1,7 @@
 {
   "envelope": {
     "gameId": "2026-S1-G0457",
-    "seq": 20,
+    "seq": 22,
     "type": "home_run",
     "category": "outcome",
     "importance": 3,
@@ -41,7 +41,7 @@
   },
   "summary": {
     "g": "2026-S1-G0457",
-    "seq": 20,
+    "seq": 22,
     "t": "home_run",
     "imp": 3,
     "rbi": 2,

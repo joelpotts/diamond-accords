@@ -22,7 +22,7 @@ var allTypes = []Type{
 	TypePickoffAttempt, TypeBallInPlay, TypeFielded, TypeThrow, TypeCatch, TypeError,
 	TypeDivingPlay, TypeStrikeout, TypeWalk, TypeHitByPitch, TypeHit, TypeHomeRun, TypeOut,
 	TypeSacrifice, TypeRunnerAdvance, TypeRunScored, TypeStolenBase, TypeCaughtStealing,
-	TypeWildPitch, TypePassedBall, TypeCustom,
+	TypeWildPitch, TypePassedBall, TypePitcherRattled, TypePitcherSettled, TypeCustom,
 }
 
 // The MVP types from the story's catalog table (bold), plus hit_by_pitch,
@@ -32,7 +32,7 @@ var mvpTypes = []Type{
 	TypeGameStart, TypeLineupsAnnounced, TypeWeatherReport, TypeInningStart, TypeInningEnd, TypeGameEnd,
 	TypePlateAppearanceStart, TypePitch, TypePickoffAttempt, TypeBallInPlay, TypeFielded, TypeCatch, TypeDivingPlay, TypeThrow, TypeError,
 	TypeStrikeout, TypeWalk, TypeHitByPitch, TypeHit, TypeHomeRun, TypeOut, TypeSacrifice,
-	TypeRunnerAdvance, TypeRunScored, TypeStolenBase, TypeCaughtStealing, TypeWildPitch, TypePassedBall, TypeCustom,
+	TypeRunnerAdvance, TypeRunScored, TypeStolenBase, TypeCaughtStealing, TypeWildPitch, TypePassedBall, TypePitcherRattled, TypePitcherSettled, TypeCustom,
 }
 
 func TestCatalogIsComplete(t *testing.T) {

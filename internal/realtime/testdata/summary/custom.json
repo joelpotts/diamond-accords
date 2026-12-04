@@ -1,7 +1,7 @@
 {
   "envelope": {
     "gameId": "2026-S1-G0457",
-    "seq": 29,
+    "seq": 31,
     "type": "custom",
     "category": "custom",
     "importance": 1,
@@ -44,7 +44,7 @@
   },
   "summary": {
     "g": "2026-S1-G0457",
-    "seq": 29,
+    "seq": 31,
     "t": "custom",
     "imp": 1,
     "sub": "flavor_event",

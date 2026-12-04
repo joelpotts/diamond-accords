@@ -61,6 +61,8 @@ type Game struct {
 	pend     *pendingOutcome
 	ovrCount map[string]int
 	ovrLog   []OverrideRecord
+	// rattle is each pitcher's rattle level (E24.2), by side.
+	rattle [2]rattle
 }
 
 // tagSet is a sorted tag slice and its emit option, made once.
@@ -207,9 +209,11 @@ func (g *Game) dispatchWith(ph hooks.Phase, ev *events.Event, extra ...func(*hoo
 func (g *Game) emit(p events.Payload, opts ...events.EmitOpt) {
 	if g.hooks == nil {
 		g.em.Emit(p, opts...)
+		g.observeRattle(p)
 		return
 	}
 	g.record(p, opts...)
+	g.observeRattle(p)
 	if last := g.em.Last(); g.hooks.WantsEvent(last.Type, last.Payload) {
 		// A copy: hooks may emit more events, which can move the buffer.
 		e := *last
@@ -627,6 +631,9 @@ func (g *Game) paStart() {
 	// Pressure (E24.1) is decided once, before the PA-start hooks, and holds
 	// for the whole plate appearance.
 	g.s.Pressure = g.s.IsPressure()
+	// Rattled (E24.2): before the PA-start hooks, so only their custom
+	// events can sit between it and plate_appearance_start.
+	g.checkRattled()
 	g.dispatch(hooks.PhasePlateAppearanceStart)
 	b := g.s.Batting()
 	g.emit(events.PlateAppearanceStart{
@@ -646,6 +653,7 @@ func (g *Game) halfEnd() {
 	runs, hits, errs := g.s.HalfRuns, g.s.HalfHits, g.s.HalfErrors
 	lob := g.s.EndHalf()
 	g.emit(events.InningEnd{Inning: g.s.Inning, Half: g.s.Half, Runs: runs, Hits: hits, Errors: errs, LeftOnBase: lob})
+	g.rattle[g.s.Fielding()].halfEnd(g.setup.Constants.Pitch.Rattle)
 	if g.s.GameOverAfterHalf() {
 		g.s.Over = true
 		g.next = beatGameEnd
@@ -718,6 +726,10 @@ func (g *Game) pitch() error {
 		}
 		view.Take, view.Bunt = pre.StealFrom > 0, pre.Bunt
 	}
+	// Rattled (E24.2): only the pitch model reads the shift, so only its
+	// view carries it (a Composure modifier is then "active" on the pitch,
+	// not on a pickoff, steal or wild pitch).
+	view.PitcherShift = g.pitcherShift(view.PitcherID)
 	out := g.setup.Pitch.ResolvePitch(view, g.rng)
 	if out.Result == events.ResultInPlay && out.Contact == nil {
 		return fmt.Errorf("engine: pitch resolver returned in_play without contact")

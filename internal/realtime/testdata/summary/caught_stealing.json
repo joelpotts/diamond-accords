@@ -1,7 +1,7 @@
 {
   "envelope": {
     "gameId": "2026-S1-G0457",
-    "seq": 26,
+    "seq": 28,
     "type": "caught_stealing",
     "category": "running",
     "importance": 2,
@@ -42,7 +42,7 @@
   },
   "summary": {
     "g": "2026-S1-G0457",
-    "seq": 26,
+    "seq": 28,
     "t": "caught_stealing",
     "imp": 2,
     "txt": "Example narration for caught_stealing.",

@@ -49,7 +49,7 @@
         "ab": 5,
         "r": 1,
         "h": 3,
-        "d2b": 2,
+        "d2b": 1,
         "d3b": 0,
         "hr": 0,
         "rbi": 1,
@@ -261,7 +261,7 @@
         "fouls": 2,
         "bunts": 1,
         "wtFlyouts": 0,
-        "hrLongFt": 429,
+        "hrLongFt": 428,
         "abilityTriggers": 0
       },
       {

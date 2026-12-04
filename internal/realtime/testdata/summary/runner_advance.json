@@ -1,7 +1,7 @@
 {
   "envelope": {
     "gameId": "2026-S1-G0457",
-    "seq": 23,
+    "seq": 25,
     "type": "runner_advance",
     "category": "running",
     "importance": 1,
@@ -41,7 +41,7 @@
   },
   "summary": {
     "g": "2026-S1-G0457",
-    "seq": 23,
+    "seq": 25,
     "t": "runner_advance",
     "imp": 1,
     "txt": "Example narration for runner_advance.",

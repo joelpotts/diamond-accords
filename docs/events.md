@@ -131,6 +131,8 @@ Reserved types have their names fixed now; the story listed adds the payload. De
 | [`inning_start`](#inning_start) | game | 1 | A half-inning begins. |
 | [`inning_end`](#inning_end) | game | 1 | A half-inning ends, with its line-score totals. |
 | [`game_end`](#game_end) | game | 3 | The game is over. |
+| [`pitcher_rattled`](#pitcher_rattled) | at_bat | 1 | The pitcher crossed the rattled threshold (E24.2); no values are exposed. Checked at the start of each plate appearance, it comes right before the plate_appearance_start. |
+| [`pitcher_settled`](#pitcher_settled) | at_bat | 1 | A rattled pitcher settled down again (E24.2); no values are exposed. Like pitcher_rattled, right before a plate_appearance_start. |
 | [`plate_appearance_start`](#plate_appearance_start) | at_bat | 1 | A batter comes up. |
 | [`pitch`](#pitch) | pitch | 0 | One pitch and its result. Routine pitches have importance 0. |
 | [`pickoff_attempt`](#pickoff_attempt) | pitch | 1 | The pitcher throws over to a base before a pitch (E2b.5); not a pitch. A pickoff (out) has importance 2. |
@@ -346,6 +348,34 @@ The game is over. Category `game`, importance 3. Go type `events.GameEnd`.
   "innings": 9,
   "winnerTeamId": "t_1",
   "walkOff": true
+}
+```
+
+### pitcher_rattled
+
+The pitcher crossed the rattled threshold (E24.2); no values are exposed. Checked at the start of each plate appearance, it comes right before the plate_appearance_start. Category `at_bat`, importance 1. Go type `events.PitcherRattled`.
+
+| Field | Type | Description |
+|---|---|---|
+| `pitcherId` | PlayerId | the pitcher |
+
+```json
+{
+  "pitcherId": "p_2210"
+}
+```
+
+### pitcher_settled
+
+A rattled pitcher settled down again (E24.2); no values are exposed. Like pitcher_rattled, right before a plate_appearance_start. Category `at_bat`, importance 1. Go type `events.PitcherSettled`.
+
+| Field | Type | Description |
+|---|---|---|
+| `pitcherId` | PlayerId | the pitcher |
+
+```json
+{
+  "pitcherId": "p_2210"
 }
 ```
 

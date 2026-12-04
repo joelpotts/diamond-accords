@@ -117,7 +117,7 @@ var registry = [NumAttrs]AttrDef{
 	Movement:    std(Movement, "Movement", GroupPitching, "Weak contact, whiffs"),
 	Control:     std(Control, "Control", GroupPitching, "Strike-zone rate, walk rate, HBP"),
 	Stamina:     abilityOnly(std(Stamina, "Stamina", GroupPitching, "Ability-only: how many times a game some pitcher abilities fire (Workhorse)")),
-	Composure:   std(Composure, "Composure", GroupPitching, "Performance with runners on or in high leverage"),
+	Composure:   std(Composure, "Composure", GroupPitching, "Pitchers: how much a bad inning rattles them (high shrugs it off)"),
 	Holding:     std(Holding, "Holding", GroupPitching, "Holding runners, pickoffs"),
 	Durability:  abilityOnly(std(Durability, "Durability", GroupGeneral, "Ability-only: how often some abilities bounce back (Second Wind)")),
 	Consistency: std(Consistency, "Consistency", GroupGeneral, "Day-to-day variance"),

@@ -137,6 +137,21 @@ func (r *Roster) Eff(id domain.PlayerID, attr domain.AttrID) float64 {
 	return r.mods.Attr(mods.Ref{ID: id, Side: e.side, Slot: e.slot}, attr, base)
 }
 
+// Peek is Eff without marking the modifiers as having changed a roll (no
+// *_active tag, no debug entry): for engine bookkeeping such as E24.2's
+// rattled check, which changes no roll.
+func (r *Roster) Peek(id domain.PlayerID, attr domain.AttrID) float64 {
+	e := r.players[id]
+	if e == nil {
+		return 0
+	}
+	base := e.p.Attrs.Get(attr)
+	if r.mods == nil {
+		return float64(base)
+	}
+	return r.mods.Peek(mods.Ref{ID: id, Side: e.side, Slot: e.slot}, attr, base)
+}
+
 // Param is a sim parameter's effective value.
 func (r *Roster) Param(key string) float64 {
 	if r.mods == nil {
@@ -169,6 +184,10 @@ type PitchView struct {
 	// ClutchShift is added to the batter's effective Contact, Power and Eye:
 	// (effective Clutch − 50) × pressure.clutchK in a pressure PA, else 0.
 	ClutchShift float64
+	// PitcherShift is added to the pitcher's effective Control and Movement
+	// (E24.2, Rattled): calmBonus − k × load × shield. Set only on the view
+	// handed to the pitch model; 0 on the running game's views.
+	PitcherShift float64
 }
 
 // clutched reports whether the pressure shift applies to an attribute:

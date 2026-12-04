@@ -1,7 +1,7 @@
 {
   "envelope": {
     "gameId": "2026-S1-G0457",
-    "seq": 15,
+    "seq": 17,
     "type": "diving_play",
     "category": "play",
     "importance": 2,
@@ -40,7 +40,7 @@
   },
   "summary": {
     "g": "2026-S1-G0457",
-    "seq": 15,
+    "seq": 17,
     "t": "diving_play",
     "imp": 2,
     "txt": "Example narration for diving_play.",

@@ -309,15 +309,28 @@ func (t *Table) EventEmitted() {
 // that target p (by ID, team side or everyone) and whose conditions hold,
 // then clamped to the attribute's range. Unrounded.
 func (t *Table) Attr(p Ref, attr domain.AttrID, base int) float64 {
+	v, applied := t.attr(p, attr, base)
+	t.touch(applied)
+	return v
+}
+
+// Peek is Attr without recording the modifiers as having changed a value:
+// for reads that only decide engine bookkeeping (E24.2's broadcast check),
+// so they don't tag events or fill the debug list.
+func (t *Table) Peek(p Ref, attr domain.AttrID, base int) float64 {
+	v, _ := t.attr(p, attr, base)
+	return v
+}
+
+func (t *Table) attr(p Ref, attr domain.AttrID, base int) (float64, []*Active) {
 	if len(t.active) == 0 {
-		return float64(base)
+		return float64(base), nil
 	}
 	var c *cacheVal
 	if p.Slot >= 0 && p.Slot < MaxPlayers {
 		c = &t.cache[p.Slot*int(domain.NumAttrs)+int(attr)]
 		if c.version == t.version {
-			t.touch(c.applied)
-			return c.v
+			return c.v, c.applied
 		}
 	}
 	def := attr.Def()
@@ -328,8 +341,7 @@ func (t *Table) Attr(p Ref, attr domain.AttrID, base int) float64 {
 	if c != nil {
 		*c = cacheVal{version: t.version, v: v, applied: applied}
 	}
-	t.touch(applied)
-	return v
+	return v, applied
 }
 
 // Param is a sim parameter's effective value: its neutral value changed by

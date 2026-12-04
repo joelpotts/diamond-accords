@@ -1,7 +1,7 @@
 {
   "envelope": {
     "gameId": "2026-S1-G0457",
-    "seq": 11,
+    "seq": 13,
     "type": "fielded",
     "category": "play",
     "importance": 0,
@@ -40,7 +40,7 @@
   },
   "summary": {
     "g": "2026-S1-G0457",
-    "seq": 11,
+    "seq": 13,
     "t": "fielded",
     "imp": 0,
     "txt": "Example narration for fielded.",

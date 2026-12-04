@@ -16,7 +16,7 @@ const committed = "../../../config/sim.yaml"
 // The version of the committed config/sim.yaml. When you change a constant
 // on purpose, update this string in the same commit: it is the version new
 // games will record.
-const committedVersion = "0.9.0+70de07fa6c4b"
+const committedVersion = "0.10.0+0ecd84d060cb"
 
 func TestLoadCommittedConfig(t *testing.T) {
 	c, err := Load(committed)
@@ -120,6 +120,12 @@ func TestErrorsNameTheKeyPath(t *testing.T) {
 		{"version 0", "version: 1", "version: 0", []string{"version: 0, want >= 1"}},
 		{"missing clutchK", "clutchK: 0.30", "clutchk: 0.30", []string{"pressure.clutchK: missing", "pressure.clutchk: unknown key"}},
 		{"negative clutchK", "clutchK: 0.30", "clutchK: -0.1", []string{"pressure.clutchK: -0.1, want >= 0"}},
+		{"old composureK", "  rattle:\n", "  composureK: 0.2\n  rattle:\n", []string{"pitch.composureK: unknown key"}},
+		{"missing rattle", "  rattle:\n", "  rattl:\n", []string{"pitch.rattle: missing", "pitch.rattl: unknown key"}},
+		{"negative rattle hit", "    hit: 1.0\n", "    hit: -1.0\n", []string{"pitch.rattle.hit: -1, want >= 0"}},
+		{"inningCarry above 1", "inningCarry: 0.5", "inningCarry: 1.5", []string{"pitch.rattle.inningCarry: 1.5, want a value in [0, 1]"}},
+		{"settledAt above rattledAt", "settledAt: 2.0", "settledAt: 5.0", []string{"pitch.rattle: settledAt 5, rattledAt 4, max 6: want 0 < settledAt < rattledAt <= max"}},
+		{"rattledAt above max", "rattledAt: 4.0", "rattledAt: 7.0", []string{"want 0 < settledAt < rattledAt <= max"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

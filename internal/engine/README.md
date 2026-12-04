@@ -216,9 +216,30 @@ Each team's pitcher (its player at position P) pitches the whole game and bats i
          − locationPenalty × (distance from the middle of the zone − 0.8)
      ```
 
-With runners in scoring position, the pitcher's Control and Movement shift by `(Composure − 50) × composureK`.
+**Rattled (E24.2).** Each pitcher has a hidden rattle level `R` (engine state in `Game.rattle`, never in events, snapshots or hook contexts; no randomness, so a replay rebuilds it). It starts at 0 and moves after every engine event (`Game.emit` → `observeRattle`) for the pitcher of the fielding team, clamped to `[0, max]`:
 
-**Pressure (E24.1).** A plate appearance is a pressure PA when it starts in the 7th inning or later with the score within one run (extra innings included), or with two outs and a runner on second or third. It's decided once, in `paStart` before the `PlateAppearanceStart` hooks (`GameState.Pressure`, `GameState.IsPressure`; conditions read `state.Pressure`), and holds for the whole PA even if a steal or a wild pitch changes the state; it's false between PAs. In a pressure PA the batter's effective Contact, Power and Eye move by `(effective Clutch − 50) × pressure.clutchK` (0.30: Clutch 100 gives +15), added after `Eff`, unclamped and unrounded like the Composure shift. The engine computes it per pitch (`PitchView.ClutchShift`, copied to `PlayView`), so a `ThisPitch` Clutch modifier counts; resolvers read those three attributes through `view.BatterEff`. Clutch is symmetric around 50, so the all-average league is unchanged; no event carries a pressure flag (narration derives `late_close`, `risp` and `two_outs` from the state).
+| Event | Change to `R` (`pitch.rattle`) |
+|---|---|
+| `hit` (single, double, triple) | `+hit` (1.0) |
+| `home_run` | `+homeRun` (2.5); its runs add `+run` each through `run_scored` |
+| `walk`, `hit_by_pitch` | `+walk` (1.0) |
+| `error` (always the fielding team's) | `+error` (0.5) |
+| `run_scored` (earned or not) | `+run` (1.0) |
+| each out recorded (the `OutsRecorded` counter, so a double play is two) | `−outRelief` (0.75) |
+| the end of a half-inning they pitched | `R × inningCarry` (0.5) |
+
+Wild pitches, passed balls and steals don't move `R` themselves (a run scoring on one does). On each pitch the load is `L = min(R + risp × [runner on 2nd or 3rd], max)` and the pitcher's effective Control and Movement both move by
+
+```
+shield = clamp((100 − Composure) / 50, 0, 2)    // effective Composure: 50 -> 1, 80 -> 0.4, 100 -> 0
+shift  = calmBonus − k × L × shield             // k 1.5, calmBonus 2.3
+```
+
+added after `Eff`, unclamped and unrounded (`PitchView.PitcherShift`, set only on the view handed to the pitch model, so a Composure modifier is active on pitches, not on pickoffs or steals). More Composure never lowers the shift; more load never raises it; Composure 100 always gets `calmBonus`. `calmBonus` is measured so the average pitcher's mean shift is about 0 (`TestRattleNeutralOnAverage`, `docs/calibration.md`). This replaced the old runners-in-scoring-position Composure rule (`composureK`).
+
+At the start of each plate appearance, before the `PlateAppearanceStart` hooks, the engine compares the felt load `F = L × shield` with two thresholds: `F ≥ rattledAt` (4.0) emits `pitcher_rattled` and marks the pitcher; a marked pitcher with `F ≤ settledAt` (2.0) emits `pitcher_settled`. The events carry only `pitcherId`, alternate per pitcher, and come right before the `plate_appearance_start` (only that PA's hook events between). The check reads Composure with `Roster.Peek`, so it never tags an event as ability-active. Abilities can't read `R` (no `actor.IsRattled` yet).
+
+**Pressure (E24.1).** A plate appearance is a pressure PA when it starts in the 7th inning or later with the score within one run (extra innings included), or with two outs and a runner on second or third. It's decided once, in `paStart` before the `PlateAppearanceStart` hooks (`GameState.Pressure`, `GameState.IsPressure`; conditions read `state.Pressure`), and holds for the whole PA even if a steal or a wild pitch changes the state; it's false between PAs. In a pressure PA the batter's effective Contact, Power and Eye move by `(effective Clutch − 50) × pressure.clutchK` (0.30: Clutch 100 gives +15), added after `Eff`, unclamped and unrounded like the Rattled shift. The engine computes it per pitch (`PitchView.ClutchShift`, copied to `PlayView`), so a `ThisPitch` Clutch modifier counts; resolvers read those three attributes through `view.BatterEff`. Clutch is symmetric around 50, so the all-average league is unchanged; no event carries a pressure flag (narration derives `late_close`, `risp` and `two_outs` from the state).
 
 ## The running game (E2b.5, E2b.6)
 

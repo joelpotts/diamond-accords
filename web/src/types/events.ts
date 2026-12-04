@@ -174,6 +174,16 @@ export interface GameEnd {
   walkOff: boolean
 }
 
+export interface PitcherRattled {
+  /** the pitcher */
+  pitcherId: PlayerId
+}
+
+export interface PitcherSettled {
+  /** the pitcher */
+  pitcherId: PlayerId
+}
+
 export interface PlateAppearanceStart {
   /** batter */
   batterId: PlayerId
@@ -591,6 +601,8 @@ export interface EventPayloads {
   inning_start: InningStart
   inning_end: InningEnd
   game_end: GameEnd
+  pitcher_rattled: PitcherRattled
+  pitcher_settled: PitcherSettled
   plate_appearance_start: PlateAppearanceStart
   pitch: Pitch
   pickoff_attempt: PickoffAttempt

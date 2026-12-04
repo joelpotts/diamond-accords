@@ -61,6 +61,8 @@ var Catalog = []TypeInfo{
 	}),
 	mvp(CategoryGame, 3, "The game is over.", GameEnd{Away: 3, Home: 4, Innings: 9, WinnerTeamID: "t_1", WalkOff: true}),
 
+	mvp(CategoryAtBat, 1, "The pitcher crossed the rattled threshold (E24.2); no values are exposed. Checked at the start of each plate appearance, it comes right before the plate_appearance_start.", PitcherRattled{PitcherID: "p_2210"}),
+	mvp(CategoryAtBat, 1, "A rattled pitcher settled down again (E24.2); no values are exposed. Like pitcher_rattled, right before a plate_appearance_start.", PitcherSettled{PitcherID: "p_2210"}),
 	mvp(CategoryAtBat, 1, "A batter comes up.", PlateAppearanceStart{BatterID: "p_1042", PitcherID: "p_2210", LineupSlot: 3}),
 
 	mvp(CategoryPitch, 0, "One pitch and its result. Routine pitches have importance 0.", Pitch{

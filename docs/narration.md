@@ -51,6 +51,8 @@ Other namespaces: `color` (color lines, E4b.5), `custom.<subtype>`, `ability.<id
 
 **Game flow, running and colour (E4b.5).** `gameflow.yaml` (`game_start`, `lineups_announced`, `inning_start`, `inning_end`, `game_end`, with `inning_phase`, `half_runs`, `end_reason` and `shutout` variants; `.Winner` and `.Loser` are the teams on `game_end`), `running.yaml` (`stolen_base`, `wild_pitch`, `passed_ball`) and `color.yaml` (milestones and tense spots, second lines at `colorChance` 0.3). Colour attaches to the event its tag fires on (`milestone` tags fire on exactly one event, from events already seen); the tense-spot lines add an `event` filter (`plate_appearance_start`, `inning_start`) so they aren't spread over every pitch. Colour lands on about 7% of plate appearances (`TestColourAndGameFlowInGames`).
 
+**Rattled (E24.2).** `composure.yaml` has `pitcher_rattled` (6 lines) and `pitcher_settled` (5), with `fallback.pitcher_rattled` and `fallback.pitcher_settled` in `fallback.yaml`. Their only field is `.Pitcher`; the lines say that it happened, never why or by how much (no value is in the event).
+
 **Custom-event content (E4b.6).** Where the lines are and what is guaranteed:
 - `weather.yaml`: the `weather_report` (one filtered entry per `wind` tag, at least 10 lines) and wind colour after a fly ball (`color` with `wind: [blowing_out]` or `[blowing_in]` and `hit_type: [fly]`). It is always 72 degrees, and a test fails on any other temperature.
 - `flavor.yaml`: at least 5 lines per `flavor.<id>` key, 3 per `flavor.<id>.end`, and two generic `custom.flavor_event` lines per `flavor_kind` for an event that ships without its own.

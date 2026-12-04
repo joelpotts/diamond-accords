@@ -673,7 +673,8 @@ func TestGrudgeHolderInGames(t *testing.T) {
 					}
 				}
 			case events.Pitch:
-				swung := p.Result == events.ResultSwingingStrike || p.Result == events.ResultFoul || p.Result == events.ResultInPlay
+				// A bunt reads Bunting, not Contact (E2b.6).
+				swung := !p.Bunt && (p.Result == events.ResultSwingingStrike || p.Result == events.ResultFoul || p.Result == events.ResultInPlay)
 				_, isCursed := cursed[p.BatterID]
 				hasCurse := false
 				if ev.Debug != nil {

@@ -266,6 +266,76 @@ export const sampleEvents = [
   {
     "gameId": "2026-S1-G0457",
     "seq": 7,
+    "type": "pitcher_rattled",
+    "category": "at_bat",
+    "importance": 1,
+    "simTime": {
+      "inning": 6,
+      "half": "top",
+      "pitchOfPA": 4
+    },
+    "payload": {
+      "pitcherId": "p_2210"
+    },
+    "state": {
+      "inning": 6,
+      "half": "top",
+      "outs": 1,
+      "balls": 1,
+      "strikes": 2,
+      "bases": [
+        "p_1001",
+        null,
+        null
+      ],
+      "score": {
+        "away": 3,
+        "home": 2
+      },
+      "batterId": "p_1042",
+      "pitcherId": "p_2210",
+      "pitchCount": 87
+    },
+    "source": "engine"
+  },
+  {
+    "gameId": "2026-S1-G0457",
+    "seq": 8,
+    "type": "pitcher_settled",
+    "category": "at_bat",
+    "importance": 1,
+    "simTime": {
+      "inning": 6,
+      "half": "top",
+      "pitchOfPA": 4
+    },
+    "payload": {
+      "pitcherId": "p_2210"
+    },
+    "state": {
+      "inning": 6,
+      "half": "top",
+      "outs": 1,
+      "balls": 1,
+      "strikes": 2,
+      "bases": [
+        "p_1001",
+        null,
+        null
+      ],
+      "score": {
+        "away": 3,
+        "home": 2
+      },
+      "batterId": "p_1042",
+      "pitcherId": "p_2210",
+      "pitchCount": 87
+    },
+    "source": "engine"
+  },
+  {
+    "gameId": "2026-S1-G0457",
+    "seq": 9,
     "type": "plate_appearance_start",
     "category": "at_bat",
     "importance": 1,
@@ -302,7 +372,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 8,
+    "seq": 10,
     "type": "pitch",
     "category": "pitch",
     "importance": 0,
@@ -354,7 +424,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 9,
+    "seq": 11,
     "type": "pickoff_attempt",
     "category": "pitch",
     "importance": 1,
@@ -393,7 +463,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 10,
+    "seq": 12,
     "type": "ball_in_play",
     "category": "play",
     "importance": 1,
@@ -436,7 +506,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 11,
+    "seq": 13,
     "type": "fielded",
     "category": "play",
     "importance": 0,
@@ -473,7 +543,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 12,
+    "seq": 14,
     "type": "throw",
     "category": "play",
     "importance": 2,
@@ -514,7 +584,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 13,
+    "seq": 15,
     "type": "catch",
     "category": "play",
     "importance": 2,
@@ -551,7 +621,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 14,
+    "seq": 16,
     "type": "error",
     "category": "play",
     "importance": 2,
@@ -587,7 +657,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 15,
+    "seq": 17,
     "type": "diving_play",
     "category": "play",
     "importance": 2,
@@ -624,7 +694,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 16,
+    "seq": 18,
     "type": "strikeout",
     "category": "outcome",
     "importance": 1,
@@ -661,7 +731,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 17,
+    "seq": 19,
     "type": "walk",
     "category": "outcome",
     "importance": 1,
@@ -697,7 +767,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 18,
+    "seq": 20,
     "type": "hit_by_pitch",
     "category": "outcome",
     "importance": 1,
@@ -733,7 +803,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 19,
+    "seq": 21,
     "type": "hit",
     "category": "outcome",
     "importance": 2,
@@ -771,7 +841,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 20,
+    "seq": 22,
     "type": "home_run",
     "category": "outcome",
     "importance": 3,
@@ -809,7 +879,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 21,
+    "seq": 23,
     "type": "out",
     "category": "outcome",
     "importance": 2,
@@ -852,7 +922,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 22,
+    "seq": 24,
     "type": "sacrifice",
     "category": "outcome",
     "importance": 1,
@@ -888,7 +958,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 23,
+    "seq": 25,
     "type": "runner_advance",
     "category": "running",
     "importance": 1,
@@ -926,7 +996,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 24,
+    "seq": 26,
     "type": "run_scored",
     "category": "running",
     "importance": 2,
@@ -964,7 +1034,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 25,
+    "seq": 27,
     "type": "stolen_base",
     "category": "running",
     "importance": 2,
@@ -1002,7 +1072,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 26,
+    "seq": 28,
     "type": "caught_stealing",
     "category": "running",
     "importance": 2,
@@ -1041,7 +1111,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 27,
+    "seq": 29,
     "type": "wild_pitch",
     "category": "running",
     "importance": 1,
@@ -1077,7 +1147,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 28,
+    "seq": 30,
     "type": "passed_ball",
     "category": "running",
     "importance": 1,
@@ -1113,7 +1183,7 @@ export const sampleEvents = [
   },
   {
     "gameId": "2026-S1-G0457",
-    "seq": 29,
+    "seq": 31,
     "type": "custom",
     "category": "custom",
     "importance": 1,
