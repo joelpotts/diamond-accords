@@ -11,6 +11,7 @@ import (
 	"baseball-sim/internal/domain"
 	"baseball-sim/internal/offseason"
 	"baseball-sim/internal/store/db"
+	"baseball-sim/internal/teamabilities"
 )
 
 // IsRevealed reports whether season's Reveal has run (E19.6).
@@ -103,6 +104,8 @@ type RevealTeamView struct {
 	FallbackFrom              string   // the drawn item's name, when a different candidate applied
 	DrawnFrom                 []string // the team's candidates' names, slot order
 	Changes                   []offseason.Change
+	// TeamAbilities are the team's grants for the next season (E21.3).
+	TeamAbilities []teamabilities.Grant
 }
 
 // OffseasonReveal reads a season's published Reveal: nil before it ran,
@@ -112,10 +115,15 @@ type RevealTeamView struct {
 func (s *Store) OffseasonReveal(ctx context.Context, season string) (*RevealView, error) {
 	var v *RevealView
 	err := s.readTx(ctx, func(q *db.Queries) error {
-		if _, err := q.GetSeason(ctx, season); errors.Is(err, sql.ErrNoRows) {
+		row, err := q.GetSeason(ctx, season)
+		if errors.Is(err, sql.ErrNoRows) {
 			return fmt.Errorf("%w: season %s", ErrNotFound, season)
 		} else if err != nil {
 			return err
+		}
+		seasonNumber := 0
+		if row.Number != nil {
+			seasonNumber = int(*row.Number)
 		}
 		rev, err := q.GetOffseasonReveal(ctx, season)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -196,6 +204,19 @@ func (s *Store) OffseasonReveal(ctx context.Context, season string) (*RevealView
 				}
 			}
 			v.Teams[i].Changes = append(v.Teams[i].Changes, c)
+		}
+		if n := seasonNumber; n > 0 {
+			grants, err := TeamAbilityGrants(ctx, q, n+1)
+			if err != nil {
+				return err
+			}
+			for i := range v.Teams {
+				for _, g := range grants {
+					if string(g.TeamID) == v.Teams[i].Team.ID {
+						v.Teams[i].TeamAbilities = append(v.Teams[i].TeamAbilities, g)
+					}
+				}
+			}
 		}
 		_, resets, err := loadHopperResets(ctx, q)
 		if err != nil {

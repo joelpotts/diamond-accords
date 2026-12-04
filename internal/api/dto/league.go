@@ -8,6 +8,7 @@ import (
 	"baseball-sim/internal/domain/ratings"
 	"baseball-sim/internal/league/standings"
 	"baseball-sim/internal/store"
+	"baseball-sim/internal/teamabilities"
 )
 
 // The league pages' public types (E12.6). None holds a domain.Attributes or
@@ -89,7 +90,9 @@ type TeamDetail struct {
 	Park         string        `json:"park"`
 	Season       string        `json:"season"`
 	Lineup       []LineupEntry `json:"lineup"`
-	PitcherID    string        `json:"pitcherId,omitempty"`
+	// TeamAbilities are the team's abilities for the season (E21.3).
+	TeamAbilities []TeamAbilityDTO `json:"teamAbilities"`
+	PitcherID     string           `json:"pitcherId,omitempty"`
 	// Stats are absent while the season's stats are sealed (E17.1), and so
 	// are the lineup's season lines; Sealed and UnsealsAt say so.
 	Stats     *TeamStats `json:"stats,omitempty"`
@@ -401,6 +404,8 @@ type StandingsRow struct {
 	Diff   *int     `json:"diff,omitempty"`
 	Streak string   `json:"streak"` // "W3", "L2", or ""
 	Last10 []string `json:"last10"`
+	// TeamAbilities are the team's abilities for the season (E21.3).
+	TeamAbilities []TeamAbilityDTO `json:"teamAbilities"`
 }
 
 // StandingsDivision is a division's teams, best first.
@@ -430,6 +435,10 @@ type StandingsOptions struct {
 	Sealed    bool
 	UnsealsAt *string
 	H2H       standings.HeadToHead
+	// TeamAbilities are the season's grants (E21.3) and TeamNames every
+	// team's full name, for the badges.
+	TeamAbilities []teamabilities.Grant
+	TeamNames     map[string]string
 }
 
 // HeadToHeadOf is the store's pair records as a standings.HeadToHead.
@@ -531,6 +540,7 @@ func NewStandings(season string, rows []store.StandingRow, opts StandingsOptions
 			if row.Last10 == nil {
 				row.Last10 = []string{}
 			}
+			row.TeamAbilities = TeamAbilityBadges(opts.TeamAbilities, r.Team.ID, opts.TeamNames)
 			div.Teams = append(div.Teams, row)
 		}
 		if n := len(out.Leagues); n == 0 || out.Leagues[n-1].Name != g[0].LeagueName {

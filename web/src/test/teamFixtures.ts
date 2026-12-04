@@ -134,6 +134,7 @@ export function teamDetail(): TeamDetailDTO {
     ...TEAM_REF,
     league: 'L1',
     division: 'D1',
+    teamAbilities: [],
     leagueName: 'Atlantic League',
     divisionName: 'North',
     record: { w: 7, l: 3 },

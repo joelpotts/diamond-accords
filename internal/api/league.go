@@ -12,6 +12,7 @@ import (
 	"baseball-sim/internal/api/httpx"
 	"baseball-sim/internal/config"
 	"baseball-sim/internal/store"
+	"baseball-sim/internal/teamabilities"
 )
 
 // LeagueReader serves the league pages' reads (*store.Store; fakes in
@@ -98,6 +99,29 @@ func (s *server) seal(ctx context.Context, season string) (sealed bool, unsealsA
 	return true, si.UnsealsAt, nil
 }
 
+// teamAbilities is a season's team ability grants (E21.3, from its config)
+// and, when there are any, every team's full name ("City Name") for the
+// badges' {opponent}.
+func (s *server) teamAbilities(ctx context.Context, season string) ([]teamabilities.Grant, map[string]string, error) {
+	si, err := s.deps.League.Season(ctx, season)
+	if err != nil {
+		return nil, nil, leagueErr(err)
+	}
+	grants := dto.SeasonTeamAbilities(si.Config)
+	if len(grants) == 0 {
+		return nil, nil, nil
+	}
+	rows, err := s.deps.League.SeasonStandings(ctx, season)
+	if err != nil {
+		return nil, nil, err
+	}
+	names := make(map[string]string, len(rows))
+	for _, r := range rows {
+		names[r.Team.ID] = r.Team.City + " " + r.Team.Name
+	}
+	return grants, names, nil
+}
+
 // cached sets a league read's max-age. In APP_ENV=dev it is no-cache
 // instead, so a change made from the admin panel (the seal toggle,
 // fast-forwarded games) shows on the next page load.
@@ -127,10 +151,15 @@ func (s *server) getTeam(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	grants, names, err := s.teamAbilities(r.Context(), season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	out := dto.TeamDetail{
 		TeamSummary: dto.TeamSummary{TeamRef: dto.NewTeamRef(tp.TeamRef), League: tp.LeagueID, Division: tp.DivisionID},
 		Park:        tp.Park, Season: season, Lineup: []dto.LineupEntry{},
-		Sealed: sealed, UnsealsAt: unsealsAt,
+		Sealed: sealed, UnsealsAt: unsealsAt, TeamAbilities: dto.TeamAbilityBadges(grants, tp.ID, names),
 	}
 	if !sealed {
 		bt, pt, err := s.deps.League.TeamSeasonLines(r.Context(), tp.ID, season)
@@ -482,9 +511,14 @@ func (s *server) getStandings(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	grants, names, err := s.teamAbilities(r.Context(), season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	s.cached(w, 15)
 	httpx.WriteJSON(w, http.StatusOK, dto.NewStandings(season, rows,
-		dto.StandingsOptions{Sealed: sealed, UnsealsAt: unsealsAt, H2H: dto.HeadToHeadOf(recs)}))
+		dto.StandingsOptions{Sealed: sealed, UnsealsAt: unsealsAt, H2H: dto.HeadToHeadOf(recs), TeamAbilities: grants, TeamNames: names}))
 }
 
 // getHeadToHead is every pair's record this season (E17.2): wins and losses

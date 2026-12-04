@@ -9,6 +9,7 @@ import (
 	"baseball-sim/internal/domain"
 	"baseball-sim/internal/offseason"
 	"baseball-sim/internal/store"
+	"baseball-sim/internal/teamabilities"
 )
 
 // RevealDTO is Sunday's published Reveal (E19.6): every team in reveal
@@ -34,7 +35,7 @@ type RevealTeamDTO struct {
 	Item        *RevealChangeDTO `json:"item"`        // null for a Hoppered team
 	Settlement  *RevealChangeDTO `json:"settlement"`  // null until E21.2
 	Gear        []GearChangeDTO  `json:"gear"`        // the item's gear changes (E20.2), in ledger order
-	TeamAbility any              `json:"teamAbility"` // null until E21.3
+	TeamAbility *TeamAbilityDTO  `json:"teamAbility"` // the team's ability for next season (E21.3), or null
 }
 
 // RevealChangeDTO is an item and what it changed.
@@ -181,6 +182,7 @@ func NewRevealDTO(v *store.RevealView, names map[string]store.PlayerName) *Revea
 	}
 	for _, t := range v.Teams {
 		td := RevealTeamDTO{Team: NewTeamRef(t.Team), Rank: t.Rank, Gear: GearChanges(t.Changes, v.TeamsByID, v.AbilityNames, names)}
+		td.TeamAbility = revealTeamAbility(t.TeamAbilities, v.TeamsByID)
 		if !t.Hoppered && t.ItemID != "" {
 			td.Item = &RevealChangeDTO{ItemID: t.ItemID, Name: t.Name, Description: t.Description,
 				DrawnFrom: append([]string{}, t.DrawnFrom...), FallbackFrom: t.FallbackFrom,
@@ -319,4 +321,23 @@ func grade(ps []domain.PitchType, kind string) int {
 // order (positions aside).
 func sameOrder(a, b []domain.LineupSlot) bool {
 	return slices.EqualFunc(a, b, func(x, y domain.LineupSlot) bool { return x.PlayerID == y.PlayerID })
+}
+
+// revealTeamAbility is a team's ability for next season in its Reveal
+// entry (E21.3): the first grant not from a Settlement (those show with
+// the Settlement), by ability ID; nil for none.
+func revealTeamAbility(grants []teamabilities.Grant, teams map[string]store.TeamRef) *TeamAbilityDTO {
+	names := map[string]string{}
+	for id, t := range teams {
+		names[id] = t.City + " " + t.Name
+	}
+	for _, g := range grants {
+		if g.Source == "settlement" {
+			continue
+		}
+		if d, ok := TeamAbilityBadge(g, names); ok {
+			return &d
+		}
+	}
+	return nil
 }
