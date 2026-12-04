@@ -27,6 +27,7 @@ const (
 	Running    = "running"
 	Chaos      = "chaos" // random attempts: steals, pickoff throws, bunts
 	Narration  = "narration"
+	Form       = "form" // daily form offsets, drawn once at game start (E24.3)
 )
 
 // HookStream is the stream name for a hook, e.g. "hook:clutch_gene".

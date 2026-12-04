@@ -111,6 +111,7 @@ func TestInvalidDefinitions(t *testing.T) {
 		"bad arm.when":           {"owner: batter", "owner: batter\n  arm: { on: strikeout, when: \"event.Nope\" }", "arm.when"},
 		"arm key":                {"owner: batter", "owner: batter\n  arm: { on: strikeout, if: x }", "unknown key arm.if"},
 		"ability-only modifier":  {"attr: Contact", "attr: Stamina", "Stamina is read only by abilities, at game start (E24.4)"},
+		"Consistency modifier":   {"attr: Contact", "attr: Consistency", "Consistency is read once at game start (daily form, E24.3)"},
 	}
 	for name, c := range cases {
 		y := strings.Replace(valid, c.old, c.new, 1)

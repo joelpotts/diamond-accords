@@ -68,33 +68,33 @@ Afterwards:
 
 20,000 games, seed 1, the committed `sim.yaml`. The batted-ball rows (mean EV to pull%) and the Power extreme arrived with E2b.1; since E2b.2 the home runs come from the trajectory and the fences (`bip.model: physics`), since E2b.3 everything else from the fielder race, and since E2b.4 the runners from the runner race:
 
-**Calibration: PASS** · engine `0.10.0+0ecd84d060cb` · league avg · 20000 games (+4000 extremes) · seed 1
+**Calibration: PASS** · engine `0.11.0+1a762f013a9a` · league avg · 20000 games (+4000 extremes) · seed 1
 
 | Metric | Value | Target | Tolerance | Status |
 |---|---:|---:|---:|---|
-| BA | .245 | .245 | ±.010 | PASS |
+| BA | .246 | .245 | ±.010 | PASS |
 | OBP | .315 | .315 | ±.010 | PASS |
-| SLG | .405 | .405 | ±.015 | PASS |
+| SLG | .407 | .405 | ±.015 | PASS |
 | K% | 22.1% | 22.0% | ±2.0 | PASS |
-| BB% | 8.3% | 8.5% | ±2.0 | PASS |
-| HR/PA | 3.0% | 3.0% | ±0.5 | PASS |
-| BABIP | .291 | .290 | ±.010 | PASS |
-| runs/team/game | 4.48 | 4.40–4.70 | ±0.20 | PASS |
+| BB% | 8.4% | 8.5% | ±2.0 | PASS |
+| HR/PA | 3.1% | 3.0% | ±0.5 | PASS |
+| BABIP | .292 | .290 | ±.010 | PASS |
+| runs/team/game | 4.50 | 4.40–4.70 | ±0.20 | PASS |
 | pitches/PA | 3.82 | 3.90 | ±0.15 | PASS |
 | errors/game | 0.59 | 0.55 | ±0.15 | PASS |
 | pitches/game | 292 | 290–300 | ±15 | PASS |
-| mean EV (mph) | 89.10 | 87.00–90.00 | ±0.50 | PASS |
+| mean EV (mph) | 89.11 | 87.00–90.00 | ±0.50 | PASS |
 | GB% | 43.1% | 42.0%–46.0% | ±1.0 | PASS |
 | LD% | 22.6% | 19.0%–24.0% | ±1.0 | PASS |
-| FB% | 25.7% | 24.0%–30.0% | ±1.0 | PASS |
-| PU% | 8.6% | 7.0%–12.0% | ±1.0 | PASS |
-| barrel% | 5.5% | 5.0%–9.0% | ±1.0 | PASS |
+| FB% | 25.6% | 24.0%–30.0% | ±1.0 | PASS |
+| PU% | 8.7% | 7.0%–12.0% | ±1.0 | PASS |
+| barrel% | 5.6% | 5.0%–9.0% | ±1.0 | PASS |
 | pull% | 40.1% | 38.0%–45.0% | ±1.0 | PASS |
-| Contact90 BA | .387 | ≥ .290 | warn < .300 | PASS |
+| Contact90 BA | .388 | ≥ .290 | warn < .300 | PASS |
 | Contact30 BA | .193 | ≤ .210 | warn > .200 | PASS |
-| Power90-30 EV | 13.86 | ≥ 4.00 | warn < 5.00 | PASS |
+| Power90-30 EV | 13.89 | ≥ 4.00 | warn < 5.00 | PASS |
 
-Since E24.2 (Rattled) the pitchers' Control and Movement move with their rattle level; Contact 30 is off the warning line (.193; it was .200 before). The running game's rates are checked by `TestChaosRates` (engine), not this report: 0.98 steal attempts a team-game (78% safe), 0.072 pickoffs, 0.47 wild pitches and passed balls, 1.15 bunt attempts; of bunts in play 13% are hits and 12% popped up.
+Since E24.2 (Rattled) the pitchers' Control and Movement move with their rattle level, and since E24.3 every player has a daily form offset; Contact 30 is off the warning line (.193). The running game's rates are checked by `TestChaosRates` (engine), not this report: 0.98 steal attempts a team-game (78% safe), 0.072 pickoffs, 0.47 wild pitches and passed balls, 1.15 bunt attempts; of bunts in play 13% are hits and 12% popped up.
 
 ## The generated league
 
@@ -103,6 +103,16 @@ Since E24.2 (Rattled) the pitchers' Control and Movement move with their rattle 
 That's the fully random generation, not the constants: each team has one pitcher who throws every inning (Article IX), so 8 or 30 random pitchers decide a league's run environment, and the generated parks have random fences and factors. Random leagues also lean high-scoring, because a bad pitcher gives up more than a good one saves. The constants are tuned on the average league, where none of that applies. If a seeded league should be closer to the targets, that's a generation decision (or picking the league seed), not a calibration one.
 
 ## Changelog
+
+### 2026-12-04: daily form (E24.3)
+
+Engine `0.10.0+0ecd84d060cb` → `0.11.0+1a762f013a9a`. Each player gets one form offset per game, `round(clamp(N(0, sd), ±2 sd))` with `sd = 5 × (1 − Consistency/100)`, added to the 22 engine-read attributes on the 1-100 scale ([engine README](../internal/engine/README.md)). No constant retuned; `form.maxSD` 5.
+
+- **No other stream moved:** with `form.maxSD: 0` every engine golden was identical to the previous engine's apart from the version.
+- **The offsets** (`TestFormSpread`, 20,000 games, one player): Consistency 10 sd 4.29, 50 sd 2.39, 90 sd 0.56, 100 sd 0; means within ±0.03 of 0. (Rounding and the ±2 sd clamp make the sample SD a little under `sd`.)
+- **Average league, 20,000 games, seed 1** (before → after): BA .245 → .246, OBP .315 → .315, SLG .405 → .407, K% 22.1 → 22.1, BB% 8.3 → 8.4, HR/PA 3.0 → 3.1%, BABIP .291 → .292, R/G 4.48 → 4.50; the batted-ball rows moved by 0.1 at most. Every player is Consistency 50 there, so offsets are mean zero; the small rises come from the formulas' curvature (a good day helps a hitter more than a bad day of the same size hurts, e.g. home runs from a few more mph of exit velocity). `make calibrate-smoke` passes (2,000 games, so noisier: BA .246 → .246, OBP .316 → .316, SLG .405 → .408, K% 22.2 → 22.3, BB% 8.4 → 8.4, R/G 4.47 → 4.59, inside the 4.40–4.70 band).
+- **Generated league** (`--league generated --games 20000`, seed 1): BA .238 → .239, OBP .303 → .304, SLG .392 → .394, K% 23.6 → 23.6, BB% 7.7 → 7.7, R/G 4.22 → 4.25.
+- **Abilities** (`simcli abilities-report --games 4000`): the A/B pairs still pair (the same offsets with and without an ability). Three flags changed, each an ability near a threshold: Strikeout Artist is now *strong* (win% +2.5 ± 1.3 → +3.7 ± 1.4; the line is +3), Captain is now *weak* (win% +0.5 ± 0.4 → +0.1 ± 0.4), Bases-Loaded Calm is no longer *weak* (R/9 −.030 ± .023 is now its key rate).
 
 ### 2026-12-04: Rattled replaces the Composure rule (E24.2)
 

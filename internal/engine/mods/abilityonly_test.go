@@ -21,3 +21,13 @@ func TestNoModifiersOnAbilityOnlyAttributes(t *testing.T) {
 		t.Errorf("Contact: %v", err)
 	}
 }
+
+// Consistency sets the spread of daily form, drawn once at game start
+// (E24.3): a modifier on it is an error.
+func TestNoModifiersOnConsistency(t *testing.T) {
+	tb := mods.NewTable(nil, nil, nil)
+	err := tb.Add(mods.Modifier{ID: "x", Target: mods.Target{Who: mods.Player("p1"), Attr: "Consistency"}, Op: mods.OpAdd, Amount: 5, Duration: mods.ThisGame}, "o", 1)
+	if err == nil || !strings.Contains(err.Error(), "Consistency is read once at game start (daily form, E24.3): a modifier on it would do nothing") {
+		t.Errorf("Consistency: %v", err)
+	}
+}

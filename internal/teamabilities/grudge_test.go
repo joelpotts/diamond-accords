@@ -100,6 +100,7 @@ func TestGrudgeInGames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	c.Form.MaxSD = 0 // the probe compares with the setup's values: no daily form (E24.3)
 	for _, tt := range []struct {
 		name     string
 		hoppered bool

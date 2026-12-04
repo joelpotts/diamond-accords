@@ -161,6 +161,9 @@ func (t *Table) resolve(m Modifier) (attr domain.AttrID, isParam bool, prog *vm.
 		if def.AbilityOnly {
 			errs = append(errs, AbilityOnlyError(def.Key))
 		}
+		if def.ID == domain.Consistency {
+			errs = append(errs, ErrConsistencyModifier)
+		}
 	} else if _, ok := t.params[m.Target.Attr]; ok {
 		isParam = true
 	} else {
@@ -448,6 +451,11 @@ func (t *Table) TakeApplied() []Applied {
 }
 
 func clamp(v, lo, hi float64) float64 { return math.Min(math.Max(v, lo), hi) }
+
+// ErrConsistencyModifier rejects a modifier on Consistency: it sets the
+// spread of daily form, drawn once at game start (E24.3). The message
+// starts with the attribute's name, like AbilityOnlyError's.
+var ErrConsistencyModifier = errors.New("Consistency is read once at game start (daily form, E24.3): a modifier on it would do nothing") //nolint:staticcheck // ST1005: the attribute's name
 
 // AbilityOnlyError is the error for a modifier on an attribute only
 // abilities read, at game start (E24.4): the modifier would do nothing.

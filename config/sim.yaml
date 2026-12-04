@@ -301,6 +301,13 @@ pressure: # E24.1
   # Contact, Power and Eye move by (Clutch - 50) x clutchK (Clutch 100: +15).
   clutchK: 0.30
 
+form: # E24.3: daily form
+  # Each player gets one offset per game, added to every engine-read
+  # attribute on the 1-100 scale: f ~ N(0, sd), clamped to +-clampSDs x sd,
+  # rounded. sd = maxSD x (1 - Consistency/100): 50 -> 2.5, 90 -> 0.5.
+  maxSD: 5
+  clampSDs: 2
+
 hooks: # E8.1; E8.3 and E8.4 enforce them
   # Custom events one hook call may emit, and how deep hooks reacting to
   # custom events may chain.

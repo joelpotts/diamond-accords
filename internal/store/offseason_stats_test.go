@@ -20,7 +20,7 @@ func TestOffseasonStats(t *testing.T) {
 	gl := league(t, 4, 1, 2)
 	save(t, s, gl)
 	ctx := context.Background()
-	n := 24
+	n := 40 // E24.3: 24 games no longer held a walk-off loss
 	if testing.Short() {
 		n = 8
 	}

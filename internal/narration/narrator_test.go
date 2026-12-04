@@ -419,6 +419,7 @@ func TestNoRepeatInASimulatedGame(t *testing.T) {
 	files := repoFiles(t)
 	files["zz_variety.yaml"] = linesYAML("pitch.ball", 25)
 	lib := mustLoad(t, files)
+	total := 0
 	for seed := range uint64(20) {
 		setup, evs := simulatedGame(t, seed)
 		res := NarrateAll(lib, setup.Seed, NewDirectory(setup.Away, setup.Home), DefaultOptions(), evs)
@@ -434,9 +435,16 @@ func TestNoRepeatInASimulatedGame(t *testing.T) {
 			}
 			lastSeen[r.LineID] = i
 		}
-		if checked < 10 {
-			t.Fatalf("seed %d: only %d variety lines chosen", seed, checked)
+		// Not vacuous: every game uses some, and the 20 games plenty (a
+		// short game with few balls may use only a handful; seed 13 used 9
+		// after E24.3).
+		if checked == 0 {
+			t.Fatalf("seed %d: no variety lines chosen", seed)
 		}
+		total += checked
+	}
+	if total < 400 {
+		t.Fatalf("only %d variety lines chosen over 20 games", total)
 	}
 }
 

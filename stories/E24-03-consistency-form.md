@@ -9,13 +9,23 @@
 | **Blocks** | E19.2, E21.4, E22.2 |
 | **Plan refs** | M5 plan §1 (Unread attributes), §8.1, §8.4, §15 |
 | **Area** | engine |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As a fan, I want players to have good days and bad days, with steady players varying less than streaky ones, so that the same nine don't play exactly the same every game and a player's Consistency means something.
 
 ## Context
+
+**Revised 2026-12-04 (implemented):** differences from the text below.
+- **Built as specified:** `form:` (`maxSD` 5, `clampSDs` 2) after `pressure:`, `FormConstants` validated, `rng.Form`, `internal/engine/form.go` (`PlayerForm` with `Side` and `Slot` added for the debug view, `formOffset`, `formAttrs`, `Game.drawForm`, `Game.Form`), 18 draws away then home, `rosterEntry.form`, `mods.ErrConsistencyModifier` in `mods.Table` and `effects`, `simcli game --form`, `engine.CodeVersion` 0.11.0.
+- **Form goes into the base through `rosterEntry.base`,** which both `Roster.Eff` and E24.2's `Roster.Peek` use, so the rattled check sees a pitcher's Composure with form too.
+- **The `maxSD: 0` check:** all five engine goldens identical to the previous engine's apart from the version (done once, before regenerating).
+- **Goldens:** seeds 2, 3 and 4 first differ at the first pitch (seq 5), seed 1 at seq 21. **Seed 34 no longer goes to extra innings,** so the extras golden is now seed 12 (10 innings). Web fixture, gearless and narration goldens regenerated; `committedVersion` `0.11.0+1a762f013a9a`.
+- **The lint rule ST1005** (no capitalised error strings) is silenced on `ErrConsistencyModifier` with a reason: the message is the story's and starts with the attribute's name.
+- **Tests the new games exposed:** `TestOffseasonStats` (`internal/store`) plays 40 games instead of 24 (24 no longer held a walk-off loss for its non-vacuity check); `TestNoRepeatInASimulatedGame` (narration) guards against a vacuous check by the total over 20 games (≥ 400, about 670) and at least one per game, instead of 10 per game (seed 13 used 9); E21.4's `TestGrudgeInGames` probe compares with the setup's values, so it plays with `form.maxSD: 0`.
+- **The web replay tally** (`web/src/game/tally.ts`) disagreed with the server box score on the new fixture game: it counted a plate appearance cut short by the third out on a steal, and missed the out of a walk-off groundout (the state never shows it). It now mirrors `internal/stats/rules.go` for both (a separate `fix(web)` commit).
+- **Measured:** offset SDs 4.29, 2.39, 0.56 and 0 at Consistency 10, 50, 90, 100 (means within ±0.03); average league BA .245 → .246, SLG .405 → .407, HR/PA 3.0 → 3.1%, R/G 4.48 → 4.50; generated league R/G 4.22 → 4.25; three ability flags changed at their thresholds (Strikeout Artist strong, Captain weak, Bases-Loaded Calm no longer weak). All in `docs/calibration.md`.
 
 > **Revised 2026-12-04 (note):** since E24.2 Composure is read through Rattled (`Game.pitcherShift`, the pitcher's effective Composure on every pitch; `Roster.Peek` for the broadcast check), not with runners in scoring position: a daily-form change to Composure counts there.
 
