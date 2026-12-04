@@ -20,6 +20,17 @@ func (q *Queries) ClearGearHolder(ctx context.Context, serial string) error {
 	return err
 }
 
+const countLostAndFound = `-- name: CountLostAndFound :one
+SELECT COUNT(*) FROM gear WHERE holder_player_id IS NULL AND retired_into IS NULL
+`
+
+func (q *Queries) CountLostAndFound(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countLostAndFound)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getGear = `-- name: GetGear :one
 SELECT serial, type_id, number, name, slot, rarity, bonuses, ability_id, holder_player_id, made_for_player_id,
     acquired_season, source, retired_into, created_season
@@ -124,6 +135,56 @@ func (q *Queries) InsertGearEvent(ctx context.Context, arg InsertGearEventParams
 		arg.ChangeID,
 	)
 	return err
+}
+
+const listAbilitiesByIDs = `-- name: ListAbilitiesByIDs :many
+SELECT id, name, description, definition FROM abilities WHERE id IN (/*SLICE:ids*/?) ORDER BY id
+`
+
+type ListAbilitiesByIDsRow struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Definition  string `json:"definition"`
+}
+
+// Gear abilities' public entries (E20.3): the definition gives polarity and owner.
+func (q *Queries) ListAbilitiesByIDs(ctx context.Context, ids []string) ([]ListAbilitiesByIDsRow, error) {
+	query := listAbilitiesByIDs
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAbilitiesByIDsRow
+	for rows.Next() {
+		var i ListAbilitiesByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Description,
+			&i.Definition,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listActiveGear = `-- name: ListActiveGear :many
@@ -265,6 +326,55 @@ func (q *Queries) ListGearEvents(ctx context.Context, serial string) ([]GearEven
 	return items, nil
 }
 
+const listGearEventsBySerials = `-- name: ListGearEventsBySerials :many
+SELECT serial, seq, season_number, kind, from_player_id, to_player_id, from_team_id, to_team_id, source, change_id
+FROM gear_events WHERE serial IN (/*SLICE:serials*/?) ORDER BY serial, seq
+`
+
+func (q *Queries) ListGearEventsBySerials(ctx context.Context, serials []string) ([]GearEvent, error) {
+	query := listGearEventsBySerials
+	var queryParams []interface{}
+	if len(serials) > 0 {
+		for _, v := range serials {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:serials*/?", strings.Repeat(",?", len(serials))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:serials*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GearEvent
+	for rows.Next() {
+		var i GearEvent
+		if err := rows.Scan(
+			&i.Serial,
+			&i.Seq,
+			&i.SeasonNumber,
+			&i.Kind,
+			&i.FromPlayerID,
+			&i.ToPlayerID,
+			&i.FromTeamID,
+			&i.ToTeamID,
+			&i.Source,
+			&i.ChangeID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listGearMaxNumbers = `-- name: ListGearMaxNumbers :many
 SELECT type_id, CAST(MAX(number) AS INTEGER) AS max_number FROM gear GROUP BY type_id ORDER BY type_id
 `
@@ -339,6 +449,55 @@ FROM gear WHERE holder_player_id IS NULL AND retired_into IS NULL ORDER BY seria
 
 func (q *Queries) ListLostAndFound(ctx context.Context) ([]Gear, error) {
 	rows, err := q.db.QueryContext(ctx, listLostAndFound)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Gear
+	for rows.Next() {
+		var i Gear
+		if err := rows.Scan(
+			&i.Serial,
+			&i.TypeID,
+			&i.Number,
+			&i.Name,
+			&i.Slot,
+			&i.Rarity,
+			&i.Bonuses,
+			&i.AbilityID,
+			&i.HolderPlayerID,
+			&i.MadeForPlayerID,
+			&i.AcquiredSeason,
+			&i.Source,
+			&i.RetiredInto,
+			&i.CreatedSeason,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLostAndFoundPage = `-- name: ListLostAndFoundPage :many
+SELECT serial, type_id, number, name, slot, rarity, bonuses, ability_id, holder_player_id, made_for_player_id,
+    acquired_season, source, retired_into, created_season
+FROM gear WHERE holder_player_id IS NULL AND retired_into IS NULL ORDER BY serial LIMIT ? OFFSET ?
+`
+
+type ListLostAndFoundPageParams struct {
+	Limit  int64 `json:"limit"`
+	Offset int64 `json:"offset"`
+}
+
+func (q *Queries) ListLostAndFoundPage(ctx context.Context, arg ListLostAndFoundPageParams) ([]Gear, error) {
+	rows, err := q.db.QueryContext(ctx, listLostAndFoundPage, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}

@@ -585,7 +585,7 @@ func TestLeagueResponseKeys(t *testing.T) {
 	}
 	pl := raw(t, e, "/api/v1/players/"+team.PitcherID)
 	delete(pl, "nickname") // only players with one
-	if got := keys(pl); got != "abilities,bats,career,displayName,firstName,gameLog,id,lastName,pitches,positions,ratings,season,team,throws" {
+	if got := keys(pl); got != "abilities,bats,career,displayName,firstName,gameLog,gear,id,lastName,pitches,positions,ratings,season,team,throws" {
 		t.Errorf("player keys %s", got)
 	}
 }

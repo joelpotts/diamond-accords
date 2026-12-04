@@ -61,3 +61,19 @@ UPDATE gear SET holder_player_id = NULL WHERE serial = ?;
 UPDATE gear SET name = ?, rarity = ?, bonuses = ?, ability_id = ?, holder_player_id = ?, made_for_player_id = ?,
     acquired_season = ?, source = ?, retired_into = ?
 WHERE serial = ?;
+
+-- name: ListLostAndFoundPage :many
+SELECT serial, type_id, number, name, slot, rarity, bonuses, ability_id, holder_player_id, made_for_player_id,
+    acquired_season, source, retired_into, created_season
+FROM gear WHERE holder_player_id IS NULL AND retired_into IS NULL ORDER BY serial LIMIT ? OFFSET ?;
+
+-- name: CountLostAndFound :one
+SELECT COUNT(*) FROM gear WHERE holder_player_id IS NULL AND retired_into IS NULL;
+
+-- name: ListGearEventsBySerials :many
+SELECT serial, seq, season_number, kind, from_player_id, to_player_id, from_team_id, to_team_id, source, change_id
+FROM gear_events WHERE serial IN (sqlc.slice('serials')) ORDER BY serial, seq;
+
+-- name: ListAbilitiesByIDs :many
+-- Gear abilities' public entries (E20.3): the definition gives polarity and owner.
+SELECT id, name, description, definition FROM abilities WHERE id IN (sqlc.slice('ids')) ORDER BY id;

@@ -284,8 +284,13 @@ func (s *server) getPlayer(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	gear, err := s.playerGear(ctx, id)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	out := dto.PlayerDetail{
-		PlayerSummary: dto.NewPlayerSummary(p), Pitches: pitchDTOs(extras), Abilities: abilityDTOs(extras),
+		PlayerSummary: dto.NewPlayerSummary(p), Pitches: pitchDTOs(extras), Abilities: abilityDTOs(extras), Gear: gear,
 		Season:  dto.PlayerSeason{ID: season},
 		GameLog: dto.Page[dto.GameLogRow]{Items: []dto.GameLogRow{}, Limit: logLimit, Offset: logOffset},
 	}
