@@ -224,7 +224,7 @@ Players on a roster of the season. `team` is a team id, `position` one of P, C, 
 
 ### `GET /players/{id}[?season=&gameLogLimit=&gameLogOffset=]`
 
-A `PlayerSummary` plus `pitches: [{kind, grade}]`, `abilities: [{id, name, description, polarity, owner}]` (never the faction or origin), `gear` (E20.3: the pieces the player holds as `GearDTO`, slot order bat, glove, kit; empty slots absent; `[]` for none), `season: {id, avg?, hr?, era?, batting?, pitching?}` (the Live Game cards read `avg`, `hr` and `era`), and `gameLog`, a page of the player's final games in the season, latest first (default 20): `{gameId, gameDay, endedAt, opponent, home, score, batting?, pitching?}`. **Sealed season** (E17.1): `season` is `{id, sealed: true, unsealsAt?}` with no lines, and `gameLog` is empty (`total: 0`): a game log is the season line in pieces.
+A `PlayerSummary` plus `pitches: [{kind, grade}]`, `abilities: [{id, name, description, polarity, owner}]` (never the faction or origin), `gear` (E20.3: the pieces the player holds as `GearDTO`, slot order bat, glove, kit; empty slots absent; `[]` for none), `hopper?` (E22.1: only for a player who has been in the Hopper pool: `{inPool, events: [{seasonNumber, kind, team}]}`, oldest first; `entered` names the team they left, `returned` the team they joined; a player in the pool has no `team`), `season: {id, avg?, hr?, era?, batting?, pitching?}` (the Live Game cards read `avg`, `hr` and `era`), and `gameLog`, a page of the player's final games in the season, latest first (default 20): `{gameId, gameDay, endedAt, opponent, home, score, batting?, pitching?}`. **Sealed season** (E17.1): `season` is `{id, sealed: true, unsealsAt?}` with no lines, and `gameLog` is empty (`total: 0`): a game log is the season line in pieces.
 
 `career` (E17.3) is the player's lines by season and team over every **unsealed** season, whatever `?season=` asks for: `{seasons: [{season: {id, name}, team: TeamRef, batting?, pitching?}], batting?, pitching?}`. `seasons` is oldest first (start time, season number, id, then team id; `[]` for none), one entry per season and team, so a player who changed teams has two in that season. The top-level `batting` and `pitching` are the sums of the rows, with rates recomputed from the summed counts (career AVG is total H / total AB, never an average of averages); absent with no rows of that kind. A sealed season's line never appears; it joins the career when its Audit unseals it. The Live Game and Replay cards read the season before the game's from it ("Last season").
 
@@ -235,6 +235,10 @@ One piece of gear and its history: `{piece: GearDTO, history: [{seq, season, kin
 ### `GET /gear/lost-and-found[?limit=&offset=]` (E20.3)
 
 `Page[GearDTO]` of the pieces without a holder (not melted), by serial; `limit` defaults to 50, at most 200. `max-age=60`.
+
+### `GET /hopper` (E22.1)
+
+`{pool: {count, players: [{player: PlayerSummary, lastTeam, enteredSeasonNumber}]}, resets: [{seasonId, seasonNumber, team, returns, arrived: [{player, order, position, fromHopper, lastTeam?, lastSeasonNumber?}]}]}`: the pool by entered season then player ID (visible ratings only), every reset newest first. Never `hopper.returnChance`, an attribute, a faction or an origin. `max-age=60`.
 
 ### `GET /seasons`, `GET /seasons/{id}`
 
@@ -274,7 +278,7 @@ The offseason page (E18.4's Audit, E19.6's Reveal). `{season: {id, number}, audi
   - `ability` (`label`: the ability's name), followed by `forget` when the player forgot one to make room.
   - `pitch` (`label`: the pitch, `detail`: the new grade `"grade 52"`, `delta` when an existing pitch's grade rose: `6`), `bats` (`label: "Bats"`, `detail: "S"`), `position` (`label`: the new position, `detail`: `"from SS"`, plus the new repertoire for a new pitcher: `"from SS; Sinker 55, Slider 48, Curve 61"`), `lineup` (`label: "Batting order"`, no player; `detail` the new order by last name when the order changed, none when only positions swapped), `none` (`label: "No change"`).
   - `from` is set for changes taken or copied from another team, with the source player when there is one. A Hostile Takeover's loss (E19.5) is listed in the receiver's item: the source player's `attribute` entries with negative deltas, `from` naming the receiving team and player.
-- `reveal.hopper`: `null` until E22.1.
+- `reveal.hopper` (E22.1): `null`, or the Reveal's Hopper reset: `{team, crownsBefore, departed: [{player, order, position}], arrived: [{player, order, position, fromHopper, lastTeam?, lastSeasonNumber?}]}`, both lists in batting order. A returning player (`fromHopper: true`) names the team they left and the season their old team's Reveal sent them. It never says why the team was Hoppered.
 - Never served: factions, origins, tags, metric keys, every team's ranks, the candidates' preview targets, the ledger's `targets`/`before`/`after`, or attribute values.
 
 ### `GET /admin/players/{id}/attributes`

@@ -143,8 +143,12 @@ func (r *Revealer) RunTx(ctx context.Context, q *db.Queries, season string) erro
 	if err != nil {
 		return wrap(err)
 	}
+	history, err := store.LoadHopperHistory(ctx, q)
+	if err != nil {
+		return wrap(err)
+	}
 	c := &offseason.Context{Season: season, Seed: uint64(cfg.Seed), League: l, Stats: stats, Abilities: r.Abilities,
-		Weights: r.Weights, Caps: offseason.DefaultCaps, Polished: polished}
+		Weights: r.Weights, Caps: offseason.DefaultCaps, Polished: polished, Hopper: history}
 	if row.Number != nil {
 		c.SeasonNumber = int(*row.Number)
 	}
@@ -167,6 +171,9 @@ func (r *Revealer) RunTx(ctx context.Context, q *db.Queries, season string) erro
 		return wrap(err)
 	}
 	if err := store.SaveOffseasonGear(ctx, q, l.Gear, res.Changes); err != nil {
+		return wrap(err)
+	}
+	if err := store.SaveHopper(ctx, q, c.SeasonNumber, now(), res.Changes); err != nil {
 		return wrap(err)
 	}
 	for _, ext := range r.Extensions {

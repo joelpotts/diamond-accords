@@ -72,7 +72,7 @@ type app struct {
 func newHandler(a app, st *store.Store, gs gameServices) http.Handler {
 	d := api.Deps{Logger: a.logger, Config: a.cfg, EngineVersion: a.engineVersion}
 	if st != nil {
-		d.Store, d.Events, d.GameReader, d.Teams, d.League, d.Seals, d.Offseason, d.Gear = st, st, st, st, st, st, st, st
+		d.Store, d.Events, d.GameReader, d.Teams, d.League, d.Seals, d.Offseason, d.Gear, d.Hopper = st, st, st, st, st, st, st, st, st
 	}
 	if gs.games != nil {
 		d.Games = gs.games
@@ -161,11 +161,13 @@ func newGameServices(a app, st *store.Store) gameServices {
 				Audit: (&weekend.Auditor{ // E18.4
 					Categories: a.categories, Items: a.items, Abilities: a.abilities, Weights: a.weights,
 					Gear: a.gear, GearWeights: a.gearConfig.RarityWeights,
+					HopperCalls:  weekend.ThirdCrown, // E22.1
 					RosterSeason: league.CurrentRosterSeason, Log: a.logger,
 				}).Step(),
 				Reveal: (&weekend.Revealer{ // E19.6
 					Items: a.items, Abilities: a.abilities, Weights: a.weights,
 					Gear: a.gear, GearWeights: a.gearConfig.RarityWeights,
+					Steps:        weekend.HopperSteps(a.genCfg), // E22.1
 					RosterSeason: league.CurrentRosterSeason, Log: a.logger,
 				}).Step(),
 			},

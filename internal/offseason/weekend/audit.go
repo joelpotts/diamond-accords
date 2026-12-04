@@ -138,8 +138,12 @@ func (a *Auditor) RunTx(ctx context.Context, q *db.Queries, season string) error
 	if err != nil {
 		return wrap(err)
 	}
+	history, err := store.LoadHopperHistory(ctx, q)
+	if err != nil {
+		return wrap(err)
+	}
 	c := &offseason.Context{Season: season, Seed: uint64(cfg.Seed), League: l, Stats: stats, Abilities: a.Abilities,
-		Weights: a.Weights, Caps: offseason.DefaultCaps, Polished: polished}
+		Weights: a.Weights, Caps: offseason.DefaultCaps, Polished: polished, Hopper: history}
 	if row.Number != nil {
 		c.SeasonNumber = int(*row.Number)
 	}

@@ -78,6 +78,9 @@ type Deps struct {
 	// Gear, when set, serves GET /gear/{serial} and /gear/lost-and-found
 	// and adds each player's gear to GET /players/{id} (E20.3).
 	Gear GearReader
+	// Hopper, when set, serves GET /hopper and adds a player's Hopper
+	// history to GET /players/{id} (E22.1).
+	Hopper HopperReader
 	// Seals, when set with League, serves the admin's dev-only toggle of
 	// a season's sealed stats (GET/PUT /admin/seasons/{id}/seal).
 	Seals SealAdmin
@@ -132,6 +135,7 @@ func New(d Deps) http.Handler {
 	s.teamRoutes()
 	s.leagueRoutes()
 	s.gearRoutes()
+	s.hopperRoutes()
 	s.statsRoutes()
 	if d.SPA != nil {
 		s.mux.Handle("GET /", spaHandler(d.SPA))

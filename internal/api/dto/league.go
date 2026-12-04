@@ -247,11 +247,14 @@ type Page[T any] struct {
 // PlayerDetail is GET /players/{id}.
 type PlayerDetail struct {
 	PlayerSummary
-	Pitches   []PitchDTO       `json:"pitches"`
-	Abilities []AbilityDTO     `json:"abilities"`
-	Gear      []GearDTO        `json:"gear"` // slot order; empty slots absent (E20.3)
-	Season    PlayerSeason     `json:"season"`
-	GameLog   Page[GameLogRow] `json:"gameLog"`
+	Pitches   []PitchDTO   `json:"pitches"`
+	Abilities []AbilityDTO `json:"abilities"`
+	Gear      []GearDTO    `json:"gear"` // slot order; empty slots absent (E20.3)
+	// Hopper is the player's Hopper history (E22.1), only for a player who
+	// has been in the pool.
+	Hopper  *PlayerHopperDTO `json:"hopper,omitempty"`
+	Season  PlayerSeason     `json:"season"`
+	GameLog Page[GameLogRow] `json:"gameLog"`
 	// Career is every unsealed season's lines (E17.3), whatever ?season=.
 	Career Career `json:"career"`
 }

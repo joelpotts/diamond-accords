@@ -99,6 +99,14 @@ Migration 00017; rules in [gear.md](gear.md).
 
 SQLite treats NULLs as distinct, so the Lost & Found can hold many pieces of one slot. `cmd/seed --reset` deletes `gear_events` and `gear` with the players.
 
+## The Hopper (E22.1)
+
+| Table | Key | Contents |
+|---|---|---|
+| `hopper_pool` | `player_id` | a player waiting in the Great Hopper's pool: `left_team_id`, `position` (their lineup position when they left; `P` makes a former pitcher), `entered_season` (the season number whose Reveal sent them), `entered_at`. A row exists only while they're in the pool; entering and leaving are the ledger's `hopper_out` and `hopper_in` rows. Index `hopper_pool_eligible (position, entered_season)` |
+
+`teams.crowns` (E18.2) goes back to 0 at a reset. `cmd/seed --reset` deletes `hopper_pool` with the players.
+
 ## The Audit (E18.4)
 
 | Table | Key | Contents |

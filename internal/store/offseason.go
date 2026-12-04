@@ -96,7 +96,13 @@ func SaveOffseasonLeague(ctx context.Context, q *db.Queries, l *offseason.League
 				res.AttributeVersions++
 			}
 		}
-		if t.Dirty {
+		if t.RosterChanged {
+			// The Hopper (E22.1): new players, so the roster entries too.
+			if err := saveRoster(ctx, q, t.Team, rosterSeason); err != nil {
+				return res, fmt.Errorf("store: save offseason roster of %s: %w", t.ID, err)
+			}
+			res.Teams++
+		} else if t.Dirty {
 			if err := saveLineup(ctx, q, t.Team, rosterSeason); err != nil {
 				return res, fmt.Errorf("store: save offseason lineup of %s: %w", t.ID, err)
 			}
