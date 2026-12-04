@@ -9,13 +9,22 @@
 | **Blocks** | E19.2, E21.4, E21.5, E22.2, E24.5 |
 | **Plan refs** | M5 plan §1 (Unread attributes), §8.1, §10, §15 |
 | **Area** | engine |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As a fan, I want a player's Clutch to matter in the big moments (late in a close game, or two outs with a runner in scoring position) so that clutch hitters come through more often, and the Clutch boosts from items, gear, flavor events and team abilities do something on the field.
 
 ## Context
+
+**Revised 2026-12-04 (implemented):** differences from the text below.
+- **Built as specified:** `GameState.Pressure` and `IsPressure`, set in `paStart` before the PA-start hooks and cleared in `endPA` and `halfEnd`; `CondState.Pressure`; `pressure.clutchK: 0.30`; `PitchView`/`PlayView` `Pressure` and `ClutchShift` with `BatterEff`; the four reads (Eye twice, Contact, Power) through it. Also a pure `engine.ClutchShift(clutch, k)` the game uses, so the arithmetic is testable. `engine.CodeVersion` 0.9.0.
+- **"A Clutch +10 modifier moves the shift by exactly 1.0"** assumed `clutchK` 0.10; at the decided 0.30 it's 3.0, and the test checks 3.0 (`TestBatterEff`).
+- **"OBP and SLG in pressure PAs"** are measured per pressure PA (on-base events and total bases per PA, not per AB), paired per game: +0.145 ± 0.005 on-base and +0.367 ± 0.012 total bases (4,000 average-league games, Clutch 100 vs 1).
+- **Goldens:** engine seeds 1 and 4 changed only the engine version; seeds 2, 3 and 34 first differ inside a pressure PA (seq 127, 252 and 110), never before the game's first pressure PA (seed 3's first pressure PA, at seq 25, changed no roll). The web game fixture changed only the version (box score identical). The narration golden's game first differs at event 342 (a double became a single). `internal/games/testdata/gearless.golden` changed its event stream (690 to 691 events, snapshot and hooks unchanged): that game has a pressure PA. `simcfg`'s committed version is `0.9.0+70de07fa6c4b`.
+- **Calibration:** `make calibrate-smoke` prints the same metrics as `main`. The generated league (20,000 games) is unchanged at three decimals. Recorded in `docs/calibration.md`.
+- **A/B:** Moonshot fires about 0.002 times a game, so its report doesn't move. Chant War's and Lighter Vigil's "active" counts (events their modifiers fed into a roll) rose from 0.00 to 1.51 and from 3.35 to 12.97 a game; `docs/flavor.md` updated.
+- **The missing-key test** misspells the key (`pressure.clutchK: missing`): removing the section's only line leaves an empty `pressure:`, which is reported at the section's path.
 
 The engine reads 22 of the 28 hidden attributes today. Clutch is one of the six it never reads, so every Clutch modifier in the game is decoration. M5 hands out Clutch through offseason items (E19.2), gear (E20.1) and team abilities (E21.4, E21.5). This story makes Clutch a real, small batting mechanic. It must land **before** item tuning (E22.2).
 
@@ -69,7 +78,7 @@ The engine reads 22 of the 28 hidden attributes today. Clutch is one of the six 
 
 ### 1. The pressure state
 
-- [ ] `internal/engine/state/state.go`: add to `GameState`
+- [x] `internal/engine/state/state.go`: add to `GameState`
 
   ```go
   // Pressure: the current plate appearance is a pressure PA (E24.1), decided
@@ -92,12 +101,12 @@ The engine reads 22 of the 28 hidden attributes today. Clutch is one of the six 
   ```
 
   The margin is symmetric, so "the batting team's margin between −1 and +1" is the same as `|home − away| ≤ 1`. Extra innings count (inning ≥ 7). `Pressure` is not added to `events.StateSnapshot`: the event contract doesn't change.
-- [ ] `internal/engine/game.go`: `paStart` sets `g.s.Pressure = g.s.IsPressure()` before `g.dispatch(hooks.PhasePlateAppearanceStart)`. `endPA` and `halfEnd` set it to false.
-- [ ] `internal/engine/mods/cond.go`: add `Pressure bool` to `CondState` (comment: "the current plate appearance is a pressure PA (E24.1); false between plate appearances"), filled from `s.Pressure` in `NewCondEnv`. Abilities, flavor and team abilities can now write `state.Pressure`. Add it to the condition tables in `docs/abilities.md` (both) and `docs/flavor.md`.
+- [x] `internal/engine/game.go`: `paStart` sets `g.s.Pressure = g.s.IsPressure()` before `g.dispatch(hooks.PhasePlateAppearanceStart)`. `endPA` and `halfEnd` set it to false.
+- [x] `internal/engine/mods/cond.go`: add `Pressure bool` to `CondState` (comment: "the current plate appearance is a pressure PA (E24.1); false between plate appearances"), filled from `s.Pressure` in `NewCondEnv`. Abilities, flavor and team abilities can now write `state.Pressure`. Add it to the condition tables in `docs/abilities.md` (both) and `docs/flavor.md`.
 
 ### 2. The constant
 
-- [ ] `config/sim.yaml`, a new top-level section after `chaos:`:
+- [x] `config/sim.yaml`, a new top-level section after `chaos:`:
 
   ```yaml
   pressure: # E24.1
@@ -107,11 +116,11 @@ The engine reads 22 of the 28 hidden attributes today. Clutch is one of the six 
     clutchK: 0.30
   ```
 
-- [ ] `internal/engine/constants.go`: `Pressure PressureConstants \`yaml:"pressure" json:"pressure"\`` in `Constants` (after `Chaos`), with `type PressureConstants struct { ClutchK float64 \`yaml:"clutchK" json:"clutchK"\` }`. `Validate`: `pressure.clutchK` finite and `>= 0` (0 turns the mechanic off). The constants hash picks it up, so the engine version changes by itself.
+- [x] `internal/engine/constants.go`: `Pressure PressureConstants \`yaml:"pressure" json:"pressure"\`` in `Constants` (after `Chaos`), with `type PressureConstants struct { ClutchK float64 \`yaml:"clutchK" json:"clutchK"\` }`. `Validate`: `pressure.clutchK` finite and `>= 0` (0 turns the mechanic off). The constants hash picks it up, so the engine version changes by itself.
 
 ### 3. The shift in the views
 
-- [ ] `internal/engine/resolver.go`: add to both `PitchView` and `PlayView`
+- [x] `internal/engine/resolver.go`: add to both `PitchView` and `PlayView`
 
   ```go
   // Pressure: this is a pressure plate appearance (E24.1).
@@ -130,10 +139,10 @@ The engine reads 22 of the 28 hidden attributes today. Clutch is one of the six 
   ```
 
   (and the same on `PlayView`).
-- [ ] `Game.pitchView` fills `Pressure` from `g.s.Pressure` and computes `ClutchShift` from `g.roster.Eff(batter, domain.Clutch)` and `g.setup.Constants.Pressure.ClutchK`. `Game.contactMade` copies both into the `PlayView`.
-- [ ] `internal/engine/pitch/resolver.go`: the four reads above use `v.BatterEff(...)` instead of `eff(v.BatterID, ...)` for Eye (lines 76 and 93) and Contact (line 120). Platoon (`VsLHP`/`VsRHP`), AvoidK, Bunting and every pitcher or fielder read stay as they are.
-- [ ] `internal/engine/bip/resolver.go:74`: `Power: v.BatterEff(domain.Power)`. Gap stays `Eff`.
-- [ ] No new random draws anywhere: each stream gets the same number of draws per pitch as before.
+- [x] `Game.pitchView` fills `Pressure` from `g.s.Pressure` and computes `ClutchShift` from `g.roster.Eff(batter, domain.Clutch)` and `g.setup.Constants.Pressure.ClutchK`. `Game.contactMade` copies both into the `PlayView`.
+- [x] `internal/engine/pitch/resolver.go`: the four reads above use `v.BatterEff(...)` instead of `eff(v.BatterID, ...)` for Eye (lines 76 and 93) and Contact (line 120). Platoon (`VsLHP`/`VsRHP`), AvoidK, Bunting and every pitcher or fielder read stay as they are.
+- [x] `internal/engine/bip/resolver.go:74`: `Power: v.BatterEff(domain.Power)`. Gap stays `Eff`.
+- [x] No new random draws anywhere: each stream gets the same number of draws per pitch as before.
 
 #### Worked example
 
@@ -143,16 +152,16 @@ Top of the 3rd, tied 0–0, two outs, bases empty: not a pressure PA. The shift 
 
 ### 4. Version, goldens and calibration
 
-- [ ] Bump `engine.CodeVersion` to the next minor (`0.9.0` if this is the first E24 story to land, else one past the current), with a line in its comment: `Clutch in pressure PAs (E24.1)`.
-- [ ] Regenerate the engine goldens on purpose (`go test ./internal/engine -run Golden -update`) and review the diff: events differ only from the first pressure PA of each golden game on, never before it. Then any other golden that plays games (`internal/games` `TestWebFixture -update`, `internal/narration`, `internal/realtime`, `internal/calibration` testdata) with the same review.
-- [ ] **Calibration.** The average league (every attribute 50) has Clutch 50 everywhere, so the shift is exactly 0 and its games are bit-identical: `make calibrate-smoke` must print the same metrics as before this story (only the engine version in the header changes). Then measure the generated league before and after (`go run ./cmd/simcli calibrate --league generated --games 20000`) and record both lines in `docs/calibration.md`: BA, OBP and SLG should move by less than .006 (Clutch is symmetric; the bound is wider because `clutchK` is 0.30). A bigger move is a bug to find, not a number to tune.
-- [ ] **A/B.** `go run ./cmd/simcli abilities-report --abilities moonshot --games 4000` before and after: record Moonshot's numbers in `docs/abilities.md` (its Clutch part now counts, so its team deltas may grow slightly). `go run ./cmd/simcli flavor --n 2000`: update the paragraph in `docs/flavor.md:117` (Chant War's and Lighter Vigil's Clutch now count in pressure PAs).
+- [x] Bump `engine.CodeVersion` to the next minor (`0.9.0` if this is the first E24 story to land, else one past the current), with a line in its comment: `Clutch in pressure PAs (E24.1)`.
+- [x] Regenerate the engine goldens on purpose (`go test ./internal/engine -run Golden -update`) and review the diff: events differ only from the first pressure PA of each golden game on, never before it. Then any other golden that plays games (`internal/games` `TestWebFixture -update`, `internal/narration`, `internal/realtime`, `internal/calibration` testdata) with the same review.
+- [x] **Calibration.** The average league (every attribute 50) has Clutch 50 everywhere, so the shift is exactly 0 and its games are bit-identical: `make calibrate-smoke` must print the same metrics as before this story (only the engine version in the header changes). Then measure the generated league before and after (`go run ./cmd/simcli calibrate --league generated --games 20000`) and record both lines in `docs/calibration.md`: BA, OBP and SLG should move by less than .006 (Clutch is symmetric; the bound is wider because `clutchK` is 0.30). A bigger move is a bug to find, not a number to tune.
+- [x] **A/B.** `go run ./cmd/simcli abilities-report --abilities moonshot --games 4000` before and after: record Moonshot's numbers in `docs/abilities.md` (its Clutch part now counts, so its team deltas may grow slightly). `go run ./cmd/simcli flavor --n 2000`: update the paragraph in `docs/flavor.md:117` (Chant War's and Lighter Vigil's Clutch now count in pressure PAs).
 
 ### 5. Docs
 
-- [ ] `internal/engine/README.md`: a "Pressure (E24.1)" paragraph next to the Composure line (`README.md:219`): the definition, the shift, `pressure.clutchK`, decided at PA start.
-- [ ] `docs/abilities.md` "Effective values": the batter's Contact, Power and Eye get the pressure shift on top of `Eff` in pressure PAs; Clutch modifiers matter there.
-- [ ] `internal/domain/attributes.go:97`: Clutch's description becomes `"Contact, Power and Eye in pressure plate appearances (late and close, or two outs with RISP)"`. Check nothing golden prints descriptions; update it if something does.
+- [x] `internal/engine/README.md`: a "Pressure (E24.1)" paragraph next to the Composure line (`README.md:219`): the definition, the shift, `pressure.clutchK`, decided at PA start.
+- [x] `docs/abilities.md` "Effective values": the batter's Contact, Power and Eye get the pressure shift on top of `Eff` in pressure PAs; Clutch modifiers matter there.
+- [x] `internal/domain/attributes.go:97`: Clutch's description becomes `"Contact, Power and Eye in pressure plate appearances (late and close, or two outs with RISP)"`. Check nothing golden prints descriptions; update it if something does.
 
 ## Out of scope
 
@@ -174,16 +183,16 @@ Top of the 3rd, tied 0–0, two outs, bases empty: not a pressure PA. The shift 
 
 ## Acceptance criteria
 
-- [ ] `GameState.IsPressure` returns true for (inning 7, home 3, away 4), (inning 9, tied), (inning 12, home up 1), (inning 2, 2 outs, runner on second), (inning 5, 2 outs, runner on third), and false for (inning 6, tied, 0 outs, bases empty), (inning 8, up 2, 1 out, runner on second), (inning 4, 2 outs, runner on first only). Table-driven test.
-- [ ] `GameState.Pressure` is set before the `PlateAppearanceStart` hooks run (a test hook reads `state.Pressure` in a condition), stays the same through the PA even after a steal changes the bases, and is false at `InningStart`.
-- [ ] **Monotonicity, unit:** for a fixed state and stub players, `PitchView.BatterEff(Contact|Power|Eye)` is non-decreasing in the batter's effective Clutch (1 to 100) in a pressure PA, and equal to `Eff` for every Clutch value outside one. `BatterEff` of any other attribute always equals `Eff`. A Clutch modifier (`ThisPitch`, +10) moves the shift by exactly 1.0.
-- [ ] **Monotonicity, resolver:** the per-pitch probabilities the resolver uses (contact on a swing, swing at a pitch outside the zone, mean exit velocity) move the right way as `ClutchShift` grows: contact and exit velocity non-decreasing, chases non-increasing.
-- [ ] **Nothing outside pressure:** two runs of the same seeded game, with every batter at Clutch 1 and then at Clutch 100, produce identical events up to the first pitch of the first pressure PA (compared event by event, `engineVersion` aside).
-- [ ] **More Clutch never hurts:** over 4,000 average-league games on the same seeds, with every batter at Clutch 100 versus Clutch 1, OBP and SLG **in pressure PAs** are higher with Clutch 100, the 95% CI of the paired difference excluding 0.
-- [ ] `config/sim.yaml` has `pressure.clutchK: 0.30`; removing it fails the load with the key's path; a negative value fails validation.
-- [ ] `engine.CodeVersion` is bumped; the goldens are regenerated and the diff reviewed.
-- [ ] `make calibrate-smoke` passes with the same metrics as before (average league); the generated-league before/after numbers are in `docs/calibration.md` and BA, OBP, SLG moved less than .006.
-- [ ] Determinism and invariants pass (`Determinism|Golden|Invariants`).
+- [x] `GameState.IsPressure` returns true for (inning 7, home 3, away 4), (inning 9, tied), (inning 12, home up 1), (inning 2, 2 outs, runner on second), (inning 5, 2 outs, runner on third), and false for (inning 6, tied, 0 outs, bases empty), (inning 8, up 2, 1 out, runner on second), (inning 4, 2 outs, runner on first only). Table-driven test.
+- [x] `GameState.Pressure` is set before the `PlateAppearanceStart` hooks run (a test hook reads `state.Pressure` in a condition), stays the same through the PA even after a steal changes the bases, and is false at `InningStart`.
+- [x] **Monotonicity, unit:** for a fixed state and stub players, `PitchView.BatterEff(Contact|Power|Eye)` is non-decreasing in the batter's effective Clutch (1 to 100) in a pressure PA, and equal to `Eff` for every Clutch value outside one. `BatterEff` of any other attribute always equals `Eff`. A Clutch modifier (`ThisPitch`, +10) moves the shift by exactly 1.0.
+- [x] **Monotonicity, resolver:** the per-pitch probabilities the resolver uses (contact on a swing, swing at a pitch outside the zone, mean exit velocity) move the right way as `ClutchShift` grows: contact and exit velocity non-decreasing, chases non-increasing.
+- [x] **Nothing outside pressure:** two runs of the same seeded game, with every batter at Clutch 1 and then at Clutch 100, produce identical events up to the first pitch of the first pressure PA (compared event by event, `engineVersion` aside).
+- [x] **More Clutch never hurts:** over 4,000 average-league games on the same seeds, with every batter at Clutch 100 versus Clutch 1, OBP and SLG **in pressure PAs** are higher with Clutch 100, the 95% CI of the paired difference excluding 0.
+- [x] `config/sim.yaml` has `pressure.clutchK: 0.30`; removing it fails the load with the key's path; a negative value fails validation.
+- [x] `engine.CodeVersion` is bumped; the goldens are regenerated and the diff reviewed.
+- [x] `make calibrate-smoke` passes with the same metrics as before (average league); the generated-league before/after numbers are in `docs/calibration.md` and BA, OBP, SLG moved less than .006.
+- [x] Determinism and invariants pass (`Determinism|Golden|Invariants`).
 
 ## Test plan
 
