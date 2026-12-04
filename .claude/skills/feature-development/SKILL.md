@@ -48,9 +48,10 @@ git log --oneline -1                        # confirm the base really is main's 
 
 - Name: `<type>/<story-id>-<slug>` in lower case, e.g. `feat/e11-04-scheduler-service`, `fix/e7-05-card-404`, `docs/e1-07-lore-names-story`. The type matches the main commit type (section 3).
 - **If `git switch main` fails** because your own uncommitted changes conflict, stash just those paths (`git stash push -m <msg> <paths>`), switch, pull, branch, then `git stash pop`. Don't create the branch until the switch has succeeded: a chained command can silently branch from the wrong base. If the uncommitted changes aren't yours, stop and ask.
+- **Two stories that edit the same lines** (asked for together, e.g. "implement E24.1 and E24.2"): stack them. Branch the second from the first's last commit, and in the report give the second's compare URL against its parent (`.../compare/feat/e24-01-clutch...feat/e24-02-rattled`) with "merge the first, then retarget the second to `main`".
 - **Unmerged sibling branches:** earlier stories may still be unmerged. Base the new branch on `main` unless the story needs their code. Avoid editing files they touch when you can (they usually share `stories/README.md` and test fixtures). Check with `git merge-tree --write-tree branch-a branch-b` that two branches merge cleanly, and say so in the report.
 - **Commits and pushes:** when the user asks you to implement a story, commit locally on the feature branch at the end. Never push, merge or open a PR unless asked. `gh` is not installed: when asked for a PR, push and give the compare URL `https://github.com/joelpotts/i-miss-blaseball/compare/main...<branch>`.
-- **Don't touch `.claude/skills/` in a story's commits.** Skill changes go on their own branch (e.g. `docs/claude-skills`) when the user asks for them.
+- **Don't touch `.claude/skills/` in a story's commits.** Skill changes go on their own branch (e.g. `docs/feature-development-skill`; check `git branch` first, an old merged branch may hold the name) when the user asks for them.
 
 ## 3. Commits: Conventional Commits
 
@@ -90,7 +91,9 @@ Write the code and its tests together. Prefer the smallest design that meets the
 - **Config:** typed structs, defaults in embedded YAML under `config/`, unknown keys rejected, `Validate()` that reports every problem. Environment variables via `internal/config` (`DATABASE_PATH`, `HTTP_ADDR`, `CONTENT_DIR`, ...).
 - **HTTP:** handlers in `internal/api`, DTOs in `internal/api/dto`, errors as `{"error": {"code", "message"}}`, documented in `docs/api.md`. Public endpoints never expose hidden attributes, lore factions or origins. **Adding a response field** means updating: the DTO, the exact-key tests in `internal/api` (e.g. `TestLeagueResponseKeys`; delete optional keys before comparing), `docs/api.md`, the web types in `web/src/types/api.ts`, and the cache header if freshness changes (`cached(w, seconds)`). Prefer enriching one response over making the client fire N requests (E12.4 put abilities and season lines on lineup entries).
 - **Tests:** table-driven with `t.Run`, `t.Helper()` in helpers, property tests over many seeds and shapes (`testing.Short()` cuts the count), golden files with an `-update` flag, `storetest.New(t)` for a temp-file database (no Docker), fakes over mocks, a benchmark when the story states a time budget. Test the acceptance criteria literally and name them in the test.
-- **Prove "only X changed":** when a story must leave something untouched (ratings, physics, schedules, events), first write a test that records it with the changing parts blanked, run it with `-update` on the **unchanged** code, and commit it on its own. After the change it must pass without `-update` (E1.7's `TestNamesNeverMoveAnything`). Much stronger than eyeballing a golden diff.
+- **Prove "only X changed":** when a story must leave something untouched (ratings, physics, schedules, events), first write a test that records it with the changing parts blanked, run it with `-update` on the **unchanged** code, and commit it on its own. After the change it must pass without `-update` (E1.7's `TestNamesNeverMoveAnything`). Much stronger than eyeballing a golden diff. For a new mechanic behind a constant, the cheap version: set the constant to its neutral value (E24.3's `form.maxSD: 0`), regenerate the engine goldens into a copy, and show they equal `main`'s apart from `engineVersion`. That proves a new rng stream moved nothing else. Note it in the PR.
+- **Modifier reads have a side effect.** Every `Roster.Eff` read records the modifiers that changed the value, and the next event gets their `ability_active:<id>` / `team_active:<id>` tags (and debug entries). So read only where a roll uses the value: use `Roster.Peek` for engine bookkeeping (E24.2's rattled check), and don't compute a value in a view builder (`Game.pitchView` also builds the pickoff, steal and wild-pitch views) when only one model reads it; set it on that model's view (E24.2's `PitcherShift`).
+- **Ability conditions on `event.*`** only see fields `effects.NewEventView` fills for that event type. Check its switch before writing `event.RunnerId == actor.ID` on a new event: `stolen_base` had no case, so Speed Demon's announcement never fired from E9.3 to E24.5.
 - **Logging:** `log/slog` with key/value pairs, only outside pure packages.
 
 ### Vue / TypeScript conventions (`web/`)
@@ -120,12 +123,14 @@ Run what applies after each meaningful step and everything before you report don
 gofmt -l cmd internal          # must print nothing (make fmt fixes)
 go vet ./...
 go build ./...
-go test ./... -count=1         # full suite, includes slow tests (several minutes)
+go test ./... -count=1         # full suite, includes slow tests (over 10 minutes: run it in the background)
 go test -race -short -count=1 ./...
 make lint                      # golangci-lint (purity rules) + web lint + prettier check, as CI
 ```
 
-`make lint` currently stops on a pre-existing staticcheck finding (SA4000, `run() != run()` in `internal/engine/override_test.go:644`) until someone fixes it. Report it as pre-existing; don't fix it inside an unrelated story without asking. Because it stops early, run the web checks yourself.
+- **The full suite takes over 10 minutes** (more after a story adds big property tests): start it with `run_in_background` and wait for the notification, rather than a foreground command that hits the 10-minute tool limit.
+- **Known flaky under load:** `TestAbilityQueries` (internal/games; a store flush timeout under the full race run), `TestRecoverFinalizesAnEndedGame` and `internal/runner`'s timing tests. Rerun a failure alone (`go test -race -short -count=1 ./<pkg> -run <Test>`) before calling it real, and name it as flaky in the report. Never run the race suite while calibration or an A/B runs in the background: the CPU load causes these.
+- **Before calling a failure yours, run it on `main`** (`git worktree add <scratchpad>/main-x main`, the same command, `git worktree remove --force`). A failure on `main` too is pre-existing: report it, don't fix it in the story without asking, and don't loosen its tolerance (e.g. `TestAbilityReportSanity`'s short-mode WPA bound failed on `main` after E24.3).
 
 ### When the change touches...
 
@@ -135,10 +140,10 @@ make lint                      # golangci-lint (purity rules) + web lint + prett
 | `internal/engine/**`, `config/sim.yaml`, hooks, abilities, flavor | `go test ./internal/engine/... -run 'Determinism|Golden|Invariants' -count=1` | Same seed, same game; 10,000 random games with invariant checks. |
 | Anything that changes how games play | `make calibrate-smoke` (CI gate: 2,000 games, seed 20260101); `make calibrate` (20,000) for the full report | Never change the seed to get a pass. |
 | Something that must **not** change play | Compare `calibrate-smoke` with `main`'s: `git worktree add <scratchpad>/main-wt main`, run the same command in both, `diff` the tables, `git worktree remove --force` | "Passes" isn't "unchanged"; identical output is. |
-| Engine behaviour on purpose | `go test ./internal/engine -run Golden -update`, review the diff | Bump `engine.CodeVersion` if code (not just `sim.yaml`) changed play. |
+| Engine behaviour on purpose | The checklist "Changing how games play" below | Bump `engine.CodeVersion` if code (not just `sim.yaml`) changed play. |
 | Generated names or other text in events | engine and narration goldens, plus `go test ./internal/games -run TestWebFixture -update` (regenerates `web/src/test/fixtures/game.ndjson`, which the web replay tests use) | See "Reviewing golden diffs" below. |
-| Event types | `make generate` | Regenerates `docs/events.md` and `web/src/types/events*.ts`. |
-| `content/abilities/`, `content/flavor/` | `make abilities-check`, `make flavor-check` | `go run ./cmd/simcli abilities` / `flavor` show effects. |
+| Event types | The checklist "Adding an event type" below | `make generate` alone isn't enough. |
+| `content/abilities/`, `content/flavor/` | `make abilities-check`, `make flavor-check`, and the checklist "Adding abilities" below | `go run ./cmd/simcli abilities` / `flavor` show effects. |
 | `content/names/`, `internal/domain/gen` | `go test ./internal/domain/gen -count=1`; `go run ./cmd/seed --dry-run --teams 20 --leagues 2 --divisions 2` | The dry run prints teams, parks and sponsors: read them aloud. |
 | Narration templates | `go test ./internal/narration -count=1` (golden; `-update` on purpose) | The narration version is a content hash; it updates itself. |
 | Golden files elsewhere | `go test ./<pkg> -run Golden -update` | Review the diff before keeping it. |
@@ -148,6 +153,35 @@ make lint                      # golangci-lint (purity rules) + web lint + prett
 | UI behaviour | Look at the page (below) | Don't just trust the tests. |
 | SSE / realtime | `go test ./internal/realtime ./internal/api -count=1` | |
 | Docker / deploy | `docker build -f deploy/Dockerfile.server .` | Catches language features newer than Go 1.23. |
+
+### Changing how games play
+
+Every story that changes play (E24.1-E24.3) broke the same things. Expect them:
+
+- **Regenerate every game golden and review each:** `go test ./internal/engine -run Golden -update`; `go test ./internal/games -run 'TestWebFixture|TestGearlessGamesUnchanged' -update` (the web fixture `web/src/test/fixtures/game.ndjson` and `internal/games/testdata/gearless.golden`); `go test ./internal/narration -run TestNarrationGolden -update`; `committedVersion` in `internal/config/simcfg/load_test.go` (any constant change). Then the web unit tests: the replay tally is checked against the server's box score on the fixture game.
+- **The golden "extras" game** (`golden_test.go`, `extras: true`) may stop going to extra innings: the update then refuses that seed. Find another with a throwaway test over seeds, change the seed in `goldenGames` with a comment, and delete the old file.
+- **Fixed-seed statistical and non-vacuity tests** can fall over with new outcomes: `TestFieldingSpread`, `TestOffseasonStats` (needs a walk-off loss), `TestNoRepeatInASimulatedGame`, `TestExtractOnRealGames`. Fix them by sizing the sample from the standard error (measure the true value at a large N first), never by hunting for a passing seed or N, and record it.
+- **A new game outcome can expose a real bug** elsewhere: the ability report's out counting (E24.2), the web tally's plate appearances and walk-off outs (E24.3). Read the failure as a possible bug before touching the test, and fix real ones in their own `fix(...)` commit.
+- `make calibrate` before (on a `main` worktree) and after, the generated league (`simcli calibrate --league generated --games 20000`) and `simcli abilities-report --games 4000` (note any flag that changed) go in `docs/calibration.md`.
+
+### Adding an event type
+
+- `internal/engine/events`: the `Type` constant and payload in `payloads.go` (with `EventType()`), a `Catalog` entry in `catalog.go`, both lists in `events_test.go` (`allTypes`, `mvpTypes`), then `go test ./internal/engine/events -update` (envelope goldens; existing seqs move with the catalog order).
+- `make generate` (docs/events.md, web types), `go test ./internal/realtime -run TestSummaryGoldens -update`.
+- Narration: a case in `narration.BuildData` (which people the lines may name), a `fallback.<type>` line in `content/narration/fallback.yaml` (`TestFallbackCoverage`), and the content.
+- `internal/engine/enginetest.Checker` replays the state from the events: an engine event emitted between plate appearances needs a rule there (E24.2: the engine has already reset the count).
+- Placement: readers assume a PA-start hook's custom events sit right before `plate_appearance_start` (the ability report carries an announcement into the next PA). Emit a new PA-start engine event before the `PlateAppearanceStart` hooks, not between them and the PA.
+
+### Adding abilities
+
+New abilities trip tests far from `content/`:
+
+- the counts and maps: `TestCatalog1Load` (data ability count), `TestScaledAbilitiesLoad` (what each scales with);
+- the Glove Relic: every `owner: fielder` ability needs a decision in `internal/offseason/items/glove_relic.go` (`GloveFits` or `GloveEveryPosition`; `TestAbilityItemTables`);
+- team abilities: the test awarders in `teamabilities_test.go` and the league test count grants, so a real awarder changes their expectations;
+- `event.*` conditions need `effects.NewEventView` to fill the field (above).
+
+When an A/B flags something the story's remedy can't fix (lowering an amount can't fix a sign: AvoidK alone raises K%), change the smallest thing that works, record why in the Revised note, and call it out in the report.
 
 ### Reviewing golden diffs
 
@@ -170,6 +204,7 @@ The user often has their own server on **:8080** with their real `data/baseball.
 ### Shell notes (macOS, zsh)
 
 - `sed -i ''` (BSD sed); unquoted globs in flags fail in zsh (`--include=*.go`: quote them, or use `grep -rn ... internal cmd | grep -v _test`).
+- Never put a command that reads stdin before a heredoc in the same line (`cat > f; python3 - <<'EOF'`): `cat` waits on the terminal and the call hangs.
 - Prefer the Edit tool for code changes. For many mechanical replacements across files, a small `python3` script with an `assert old in s` per replacement fails loudly instead of silently doing nothing.
 
 Optionally run the `code-review` skill on the diff before handing over.
