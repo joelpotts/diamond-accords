@@ -9,7 +9,19 @@
 | **Blocks** | — |
 | **Plan refs** | M5 plan §2, §6, §8.7 (making Custom and Prototype pieces feel special), §9, §11.1, §13, §14 |
 | **Area** | frontend / backend (one small public endpoint) |
-| **Status** | To do |
+| **Status** | Done |
+
+> **Revised 2026-12-07 (implemented):**
+> - **`GET /cycle`** (`internal/api/admin_cycle.go`'s `publicCycle`, `dto.PublicCycle`, `TestPublicCycle`): `{enabled, state?, seasonId?, seasonNumber?, auditAt?, revealAt?, nextSeasonAt?}`. The states are the cycle's own, `running`, `closed`, `audited` and `revealed` (as `GET /admin/cycle`): there is no `season_running`, `season_closed` or `revealing` (the Reveal is one transaction). `enabled` was added so a random league answers `{"enabled": false}` and a persistent league before season 1 `{"enabled": true}`; no step start (`startsAt`, `closeAt`) is served. `max-age=15` (no-cache in dev, as every league read).
+> - **Client:** `getCycle`, `getOffseason`, `STALE.cycle`/`STALE.offseason`, `qk.publicCycle()` (`qk.cycle()` was already the admin key) and `qk.offseason(id)`. Types: `PublicCycleDTO`, `RevealDTO`, `RevealTeamDTO`, `RevealChangeDTO`, `SettlementDTO`, `RevealHopperDTO`, `HopperDepartureDTO`, typing `OffseasonDTO.reveal`; verdicts, team abilities and gear use the served shapes (the Revised notes above), not this story's table.
+> - **Times** read "The Reveal: Sunday at 12:00 UTC" and "The Audit: Saturday at 00:00 UTC", with E17.3's `auditTime`, not "Sun 12:00 UTC".
+> - **Which offseason:** `pickOffseasonSeason` in `reveal.ts`: the cycle's season when it is `audited` or `revealed`, else the newest completed season other than the one waiting for its Audit (`closed`); without a cycle, the newest completed season. The picker is a `SelectField` of completed seasons ("Season N"), not `SeasonPicker` (which lists every season and defaults to the running one). A season without an Audit, or none at all, shows "No offseason yet" (with "View standings"); an unknown `?season=` "Season not found".
+> - **Refreshing:** `GET /cycle` refetches every 15 s only while the cycle is `closed` or `audited`; the shown offseason is read again when the cycle's state changes on its season.
+> - **Audit:** no `CrownBadge` exists yet (E23.3), so the result cards say "3 crowns". The champion's card carries `crownLine`, which already ends with `THIRD_CROWN` on a third crown. "Known for" is left out for a team with no known-for categories. A verdict shows `verdictWord` ("Upheld."), the series from `grievanceText.seriesOf`.
+> - **Reveal:** gear names link to `/gear/:serial` (E20.3 landed). A Settlement reads "<stakes> against the <defendant>", then its item and changes, or `HOPPER_SKIPS_ITEM` when `skipped`; an Injunction shows its ability there. An item applied in place of the drawn one adds "In place of <drawn>.". The team ability is a `Tag` with its family and an `AbilityTag` (its description on hover/tap: the ability's effect, not a lore term). The Hopper section adds `newFacesLine` under `THIRD_CROWN`.
+> - **Components:** `OffseasonView.vue`, `components/offseason/{OffseasonAudit,OffseasonReveal,OffseasonHopper,RevealTeamCard,AwardCard,TeamLine,PlayerLink}.vue`, `reveal.ts` (`pickOffseasonSeason`, `offseasonSeasons`, `pickView`, `splitGear`, `isRare`, `cycleMayChange`); the banner is `components/live/OffseasonBanner.vue`, above everything on the Live page.
+> - **Nav:** with six links the desktop nav wrapped at 1280 px next to the live status, so links use `md:px-3` (was `md:px-4`).
+> - **Tests:** `reveal.spec.ts`, `OffseasonView.spec.ts`, `OffseasonBanner.spec.ts`, `e2e/offseason.spec.ts` (375 and 1280 px), the smoke test, and the nav and router specs. Fixtures: `src/test/offseasonFixtures.ts` (20 made-up teams and players).
 
 > **Revised 2026-11-26 (planned):** From E19.6: add `RevealChangeDTO.fallbackFrom?` (present only when the Reveal applied a different candidate than the one drawn) and the change kinds `bats`, `position`, `lineup` and `none`. `audit.teams[].candidates` is `[]` for a team being Hoppered.
 
@@ -70,11 +82,11 @@ Field names are the contract this page is built against. If a providing story na
 
 ## Scope
 
-- [ ] **`GET /cycle`** (`internal/api`, `dto.Cycle`, `docs/api.md`, exact-key test, `Cache-Control: public, max-age=15`): the cycle state from E16.4's `league_meta`, the season it is on (id and number) and the next step times. No failed-step details (those are admin, E16.5).
-- [ ] **Client:** `getCycle()` and `getOffseason(seasonId)` in `web/src/api/league.ts`, `STALE.cycle = 15_000`, `STALE.offseason = 60_000`; `qk.cycle()`, `qk.offseason(seasonId)`; the types above in `web/src/types/api.ts`; fixtures in `web/src/test/offseasonFixtures.ts` (a full Audit, a full Reveal with a Hopper and a return, a Reveal with no Hopper, an Audit-only weekend).
-- [ ] **Route** `/offseason` (`name: 'offseason'`, `meta: {title: 'Offseason', redesigned: true}`), lazy-loaded `web/src/views/OffseasonView.vue`. **Nav link "Offseason"** after Leaders, always shown.
-- [ ] **Which offseason:** `?season=<id>` picks one; otherwise the latest season with an Audit (the cycle's season when its state is `audited`, `revealing` or `revealed`, else the newest completed season with an Audit). A `SeasonPicker` lists completed seasons. No Audit yet anywhere: an `EmptyState` "No offseason yet", with the Audit's time from `GET /cycle` when known ("The Audit: Sat 00:00 UTC").
-- [ ] **Page layout** (`OffseasonView.vue` plus components in `web/src/components/offseason/`):
+- [x] **`GET /cycle`** (`internal/api`, `dto.Cycle`, `docs/api.md`, exact-key test, `Cache-Control: public, max-age=15`): the cycle state from E16.4's `league_meta`, the season it is on (id and number) and the next step times. No failed-step details (those are admin, E16.5).
+- [x] **Client:** `getCycle()` and `getOffseason(seasonId)` in `web/src/api/league.ts`, `STALE.cycle = 15_000`, `STALE.offseason = 60_000`; `qk.cycle()`, `qk.offseason(seasonId)`; the types above in `web/src/types/api.ts`; fixtures in `web/src/test/offseasonFixtures.ts` (a full Audit, a full Reveal with a Hopper and a return, a Reveal with no Hopper, an Audit-only weekend).
+- [x] **Route** `/offseason` (`name: 'offseason'`, `meta: {title: 'Offseason', redesigned: true}`), lazy-loaded `web/src/views/OffseasonView.vue`. **Nav link "Offseason"** after Leaders, always shown.
+- [x] **Which offseason:** `?season=<id>` picks one; otherwise the latest season with an Audit (the cycle's season when its state is `audited`, `revealing` or `revealed`, else the newest completed season with an Audit). A `SeasonPicker` lists completed seasons. No Audit yet anywhere: an `EmptyState` "No offseason yet", with the Audit's time from `GET /cycle` when known ("The Audit: Sat 00:00 UTC").
+- [x] **Page layout** (`OffseasonView.vue` plus components in `web/src/components/offseason/`):
   - `PageTitle` "Offseason" with the subtitle "Season N" and the state: before the Reveal, "The Reveal: Sun 12:00 UTC" (from `revealAt`, formatted as text once, no ticking); after, `ACCORDS_OBSERVED` from E23.4's copy module.
   - A `ToggleGroup` **Audit / Reveal** (`?view=audit|reveal`), defaulting to the Reveal once it exists, else the Audit. Phones show one at a time; wide screens show the same toggle (the page is long either way).
   - **Audit** (`OffseasonAudit.vue`):
@@ -87,9 +99,9 @@ Field names are the contract this page is built against. If a providing story na
     2. One card per team **in the API's order** (last place first, the champion last): rank and team; then, inside the card, in this order: **Custom and Prototype gear** (each with a rarity `Tag` "Custom"/"Prototype" and the copy module's special line), the drawn item (name, "drawn from" the three candidates' names, each change as a line: "Rex Calloway: Contact +5", "…forgets Night Owl"), the Settlement if any (labelled "Settlement"), Standard gear lines, then the team ability (`AbilityTag` with its description). A Hoppered team's card says `HOPPER_SKIPS_ITEM` instead of an item.
     3. **The Hopper, last** (`OffseasonHopper.vue`), only when `hopper` is not null: `THIRD_CROWN` for the team, the nine who left (name, position) and the nine who arrived; a return gets the copy module's `fromHopperLine(...)` ("FROM THE HOPPER: … last seen with the … in Season 3.") and a `Tag` "From the Hopper".
   - Player names link to `/players/:id` and teams to `/teams/:id` (pointer cursor; the whole card is not a link).
-- [ ] **The home page over the weekend:** `LiveBoardView.vue` reads `GET /cycle`. When the state is `audited`, `revealing` or `revealed`, it shows a banner above the empty state (and above the next-up banner on Sunday night): "The Audit is in" / "The Reveal is out" with a `Button` "Go to the Offseason" (`to: '/offseason'`). `season_closed` (Friday night): "The season is over. The Audit: Sat 00:00 UTC." No banner while a season is running.
-- [ ] **Smoke test:** add `{ link: 'Offseason', path: '/offseason', heading: 'Offseason' }` to `web/e2e/smoke.spec.ts` (with no server, the h1 is still "Offseason": the heading renders before the data).
-- [ ] **E2E** `web/e2e/offseason.spec.ts` with `page.route()` mocks from the fixtures: Audit view, Reveal view (order, gear first, the Hopper last, a return line), the home banner on a weekend, at 375 and 1280 px with no sideways page scroll.
+- [x] **The home page over the weekend:** `LiveBoardView.vue` reads `GET /cycle`. When the state is `audited`, `revealing` or `revealed`, it shows a banner above the empty state (and above the next-up banner on Sunday night): "The Audit is in" / "The Reveal is out" with a `Button` "Go to the Offseason" (`to: '/offseason'`). `season_closed` (Friday night): "The season is over. The Audit: Sat 00:00 UTC." No banner while a season is running.
+- [x] **Smoke test:** add `{ link: 'Offseason', path: '/offseason', heading: 'Offseason' }` to `web/e2e/smoke.spec.ts` (with no server, the h1 is still "Offseason": the heading renders before the data).
+- [x] **E2E** `web/e2e/offseason.spec.ts` with `page.route()` mocks from the fixtures: Audit view, Reveal view (order, gear first, the Hopper last, a return line), the home banner on a weekend, at 375 and 1280 px with no sideways page scroll.
 
 ## Out of scope
 
@@ -110,16 +122,16 @@ Field names are the contract this page is built against. If a providing story na
 
 ## Acceptance criteria
 
-- [ ] `/offseason` is in the nav and the smoke test; its h1 is "Offseason"; the tab title is "Offseason · Baseball Sim".
-- [ ] With an Audit and no Reveal, the page shows the Audit: results, the 8 awards, the verdicts and every team's three candidates with "Known for"; the Reveal toggle is absent and the Reveal's time shows as text.
-- [ ] With a Reveal, the default view is the Reveal: team cards in the API's order (last place first), each card's Custom/Prototype gear before its item with a rarity tag and the special line, the team ability, and the Hopper section last with the departed and arrived nine and a "FROM THE HOPPER" line per return.
-- [ ] A Hoppered team's card shows no item; a Reveal with `hopper: null` shows no Hopper section.
-- [ ] `?season=` shows a past offseason; with no Audit anywhere the page shows "No offseason yet".
-- [ ] On a weekend (`GET /cycle` state `audited`/`revealing`/`revealed`) the Live page shows the banner and its button goes to `/offseason`; while a season runs it doesn't.
-- [ ] No glossary or tooltip defines a lore term; no animation or transition classes; every link and button has a pointer cursor.
-- [ ] At 375 px nothing scrolls sideways; the 20 candidate and reveal cards are in the main column.
-- [ ] `GET /cycle` returns the state, season and step times, `max-age=15`, exact keys tested, documented.
-- [ ] No request goes to `/admin/`.
+- [x] `/offseason` is in the nav and the smoke test; its h1 is "Offseason"; the tab title is "Offseason · Baseball Sim".
+- [x] With an Audit and no Reveal, the page shows the Audit: results, the 8 awards, the verdicts and every team's three candidates with "Known for"; the Reveal toggle is absent and the Reveal's time shows as text.
+- [x] With a Reveal, the default view is the Reveal: team cards in the API's order (last place first), each card's Custom/Prototype gear before its item with a rarity tag and the special line, the team ability, and the Hopper section last with the departed and arrived nine and a "FROM THE HOPPER" line per return.
+- [x] A Hoppered team's card shows no item; a Reveal with `hopper: null` shows no Hopper section.
+- [x] `?season=` shows a past offseason; with no Audit anywhere the page shows "No offseason yet".
+- [x] On a weekend (`GET /cycle` state `audited`/`revealing`/`revealed`) the Live page shows the banner and its button goes to `/offseason`; while a season runs it doesn't.
+- [x] No glossary or tooltip defines a lore term; no animation or transition classes; every link and button has a pointer cursor.
+- [x] At 375 px nothing scrolls sideways; the 20 candidate and reveal cards are in the main column.
+- [x] `GET /cycle` returns the state, season and step times, `max-age=15`, exact keys tested, documented.
+- [x] No request goes to `/admin/`.
 
 ## Test plan
 
