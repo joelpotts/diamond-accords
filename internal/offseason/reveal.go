@@ -162,20 +162,58 @@ func Reveal(c *Context, reg *Registry, cands []TeamCandidates, steps Steps) (Rev
 		res.Draws = append(res.Draws, d)
 		res.Changes = append(res.Changes, block...)
 	}
-	if len(hoppered) > 0 {
-		changes, err := steps.Hopper.Apply(c, hoppered, stream(c.Seed, streamHopper))
-		if err != nil {
-			return RevealResult{}, fmt.Errorf("offseason: reveal: the Hopper: %w", err)
-		}
-		for j := range changes {
-			changes[j].RevealOrder, changes[j].Source = len(order)+1, SourceHopper
-			if changes[j].TeamID == "" {
-				return RevealResult{}, fmt.Errorf("offseason: reveal: the Hopper: change %d has no team", j+1)
+	changes, err := applyHopper(c, steps.Hopper, hoppered, len(order)+1)
+	if err != nil {
+		return RevealResult{}, err
+	}
+	res.Changes = append(res.Changes, changes...)
+	return finishReveal(c, res)
+}
+
+// RevealHopperOnly is a Reveal with nothing but the Hopper: no items,
+// Settlements or team abilities, and no draws (E22.2's baseline,
+// `simcli seasons --offseason off`). The Hopper resets the teams it names
+// exactly as in Reveal, with the same stream and reveal order n+1, so a
+// baseline run's resets are the full Reveal's. A nil step changes nothing.
+func RevealHopperOnly(c *Context, h HopperStep) (RevealResult, error) {
+	var hoppered []domain.TeamID
+	if h != nil {
+		hoppered = slices.Clone(h.Hoppered(c))
+		slices.Sort(hoppered)
+		for _, id := range hoppered {
+			if c.League.Team(id) == nil {
+				return RevealResult{}, fmt.Errorf("offseason: reveal: the Hopper names unknown team %s", id)
 			}
 		}
-		res.Changes = append(res.Changes, changes...)
 	}
+	changes, err := applyHopper(c, h, hoppered, len(c.League.Teams)+1)
+	if err != nil {
+		return RevealResult{}, err
+	}
+	return finishReveal(c, RevealResult{Changes: changes})
+}
 
+// applyHopper resets the Hoppered teams after every team's block, at
+// reveal order order.
+func applyHopper(c *Context, h HopperStep, hoppered []domain.TeamID, order int) ([]Change, error) {
+	if len(hoppered) == 0 {
+		return nil, nil
+	}
+	changes, err := h.Apply(c, hoppered, stream(c.Seed, streamHopper))
+	if err != nil {
+		return nil, fmt.Errorf("offseason: reveal: the Hopper: %w", err)
+	}
+	for j := range changes {
+		changes[j].RevealOrder, changes[j].Source = order, SourceHopper
+		if changes[j].TeamID == "" {
+			return nil, fmt.Errorf("offseason: reveal: the Hopper: change %d has no team", j+1)
+		}
+	}
+	return changes, nil
+}
+
+// finishReveal numbers the changes and checks them and the league.
+func finishReveal(c *Context, res RevealResult) (RevealResult, error) {
 	var errs []error
 	for i := range res.Changes {
 		ch := &res.Changes[i]

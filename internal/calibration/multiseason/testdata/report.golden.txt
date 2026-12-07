@@ -1,0 +1,64 @@
+seasons: engine 0.0.0+abc, league league.yaml (0123456789ab), seed 7, 10 seasons, 4 teams, offseason on, workers 2, 1.5s
+
+Seasons
+    #  champion  W-L        R/G    BA   OBP   SLG  HR/PA     K%    BB%  BABIP  win% SD  quality SD  gap  Hopper  returns
+  ref                 4.40-4.70  .245     -     -      -      -      -      -                                           
+    1         a  4-2       4.50  .300  .300  .300  30.0%  30.0%  30.0%   .300    0.100        2.00  6.0       -        0
+    2         a  4-2       4.50  .300  .300  .300  30.0%  30.0%  30.0%   .300    0.100        2.00  6.0       -        0
+    3         a  4-2       4.50  .300  .300  .300  30.0%  30.0%  30.0%   .300    0.100        2.00  6.0       -        0
+    4         a  4-2       4.50  .300  .300  .300  30.0%  30.0%  30.0%   .300    0.100        2.00  6.0       -        0
+    5         a  4-2       4.50  .300  .300  .300  30.0%  30.0%  30.0%   .300    0.100        2.00  6.0       a        2
+    6         a  4-2       4.50  .300  .300  .300  30.0%  30.0%  30.0%   .300    0.100        2.00  6.0       -        0
+    7         a  4-2       4.50  .300  .300  .300  30.0%  30.0%  30.0%   .300    0.100        2.00  6.0       -        0
+    8         a  4-2       4.50  .300  .300  .300  30.0%  30.0%  30.0%   .300    0.100        2.00  6.0       -        0
+    9         a  4-2       4.50  .300  .300  .300  30.0%  30.0%  30.0%   .300    0.100        2.00  6.0       -        0
+   10         a  4-2       4.50  .300  .300  .300  30.0%  30.0%  30.0%   .300    0.100        2.00  6.0       -        0
+
+Offense drift
+  (the calibration targets are for an all-average league; a generated league isn't expected to hit them)
+  PASS  R/G (ref 4.40-4.70)  first 5 4.5000, last 5 4.5000, |diff| 0.0000 (warn 0.35, fail off)
+  PASS  BA (ref .245)        first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.01, fail off)
+  PASS  OBP (ref -)          first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.01, fail off)
+  PASS  SLG (ref -)          first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.02, fail off)
+  PASS  HR/PA (ref -)        first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.004, fail off)
+  PASS  K% (ref -)           first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.015, fail off)
+  PASS  BB% (ref -)          first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.012, fail off)
+  PASS  R/G (ref 4.40-4.70)  every season in [3.5, 6.5]: min 4.500, max 4.500
+
+Crowns and the Hopper
+  season 1: crowns a 1
+  season 2: crowns a 1
+  season 3: crowns a 1
+  season 4: crowns a 1
+  season 5: crowns a 1; the Hopper takes a (2 from the pool)
+  season 6: crowns a 1
+  season 7: crowns a 1
+  season 8: crowns a 1
+  season 9: crowns a 1
+  season 10: crowns a 1
+  1 distinct champions, 1 Hopper resets, 2 returns from the pool
+  PASS  resets: 1 resets in 10 seasons (warn above 3.50, fail above 5.00: 7 and 10 per 20 seasons)
+
+Spread
+  PASS  win_pct_sd   first 5 0.1000, last 5 0.1000, ratio 1.000 (warn 1.15, fail 1.35)
+  PASS  quality_sd   first 5 2.0000, last 5 2.0000, ratio 1.000 (warn 1.25, fail 1.5)
+  PASS  quality_gap  first 5 6.00, last 5 6.00, increase 0.00 (warn 6, fail 10)
+
+Firing
+  items
+             item  candidate  drawn  applied  no effect
+          big_bat         30     12       12          7
+      small_glove         20      9        6          9
+  categories drawn: most_runs 10
+  gear made (standard/custom/prototype): piston-bat 3/1/0
+  gear events: made 4
+  team ability grudge: 9 seasons held, 60 games active, 300 triggers, 60 announcements
+  Settlements: damages_awarded 3
+  the Lost & Found after the last Reveal: 1 pieces
+  FAIL  item big_bat: no effect 7 of 12 draws, 0.58 (warn 0.25, fail 0.5)
+
+Caps
+  PASS  caps  no attribute above min(generated + 15, max), no player over 3 abilities or 5 pitches, no two pieces in one slot
+
+Gate: FAIL
+  FAIL  firing item big_bat: no effect 7 of 12 draws, 0.58 (warn 0.25, fail 0.5)

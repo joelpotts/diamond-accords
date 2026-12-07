@@ -46,7 +46,11 @@ type Revealer struct {
 	// items are never eligible. GearWeights roll new pieces' rarity.
 	Gear        *gear.Catalog
 	GearWeights gear.Weights
-	Log         *slog.Logger
+	// HopperOnly reveals nothing but the Hopper (Steps' Hopper step): no
+	// items, Settlements, team abilities or draws. It is E22.2's baseline
+	// (`simcli seasons --offseason off`), never the server's.
+	HopperOnly bool
+	Log        *slog.Logger
 }
 
 // Run reveals season in its own write transaction. Inside another
@@ -135,9 +139,11 @@ func (r *Revealer) RunTx(ctx context.Context, q *db.Queries, season string) erro
 			return wrap(fmt.Errorf("%s: load: %w", ext.Name(), err))
 		}
 	}
-	cands, err := store.RevealCandidates(ctx, q, season, l)
-	if err != nil {
-		return wrap(err)
+	var cands []offseason.TeamCandidates
+	if !r.HopperOnly {
+		if cands, err = store.RevealCandidates(ctx, q, season, l); err != nil {
+			return wrap(err)
+		}
 	}
 	polished, err := store.PitchPolished(ctx, q)
 	if err != nil {
@@ -158,12 +164,17 @@ func (r *Revealer) RunTx(ctx context.Context, q *db.Queries, season string) erro
 			return wrap(err)
 		}
 	}
-	if steps.Settlement == nil {
-		if steps.Settlement, err = settlementStep(ctx, q, season, r.Items); err != nil {
-			return wrap(err)
+	var res offseason.RevealResult
+	if r.HopperOnly {
+		res, err = offseason.RevealHopperOnly(c, steps.Hopper)
+	} else {
+		if steps.Settlement == nil {
+			if steps.Settlement, err = settlementStep(ctx, q, season, r.Items); err != nil {
+				return wrap(err)
+			}
 		}
+		res, err = offseason.Reveal(c, r.Items, cands, steps)
 	}
-	res, err := offseason.Reveal(c, r.Items, cands, steps)
 	if err != nil {
 		return wrap(err)
 	}
@@ -184,7 +195,7 @@ func (r *Revealer) RunTx(ctx context.Context, q *db.Queries, season string) erro
 	// Next season's team abilities (E21.3), so the Reveal can list them;
 	// the next-season step awards again and gets the same rows. Then the
 	// Injunctions the Settlements paid (E21.2).
-	if c.SeasonNumber > 0 {
+	if c.SeasonNumber > 0 && !r.HopperOnly {
 		if _, err := league.AwardTeamAbilities(ctx, q, c.SeasonNumber); err != nil {
 			return wrap(err)
 		}

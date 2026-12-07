@@ -1,4 +1,4 @@
-.PHONY: dev demo demo-server demo-seed season season-server season-setup league-season league-season-setup cycle loadtest export abilities-check flavor-check gear-check categories-check items-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full seed-league calibrate calibrate-smoke abilities-report
+.PHONY: dev demo demo-server demo-seed season season-server season-setup league-season league-season-setup cycle loadtest export abilities-check flavor-check gear-check categories-check items-check compose-up compose-down compose-seed build test lint fmt generate sim sqlc sqlc-check migrate migrate-up migrate-down migrate-status migrate-new db-shell seed seed-full seed-league calibrate calibrate-smoke seasons seasons-smoke abilities-report
 
 # sqlc is a build tool, run at a pinned version with `go run pkg@version`
 # so it never adds dependencies (or a newer go directive) to go.mod.
@@ -282,6 +282,16 @@ calibrate:
 
 calibrate-smoke:
 	go run ./cmd/simcli calibrate --games 2000 --seed 20260101 --fail-on-tolerance
+
+# Multi-season balance (E22.2): 20 seasons of the persistent league with the
+# full offseason in a temporary database, judged by config/multiseason.yaml
+# (about 2.5 minutes). seasons-smoke is exactly the CI gate. Tuning:
+# docs/calibration.md "Multi-season balance".
+seasons:
+	go run ./cmd/simcli seasons --n 20
+
+seasons-smoke:
+	go run ./cmd/simcli seasons --n 10 --seed 20260101 --workers 0 --json multiseason.json --fail-on-gate
 
 # Ability balance (E13.4): an A/B experiment for every ability, about 70 s.
 # A report, not a gate. See docs/abilities.md.

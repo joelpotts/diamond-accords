@@ -56,6 +56,19 @@ the double-play rate. CI's `calibration-smoke` job is the gate (E13.3);
 [calibration.md](calibration.md) covers the gate, how to tune, and each
 tuning pass.
 
+CI's `multiseason-smoke` job (E22.2) is the second gate: `simcli seasons`
+plays ten seasons of `config/league.yaml` with the full offseason in a
+temporary database and judges them with `config/multiseason.yaml`
+(offense drift, spread, Hopper resets, item firing, the caps). It is
+required by `ci`; the nightly workflow runs forty seasons. Reproduce it
+with `make seasons-smoke`. Its tests: `internal/calibration/multiseason`
+(the gate's rules, each threshold just inside and outside, and golden
+text and Markdown with `-update`), `internal/league/multiseason` (a
+4-season dev-league run, 1 and 4 workers giving the same JSON, the
+baseline, a doctored cap violation; `BenchmarkSeason`) and
+`cmd/simcli -run Seasons`. See
+[calibration.md](calibration.md#multi-season-balance-e222).
+
 ## Updating golden files on purpose
 
 A golden diff means the engine now plays differently. If that's intended:

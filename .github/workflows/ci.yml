@@ -196,16 +196,62 @@ jobs:
       - name: The report exists and passes
         run: jq -e '.pass' calibration.json
 
+  # E22.2: ten seasons of the persistent league (config/league.yaml) with
+  # the full offseason, judged by config/multiseason.yaml: offense drift,
+  # spread, Hopper resets, item firing and the caps. A fixed seed, so the
+  # result only changes when the engine, the offseason or its content do.
+  # A failure means re-tune (docs/calibration.md "Multi-season balance"),
+  # never a new seed. Reproduce with `make seasons-smoke`.
+  multiseason-smoke:
+    name: multiseason-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build simcli
+        run: go build -o bin/simcli ./cmd/simcli
+
+      # Exit 1: the gate failed; 2: an engine error (the log names the game
+      # and its seed).
+      - name: Ten seasons (seed 20260101)
+        run: bin/simcli seasons --n 10 --seed 20260101 --workers 0 --json multiseason.json --fail-on-gate
+
+      - name: Step summary
+        if: always()
+        run: |
+          if [ -f multiseason.json ]; then
+            bin/simcli seasons --format markdown --from multiseason.json >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "**Multi-season balance: no report.** The run failed before writing multiseason.json; see the log." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multiseason
+          path: multiseason.json
+          if-no-files-found: error
+
+      # Don't trust the exit code alone.
+      - name: The report exists and passes
+        run: jq -e '.pass' multiseason.json
+
   # One required check for branch protection.
   ci:
     name: ci
     runs-on: ubuntu-latest
-    needs: [go, web, docker, calibration-smoke]
+    needs: [go, web, docker, calibration-smoke, multiseason-smoke]
     if: always()
     steps:
       - name: All jobs passed
         run: |
-          if [ "${{ needs.go.result }}" != "success" ] || [ "${{ needs.web.result }}" != "success" ] || [ "${{ needs.docker.result }}" != "success" ] || [ "${{ needs.calibration-smoke.result }}" != "success" ]; then
-            echo "go=${{ needs.go.result }} web=${{ needs.web.result }} docker=${{ needs.docker.result }} calibration-smoke=${{ needs.calibration-smoke.result }}"
+          if [ "${{ needs.go.result }}" != "success" ] || [ "${{ needs.web.result }}" != "success" ] || [ "${{ needs.docker.result }}" != "success" ] || [ "${{ needs.calibration-smoke.result }}" != "success" ] || [ "${{ needs.multiseason-smoke.result }}" != "success" ]; then
+            echo "go=${{ needs.go.result }} web=${{ needs.web.result }} docker=${{ needs.docker.result }} calibration-smoke=${{ needs.calibration-smoke.result }} multiseason-smoke=${{ needs.multiseason-smoke.result }}"
             exit 1
           fi
