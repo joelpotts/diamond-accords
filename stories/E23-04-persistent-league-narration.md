@@ -9,7 +9,12 @@
 | **Blocks** | E23.1, E23.3 (they import the offseason copy module) |
 | **Plan refs** | M5 plan §5 ("THE LEDGER IS SEALED."), §6.1, §8.7, §10.3, §11.1, §11.2, §14 (Narration) |
 | **Area** | content / backend / frontend |
-| **Status** | To do |
+| **Status** | Done |
+
+> **Revised 2026-12-07 (implemented):**
+> - **Weights:** the legacy `game_start` entries ship at weight 1, not 2. Weight is per line, so a two-time defending champion matches both entries: 12 of 17 at weight 2 (70%, outside the 35-65% criterion), 6 of 11 at weight 1 (55%); one tag alone is 3 of 8 (38%). `TestLegacyNarration` narrates 400 seeds (40 with `-short`, 20-80%) and checks the same games without a legacy never get a `league.yaml` line.
+> - **Store and wiring:** the queries are in `queries/legacy.sql` (`GetTeamLegacy`, `ListHopperReturns`: `hopper_in` rows whose `after.extra.source` is `pool`). `store.NewFacesDays = 3`. `league.BuilderSetups` gains a `Legacy LegacyReader` field (the store, wired in `cmd/server`); nil gives no legacy, so other callers and exhibitions are unchanged. `domain.TeamLegacy` has nil-safe `IsZero` and `Returns`; `games.WithLegacy` sets only non-zero legacies. Tests: `internal/league/legacy_test.go` (`TestTeamLegacy`, `TestSetupFreezesLegacy`: blanking the legacy gives byte-identical snapshot JSON). `docs/events.md` doesn't document the snapshot's team shape, so it isn't touched; `docs/league.md` mentions the legacy under "Starting a game".
+> - **Copy module:** `SEALED_UNTIL_AUDIT` keeps E17.3's shipped text "Sealed until the Audit." (the tile and card form), and `sealedLine(what, opens, singular)` moved in with it; `sealedCopy.ts` is deleted. Gear lines name a player without their nickname and the other team by its name alone ("steals … from the Blackout"), and a Settlement reads "seizes … from the Gavels" (the API kind is `seized`), so a line naming two teams, a player and a piece stays within 120 characters; `rarePieceLine` is "A CUSTOM PIECE: the …" with gearLine's sentence uncapitalised. `changeLine` follows the real `ChangeDTO` kinds: `attrLabel` splits keys ("ArmStrength" → "Arm Strength"), a pitch with a `delta` reads "Rex Calloway: Slider +8 (grade 60)", position and lineup add their `detail`. `ChangeDTO`, `GearChangeDTO` and `ChangeSrcDTO` were added to `web/src/types/api.ts` with the shapes the API already serves (E20/E21), not E23.1's draft table.
 
 > **Revised 2026-12-02 (planned):** E17.3 shipped the sealed strings in `web/src/components/league/sealedCopy.ts` (`SEALED_LABEL`, `SEALED_SHORT`, `sealedLine`), used by `SealedNotice.vue`, `PitcherCard.vue` and the Player page. Move them into `copy.ts` (`LEDGER_SEALED`, `SEALED_UNTIL_AUDIT`) and delete `sealedCopy.ts`; note that `SealedNotice` needs "is" for a singular subject (`singular`).
 
@@ -48,7 +53,7 @@ As a fan, I want the broadcast to know who the champions are, notice when a team
 
 ## Scope
 
-- [ ] **`domain.TeamLegacy`** (`internal/domain/team.go`):
+- [x] **`domain.TeamLegacy`** (`internal/domain/team.go`):
   ```go
   // TeamLegacy is what narration knows about a team's history, frozen into a
   // season game's setup (E23.4). The engine never reads it.
@@ -60,9 +65,9 @@ As a fan, I want the broadcast to know who the champions are, notice when a team
   }
   ```
   `Team` gains `Legacy *TeamLegacy \`json:"legacy,omitempty"\``; `Team.Clone` deep-copies it (update the clone test that checks nothing is shared).
-- [ ] **Filling it:** `store.TeamLegacy(ctx, teamID, seasonID string, gameDay int) (*domain.TeamLegacy, error)` reads E18.2's crowns, the previous season's champion, and E22.1's ledger rows of the previous season's Reveal; it returns `nil` when everything is zero. `games.WithLegacy(away, home *domain.TeamLegacy) BuildOpt` sets them on the snapshot's teams. `league.BuilderSetups.PrepareSetup` calls both for every season game. Exhibitions get none. Crowns change only at the close and the Reveal, when no season game is being built, so reading them at build time is stable; the stored snapshot is the truth afterwards.
-- [ ] **Narration data:** `narration.Team` gains `Crowns int`, `Defending bool`, `NewFaces bool`, `Color string` (the colour word); `narration.Person` gains `Returned bool`. `NewDirectory` fills them from `Team.Legacy` and `colourWord(Team.Colors[0])`. The sample teams (`fixtureDirectory.Team`, `data.go` lines 338-343) get `Color: "grey"` and `"orange"` so templates validate.
-- [ ] **`internal/narration/colours.go`:** `colourWord(hex string) string`, the nearest (squared RGB distance; ties: earlier in the list) of this table, `""` for an unparsable value (a template that needs it then falls back to its plain tier because the tag isn't set, see below):
+- [x] **Filling it:** `store.TeamLegacy(ctx, teamID, seasonID string, gameDay int) (*domain.TeamLegacy, error)` reads E18.2's crowns, the previous season's champion, and E22.1's ledger rows of the previous season's Reveal; it returns `nil` when everything is zero. `games.WithLegacy(away, home *domain.TeamLegacy) BuildOpt` sets them on the snapshot's teams. `league.BuilderSetups.PrepareSetup` calls both for every season game. Exhibitions get none. Crowns change only at the close and the Reveal, when no season game is being built, so reading them at build time is stable; the stored snapshot is the truth afterwards.
+- [x] **Narration data:** `narration.Team` gains `Crowns int`, `Defending bool`, `NewFaces bool`, `Color string` (the colour word); `narration.Person` gains `Returned bool`. `NewDirectory` fills them from `Team.Legacy` and `colourWord(Team.Colors[0])`. The sample teams (`fixtureDirectory.Team`, `data.go` lines 338-343) get `Color: "grey"` and `"orange"` so templates validate.
+- [x] **`internal/narration/colours.go`:** `colourWord(hex string) string`, the nearest (squared RGB distance; ties: earlier in the list) of this table, `""` for an unparsable value (a template that needs it then falls back to its plain tier because the tag isn't set, see below):
 
   | Word | Hex | Word | Hex | Word | Hex |
   |---|---|---|---|---|---|
@@ -75,11 +80,11 @@ As a fan, I want the broadcast to know who the champions are, notice when a team
   | pink | #F080B0 | magenta | #C02090 | brown | #7A4A2A |
   | tan | #D2B48C | cream | #F3E9C6 | chrome | #A8B0B8 |
 
-- [ ] **Tag `legacy`** (`tagschema.go`, a `tagLegacy` `TagFunc` in `tagger.go`), not copied into the envelope's tags:
+- [x] **Tag `legacy`** (`tagschema.go`, a `tagLegacy` `TagFunc` in `tagger.go`), not copied into the envelope's tags:
   - on `game_start`: `home_defending`, `away_defending` (`Defending`), `home_crowned`, `away_crowned` (`Crowns == 2`);
   - on `lineups_announced`: `home_new_faces`, `away_new_faces` (`NewFaces` and a non-empty `Color`);
   - on `plate_appearance_start`: `batter_returned`, on a returned batter's **first** plate appearance of the game (the `GameContext` remembers who has batted), when the batting team has a `Color`.
-- [ ] **Content** `content/narration/league.yaml` (full content to ship; style guide header comment as in the other files):
+- [x] **Content** `content/narration/league.yaml` (full content to ship; style guide header comment as in the other files):
   ```yaml
   # Style guide: README.md in this directory.
   #
@@ -143,7 +148,7 @@ As a fan, I want the broadcast to know who the champions are, notice when a team
       - "{{.Batter.Last}} steps in, back from the Hopper and wearing {{.BattingTeam.Name}} {{.BattingTeam.Color}}."
   ```
   The `game_start` legacy entries share the plain lines' tier (one tag each), so with weight 2 a champion's opener is a legacy line about half the time, not every game. The `new_faces` entries have two tags, so they always win on those three game-days. Coverage minimums in `coverage_test.go`: 3 lines per legacy `game_start` and `lineups_announced` entry, 5 for `batter_returned`.
-- [ ] **The offseason copy module** `web/src/offseason/copy.ts` (full content; pure functions over the API types E23.1 defines, `TeamRef`/`PlayerRef` display names):
+- [x] **The offseason copy module** `web/src/offseason/copy.ts` (full content; pure functions over the API types E23.1 defines, `TeamRef`/`PlayerRef` display names):
   ```ts
   export const LEDGER_SEALED = 'THE LEDGER IS SEALED.'
   export const SEALED_UNTIL_AUDIT = 'This season: sealed until the Audit.'
@@ -181,7 +186,7 @@ As a fan, I want the broadcast to know who the champions are, notice when a team
   export function verdictWord(outcome: 'upheld' | 'dismissed'): string
   ```
   If E17.3 has shipped its sealed block with literal strings, replace them with `LEDGER_SEALED` and `SEALED_UNTIL_AUDIT`. If E23.1 hasn't defined `ChangeDTO`/`GearChangeDTO` yet, add them to `web/src/types/api.ts` with the shapes in E23.1's API table.
-- [ ] **Docs:** `docs/narration.md`: the `legacy` tag row (values and events), the new fields (`.Home.Color`, `.Home.Crowns`, `.Home.Defending`, `.Home.NewFaces`, `.Batter` on a returned player), and a paragraph on `league.yaml`. `content/narration/README.md`: a "The persistent league" paragraph (state crowns and returns, never the reason; "the Hopper" and "capsules" are fine as colour). `docs/events.md` if it documents the setup snapshot's team shape.
+- [x] **Docs:** `docs/narration.md`: the `legacy` tag row (values and events), the new fields (`.Home.Color`, `.Home.Crowns`, `.Home.Defending`, `.Home.NewFaces`, `.Batter` on a returned player), and a paragraph on `league.yaml`. `content/narration/README.md`: a "The persistent league" paragraph (state crowns and returns, never the reason; "the Hopper" and "capsules" are fine as colour). `docs/events.md` if it documents the setup snapshot's team shape.
 
 ## Out of scope
 
@@ -200,14 +205,14 @@ As a fan, I want the broadcast to know who the champions are, notice when a team
 
 ## Acceptance criteria
 
-- [ ] A season game's stored setup has `legacy` for a team with crowns, a defending champion, a team in its first three game-days after a reset, or returned players; an exhibition's and a plain team's have none, and their snapshot bytes are unchanged from before this story.
-- [ ] Narrating a game whose home team is the defending two-crown champion produces a `league.yaml` `game_start` line in a share of games between 35% and 65% over 400 seeds, and never on a team with no legacy.
-- [ ] A team on game-day 1-3 after its reset gets a "nine … faces" `lineups_announced` line every game; on game-day 4 it gets the plain lines.
-- [ ] A returned player's first plate appearance can carry a `batter_returned` colour line (at the colour chance); their second never does.
-- [ ] `colourWord` maps each table entry to itself and `#9CC9F0` to "sky blue"; an unparsable colour gives "" and no `new_faces` or `batter_returned` tag.
-- [ ] `TestContentStyle` and `TestContentCoverage` pass with `league.yaml`; the narration golden and the engine goldens are unchanged.
-- [ ] `copy.ts` produces exactly the example strings above for the fixture inputs, and its spec's style checks pass for every function.
-- [ ] `docs/narration.md` documents the tag, the fields and the file.
+- [x] A season game's stored setup has `legacy` for a team with crowns, a defending champion, a team in its first three game-days after a reset, or returned players; an exhibition's and a plain team's have none, and their snapshot bytes are unchanged from before this story.
+- [x] Narrating a game whose home team is the defending two-crown champion produces a `league.yaml` `game_start` line in a share of games between 35% and 65% over 400 seeds, and never on a team with no legacy.
+- [x] A team on game-day 1-3 after its reset gets a "nine … faces" `lineups_announced` line every game; on game-day 4 it gets the plain lines.
+- [x] A returned player's first plate appearance can carry a `batter_returned` colour line (at the colour chance); their second never does.
+- [x] `colourWord` maps each table entry to itself and `#9CC9F0` to "sky blue"; an unparsable colour gives "" and no `new_faces` or `batter_returned` tag.
+- [x] `TestContentStyle` and `TestContentCoverage` pass with `league.yaml`; the narration golden and the engine goldens are unchanged.
+- [x] `copy.ts` produces exactly the example strings above for the fixture inputs, and its spec's style checks pass for every function.
+- [x] `docs/narration.md` documents the tag, the fields and the file.
 
 ## Test plan
 
