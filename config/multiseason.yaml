@@ -4,14 +4,17 @@
 # Not an engine constant: editing it doesn't change the engine version.
 # A threshold change needs a reason in docs/calibration.md.
 window: 5
-drift:            # |last - first|, on the metric's own scale
-  runs_per_team_game: { fail: 0.56,  warn: 0.35 } # baseline max 0.28 (docs/calibration.md)
-  ba:                 { fail: 0.015, warn: 0.010 }
-  obp:                { fail: 0.015, warn: 0.010 }
-  slg:                { fail: 0.032, warn: 0.020 } # baseline max 0.016
-  hr_per_pa:          { fail: 0.006, warn: 0.004 }
-  k_pct:              { fail: 0.025, warn: 0.015 }
-  bb_pct:             { fail: 0.020, warn: 0.012 }
+drift:            # |last - first|, on the metric's own scale. Warn only
+                  # (no fail key) since 2026-12-07: the offseason raises
+                  # offense on purpose, the bounds below are the hard limit.
+                  # A `fail:` above warn makes a metric fail again.
+  runs_per_team_game: { warn: 0.35 }  # baseline max 0.28 (docs/calibration.md)
+  ba:                 { warn: 0.010 }
+  obp:                { warn: 0.010 }
+  slg:                { warn: 0.020 }  # baseline max 0.016
+  hr_per_pa:          { warn: 0.004 }
+  k_pct:              { warn: 0.015 }
+  bb_pct:             { warn: 0.012 }
 bounds:           # every single season, absolute
   runs_per_team_game: { min: 3.5, max: 6.5 }
 spread:

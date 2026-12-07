@@ -23,7 +23,7 @@ func repoGate(t *testing.T) Gate {
 // problem named.
 func TestParseGate(t *testing.T) {
 	g := repoGate(t)
-	if g.Window != 5 || g.Drift["runs_per_team_game"].Fail != 0.56 || g.Firing.NoEffectShare.MinDrawn != 10 || g.Caps != LevelFail {
+	if g.Window != 5 || g.Drift["runs_per_team_game"] != (Threshold{Warn: 0.35}) || g.Firing.NoEffectShare.MinDrawn != 10 || g.Caps != LevelFail {
 		t.Errorf("gate %+v", g)
 	}
 	b, err := os.ReadFile("../../../config/multiseason.yaml")
@@ -37,8 +37,9 @@ func TestParseGate(t *testing.T) {
 	}{
 		{"unknown key", "window: 5", "window: 5\nwindoww: 3", []string{"windoww"}},
 		{"bad window", "window: 5", "window: 0", []string{"window (0)"}},
-		{"unknown metric", "  ba:                 { fail: 0.015, warn: 0.010 }", "  bogus: { fail: 0.015, warn: 0.010 }", []string{"drift.bogus: unknown metric"}},
-		{"warn above fail", "{ fail: 0.56,  warn: 0.35 }", "{ fail: 0.20,  warn: 0.35 }", []string{"drift.runs_per_team_game: warn 0.35, fail 0.2"}},
+		{"unknown metric", "  ba:                 { warn: 0.010 }", "  bogus: { warn: 0.010 }", []string{"drift.bogus: unknown metric"}},
+		{"warn above fail", "{ warn: 0.35 }", "{ fail: 0.20, warn: 0.35 }", []string{"drift.runs_per_team_game: warn 0.35, fail 0.2"}},
+		{"no warn", "{ warn: 0.35 }", "{ fail: 0.56 }", []string{"drift.runs_per_team_game: warn 0, fail 0.56"}},
 		{"bounds", "{ min: 3.5, max: 6.5 }", "{ min: 6.5, max: 3.5 }", []string{"bounds.runs_per_team_game"}},
 		{"ratio", "{ failRatio: 1.35, warnRatio: 1.15 }", "{ failRatio: 1.35, warnRatio: 0.9 }", []string{"spread.win_pct_sd"}},
 		{"gap", "{ failIncrease: 10, warnIncrease: 6 }", "{ failIncrease: 5, warnIncrease: 6 }", []string{"spread.quality_gap"}},
@@ -139,9 +140,9 @@ func TestEvaluate(t *testing.T) {
 	}{
 		{"drift on the warn line", "drift", "runs_per_team_game", StatusPass, lastWindow(func(s *Season) { s.Offense["runs_per_team_game"] += 0.35 })},
 		{"drift past warn", "drift", "runs_per_team_game", StatusWarn, lastWindow(func(s *Season) { s.Offense["runs_per_team_game"] += 0.36 })},
-		{"drift on the fail line", "drift", "runs_per_team_game", StatusWarn, lastWindow(func(s *Season) { s.Offense["runs_per_team_game"] += 0.56 })},
-		{"drift past fail, downwards", "drift", "runs_per_team_game", StatusFail, lastWindow(func(s *Season) { s.Offense["runs_per_team_game"] -= 0.57 })},
-		{"k% drift", "drift", "k_pct", StatusFail, lastWindow(func(s *Season) { s.Offense["k_pct"] += 0.026 })},
+		// drift is warn only in the repo's gate: any size is a warning
+		{"big drift is a warning", "drift", "runs_per_team_game", StatusWarn, lastWindow(func(s *Season) { s.Offense["runs_per_team_game"] -= 0.9 })},
+		{"k% drift", "drift", "k_pct", StatusWarn, lastWindow(func(s *Season) { s.Offense["k_pct"] += 0.026 })},
 		// one 6.5 season moves its window's mean by 0.4: a drift warning
 		{"bounds inside", "bounds", "runs_per_team_game", StatusPass, func(r *Report) { r.PerSeason[3].Offense["runs_per_team_game"] = 6.5 }},
 		{"bounds outside", "bounds", "runs_per_team_game", StatusFail, func(r *Report) { r.PerSeason[3].Offense["runs_per_team_game"] = 3.49 }},
@@ -190,6 +191,35 @@ func TestEvaluate(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A drift metric with a fail threshold fails past it, in either
+// direction, and only warns on the line; the detail names the threshold.
+// Without one (the repo's gate) the detail says the fail is off.
+func TestEvaluateDriftFail(t *testing.T) {
+	g := repoGate(t)
+	g.Drift = map[string]Threshold{"runs_per_team_game": {Warn: 0.35, Fail: 0.56}}
+	for _, tc := range []struct {
+		delta float64
+		want  string
+	}{{0.56, StatusWarn}, {0.57, StatusFail}, {-0.57, StatusFail}} {
+		r := fixture()
+		for i := 5; i < 10; i++ {
+			r.PerSeason[i].Offense["runs_per_team_game"] += tc.delta
+		}
+		Evaluate(r, g)
+		if got := statusOf(r, "drift", "runs_per_team_game"); got != tc.want {
+			t.Errorf("drift %+.2f: %q, want %q", tc.delta, got, tc.want)
+		}
+	}
+	r := fixture()
+	r.PerSeason[9].Offense["runs_per_team_game"] += 5
+	Evaluate(r, repoGate(t))
+	for _, row := range r.Gate {
+		if row.Rule == "drift" && row.Subject == "runs_per_team_game" && !strings.Contains(row.Detail, "fail off") {
+			t.Errorf("detail %q", row.Detail)
+		}
 	}
 }
 

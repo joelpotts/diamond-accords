@@ -16,13 +16,13 @@ Seasons
 
 Offense drift
   (the calibration targets are for an all-average league; a generated league isn't expected to hit them)
-  PASS  R/G (ref 4.40-4.70)  first 5 4.5000, last 5 4.5000, |diff| 0.0000 (warn 0.35, fail 0.56)
-  PASS  BA (ref .245)        first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.01, fail 0.015)
-  PASS  OBP (ref -)          first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.01, fail 0.015)
-  PASS  SLG (ref -)          first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.02, fail 0.032)
-  PASS  HR/PA (ref -)        first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.004, fail 0.006)
-  PASS  K% (ref -)           first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.015, fail 0.025)
-  PASS  BB% (ref -)          first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.012, fail 0.02)
+  PASS  R/G (ref 4.40-4.70)  first 5 4.5000, last 5 4.5000, |diff| 0.0000 (warn 0.35, fail off)
+  PASS  BA (ref .245)        first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.01, fail off)
+  PASS  OBP (ref -)          first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.01, fail off)
+  PASS  SLG (ref -)          first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.02, fail off)
+  PASS  HR/PA (ref -)        first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.004, fail off)
+  PASS  K% (ref -)           first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.015, fail off)
+  PASS  BB% (ref -)          first 5 0.3000, last 5 0.3000, |diff| 0.0000 (warn 0.012, fail off)
   PASS  R/G (ref 4.40-4.70)  every season in [3.5, 6.5]: min 4.500, max 4.500
 
 Crowns and the Hopper

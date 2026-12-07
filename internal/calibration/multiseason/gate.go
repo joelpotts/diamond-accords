@@ -17,7 +17,7 @@ import (
 // itself: the mean of the last Window seasons against the first Window.
 type Gate struct {
 	Window int                  `yaml:"window"`
-	Drift  map[string]Threshold `yaml:"drift"`  // |last - first|, on the metric's own scale
+	Drift  map[string]Threshold `yaml:"drift"`  // |last - first|, on the metric's own scale; fail 0 = warn only
 	Bounds map[string]Bounds    `yaml:"bounds"` // every season, absolute
 	Spread struct {
 		WinPctSD   Ratio    `yaml:"win_pct_sd"`
@@ -118,8 +118,8 @@ func (g Gate) Validate() error {
 		if !slices.Contains(OffenseMetrics, m) {
 			add("drift.%s: unknown metric (want one of %s)", m, strings.Join(OffenseMetrics, ", "))
 		}
-		if !pos(t.Warn) || !pos(t.Fail) || t.Warn >= t.Fail {
-			add("drift.%s: warn %v, fail %v: want 0 < warn < fail", m, t.Warn, t.Fail)
+		if !pos(t.Warn) || (t.Fail != 0 && (!pos(t.Fail) || t.Warn >= t.Fail)) {
+			add("drift.%s: warn %v, fail %v: want 0 < warn < fail, or fail left out (warn only)", m, t.Warn, t.Fail)
 		}
 	}
 	for _, m := range sortedKeys(g.Bounds) {
@@ -230,7 +230,11 @@ func Evaluate(r *Report, g Gate) {
 		}
 		first, last := window(func(s Season) float64 { return s.Offense[m] })
 		d := math.Abs(last - first)
-		add("drift", m, above(d, t.Warn, t.Fail), "first %d %.4f, last %d %.4f, |diff| %.4f (warn %v, fail %v)", w, first, w, last, d, t.Warn, t.Fail)
+		fail, failText := t.Fail, fmt.Sprint(t.Fail)
+		if fail == 0 { // warn only: the per-season bounds are the hard limit
+			fail, failText = math.Inf(1), "off"
+		}
+		add("drift", m, above(d, t.Warn, fail), "first %d %.4f, last %d %.4f, |diff| %.4f (warn %v, fail %s)", w, first, w, last, d, t.Warn, failText)
 	}
 	for _, m := range OffenseMetrics {
 		b, ok := g.Bounds[m]

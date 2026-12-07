@@ -17,13 +17,13 @@
 
 | | rule | subject | detail |
 | --- | --- | --- | --- |
-| ✅ | drift | runs_per_team_game | first 5 4.5000, last 5 4.5000, \|diff\| 0.0000 (warn 0.35, fail 0.56) |
-| ✅ | drift | ba | first 5 0.3000, last 5 0.3000, \|diff\| 0.0000 (warn 0.01, fail 0.015) |
-| ✅ | drift | obp | first 5 0.3000, last 5 0.3000, \|diff\| 0.0000 (warn 0.01, fail 0.015) |
-| ✅ | drift | slg | first 5 0.3000, last 5 0.3000, \|diff\| 0.0000 (warn 0.02, fail 0.032) |
-| ✅ | drift | hr_per_pa | first 5 0.3000, last 5 0.3000, \|diff\| 0.0000 (warn 0.004, fail 0.006) |
-| ✅ | drift | k_pct | first 5 0.3000, last 5 0.3000, \|diff\| 0.0000 (warn 0.015, fail 0.025) |
-| ✅ | drift | bb_pct | first 5 0.3000, last 5 0.3000, \|diff\| 0.0000 (warn 0.012, fail 0.02) |
+| ✅ | drift | runs_per_team_game | first 5 4.5000, last 5 4.5000, \|diff\| 0.0000 (warn 0.35, fail off) |
+| ✅ | drift | ba | first 5 0.3000, last 5 0.3000, \|diff\| 0.0000 (warn 0.01, fail off) |
+| ✅ | drift | obp | first 5 0.3000, last 5 0.3000, \|diff\| 0.0000 (warn 0.01, fail off) |
+| ✅ | drift | slg | first 5 0.3000, last 5 0.3000, \|diff\| 0.0000 (warn 0.02, fail off) |
+| ✅ | drift | hr_per_pa | first 5 0.3000, last 5 0.3000, \|diff\| 0.0000 (warn 0.004, fail off) |
+| ✅ | drift | k_pct | first 5 0.3000, last 5 0.3000, \|diff\| 0.0000 (warn 0.015, fail off) |
+| ✅ | drift | bb_pct | first 5 0.3000, last 5 0.3000, \|diff\| 0.0000 (warn 0.012, fail off) |
 | ✅ | bounds | runs_per_team_game | every season in [3.5, 6.5]: min 4.500, max 4.500 |
 | ✅ | spread | win_pct_sd | first 5 0.1000, last 5 0.1000, ratio 1.000 (warn 1.15, fail 1.35) |
 | ✅ | spread | quality_sd | first 5 2.0000, last 5 2.0000, ratio 1.000 (warn 1.25, fail 1.5) |
