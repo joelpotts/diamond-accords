@@ -3,12 +3,14 @@ package multiseason
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
 	"strings"
 
 	ms "baseball-sim/internal/calibration/multiseason"
+	"baseball-sim/internal/domain"
 	"baseball-sim/internal/offseason"
 )
 
@@ -32,11 +34,15 @@ type firing struct {
 	// per season number, the team abilities' observed firing
 	seasons map[int]map[grantKey]*grantStats
 	held    map[int][]grantKey // per season number, the grants it played with
+	// raises[group] is the run's attribute raise points (E22.3): [0] to
+	// position players, [1] to pitchers.
+	raises map[domain.Group]*[2]int
 }
 
 func newFiring(env Env, on bool) *firing {
 	f := &firing{offseason: on, items: map[string]*ms.ItemFiring{}, categories: map[string]int{},
-		settled: map[string]int{}, seasons: map[int]map[grantKey]*grantStats{}, held: map[int][]grantKey{}}
+		settled: map[string]int{}, seasons: map[int]map[grantKey]*grantStats{}, held: map[int][]grantKey{},
+		raises: map[domain.Group]*[2]int{}}
 	if on {
 		// Candidate-pool items only: Settlement items are never drawn on
 		// Saturday; they show in Settlements.
@@ -207,6 +213,9 @@ WHERE season_id = ? AND source = 'settlement' AND kind != 'settlement_skipped'`,
 	if err := wrap("settlements", err); err != nil {
 		return err
 	}
+	if err := wrap("raises", f.addRaises(ctx, conn, season)); err != nil {
+		return err
+	}
 	err = query(ctx, conn, `SELECT ability_id, team_id FROM team_ability_grants WHERE season_number = ? ORDER BY ability_id, team_id`,
 		[]any{n}, func(r *sql.Rows) error {
 			var k grantKey
@@ -215,6 +224,56 @@ WHERE season_id = ? AND source = 'settlement' AND kind != 'settlement_skipped'`,
 			return err
 		})
 	return wrap("team abilities", err)
+}
+
+// addRaises adds the season's attribute raises: every positive delta of
+// the ledger's attributes rows, by group, to the pitcher when the player
+// is the P of the audited season's lineup.
+func (f *firing) addRaises(ctx context.Context, conn *sql.DB, season string) error {
+	pitchers := map[string]bool{}
+	err := query(ctx, conn, `SELECT json_extract(s.value, '$.player_id') FROM lineups l, json_each(l.slots) s
+WHERE l.season_id = ? AND json_extract(s.value, '$.position') = 'P'`, []any{season}, func(r *sql.Rows) error {
+		var id string
+		err := r.Scan(&id)
+		pitchers[id] = true
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	type attrs struct {
+		Attrs map[string]int `json:"attrs"`
+	}
+	return query(ctx, conn, `SELECT player_id, before, after FROM offseason_changes WHERE season_id = ? AND kind = 'attributes'`,
+		[]any{season}, func(r *sql.Rows) error {
+			var player, before, after string
+			if err := r.Scan(&player, &before, &after); err != nil {
+				return err
+			}
+			var b, a attrs
+			if err := json.Unmarshal([]byte(before), &b); err != nil {
+				return err
+			}
+			if err := json.Unmarshal([]byte(after), &a); err != nil {
+				return err
+			}
+			side := 0
+			if pitchers[player] {
+				side = 1
+			}
+			for key, v := range a.Attrs {
+				def, ok := domain.AttrByKey(key)
+				old, had := b.Attrs[key]
+				if !ok || !had || v <= old {
+					continue
+				}
+				if f.raises[def.Group] == nil {
+					f.raises[def.Group] = &[2]int{}
+				}
+				f.raises[def.Group][side] += v - old
+			}
+			return nil
+		})
 }
 
 // finish fills the report's run-wide firing: items, categories, gear,
@@ -226,6 +285,15 @@ func (f *firing) finish(ctx context.Context, conn *sql.DB, r *ms.Report) error {
 	}
 	r.Categories = counts(f.categories)
 	r.Settlements = counts(f.settled)
+	if f.offseason {
+		for _, g := range []domain.Group{domain.GroupHitting, domain.GroupRunning, domain.GroupFielding, domain.GroupPitching, domain.GroupGeneral} {
+			n := f.raises[g]
+			if n == nil {
+				n = &[2]int{}
+			}
+			r.Raises = append(r.Raises, ms.Raise{Group: g.String(), Batters: n[0], Pitchers: n[1]})
+		}
+	}
 
 	gear := map[string]*ms.GearFiring{}
 	err := query(ctx, conn, `SELECT type_id, rarity, count(*) FROM gear WHERE source != 'starting' GROUP BY type_id, rarity`, nil, func(row *sql.Rows) error {

@@ -54,6 +54,58 @@ func short(hash string) string {
 	return hash
 }
 
+// attr prints an as-played mean; "-" in a report from before E22.3.
+func attr(v float64) string {
+	if v == 0 {
+		return "-"
+	}
+	return fmt.Sprintf("%.2f", v)
+}
+
+// AsPlayed is the as-played means' change (E22.3): season 1's against the
+// mean of the last min(5, n/2) seasons. ok is false for a report without
+// them or a run of one season.
+func (r Report) AsPlayed() (first, last [3]float64, w int, ok bool) {
+	n := len(r.PerSeason)
+	w = min(5, n/2)
+	if w == 0 || r.PerSeason[0].BatHitting == 0 {
+		return first, last, 0, false
+	}
+	vals := func(s Season) [3]float64 { return [3]float64{s.BatHitting, s.BatFielding, s.Pitching} }
+	first = vals(r.PerSeason[0])
+	for _, s := range r.PerSeason[n-w:] {
+		for i, v := range vals(s) {
+			last[i] += v / float64(w)
+		}
+	}
+	return first, last, w, true
+}
+
+// raises is the Raises section (E22.3): where the offseason's attribute
+// raises went, and how the league's attributes moved as played.
+func (r Report) raises() string {
+	first, last, w, ok := r.AsPlayed()
+	if len(r.Raises) == 0 && !ok {
+		return ""
+	}
+	var b strings.Builder
+	fmt.Fprintln(&b, "\nRaises")
+	if len(r.Raises) > 0 {
+		tw := tabwriter.NewWriter(&b, 0, 0, 2, ' ', tabwriter.AlignRight)
+		fmt.Fprintln(tw, "    group\tto position players\tto pitchers\t")
+		for _, g := range r.Raises {
+			fmt.Fprintf(tw, "    %s\t%d\t%d\t\n", g.Group, g.Batters, g.Pitchers)
+		}
+		_ = tw.Flush()
+	}
+	if ok {
+		for i, name := range []string{"position players' hitting", "position players' fielding", "pitchers' pitching"} {
+			fmt.Fprintf(&b, "  as played, %s: season 1 %.2f, last %d %.2f (%+.2f)\n", name, first[i], w, last[i], last[i]-first[i])
+		}
+	}
+	return b.String()
+}
+
 // Header is the text report's first line.
 func (r Report) Header() string {
 	return fmt.Sprintf("seasons: engine %s, league %s (%s), seed %d, %d seasons, %d teams, offseason %s, workers %d, %.1fs",
@@ -72,13 +124,13 @@ func (r Report) Text() string {
 	for _, m := range OffenseMetrics {
 		head = append(head, labels[m])
 	}
-	head = append(head, "win% SD", "quality SD", "gap", "Hopper", "returns")
+	head = append(head, "win% SD", "quality SD", "gap", "bat hit", "bat fld", "pitch", "Hopper", "returns")
 	fmt.Fprintln(tw, strings.Join(head, "\t")+"\t")
 	ref := []string{"ref", "", ""}
 	for _, m := range OffenseMetrics {
 		ref = append(ref, r.reference(m))
 	}
-	ref = append(ref, "", "", "", "", "")
+	ref = append(ref, "", "", "", "", "", "", "", "")
 	fmt.Fprintln(tw, strings.Join(ref, "\t")+"\t")
 	for _, s := range r.PerSeason {
 		row := []string{fmt.Sprint(s.Number), s.Champion, fmt.Sprintf("%d-%d", s.ChampionW, s.ChampionL)}
@@ -89,7 +141,8 @@ func (r Report) Text() string {
 		if hop == "" {
 			hop = "-"
 		}
-		row = append(row, fmt.Sprintf("%.3f", s.WinPctSD), fmt.Sprintf("%.2f", s.QualitySD), fmt.Sprintf("%.1f", s.QualityGap), hop, fmt.Sprint(s.Returns))
+		row = append(row, fmt.Sprintf("%.3f", s.WinPctSD), fmt.Sprintf("%.2f", s.QualitySD), fmt.Sprintf("%.1f", s.QualityGap),
+			attr(s.BatHitting), attr(s.BatFielding), attr(s.Pitching), hop, fmt.Sprint(s.Returns))
 		fmt.Fprintln(tw, strings.Join(row, "\t")+"\t")
 	}
 	_ = tw.Flush()
@@ -98,6 +151,7 @@ func (r Report) Text() string {
 	b.WriteString(r.crowns())
 	b.WriteString(r.section("Spread", "spread"))
 	b.WriteString(r.firing())
+	b.WriteString(r.raises())
 	b.WriteString(r.section("Caps", "caps"))
 
 	fmt.Fprintf(&b, "\nGate: %s\n", strings.ToUpper(r.Verdict))
@@ -226,7 +280,7 @@ func Markdown(r Report) string {
 	for _, m := range OffenseMetrics {
 		head = append(head, labels[m])
 	}
-	head = append(head, "win% SD", "quality SD", "Hopper")
+	head = append(head, "win% SD", "quality SD", "bat hit", "bat fld", "pitch", "Hopper")
 	fmt.Fprintf(&b, "| %s |\n|%s\n", strings.Join(head, " | "), strings.Repeat(" ---: |", len(head)))
 	for _, s := range r.PerSeason {
 		row := []string{fmt.Sprint(s.Number), fmt.Sprintf("%s (%d-%d)", s.Champion, s.ChampionW, s.ChampionL)}
@@ -237,8 +291,14 @@ func Markdown(r Report) string {
 		if hop == "" {
 			hop = "-"
 		}
-		row = append(row, fmt.Sprintf("%.3f", s.WinPctSD), fmt.Sprintf("%.2f", s.QualitySD), hop)
+		row = append(row, fmt.Sprintf("%.3f", s.WinPctSD), fmt.Sprintf("%.2f", s.QualitySD), attr(s.BatHitting), attr(s.BatFielding), attr(s.Pitching), hop)
 		fmt.Fprintf(&b, "| %s |\n", strings.Join(row, " | "))
+	}
+	if len(r.Raises) > 0 {
+		fmt.Fprintf(&b, "\n| raises | to position players | to pitchers |\n| --- | ---: | ---: |\n")
+		for _, g := range r.Raises {
+			fmt.Fprintf(&b, "| %s | %d | %d |\n", g.Group, g.Batters, g.Pitchers)
+		}
 	}
 	fmt.Fprintf(&b, "\n| | rule | subject | detail |\n| --- | --- | --- | --- |\n")
 	for _, row := range r.Gate {

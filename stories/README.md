@@ -332,6 +332,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 |---|---|---|---|---|
 | E22.1 | The Hopper reset and the Hopper Draw *(added)* | 5 | Done | [E22-01-hopper-reset-and-draw.md](E22-01-hopper-reset-and-draw.md) |
 | E22.2 | Multi-season balance report *(added)* | 5 | Done | [E22-02-multi-season-balance-report.md](E22-02-multi-season-balance-report.md) |
+| E22.3 | Balance the item pool against offense inflation *(added)* | 5 | Done | [E22-03-item-pool-balance.md](E22-03-item-pool-balance.md) |
 
 ### E23 — Persistent League UI & Lore (M5)
 | ID | Story | Pts | Status | File |

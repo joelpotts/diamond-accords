@@ -39,7 +39,7 @@ func TestRepoItems(t *testing.T) {
 	if r.Impl("gene_polish") != offseason.ImplCode || r.Impl("remedial_batting_clinic") != offseason.ImplData {
 		t.Error("impls")
 	}
-	if got := r.WithAnyTag(offseason.PoolCandidate, []string{"underdog"}); !slices.Equal(got, []string{"gene_polish", "hostile_takeover", "hover_hog_tune_up", "lost_and_found_claim", "remedial_batting_clinic", "repossession", "talent_subpoena", "the_heist"}) {
+	if got := r.WithAnyTag(offseason.PoolCandidate, []string{"underdog"}); !slices.Equal(got, []string{"gene_polish", "ground_ball_bootcamp", "hostile_takeover", "hover_hog_tune_up", "lost_and_found_claim", "remedial_batting_clinic", "repossession", "talent_subpoena", "the_heist"}) {
 		t.Errorf("underdog items %v", got)
 	}
 	if v := r.Version(); len(v) != 64 {

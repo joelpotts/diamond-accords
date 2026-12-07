@@ -189,3 +189,44 @@
   effects:
     - { attr: Framing, add: 5 }
     - { attr: Blocking, add: 3 }
+
+# E22.3: run prevention behind the common tags. The category pool's tags
+# are mostly offensive (power, contact, eye, clutch), so these carry them
+# and raise the pitching or the defence: a team known for its bats can
+# also be handed an arm.
+
+- id: moonshot_insurance
+  name: "Moonshot Insurance"
+  description: "The pitcher: Movement +2, Velocity +2."
+  kind: upgrade
+  tags: [power, pitching]
+  faction: Safe-T Mutual
+  origin: "A Safe-T Mutual policy against fly balls leaving the park. The premium is paid in sliders."
+  target: { pick: role, among: pitcher }
+  effects:
+    - { attr: Movement, add: 2 }
+    - { attr: Velocity, add: 2 }
+
+- id: strike_zone_firmware
+  name: "Strike-Zone Firmware"
+  description: "The pitcher: Control +2, Movement +1."
+  kind: upgrade
+  tags: [contact, eye, control]
+  faction: PingPoint
+  origin: "PingPoint pushes an overnight update to the pitcher's release point. The changelog says only 'improvements'."
+  target: { pick: role, among: pitcher }
+  effects:
+    - { attr: Control, add: 2 }
+    - { attr: Movement, add: 1 }
+
+- id: ground_ball_bootcamp
+  name: "Ground Ball Bootcamp"
+  description: "The two position players with the lowest Range: Range +4, Reaction +3."
+  kind: upgrade
+  tags: [contact, defense, underdog]
+  faction: Sanitron
+  origin: "Sanitron's floor-cleaning drones fire ground balls across the infield until the shift ends, which it never does."
+  target: { pick: attr, attr: Range, among: position, order: lowest, count: 2 }
+  effects:
+    - { attr: Range, add: 4 }
+    - { attr: Reaction, add: 3 }

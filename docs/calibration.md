@@ -127,7 +127,7 @@ A generated league doesn't hit the all-average targets ([The generated league](#
 | firing | an item's no-effect share (drawn but changed nothing) for items drawn ≥ 10 times; an item or category never drawn (warn); a team ability that had games but never triggered | above the share; `teamAbilitySilent: fail` |
 | caps | any attribute raised above min(generated + 15, max), a player over 3 abilities or 5 pitches, two pieces in one slot | always |
 
-Team quality is the mean visible overall of a team's nine as the game sees them (gear included), from its first game of the season. Firing rules only apply with the offseason on. `--offseason off` (the baseline) runs the closes and the Hopper only: an empty Audit, a Hopper-only Reveal (`weekend.Revealer.HopperOnly`), no Grievances, and no team abilities in the new season.
+Team quality is the mean visible overall of a team's nine as the game sees them (gear included), from its first game of the season. The same setups give the **as-played** columns (E22.3): position players' mean Contact, Power, Eye, AvoidK and Gap (`bat hit`), their Range, Reaction, Hands, ArmStrength and ArmAccuracy (`bat fld`), and pitchers' Velocity, Movement and Control (`pitch`). The **Raises** section sums the ledger's positive attribute deltas by group, split by whether the receiver was the audited season's pitcher. Neither is a gate rule: they show which side of the ball the offseason is feeding. Firing rules only apply with the offseason on. `--offseason off` (the baseline) runs the closes and the Hopper only: an empty Audit, a Hopper-only Reveal (`weekend.Revealer.HopperOnly`), no Grievances, and no team abilities in the new season.
 
 ### How to tune
 
@@ -173,6 +173,24 @@ The other warnings are items never drawn in 20 seasons: `hostile_takeover` at al
 
 The gap grows about 0.017 runs a season and doesn't level off; it's power (SLG .444 → .511, HR/PA 3.8% → 4.9%), not K% or BB%. Raise points over the 40 offseasons: hitting about 3,970 (Clutch alone 1,445), running 970, fielding 910, Consistency 890, the pitching core (Velocity, Movement, Control) 180. Gear made in the run adds hitting and fielding, never pitching. The quality spread doesn't widen: every team gets the same lopsided boost. The item retune is E22.3.
 
+### Balancing the item pool (E22.3, 2026-12-07)
+
+E22.3 added run-prevention items behind the offense tags and tuned them with `simcli seasons`, the offseason on against the same seed's baseline (the baseline doesn't use items, so it's run once per seed and length). Runs/team/game, on minus off:
+
+| content | seeds | 16-20 | 36-40 | mean of 21-40 |
+|---|---|---|---|---|
+| E22.2 (before) | 20260101 / 2 / 3 | +0.42 / +0.36 / +0.17 | +0.66 / +0.14 / +0.03 | +0.51 / +0.10 / +0.16 (mean **+0.26**) |
+| 1: five items (two pitcher, two fielding, one Composure), full size | | −0.25 / −0.42 / −0.20 | | |
+| 2: the same, pitching amounts −40% | | −0.34 / −0.11 / −0.41 | | |
+| 3: three items (Moonshot Insurance, Strike-Zone Firmware, Ground Ball Bootcamp) | | −0.34 / +0.25 / +0.08 | −0.63 / −0.21 / −0.24 | |
+| **4: the same three, pitching trimmed (shipped)** | | −0.16 / +0.36 / +0.14 | −0.34 / +0.31 / −0.18 | −0.14 / +0.24 / −0.13 (mean **−0.01**) |
+
+**Reading it.** Before, scoring climbed at every seed and steadily at the CI seed (+0.66 by season 40). Now the mean over seeds and seasons 21-40 is flat, and no seed trends; what's left is noise. One 5-season window of one seed scatters by about ±0.3 (seed 2 is as high as before; the 20260101 baseline alone moves 0.46 over 40 seasons), so a single window can't confirm a tune: compare means over seeds and windows. A pitching point moves scoring far more than a hitting point (one pitcher faces every plate appearance), which is why the first versions overshot.
+
+**Where the raises land now** (seed 20260101, 40 seasons): hitting 3,813 points (was 3,966), fielding 1,259 (910), pitching to the pitchers 448 (177). As played, season 1 to the last 5: position players' hitting +1.49, fielding +1.26, pitchers' pitching +5.92 (before: hitting +2.6, pitching +0.3).
+
+**The spread.** Win% SD doesn't grow in any run (ratios 0.77-0.94; before 0.69-0.99). The quality SD (visible ratings) grows more than before: 40-season ratios 1.35 / 0.96 / **1.70** at seeds 20260101 / 2 / 3, against 1.03 / 0.95 / 1.46 before and 0.99 / 0.81 / 1.22 with the offseason off. A pitching raise moves a pitcher's visible overall more than the same points move a batter's, and a Hoppered team's new nine start from scratch, so ratings spread while results don't. At 20 seasons and at the CI seed it's a warning at most; at seed 3 over 40 seasons it fails the gate's `quality_sd`. Left as found: the gate's thresholds were set on 20-season baselines, and the 40-season noise floor of quality SD (1.22 with the offseason off at seed 3) is close to the warning by itself.
+
 ### Latest report (the CI run)
 
 `simcli seasons --n 10 --seed 20260101`, 80 s on an M1 with the offseason (71 s without). Its ten seasons are the first ten of the 20-season run above, exactly.
@@ -185,6 +203,10 @@ The gap grows about 0.017 runs a season and doesn't level off; it's power (SLG .
 With the offseason: three champions in ten seasons, novacast-primetimers (seasons 1-3, Hoppered), deepcore-drillers (4-6, Hoppered, then 8 and 9 again) and synthexa-chimeras (7 and 10); runs/team/game 5.04 → 5.55; the warnings are the never-drawn items and category.
 
 ## Changelog
+
+### 2026-12-07: run prevention in the item pool (E22.3)
+
+Three new candidate items, offense-tagged, that raise the pitcher's Movement, Velocity and Control or two fielders' Range and Reaction ([docs/offseason.md](offseason.md#the-perks-e191-e192)). The offseason's runs/team/game, on minus off, averaged over seeds 20260101, 2 and 3 and seasons 21-40: +0.26 → −0.01 ([the runs](#balancing-the-item-pool-e223-2026-12-07)). No engine constant changed; `calibrate-smoke` is identical. The report gained the as-played columns and a Raises section.
 
 ### 2026-12-07: drift is a warning
 

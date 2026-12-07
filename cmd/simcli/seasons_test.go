@@ -36,7 +36,7 @@ func TestSeasons(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
 	for _, want := range []string{"seasons: engine ", "league league.dev.yaml", "seed 2, 2 seasons, 6 teams, offseason on, workers 2",
-		"\nSeasons\n", "\nOffense drift\n", "\nCrowns and the Hopper\n", "\nSpread\n", "\nFiring\n", "\nCaps\n", "\nGate: ",
+		"\nSeasons\n", "\nOffense drift\n", "\nCrowns and the Hopper\n", "\nSpread\n", "\nFiring\n", "\nRaises\n", "as played, pitchers' pitching: season 1 ", "\nCaps\n", "\nGate: ",
 		"ref ", "4.40-4.70", "season 2/2 done"} {
 		if !strings.Contains(out+stderr, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)

@@ -73,7 +73,8 @@ func TestRun(t *testing.T) {
 	}
 	for _, s := range one.PerSeason {
 		if s.Games != 30 || s.Champion == "" || s.ChampionW+s.ChampionL != 10 || len(s.Crowns) != 6 ||
-			s.Offense["runs_per_team_game"] < 2 || s.Offense["ba"] < 0.15 || s.QualitySD <= 0 || s.QualityGap <= 0 || s.WinPctSD <= 0 {
+			s.Offense["runs_per_team_game"] < 2 || s.Offense["ba"] < 0.15 || s.QualitySD <= 0 || s.QualityGap <= 0 || s.WinPctSD <= 0 ||
+			s.BatHitting < 30 || s.BatHitting > 70 || s.BatFielding < 30 || s.BatFielding > 70 || s.Pitching < 30 || s.Pitching > 70 {
 			t.Errorf("season %+v", s)
 		}
 	}
@@ -92,6 +93,15 @@ func TestRun(t *testing.T) {
 	cats := 0
 	for _, c := range one.Categories {
 		cats += c.N
+	}
+	// E22.3: raises in every group order, some to the pitchers
+	raised, toPitchers := 0, 0
+	for _, g := range one.Raises {
+		raised += g.Batters + g.Pitchers
+		toPitchers += g.Pitchers
+	}
+	if len(one.Raises) != 5 || one.Raises[0].Group != "Hitting" || one.Raises[4].Group != "General" || raised == 0 || toPitchers == 0 {
+		t.Errorf("raises %+v", one.Raises)
 	}
 	if cats == 0 || len(one.TeamAbilities) == 0 || len(one.CapViolations) != 0 {
 		t.Errorf("categories %d, team abilities %+v, caps %v", cats, one.TeamAbilities, one.CapViolations)
@@ -126,7 +136,8 @@ func TestRunBaseline(t *testing.T) {
 		t.Skip("4 seasons")
 	}
 	r := run(t, 4, 0, false, "")
-	if r.Offseason || len(r.Items) != 0 || len(r.Categories) != 0 || len(r.Settlements) != 0 || len(r.TeamAbilities) != 0 || len(r.Gear) != 0 {
+	if r.Offseason || len(r.Items) != 0 || len(r.Categories) != 0 || len(r.Settlements) != 0 || len(r.TeamAbilities) != 0 || len(r.Gear) != 0 ||
+		len(r.Raises) != 0 || r.PerSeason[0].Pitching == 0 {
 		t.Errorf("baseline firing: items %d, categories %v, settlements %v, team abilities %v, gear %v",
 			len(r.Items), r.Categories, r.Settlements, r.TeamAbilities, r.Gear)
 	}
