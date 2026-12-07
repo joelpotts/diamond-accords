@@ -336,7 +336,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 ### E23 — Persistent League UI & Lore (M5)
 | ID | Story | Pts | Status | File |
 |---|---|---|---|---|
-| E23.1 | The Offseason page *(added)* | 5 | To do | [E23-01-offseason-page.md](E23-01-offseason-page.md) |
+| E23.1 | The Offseason page *(added)* | 5 | Done | [E23-01-offseason-page.md](E23-01-offseason-page.md) |
 | E23.2 | The History page *(added)* | 3 | To do | [E23-02-history-page.md](E23-02-history-page.md) |
 | E23.3 | Badges, ledgers and history on existing pages *(added)* | 5 | To do | [E23-03-badges-ledgers-history.md](E23-03-badges-ledgers-history.md) |
 | E23.4 | Persistent league narration *(added)* | 3 | Done | [E23-04-persistent-league-narration.md](E23-04-persistent-league-narration.md) |

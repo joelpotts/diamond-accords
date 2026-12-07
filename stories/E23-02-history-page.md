@@ -11,6 +11,8 @@
 | **Area** | frontend / backend (one read endpoint) |
 | **Status** | To do |
 
+> **Revised 2026-12-07 (planned):** From E23.1 (implemented): `/offseason?season=<id>` shows any completed season's Audit and Reveal, so a History row can link there rather than repeat them. `getOffseason`, `getCycle` (`GET /cycle`, public: `{enabled, state?, seasonId?, seasonNumber?, auditAt?, revealAt?, nextSeasonAt?}`) and the Reveal types are in place; `components/offseason/` has `TeamLine`, `PlayerLink` and the Reveal and Audit sections. The desktop nav has six links at `md:px-3`; a seventh (History) won't fit at 1280 px next to the live status: put History somewhere other than the main nav, or rework the nav.
+
 ## User story
 
 As a fan, I want a History page with every season's champion, every team's crowns and titles, the Hopper's resets, each season's sky and the all-time records, so that the league's past is in one place.

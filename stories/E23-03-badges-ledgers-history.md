@@ -23,6 +23,8 @@
 
 > **Revised 2026-12-04 (planned):** From E21.3 (implemented): standings rows and the team page carry `teamAbilities: TeamAbilityDTO[]` (always an array), and `TeamAbilityDTO` is `{id, family, name, description}` (`family` instead of `kind`); both are in `web/src/types/api.ts`.
 
+> **Revised 2026-12-07 (planned):** From E23.1 (implemented): the Reveal's types are in `web/src/types/api.ts` (`RevealDTO`, `RevealTeamDTO`, `RevealChangeDTO`, `SettlementDTO`, `RevealHopperDTO`, `PublicCycleDTO`); reuse them for the history endpoints. `components/offseason/TeamLine.vue` and `PlayerLink.vue` are small badge-and-name and player links. The Offseason page's Audit result cards show crowns as text ("3 crowns", `OffseasonAudit.vue`): when `CrownBadge` lands, use it there too. The desktop nav has six links at `md:px-3`; another nav link won't fit at 1280 px next to the live status.
+
 ## User story
 
 As a fan, I want the Standings, Team and Player pages to show each team's crowns and current team ability, each team's and player's offseason history, and the current sky colour in the header, so that the persistent league is visible everywhere I already look.

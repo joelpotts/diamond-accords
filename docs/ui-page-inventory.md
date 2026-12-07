@@ -9,7 +9,7 @@ A list of every page in the current frontend and the features on each one, as a 
 The frame around every page.
 
 - **Site title** "Baseball Sim" with the diamond mark, which links to the Live page.
-- **Main navigation:** Live, Schedule, Standings, Leaders, Admin. On phones it scrolls sideways under the title row.
+- **Main navigation:** Live, Schedule, Standings, Leaders, Offseason, Admin. On phones it scrolls sideways under the title row.
 - **Theme picker:** one colour theme per corpo (Accord Arcade, OmniDyne, Synthexa, NovaCast, Aurelian, Gulp, Helios), remembered in the browser.
 - **Footer:** the chosen theme's corpo name and slogan.
 - **Connection status:** shows Live, Connecting… or Reconnecting… for the live feed.
@@ -43,6 +43,7 @@ The home page. It shows every game in the current round at a glance.
   - The ticker.
   - The final scores from the round just played.
 - **Empty state:** "No games right now", with a View schedule button and a link to Admin.
+- **Weekend banner** (E23.1, from `GET /cycle`), above everything else: after the close "The season is over." with "The Audit: Saturday at 00:00 UTC."; once the Audit or the Reveal is out, "The Audit is in." / "The Reveal is out." with a "Go to the Offseason" button. Nothing while a season runs.
 
 ---
 
@@ -122,6 +123,19 @@ The season's top players in each stat.
 - **Phones:** the categories as chips with their codes (AVG, OBP, …) to pick the featured one.
 - **"Reading the leaderboard":** what each category means, plus Qualified players and Ties; the featured one is highlighted. Folded away behind "Show all" until opened.
 - **Player names** in the featured category link to the player page.
+
+---
+
+## Offseason (`/offseason`) — redesigned (E23.1)
+
+Saturday's Audit and Sunday's Reveal for the whole league, built from the design-system components (no design of its own yet).
+
+- **Title and summary:** "Offseason" with "Season 2 · The Reveal: Sunday at 12:00 UTC" before the Reveal, "Season 2 · THE ACCORDS ARE OBSERVED." after. **Season picker** of the completed seasons (`?season=`); by default the latest season with an Audit.
+- **Audit / Reveal** toggle (`?view=`), only once the Reveal is out; the Reveal is the default then.
+- **Audit:** Results (champion, runner-up and last place: badge, W-L, crowns; the champion's crown line, with "Third crown. The Hopper calls." on a third), Categories (the eight awards: award, category, a Goofy tag, the winner, the value), Verdicts (plaintiff vs defendant, stakes, series, Upheld or Dismissed), Candidates (a card per team in standings order: rank, "Known for: …", the three candidates; a team the Hopper calls shows "Third crown. The Hopper calls.").
+- **Reveal:** next season's sky (a swatch and "Next season's sky: …"), then a card per team from last place to the champion: Custom and Prototype gear first (rarity tag and "A CUSTOM PIECE: …"), the item ("Drawn from: …" and a line per change), the Settlement, Standard gear lines, the team ability for next season; a team the Hopper takes reads "No item this week. The Hopper calls.". **The Hopper** last: the nine who left and the nine who arrived, "From the Hopper" tags and "FROM THE HOPPER: … last seen with the … in Season N." lines.
+- **Empty state:** "No offseason yet", with the Audit's time when the cycle knows it.
+- No glossary and no tooltips on lore terms; names link to player, team and gear pages.
 
 ---
 

@@ -9,13 +9,15 @@ import SelectField from '@/components/ds/SelectField.vue'
 import BigPlaysTicker from '@/components/live/BigPlaysTicker.vue'
 import LiveBoard from '@/components/live/LiveBoard.vue'
 import NextSlotCountdown from '@/components/live/NextSlotCountdown.vue'
+import OffseasonBanner from '@/components/live/OffseasonBanner.vue'
 import { loadSort, saveSort, type BoardSort } from '@/components/live/tileSort'
 import { useLiveStream } from '@/realtime/useLiveStream'
 
 // Route `/`: every active game on one page, fed by the one Live stream.
 // Three states (the design's Live page): games in progress; between
 // game-days (the next-up banner, the ticker and the final scores); and
-// nothing to show.
+// nothing to show. Over the weekend the Offseason banner (E23.1) sits on
+// top.
 const { store } = useLiveStream()
 
 const sort = ref<BoardSort>(loadSort())
@@ -60,6 +62,8 @@ const subtitle = computed(() => {
         </SelectField>
       </template>
     </PageTitle>
+
+    <OffseasonBanner />
 
     <p v-if="loading" class="sr-only" data-test="loading">Connecting to the live feed…</p>
 

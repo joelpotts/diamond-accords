@@ -9,7 +9,9 @@ import type {
   GrievancesDTO,
   HeadToHeadDTO,
   LeadersDTO,
+  OffseasonDTO,
   PlayerDetailDTO,
+  PublicCycleDTO,
   TeamDetailDTO,
   Page,
   ScheduleGameDTO,
@@ -95,6 +97,16 @@ export function getLostAndFound(limit = 50, offset = 0): Promise<Page<GearDTO>> 
   return apiGet<Page<GearDTO>>('/gear/lost-and-found', { limit, offset })
 }
 
+/** getCycle reads where the weekly cycle is (E23.1). */
+export function getCycle(): Promise<PublicCycleDTO> {
+  return apiGet<PublicCycleDTO>('/cycle')
+}
+
+/** getOffseason reads a season's Audit and Reveal (E18.4, E19.6; E23.1). */
+export function getOffseason(seasonId: string): Promise<OffseasonDTO> {
+  return apiGet<OffseasonDTO>(`${seasonPath(seasonId)}/offseason`)
+}
+
 /** How long each read stays fresh before a refetch (E12.3). */
 export const STALE = {
   schedule: 30_000,
@@ -105,4 +117,8 @@ export const STALE = {
   player: 30_000,
   /** gear only changes during the Reveal (E20.3) */
   gear: 60_000,
+  /** the cycle's state, so the pages switch when a step publishes (E23.1) */
+  cycle: 15_000,
+  /** an Audit and a Reveal never change once published */
+  offseason: 60_000,
 } as const

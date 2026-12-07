@@ -50,4 +50,7 @@ export const qk = {
   seal: (id: string) => ['admin', 'seasons', id, 'seal'] as const,
   failedGames: (seasonId: string) => ['admin', 'games', 'failed', seasonId] as const,
   cycle: () => ['admin', 'cycle'] as const,
+  /** GET /cycle, the public read (E23.1) */
+  publicCycle: () => ['cycle'] as const,
+  offseason: (seasonId: string) => ['offseason', seasonId] as const,
 }
