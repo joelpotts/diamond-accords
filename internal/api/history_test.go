@@ -153,3 +153,64 @@ func TestHistoryEndpoints(t *testing.T) {
 		}
 	}
 }
+
+// E23.2: GET /history, its exact keys and cache; nothing before the
+// Audit, one season after it.
+func TestHistoryPageEndpoint(t *testing.T) {
+	e := newLeagueEnv(t)
+	e.h = New(Deps{Logger: discardLogger(), Teams: e.st, League: e.st, Offseason: e.st, Config: config.Config{AdminToken: adminToken}})
+
+	rec := e.get("/api/v1/history")
+	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "public, max-age=300" {
+		t.Fatalf("%d %q", rec.Code, rec.Header().Get("Cache-Control"))
+	}
+	h := raw(t, e, "/api/v1/history")
+	if keys(h) != "hopper,records,seasons,teams" || len(h["seasons"].([]any)) != 0 || len(h["records"].([]any)) != 0 {
+		t.Fatalf("empty history %v", h)
+	}
+	if hk := keys(h["hopper"].(map[string]any)); hk != "poolCount,resets" {
+		t.Errorf("hopper keys %s", hk)
+	}
+	if n := len(h["teams"].([]any)); n != len(e.teams) {
+		t.Errorf("%d teams, want every team (%d)", n, len(e.teams))
+	}
+
+	e.audit(t)
+	if err := e.revealer.Run(context.Background(), storetest.Season); err != nil {
+		t.Fatal(err)
+	}
+	h = raw(t, e, "/api/v1/history")
+	seasons := h["seasons"].([]any)
+	if len(seasons) != 1 {
+		t.Fatalf("seasons %v", seasons)
+	}
+	s := seasons[0].(map[string]any)
+	delete(s, "sky")    // once the champion chose one
+	delete(s, "hopper") // only when the Reveal Hoppered a team
+	if k := keys(s); k != "champion,championCrowns,id,last,name,number,runnerUp" {
+		t.Errorf("season keys %s", k)
+	}
+	if k := keys(s["champion"].(map[string]any)); k != "l,team,w" {
+		t.Errorf("place keys %s", k)
+	}
+	tm := h["teams"].([]any)[0].(map[string]any)
+	if k := keys(tm); k != "crowns,hoppered,l,lastPlaces,pct,seasons,team,titles,w" {
+		t.Errorf("team keys %s", k)
+	}
+	records := h["records"].([]any)
+	var ids []string
+	for _, r := range records {
+		m := r.(map[string]any)
+		delete(m, "seasonNumber") // single-season records only (and 0 for a numberless season)
+		if k := keys(m); k != "id,label,team,value" {
+			t.Errorf("record keys %s", k)
+		}
+		ids = append(ids, m["id"].(string))
+	}
+	if got := strings.Join(ids, ","); got != "best_season,worst_season,most_titles,most_last_places,most_runs,fewest_runs_allowed,biggest_margin" {
+		t.Errorf("records %s", got)
+	}
+	if body := e.get("/api/v1/history").Body.String(); strings.Contains(body, "faction") || strings.Contains(body, "origin") || strings.Contains(body, "attrs") {
+		t.Errorf("hidden data in %s", body)
+	}
+}

@@ -10,14 +10,32 @@ import (
 	"baseball-sim/internal/api/httpx"
 )
 
-// historyRoutes are the team and player history reads (E23.3). They need
-// the offseason reader for the Reveals.
+// historyRoutes are the History page's read (E23.2) and the team and
+// player history reads (E23.3), which need the offseason reader for the
+// Reveals.
 func (s *server) historyRoutes() {
-	if s.deps.League == nil || s.deps.Offseason == nil {
+	if s.deps.League == nil {
+		return
+	}
+	s.handle("GET /api/v1/history", s.getHistory)
+	if s.deps.Offseason == nil {
 		return
 	}
 	s.handle("GET /api/v1/teams/{id}/history", s.getTeamHistory)
 	s.handle("GET /api/v1/players/{id}/history", s.getPlayerHistory)
+}
+
+// getHistory is the History page (E23.2): the audited seasons' champions,
+// every team's honours, the records and the Hopper's resets. It changes
+// only at an Audit or a Reveal.
+func (s *server) getHistory(w http.ResponseWriter, r *http.Request) {
+	v, err := s.deps.League.History(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	s.cached(w, 300)
+	httpx.WriteJSON(w, http.StatusOK, dto.NewHistory(v))
 }
 
 // revealedSeason is a season whose Reveal has run, in its public form.

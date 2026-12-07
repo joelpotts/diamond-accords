@@ -9,7 +9,16 @@
 | **Blocks** | — |
 | **Plan refs** | M5 plan §3.2, §5 (career numbers through last season), §11.1, §13 (History page), §14 (the sky) |
 | **Area** | frontend / backend (one read endpoint) |
-| **Status** | To do |
+| **Status** | Done |
+
+> **Revised 2026-12-07 (implemented):** What was built, where it differs from the text below:
+> - **"Completed" means audited.** The Audit publishes a season's close (`docs/league.md`), so `GET /history` shows a season only once its `offseason_audits` row exists. A closed but unaudited season and the running one never appear; the store test seeds both and checks none of their numbers show. A season's `sky` appears only once its Reveal (which announces it) is published.
+> - **Crowns.** A team's `crowns` are those after its latest audited season (`season_results.crowns`), or 0 when a Reveal since Hoppered it, not `teams.crowns`, which the close moves before the Audit publishes it. Titles, seasons, W-L and last places count audited seasons only. (The Standings and Team page's crowns and titles from E23.3 still read `teams.crowns` and all of `season_results`, so for the few hours between a close and its Audit they can run ahead of the History page.)
+> - **Store and DTO.** `store.History` reads the raw rows in one read transaction (hand-written SQL over `seasons`, `season_results`, `standings`, `offseason_audits`, `offseason_reveals` and `hopper_pool`, plus E22.1's `loadHopperResets`); `dto.NewHistory` builds the response and the records in Go, so the records and their ties are unit-tested without a database. Ties: the earlier season, then the lower team ID. For `most_titles` and `most_last_places`, which aren't one season, the tie goes to the team that reached the count first. `biggest_margin` reads "1 game" for one. Pool count comes from `hopper_pool`.
+> - **Response.** As the table below, with `hopper.resets` built from the same ledger rows as `GET /hopper` and `HistoryTeamDTO.hoppered` always an array. The handler is in `internal/api/history.go` beside E23.3's history reads; `LeagueReader` gained `History`.
+> - **Nav.** History sits after Offseason. To fit seven links on one row at 1280 px with the widest live status ("Reconnecting…"), the links' padding went from `md:px-3` to `md:px-2`, the gap between links from 6 px to 4 px, and the header's gap between its groups from 36 px to 24 px at `lg`. An e2e test guards it.
+> - **Page.** Components in `web/src/components/history/` (`ChampionsTable`, `HistoryTeamsTable`, `RecordsGrid`, `HopperHistory`, and `historySort.ts` with the sort and the summary line). The Hopper tag sits in the champion's cell (the Hoppered team is always that season's champion). A Hopper line links to the team's History tab (`?tab=history`). The empty state adds "The first season's results appear here after its Audit." and a Standings button.
+> - **Fixtures.** `leagueHistory()`, `emptyHistory()` and `historyFetch()` were added to E23.3's `web/src/test/historyFixtures.ts`.
 
 > **Revised 2026-12-07 (planned):** From E23.3 (implemented): `web/src/components/ds/CrownBadge.vue` exists (`crowns`, `size 'sm'|'md'`; nothing for 0; sr-only "2 crowns"); use it in the Champions table. `SeasonDTO.sky {name, color}` is on `GET /seasons` and `GET /seasons/{id}` (the season's own sky, chosen at the previous Reveal), and `SkyDTO` is in `web/src/types/api.ts`. A season's sky row can read it from there instead of a new field. `TeamDetail` has `crowns`, `titles` and `allTime {w, l, pct, seasons}`; `store.TeamHonours` and `store.TeamAllTime` (summing `season_results`) back them, so the all-time table can reuse both. Per-team history is the Team page's History tab (`/teams/{id}?tab=history`); a row can link there. The history fixtures are `web/src/test/historyFixtures.ts`.
 
@@ -59,19 +68,19 @@ As a fan, I want a History page with every season's champion, every team's crown
 
 ## Scope
 
-- [ ] **`GET /history`** (`internal/api`, `internal/api/dto`, a store read in `internal/store`, `docs/api.md`, exact-key test, `Cache-Control: public, max-age=300`): the shape above, over **completed** seasons only (never the running one). Hand-written SQL over the tables (views where `REAL` columns would mis-type, as the skill says). Empty league: `{seasons: [], teams: [every team with zeros], records: [], hopper: {poolCount, resets: []}}`.
-- [ ] **Client:** `getHistory()` in `web/src/api/league.ts`, `STALE.history = 5 * 60_000`, `qk.history()`, the types in `web/src/types/api.ts`, fixtures in `web/src/test/historyFixtures.ts` (six seasons, one Hopper reset with a return, a tie in a record; and an empty league).
-- [ ] **Route** `/history` (`name: 'history'`, `meta: {title: 'History', redesigned: true}`), lazy `web/src/views/HistoryView.vue`, nav link "History" after Offseason (or after Leaders if E23.1 hasn't landed).
-- [ ] **Page** (`HistoryView.vue`, components in `web/src/components/history/`):
+- [x] **`GET /history`** (`internal/api`, `internal/api/dto`, a store read in `internal/store`, `docs/api.md`, exact-key test, `Cache-Control: public, max-age=300`): the shape above, over **completed** seasons only (never the running one). Hand-written SQL over the tables (views where `REAL` columns would mis-type, as the skill says). Empty league: `{seasons: [], teams: [every team with zeros], records: [], hopper: {poolCount, resets: []}}`.
+- [x] **Client:** `getHistory()` in `web/src/api/league.ts`, `STALE.history = 5 * 60_000`, `qk.history()`, the types in `web/src/types/api.ts`, fixtures in `web/src/test/historyFixtures.ts` (six seasons, one Hopper reset with a return, a tie in a record; and an empty league).
+- [x] **Route** `/history` (`name: 'history'`, `meta: {title: 'History', redesigned: true}`), lazy `web/src/views/HistoryView.vue`, nav link "History" after Offseason (or after Leaders if E23.1 hasn't landed).
+- [x] **Page** (`HistoryView.vue`, components in `web/src/components/history/`):
   - `PageTitle` "History" with a subtitle like "12 seasons · 3 Hopper resets".
   - **Champions** (`ChampionsTable.vue`): one row per completed season, newest first: Season N, the champion (badge, name linking to the team, W-L, crowns after the close as E23.3's `CrownBadge` if present, else a number), runner-up, last place, the sky (its name as text with a small static swatch, `aria-hidden`), and a `Tag` "Hopper" on a season whose Reveal Hoppered a team (the tag names the team: "Hopper: Dreamdeck Snoozers"). Phones: one card per season.
   - **Teams** (`HistoryTeamsTable.vue`): every team, sortable (`aria-sort`) by titles (default, descending), crowns, all-time W-L %, seasons, last places; the Hopper seasons as a list of "Season 9" tags. Phones: rows that open, like `StandingsTable`.
   - **Records** (`RecordsGrid.vue`): the records above as `StatTile`s (label, value, team badge, "Season N").
   - **The Hopper** (`HopperHistory.vue`): one line per reset, newest first: "Season 9: Dreamdeck Snoozers" and "2 returns" when there were any, plus "In the Hopper: 17" (the pool count). No explanation of what the Hopper is.
   - Empty league: an `EmptyState` "No seasons completed yet".
-- [ ] **Links:** team names link to `/teams/:id` (with `?season=<id>` on a season row), never to an admin route.
-- [ ] **Smoke test:** add `{ link: 'History', path: '/history', heading: 'History' }` to `web/e2e/smoke.spec.ts`.
-- [ ] **E2E** `web/e2e/history.spec.ts` with `page.route()` mocks: the tables, a sort, a team link, at 375 and 1280 px without sideways page scroll.
+- [x] **Links:** team names link to `/teams/:id` (with `?season=<id>` on a season row), never to an admin route.
+- [x] **Smoke test:** add `{ link: 'History', path: '/history', heading: 'History' }` to `web/e2e/smoke.spec.ts`.
+- [x] **E2E** `web/e2e/history.spec.ts` with `page.route()` mocks: the tables, a sort, a team link, at 375 and 1280 px without sideways page scroll.
 
 ## Out of scope
 
@@ -89,14 +98,14 @@ As a fan, I want a History page with every season's champion, every team's crown
 
 ## Acceptance criteria
 
-- [ ] `/history` is in the nav and the smoke test; h1 "History".
-- [ ] With the fixture league the page lists every completed season newest first with champion, runner-up, last place, the champion's crowns, the sky and the Hopper tag where one happened.
-- [ ] The Teams table lists every team with crowns, titles, all-time W-L and its Hopper seasons, sorts by any column with `aria-sort`, and defaults to titles descending.
-- [ ] Records show the seven records with values, teams and seasons; ties go to the earlier season.
-- [ ] A running season's numbers never appear (store test).
-- [ ] An empty league shows "No seasons completed yet".
-- [ ] `GET /history` exact keys tested, `max-age=300`, documented; no request goes to `/admin/`.
-- [ ] No glossary or tooltip defines a lore term; at 375 px nothing scrolls sideways.
+- [x] `/history` is in the nav and the smoke test; h1 "History".
+- [x] With the fixture league the page lists every completed season newest first with champion, runner-up, last place, the champion's crowns, the sky and the Hopper tag where one happened.
+- [x] The Teams table lists every team with crowns, titles, all-time W-L and its Hopper seasons, sorts by any column with `aria-sort`, and defaults to titles descending.
+- [x] Records show the seven records with values, teams and seasons; ties go to the earlier season.
+- [x] A running season's numbers never appear (store test).
+- [x] An empty league shows "No seasons completed yet".
+- [x] `GET /history` exact keys tested, `max-age=300`, documented; no request goes to `/admin/`.
+- [x] No glossary or tooltip defines a lore term; at 375 px nothing scrolls sideways.
 
 ## Test plan
 

@@ -89,6 +89,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: 'Offseason', redesigned: true },
   },
   {
+    path: '/history',
+    name: 'history',
+    component: () => import('@/views/HistoryView.vue'),
+    meta: { title: 'History', redesigned: true },
+  },
+  {
     path: '/admin',
     name: 'admin',
     component: () => import('@/views/AdminView.vue'),

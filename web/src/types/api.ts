@@ -1095,3 +1095,73 @@ export interface PlayerHistoryDTO {
   }[]
   gear: { seasonId: string; seasonNumber: number; change: GearChangeDTO }[]
 }
+
+/** A team's place in a season and its record (E23.2). */
+export interface HistoryPlaceDTO {
+  team: TeamRef
+  w: number
+  l: number
+}
+
+/** An audited season on the History page (E23.2), newest first. */
+export interface HistorySeasonDTO {
+  id: string
+  number: number
+  name: string
+  champion: HistoryPlaceDTO
+  runnerUp: HistoryPlaceDTO
+  last: HistoryPlaceDTO
+  /** the champion's crowns after the close */
+  championCrowns: number
+  /** the sky the champion chose for the next season, once revealed */
+  sky?: SkyDTO
+  /** the team this season's Reveal sent to the Hopper */
+  hopper?: { team: TeamRef }
+}
+
+/** A team's honours over the audited seasons (E23.2). */
+export interface HistoryTeamDTO {
+  team: TeamRef
+  crowns: number
+  titles: number
+  seasons: number
+  w: number
+  l: number
+  pct: string
+  lastPlaces: number
+  /** the season numbers of its Hopper resets */
+  hoppered: number[]
+}
+
+/** One all-time record (E23.2); seasonNumber on single-season records. */
+export interface HistoryRecordDTO {
+  id:
+    | 'best_season'
+    | 'worst_season'
+    | 'most_titles'
+    | 'most_last_places'
+    | 'most_runs'
+    | 'fewest_runs_allowed'
+    | 'biggest_margin'
+  label: string
+  value: string
+  team: TeamRef
+  seasonNumber?: number
+}
+
+/** A Hopper reset on the History page (E23.2). */
+export interface HistoryHopperResetDTO {
+  seasonId: string
+  seasonNumber: number
+  team: TeamRef
+  /** new players who came back from the pool */
+  returns: number
+}
+
+/** GET /history (E23.2). */
+export interface HistoryDTO {
+  seasons: HistorySeasonDTO[]
+  teams: HistoryTeamDTO[]
+  records: HistoryRecordDTO[]
+  hopper: { poolCount: number; resets: HistoryHopperResetDTO[] }
+}
