@@ -460,6 +460,40 @@ export interface StandingsRowDTO {
   last10: string[]
   /** the team's abilities for the season (E21.3); [] for none */
   teamAbilities: TeamAbilityDTO[]
+  /** the team's own Grievance this season (E21.1); absent when there is none */
+  grievance?: StandingsGrievanceDTO
+}
+
+/** A Grievance's head-to-head series (E21.1): final games only. */
+export interface GrievanceSeriesDTO {
+  plaintiffWins: number
+  defendantWins: number
+  /** the pair's games still to play */
+  remaining: number
+}
+
+/** "upheld" (the plaintiff won the series) or "dismissed" (E21.2). */
+export type GrievanceVerdict = 'upheld' | 'dismissed'
+
+/** One team's Grievance against a division rival (E21.1). */
+export interface GrievanceDTO {
+  plaintiff: TeamRef
+  defendant: TeamRef
+  stakes: string
+  series: GrievanceSeriesDTO
+  /** null until the Audit decides it (E21.2) */
+  verdict: GrievanceVerdict | null
+}
+
+/** GET /seasons/{id}/grievances: division order, plaintiff by name. */
+export interface GrievancesDTO {
+  season: string
+  grievances: GrievanceDTO[]
+}
+
+/** A standings row's own filing: whom the team sued and the series. */
+export interface StandingsGrievanceDTO extends GrievanceSeriesDTO {
+  defendant: TeamRef
 }
 
 /** GET /seasons/{id}/standings */
@@ -589,6 +623,8 @@ export interface TeamDetailDTO extends TeamRef {
   lineup: LineupEntryDTO[]
   /** the team's abilities for the season (E21.3); [] for none */
   teamAbilities: TeamAbilityDTO[]
+  /** the Grievance it filed and the one against it (E21.1); absent when the season has none */
+  grievances?: { filed: GrievanceDTO | null; named: GrievanceDTO | null }
   pitcherId?: string
   /** absent while the season's stats are sealed (E17.1), as are the lineup's lines */
   stats?: {

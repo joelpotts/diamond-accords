@@ -11,6 +11,7 @@ import StatBar from '@/components/ds/StatBar.vue'
 import LastTenPips from './LastTenPips.vue'
 import type { StandingsRowDTO } from '@/types/api'
 import { sortStandings, type SortDir, type StandingsKey } from './standingsSort'
+import { seriesOf, standingsGrievance } from '@/components/team/grievanceText'
 import {
   diffText,
   divisionSummary,
@@ -29,7 +30,9 @@ defineOptions({ name: 'StandingsTable' })
 // team that opens to show the rest. Rank is always the server's standing.
 // A sealed season (E17.3) shows wins and losses only: no other columns,
 // sorts or phone details, no division summary or leader highlight; the
-// phone rows are links to the team page.
+// phone rows are links to the team page. Grievances (E21.1) are a last,
+// unsorted column, shown sealed or not (head-to-head records stay open);
+// sealed phone rows carry them under the team's name.
 const props = defineProps<{
   league: string
   division: string
@@ -77,6 +80,16 @@ const sortDir = ref<SortDir>('desc')
 const sorted = computed(() => sortStandings(props.rows, sortKey.value, sortDir.value))
 const rank = computed(() => new Map(props.rows.map((r, i) => [r.team.id, i + 1])))
 const summary = computed(() => (props.sealed ? '' : divisionSummary(props.rows)))
+/** the Grievance column's width: "vs", an xs badge, "12-10" and padding */
+const GRIEVANCE_WIDTH = 136
+/** a Grievance column only when the season filed some */
+const hasGrievances = computed(() => props.rows.some((r) => r.grievance))
+// With a Grievance column the full table still fits a 1280px screen
+// without scrolling, leaving Team about 230px.
+const tableWidth = computed(() => {
+  if (!hasGrievances.value) return props.sealed ? '480px' : '1120px'
+  return props.sealed ? `${480 + GRIEVANCE_WIDTH}px` : '1200px'
+})
 
 function sortBy(key: StandingsKey): void {
   if (sortKey.value === key) sortDir.value = sortDir.value === 'desc' ? 'asc' : 'desc'
@@ -110,6 +123,10 @@ const details = (r: StandingsRowDTO) => [
   { label: 'Runs scored', value: r.rs ?? '—' },
   { label: 'Runs allowed', value: r.ra ?? '—' },
   { label: 'Run diff.', value: diffText(r.diff) },
+  // a whole line, so "vs LGV 12-10" never wraps
+  ...(hasGrievances.value
+    ? [{ label: 'Grievance', value: standingsGrievance(r.grievance), wide: true }]
+    : []),
 ]
 const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, '-'))
 </script>
@@ -136,7 +153,8 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
     <!-- Large screens: the table (it scrolls inside the panel if it must) -->
     <div class="hidden overflow-x-auto lg:block">
       <table
-        :class="['w-full table-fixed border-collapse', sealed ? 'min-w-[480px]' : 'min-w-[1120px]']"
+        class="w-full table-fixed border-collapse"
+        :style="{ minWidth: tableWidth }"
         :data-division="division"
       >
         <caption class="sr-only">
@@ -149,6 +167,7 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
           <col class="w-[72px]" />
           <col />
           <col v-for="c in columns" :key="c.key" :class="widths[c.key]" />
+          <col v-if="hasGrievances" :style="{ width: `${GRIEVANCE_WIDTH}px` }" />
         </colgroup>
         <thead>
           <tr class="border-t-2 border-line bg-raised">
@@ -182,6 +201,17 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
                   >{{ c.abbr }}</abbr
                 >
               </button>
+            </th>
+            <!-- not sortable: no button -->
+            <th v-if="hasGrievances" scope="col" class="px-1 py-3 pr-5 text-left align-bottom">
+              <span class="inline-flex flex-col items-start gap-1">
+                <span class="text-sm leading-tight font-bold text-text">Grievance</span>
+                <abbr
+                  title="Grievance"
+                  class="font-mono text-[11px] font-bold tracking-[0.1em] text-muted no-underline"
+                  >GRV</abbr
+                >
+              </span>
             </th>
           </tr>
         </thead>
@@ -250,6 +280,25 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
                 }}</span>
               </span>
             </td>
+            <td v-if="hasGrievances" class="pr-5">
+              <!-- "vs [LGV] 3-2": the badge is the abbreviation -->
+              <span
+                v-if="r.grievance"
+                class="flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap"
+                :aria-label="`vs ${r.grievance.defendant.abbrev} ${seriesOf(r.grievance)}`"
+                data-col="grievance"
+              >
+                <span aria-hidden="true">vs</span>
+                <TeamBadge
+                  :abbrev="r.grievance.defendant.abbrev"
+                  :color="r.grievance.defendant.colors[0]"
+                  size="xs"
+                  aria-hidden="true"
+                />
+                <span aria-hidden="true">{{ seriesOf(r.grievance) }}</span>
+              </span>
+              <span v-else class="text-muted" data-col="grievance">–</span>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -273,9 +322,15 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
         >
           <NumberChip :size="26" tone="plain">{{ rank.get(r.team.id) }}</NumberChip>
           <TeamBadge :abbrev="r.team.abbrev" :color="r.team.colors[0]" size="sm" />
-          <span class="min-w-0 flex-1 truncate text-base leading-tight font-bold">{{
-            teamName(r)
-          }}</span>
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="truncate text-base leading-tight font-bold">{{ teamName(r) }}</span>
+            <span
+              v-if="r.grievance"
+              class="text-[13px] font-medium text-muted"
+              data-test="sealed-grievance"
+              >Grievance: {{ standingsGrievance(r.grievance) }}</span
+            >
+          </span>
           <span class="flex flex-col items-end gap-0.5">
             <span class="font-display text-[19px] leading-none">{{ r.w }}-{{ r.l }}</span>
             <span class="font-mono text-[10px] font-bold tracking-[0.08em] text-muted">W-L</span>
@@ -320,7 +375,11 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
           data-test="row-details"
         >
           <dl class="m-0 grid grid-cols-3 gap-x-2.5 gap-y-3.5">
-            <div v-for="d in details(r)" :key="d.label" class="flex flex-col gap-1">
+            <div
+              v-for="d in details(r)"
+              :key="d.label"
+              :class="['flex flex-col gap-1', 'wide' in d && d.wide ? 'col-span-3' : '']"
+            >
               <dt class="text-[13px] leading-tight font-semibold text-muted">{{ d.label }}</dt>
               <dd class="m-0 font-display text-xl leading-none text-text">{{ d.value }}</dd>
             </div>

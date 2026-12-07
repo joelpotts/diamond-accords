@@ -6,6 +6,7 @@ import { apiGet } from './client'
 import type {
   GearDTO,
   GearPageDTO,
+  GrievancesDTO,
   HeadToHeadDTO,
   LeadersDTO,
   PlayerDetailDTO,
@@ -54,6 +55,11 @@ export function getStandings(seasonId: string): Promise<StandingsDTO> {
 /** getHeadToHead reads every pair of teams' record this season (E17.2). */
 export function getHeadToHead(seasonId: string): Promise<HeadToHeadDTO> {
   return apiGet<HeadToHeadDTO>(`${seasonPath(seasonId)}/head-to-head`)
+}
+
+/** getGrievances reads a season's Grievances and their series (E21.1). */
+export function getGrievances(seasonId: string): Promise<GrievancesDTO> {
+  return apiGet<GrievancesDTO>(`${seasonPath(seasonId)}/grievances`)
 }
 
 /** getLeaders reads the top limit players by stat. */
