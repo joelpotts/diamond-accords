@@ -537,6 +537,14 @@ Last season's runner-up, in its games against last season's champion (home and a
 - **Tuning** (`simcli team-abilities --ability grudge --games 4000`, engine `0.10.0+0ecd84d060cb`): the holder's win% +9.2 ± 1.8 points (target +4 to +12: a real edge in about 12 games a season, not a sure thing), runs per game +0.96 ± 0.10, AVG +.021 ± .002, SLG +.057 ± .005; the pitcher's RA/9 −0.06 ± 0.09 (Composure +6 is small next to the batting boost). The amounts stay at +6.
 - **Why Clutch, not Gap:** the story first swapped Clutch for Gap because the engine didn't read Clutch; the 2026-11-26 decision (E24.1 makes Clutch count) restored the plan's Contact, Clutch and Composure.
 
+### The Injunction (E21.2)
+
+A plaintiff whose Grievance was upheld may draw the **Injunction** Settlement ([offseason.md](offseason.md#settlements-e212)): next season, in its games against the defendant (home and away), its **pitcher gets Composure +6** (`internal/teamabilities/injunction.go`, `InjunctionComposure`).
+
+- **Grant:** written by the Reveal, not an awarder: `{abilityId: injunction, teamId: <plaintiff>, params: {against: <defendant>}, source: settlement}` for the next season number (`league.GrantTeamAbility`). Only a numbered season's Settlement can grant it.
+- **Games:** `AppliesTo` passes when the opponent is `params.against`; one `TeamModifier` (Composure +6, `actor.IsPitcher`), announced before first pitch (`team_ability_active`, importance 1, the pitcher's `playerId`), narrated from `team_ability.injunction.active`. Description: "Composure +6 for the pitcher in games against the {opponent}."
+- **Shown** with the Settlement in the Reveal, not as the team's ability for next season; on the team page with its other team abilities.
+
 ### The Underdog (E21.5)
 
 Last season's last-place team draws one of four abilities for the next season (`internal/teamabilities/underdog.go`). Each applies in every game of the team (`AppliesTo` nil), **only while it trails**: the modifiers (`ThisGame`, on the team's side, added at the top of the 1st) carry a condition, so a game the team never trails plays exactly as without the grant. Each announces the first time it holds in a game (`first_trigger`, checked at `BeforePitch`, importance 1), narrated from `team_ability.<id>.active`; if the team falls behind again later the boost comes back without another announcement.

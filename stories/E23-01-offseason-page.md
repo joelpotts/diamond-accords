@@ -21,6 +21,8 @@
 
 > **Revised 2026-12-04 (planned):** From E21.3 (implemented): `TeamAbilityDTO` is `{id, family, name, description}` (`family`: `Grudge`, `Underdog`, `Injunction`), not `kind`; `reveal.teams[].teamAbility` is filled (a Settlement's grant isn't shown there). Add the type to `web/src/types/api.ts` from `TeamAbilityDTO`, which is already there.
 
+> **Revised 2026-12-07 (planned):** From E21.2 (implemented): `AuditDTO.verdicts` is `GrievanceDTO[]` (already typed in `web/src/types/api.ts`): `{plaintiff, defendant, stakes, series: {plaintiffWins, defendantWins, remaining}, verdict: 'upheld' | 'dismissed'}`, not `w`/`l`/`outcome`; reuse `grievanceText.ts` (E21.1) for the series and verdict words. `RevealTeamDTO.settlement` is a `SettlementDTO`, not `RevealChangeDTO`: `{stakes, defendant: TeamRef, itemId?, name?, description?, skipped?: 'hopper', changes: ChangeDTO[], teamAbility?: TeamAbilityDTO}`; a Hoppered plaintiff has `skipped: 'hopper'` and no item. The Injunction shows as the Settlement's `teamAbility`, never as the team's `teamAbility`. Seized gear (`kind: 'seized'`) is in the team's `gear` list. See `docs/api.md`.
+
 ## User story
 
 As a fan, I want an Offseason page that shows Saturday's Audit and Sunday's Reveal for the whole league at once, so that I can see who won what, what each team was up for, and what every team got, with the champion's crowning (and the Hopper) last.
