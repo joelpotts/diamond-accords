@@ -252,6 +252,16 @@ The offseason history, taken from each season's published Reveal in the same pub
 - **Player:** `{changes: [{seasonId, seasonNumber, team, itemId, itemName, change}], gear: [{seasonId, seasonNumber, change}]}`, oldest first: every `ChangeDTO` naming the player (an item's or a Settlement's; `team` is the team whose Reveal made it, `itemName` the item or Settlement) and every `GearChangeDTO` the player gave or got. Hopper trips are `GET /players/{id}`'s `hopper`.
 - Never an attribute value, a ledger `before`/`after`/`targets`, a faction or an origin.
 
+### `GET /history` (E23.2)
+
+The History page: every **audited** season (a closed season is public once its Audit is published; the running season and a closed but unaudited one never appear), every team's honours, the all-time records and the Hopper's resets. `max-age=300` (it changes only at an Audit or a Reveal).
+
+- `seasons`: newest first, `{id, number, name, champion, runnerUp, last, championCrowns, sky?, hopper?}`. `champion`, `runnerUp` and `last` are `{team, w, l}`; `championCrowns` is the champion's crowns after that close; `sky` `{name, color}` is the sky that champion chose for the next season, once that season's Reveal announced it; `hopper` `{team}` names the team that season's Reveal sent to the Hopper.
+- `teams`: every team, by ID, `{team, crowns, titles, seasons, w, l, pct, lastPlaces, hoppered}` over the audited seasons. `crowns` are those after the team's latest audited season, or 0 when a Reveal since Hoppered it; `hoppered` lists the season numbers of its resets (`[]` for none).
+- `records`: in this order, each `{id, label, value, team, seasonNumber?}` (`seasonNumber` on single-season records): `best_season` ("Best record", `"98-16"`, the highest win percentage), `worst_season`, `most_titles` (`"4"`), `most_last_places`, `most_runs` ("Most runs in a season"), `fewest_runs_allowed`, `biggest_margin` ("Biggest title margin", `"9 games"`, the champion's wins minus the runner-up's). A tie goes to the earlier season (for counts, the team that reached the count first), then the lower team ID. `[]` before any audited season.
+- `hopper`: `{poolCount, resets: [{seasonId, seasonNumber, team, returns}]}`, newest first; `returns` counts the new players who came back from the pool.
+- An empty league: `{seasons: [], teams: [every team with zeros], records: [], hopper: {poolCount, resets: []}}`. Never an attribute, a faction or an origin.
+
 ### `GET /seasons`, `GET /seasons/{id}`
 
 `{id, name, status, startsAt?, endsAt?, config, number?, statsSealed, unsealsAt?, sky?}`. `sky` (E23.3) is the season's sky `{name, color}`, the one chosen at the previous season's close; absent when there is none. `statsSealed` says the season's cumulative stats are sealed until its Audit (E17.1); `unsealsAt` is the planned Audit when known (it stays on the row after the Audit, for history). `number` is a persistent-league season's number (E16.3: `S3` is season 3); other seasons have no `number` key. `config` has only the public keys of the season config (`teams`, `gamesPerTeam`, `slotLength`, `ruleset`): never seeds. `max-age=15`. `GET /seasons/{id}` also has `gameDays` (how many the season has) and `currentGameDay`: the latest game-day scheduled at or before now, else the first (E12.3: the schedule page opens on it); both 0 for a season without games.

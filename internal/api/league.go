@@ -40,6 +40,8 @@ type LeagueReader interface {
 	// league's history (E18.2; read by E23.3).
 	TeamHonours(ctx context.Context) (map[string]store.Honours, error)
 	TeamAllTime(ctx context.Context, team string) (store.AllTime, error)
+	// History is the History page's read (E23.2): audited seasons only.
+	History(ctx context.Context) (store.HistoryView, error)
 	SeasonResults(ctx context.Context, season string) ([]store.SeasonResult, error)
 }
 
