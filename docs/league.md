@@ -80,7 +80,7 @@ A nil step does nothing and the cycle moves on, so until E18.2, E18.4, E19.6, E2
 
 **Admin controls** (`/admin`, "League cycle"; [api.md](api.md#the-weekly-cycle-e165)): the season, state, the week's times in UTC and local time, the next step and what it waits for, a failing step with its error and a **Retry now** button (any environment; only when the step is due, so it never skips time), the last 20 steps, and in dev an **Advance** button: it fast-forwards a running season's games, or runs the next step now. Advancing moves only times, never results: seeds come from season numbers.
 
-`/readyz` has a `cycle` check (the loop ticked within three polls) on the persistent league. `Cycle.Status` and `Cycle.SealedUntil` are for E16.5's admin panel and E17.1's sealed stats.
+`/readyz` has a `cycle` check (the loop ticked within three polls) on the persistent league. `Cycle.Status` and `Cycle.SealedUntil` are for E16.5's admin panel and E17.1's sealed stats; `GET /cycle` (E23.1) serves the state, season and step times publicly for the Offseason page and the Live page's weekend banner.
 
 ## Closing a season (E18.2)
 

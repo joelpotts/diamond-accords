@@ -240,6 +240,10 @@ One piece of gear and its history: `{piece: GearDTO, history: [{seq, season, kin
 
 `{pool: {count, players: [{player: PlayerSummary, lastTeam, enteredSeasonNumber}]}, resets: [{seasonId, seasonNumber, team, returns, arrived: [{player, order, position, fromHopper, lastTeam?, lastSeasonNumber?}]}]}`: the pool by entered season then player ID (visible ratings only), every reset newest first. Never `hopper.returnChance`, an attribute, a faction or an origin. `max-age=60`.
 
+### `GET /cycle` (E23.1)
+
+Where the persistent league's weekly cycle is, for the Offseason page and the Live page's weekend banner: `{enabled, state?, seasonId?, seasonNumber?, auditAt?, revealAt?, nextSeasonAt?}`. `state` is `running`, `closed`, `audited` or `revealed` (as `GET /admin/cycle`), on the season `seasonId`; the times are that season's steps, RFC 3339 UTC. Before season 1 only `{"enabled": true}`; a league without a cycle (a random league) is `{"enabled": false}`. Never a failed step, an error or the step history (those are `GET /admin/cycle`'s). `max-age=15`.
+
 ### `GET /seasons`, `GET /seasons/{id}`
 
 `{id, name, status, startsAt?, endsAt?, config, number?, statsSealed, unsealsAt?}`. `statsSealed` says the season's cumulative stats are sealed until its Audit (E17.1); `unsealsAt` is the planned Audit when known (it stays on the row after the Audit, for history). `number` is a persistent-league season's number (E16.3: `S3` is season 3); other seasons have no `number` key. `config` has only the public keys of the season config (`teams`, `gamesPerTeam`, `slotLength`, `ruleset`): never seeds. `max-age=15`. `GET /seasons/{id}` also has `gameDays` (how many the season has) and `currentGameDay`: the latest game-day scheduled at or before now, else the first (E12.3: the schedule page opens on it); both 0 for a season without games.

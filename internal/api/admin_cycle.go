@@ -20,13 +20,30 @@ type CycleAdmin interface {
 
 var _ CycleAdmin = (*league.Cycle)(nil)
 
-// cycleRoutes are the admin cycle controls (E16.5). They are always
-// registered: without a cycle (a random league) the status says
-// {"enabled": false} and the actions are 404.
+// cycleRoutes are the admin cycle controls (E16.5) and the public cycle
+// read (E23.1). They are always registered: without a cycle (a random
+// league) the statuses say {"enabled": false} and the actions are 404.
 func (s *server) cycleRoutes() {
 	s.admin("GET /api/v1/admin/cycle", s.cycleStatus)
 	s.admin("POST /api/v1/admin/cycle/advance", s.advanceCycle)
 	s.admin("POST /api/v1/admin/cycle/retry", s.retryCycle)
+	s.handle("GET /api/v1/cycle", s.publicCycle)
+}
+
+// publicCycle is GET /cycle (E23.1): the cycle's state, season and step
+// times, without failures or history. {"enabled": false} without a cycle.
+func (s *server) publicCycle(w http.ResponseWriter, r *http.Request) {
+	out := dto.PublicCycle{}
+	if s.deps.Cycle != nil {
+		st, err := s.deps.Cycle.Status(r.Context())
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+		out = dto.NewPublicCycle(st)
+	}
+	s.cached(w, 15)
+	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
 func (s *server) cycleStatus(w http.ResponseWriter, r *http.Request) {
