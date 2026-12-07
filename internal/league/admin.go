@@ -26,8 +26,11 @@ type Admin struct {
 	// RosterFrom is the season rosters are copied from (default
 	// DefaultRosterSeason, the seed command's).
 	RosterFrom string
-	Logger     *slog.Logger
-	Now        func() time.Time // default time.Now
+	// Stakes are the Grievance stakes (E21.1) a new season files with; nil:
+	// no Grievances.
+	Stakes []string
+	Logger *slog.Logger
+	Now    func() time.Time // default time.Now
 }
 
 // SeasonCreated reports a new season.
@@ -120,7 +123,7 @@ func (a *Admin) CreateSeason(ctx context.Context, override []byte) (SeasonCreate
 		report = rep
 		return games, rep, nil
 	}
-	id, err := CreateSeason(ctx, a.Store, cfg, CreateOptions{RosterFrom: a.RosterFrom, Scheduler: ScheduleWith(generate, a.Logger)})
+	id, err := CreateSeason(ctx, a.Store, cfg, CreateOptions{RosterFrom: a.RosterFrom, Scheduler: ScheduleWith(generate, a.Logger), Stakes: a.Stakes})
 	if err != nil {
 		return SeasonCreated{}, err
 	}

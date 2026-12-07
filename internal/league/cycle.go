@@ -86,7 +86,10 @@ type CycleDeps struct {
 	Generate  GenerateFunc     // schedule.Games
 	Config    CycleConfig
 	Steps     CycleSteps
-	Clock     runner.Clock // nil: the wall clock
+	// Stakes are the Grievance stakes (E21.1) each new season files with;
+	// nil: no Grievances.
+	Stakes []string
+	Clock  runner.Clock // nil: the wall clock
 	// Dev allows Advance (APP_ENV=dev, E16.5).
 	Dev    bool
 	Poll   time.Duration // longest sleep (default DefaultPollInterval)
@@ -441,7 +444,7 @@ func (c *Cycle) run(ctx context.Context, p *plan, now time.Time) (created Create
 			audit := c.d.Config.Times(p.base, starts).AuditAt
 			created, err = CreateNextSeasonTx(ctx, q, p.layout, NextSeasonSpec{
 				LeagueSeed: sc.LeagueSeed, Number: number, StartsAt: starts, Base: p.base,
-				Scheduler: ScheduleWith(c.d.Generate, c.log), UnsealsAt: &audit,
+				Scheduler: ScheduleWith(c.d.Generate, c.log), UnsealsAt: &audit, Stakes: c.d.Stakes,
 			})
 			if err != nil {
 				return err

@@ -69,6 +69,10 @@ type CreateOptions struct {
 	// shown to fans; nil: not shown. Admin and tool seasons leave both unset.
 	SealStats bool
 	UnsealsAt *time.Time
+	// Stakes, when set, files the season's Grievances (E21.1) in the same
+	// transaction, after the schedule: content/grievances/stakes.txt as
+	// LoadStakes returns it. nil: no Grievances (tests, old callers).
+	Stakes []string
 }
 
 // NumberedSeason is a persistent-league season's number and the season
@@ -179,6 +183,11 @@ func CreateSeasonTx(ctx context.Context, q *db.Queries, cfg SeasonConfig, layout
 			return "", fmt.Errorf("league: schedule %s: %w", id, err)
 		}
 	}
+	if opts.Stakes != nil {
+		if err := fileGrievancesTx(ctx, q, id, layout, uint64(cfg.Seed), opts.Stakes); err != nil {
+			return "", err
+		}
+	}
 	return id, nil
 }
 
@@ -194,6 +203,8 @@ type NextSeasonSpec struct {
 	// UnsealsAt is the season's Audit time (E16.4's CycleTimes.AuditAt),
 	// shown to fans while its stats are sealed (E17.1).
 	UnsealsAt *time.Time
+	// Stakes files the season's Grievances (E21.1); nil: none.
+	Stakes []string
 }
 
 // CreatedSeason is a season CreateNextSeasonTx made.
@@ -269,7 +280,7 @@ func CreateNextSeasonTx(ctx context.Context, q *db.Queries, layout Structure, sp
 		RosterFrom: CurrentRosterSeason, Scheduler: spec.Scheduler,
 		Numbered: &NumberedSeason{Number: spec.Number, Previous: out.Previous},
 		// A persistent-league season's stats are sealed until its Audit (E17.1).
-		SealStats: true, UnsealsAt: spec.UnsealsAt,
+		SealStats: true, UnsealsAt: spec.UnsealsAt, Stakes: spec.Stakes,
 	})
 	if err != nil {
 		return CreatedSeason{}, err

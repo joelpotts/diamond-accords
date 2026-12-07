@@ -1,0 +1,67 @@
+# Grievance stakes (E21.1): what a plaintiff sues a division rival for.
+# One per line, lower case, no final full stop, at most 80 characters, no
+# double quotes, no sponsor names, team prefixes or mascots, and no lore
+# character names. Each season picks distinct lines by index (order
+# matters), and the text is copied into each Grievance, so editing a line
+# never changes an old season. Rules (checked when loading): see
+# docs/league.md, "Grievances".
+the rights to the color teal
+a parking space on the 40th floor
+naming rights to a Tuesday
+the last good booth at the noodle bar on Level 9
+a billboard on a specific cloud
+custody of a lucky foul ball
+the recipe for a nacho cheese that glows faintly
+one city block, slightly used
+the patent on the left-handed spork
+the echo in the old underpass
+who gets to stand closest to the hot-dog cannon
+the jingle everyone has had stuck in their head since spring
+a lifetime supply of mildly expired energy gel
+the third-best view of the sunset
+ownership of the word clutch
+a streetlight that hums in B-flat
+the right to go first at the karaoke machine
+the exclusive rights to the high five
+a mascot costume nobody admits to wearing
+a vending machine that sometimes gives two
+the official spelling of nacho
+the corner office in a building that hasn't been built
+a pigeon that may or may not be a drone
+the right to put a logo on the far side of the moon
+the good extension cord
+visitation rights to a retired scoreboard
+the copyright on a very specific shade of beige
+a slightly haunted batting helmet
+the 4:15 monorail and everyone on it
+the seat nearest the snacks at the next Accord Table dinner
+the last working payphone in the Sprawl
+the second verse of the seventh-inning stretch song
+a sandwich left in the clubhouse fridge
+a cloud shaped like a trophy
+the left half of a rooftop garden
+the official mood of next Thursday
+a crate of foam fingers, mostly left-handed
+the wind chime on the stadium gate
+naming rights to an unnamed alley
+a fountain that only runs on Sundays
+the sole right to say back, back, back
+one umbrella, never opened
+the trademark on the word tremendous
+a souvenir cup with a mysterious hum
+the dental records of a robot dog
+the light switch for the 12th floor
+a thirty-second slot between two other thirty-second slots
+the route of a parade nobody scheduled
+a lost-and-found box and everything in it
+the elevator music in a ninety-story elevator
+a framed photo of a very good catch
+the hot water on Wednesdays
+one bleacher seat with a view of another bleacher seat
+the official sound of a vending machine
+the exclusive right to wear striped socks
+a potted plant with a loyalty program
+the formula for an extra-crunchy pretzel
+a postcode with two zeros in it
+the window seat on the team blimp
+the right to name the next pothole
