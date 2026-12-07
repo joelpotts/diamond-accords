@@ -156,6 +156,21 @@ func WithTeamAbilities(grants []teamabilities.Grant) BuildOpt {
 	}
 }
 
+// WithLegacy freezes each team's history into the setup for narration
+// (E23.4): away's and home's legacy (nil: none). The engine never reads it,
+// so play is unchanged; it is stored in the setup snapshot, so a replay
+// narrates as the live game did.
+func WithLegacy(away, home *domain.TeamLegacy) BuildOpt {
+	return func(s *Snapshot) {
+		if !away.IsZero() {
+			s.Away.Team.Legacy = away
+		}
+		if !home.IsZero() {
+			s.Home.Team.Legacy = home
+		}
+	}
+}
+
 // WithRules plays the game by rs instead of the default rules (a season's
 // ruleset, E11.1).
 func WithRules(rs engine.RuleSet) BuildOpt { return func(s *Snapshot) { s.Rules = rs } }

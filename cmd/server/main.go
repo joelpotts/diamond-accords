@@ -147,7 +147,7 @@ func newGameServices(a app, st *store.Store) gameServices {
 	recoverer := &games.Recoverer{Store: st, Manager: manager, Builder: builder, Logger: a.logger}
 	svc := &games.Service{Store: st, Manager: manager, Logger: a.logger, Builder: builder, Recoverer: recoverer}
 	scheduler := league.NewSeasonScheduler(league.SchedulerDeps{
-		Store: st, Games: manager, Setups: league.BuilderSetups{Builder: builder}, Recovery: recoverer, Hub: hub,
+		Store: st, Games: manager, Setups: league.BuilderSetups{Builder: builder, Legacy: st}, Recovery: recoverer, Hub: hub,
 		Poll: cfg.SchedulerPollInterval, CatchUp: cfg.SchedulerCatchUpThreshold, Logger: a.logger,
 	})
 	seasons := &league.Admin{Store: st, Scheduler: scheduler, Generate: schedule.Games, Stakes: a.stakes, Logger: a.logger}

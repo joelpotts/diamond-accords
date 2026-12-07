@@ -24,13 +24,17 @@ func TestPlayerCloneIsDeep(t *testing.T) {
 }
 
 func TestTeamCloneIsDeep(t *testing.T) {
-	orig := sampleTeam()
+	legacy := func() *TeamLegacy { return &TeamLegacy{Crowns: 2, Defending: true, Returned: []PlayerID{"r1"}} }
+	sample := func() Team { tm := sampleTeam(); tm.Legacy = legacy(); return tm }
+	orig := sample()
 	c := orig.Clone()
 	c.Roster[0] = "x"
 	c.Park.Dimensions.Points[0].DistanceFt = 1
 	c.Lineup[0].PlayerID = "x"
+	c.Legacy.Crowns = 0
+	c.Legacy.Returned[0] = "x"
 
-	if !reflect.DeepEqual(orig, sampleTeam()) {
+	if !reflect.DeepEqual(orig, sample()) {
 		t.Fatal("mutating the clone changed the original")
 	}
 }
