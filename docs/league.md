@@ -243,3 +243,41 @@ Worked example: Season 9, the Dreamdeck Snoozers win their third crown; the pool
 
 **API:** `reveal.hopper` on `GET /seasons/{id}/offseason`, `GET /hopper` (the pool and the resets) and `hopper` on `GET /players/{id}` ([api.md](api.md)).
 
+## The persistent league (M5)
+
+The same teams play season after season ([persistent-league-plan.md](../persistent-league-plan.md)).
+This is the overview; each part's detail is in its own section or doc.
+
+- **The league file.** `config/league.yaml` (`config/league.dev.yaml`: 6 teams) lists the leagues,
+  divisions and 20 teams: a stable slug ID, prefix, mascot, abbreviation, colours, park, and a
+  sponsor that stays behind the scenes. Players aren't in it: they're generated from the seed and
+  the team ID ([generation.md](generation.md)). A fresh database is seeded from it on the server's
+  first boot; later boots apply cosmetic edits and refuse structural ones
+  ([The persistent league (E16.2)](#the-persistent-league-e162)).
+- **Seasons.** Season N is `S<N>`, named "Season N", seeded `hash(leagueSeed, N)`, linked to season
+  N-1, and gets its rosters and lineups from the league's current state, snapshotted
+  ([Numbered seasons](#numbered-seasons-e163)). Every random part of a season uses its own named
+  stream of that seed.
+- **The week** (UTC, configurable; [The weekly cycle](#the-weekly-cycle-e164)):
+
+  | When | What |
+  |---|---|
+  | Monday 00:00 – Friday ~18:00 | Season N: 114 game-days, hourly. Season stats are sealed ([Sealed stats](#sealed-stats-e171)). |
+  | Friday, after the last game | The close: final standings, champion, runner-up, last place ([Closing a season](#closing-a-season-e182)). |
+  | Saturday 00:00 | The Audit: stats unseal, awards, Grievance verdicts, three candidates per team ([offseason.md](offseason.md)). |
+  | Sunday 12:00 | The Reveal: every team's item, Settlements, gear, team abilities, the Hopper last ([offseason.md](offseason.md), [The Hopper](#the-hopper-e221)). |
+  | Monday 00:00 | Season N+1: new schedule, Grievances, team abilities ([Grievances](#grievances-e211), [Team ability grants](#team-ability-grants-e213)). |
+
+  The server runs this as a crash-safe state machine (`running → closed → audited → revealed →
+  running`), one transaction per step; a restart resumes where it stopped and catches up.
+  `make cycle` runs a whole week in half an hour (E16.5).
+- **What changes between seasons.** Only what the offseason does: items, Settlements, gear and
+  team abilities, under caps (+15 per attribute over generated, 3 abilities, 5 pitches); after a
+  third crown, the Hopper reset. No aging, injuries, trades or removals.
+- **What a game may read.** Its own `setup_snapshot` and `hooks`, which include any team ability.
+  Never live standings or other games, so every game replays by itself.
+- **What the site shows.** The Offseason page (`/offseason`), the History page (`/history`), and
+  crowns, team abilities and offseason history on the Standings, Team and Player pages
+  ([ui-page-inventory.md](ui-page-inventory.md)).
+- **Random leagues** (`cmd/seed --teams`, `make demo`, `make season`) still work and never run the
+  cycle.

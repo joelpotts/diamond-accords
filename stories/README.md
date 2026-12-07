@@ -22,11 +22,11 @@ Each story file is written to be picked up by an engineer or coding agent on its
 
 ## Working assumptions for open questions (§20)
 
-Until the product owner decides otherwise:
+These hold until the product owner decides otherwise. For M5 stories, the [persistent-league plan](../persistent-league-plan.md) is the source of truth, alongside the exceptions recorded below and in each story's Revised notes:
 
-1. League size is configurable. The default is 20 teams × 114 games (decided 2026-11-19: 2 leagues × 2 divisions of 5); dev and test use smaller leagues (e.g. 6 teams × 20 games). The default season runs **Monday to Friday only**: no games on Saturday or Sunday (UTC, rest days are configurable, `restDays`). One game-day per hour, round the clock, so 120 playing slots, 114 used and 6 spare. All games of a game-day start together on the hour (no stagger). Sundays and Saturdays are reserved for something else, still to be defined.
+1. League size is configurable. The default is 20 teams × 114 games (decided 2026-11-19: 2 leagues × 2 divisions of 5); dev and test use smaller leagues (e.g. 6 teams × 20 games). The default season runs **Monday to Friday only**: no games on Saturday or Sunday (UTC, rest days are configurable, `restDays`). One game-day per hour, round the clock, so 120 playing slots, 114 used and 6 spare. All games of a game-day start together on the hour (no stagger). The weekend is the offseason (M5, [persistent-league-plan.md](../persistent-league-plan.md) §2): Friday's close locks the standings, Saturday 00:00 UTC is the Audit (stats unseal, awards, Grievance verdicts, candidates), Sunday 12:00 UTC the Reveal (every team's change at once), and the next season starts Monday 00:00 UTC. Times are configurable (E16.4).
 2. Hidden attributes are admin-only. Users see only the visible ratings.
-3. There is no aging, progression or transactions across seasons.
+3. **The persistent league** (M5, decided 2026-11-26, [persistent-league-plan.md](../persistent-league-plan.md)): the same 20 teams from `config/league.yaml` play season after season. Teams change only through the weekly offseason: one item per team (boons for the receiver; items may take from teams that finished above), Settlements, gear, team abilities (the Grudge, the Underdog), with caps (+15 per attribute over generated, 3 abilities, 5 pitches). A third title sends a team into the Hopper (nine new players). There is still no aging, no injuries, no automatic removals and no player trades. Cumulative season stats are sealed until the Audit.
 4. **Teams are 9 players with a fixed lineup** (decided 2026-11-05): the 8 fielders plus one pitcher who pitches every inning of every game and bats (no DH). There is no manager AI, no substitutions, no rotation and no bullpen. Generation is fully random (no archetypes, no optimised lineups); the goal is goofy and unpredictable, not grounded. The extra-innings automatic runner is a `RuleSet` flag, default **off**.
 5. Viewers are spectators only. Admin uses a single bearer token.
 6. Narration is a single English broadcaster voice. Color lines are optional second lines. Confirmed 2026-11-11 against the lore: the voice is neutral, with light references to the world ([lore.md](../lore.md)) but no named broadcast characters. The style guide is E4b.1.
@@ -340,7 +340,7 @@ Progress (2026-11-09): 21 done (63 pts): E0.1, E0.3, E0.4, E0.5, E1.1, E1.2, E1.
 | E23.2 | The History page *(added)* | 3 | Done | [E23-02-history-page.md](E23-02-history-page.md) |
 | E23.3 | Badges, ledgers and history on existing pages *(added)* | 5 | Done | [E23-03-badges-ledgers-history.md](E23-03-badges-ledgers-history.md) |
 | E23.4 | Persistent league narration *(added)* | 3 | Done | [E23-04-persistent-league-narration.md](E23-04-persistent-league-narration.md) |
-| E23.5 | Lore and docs for the persistent league *(added)* | 2 | To do | [E23-05-lore-docs-persistent-league.md](E23-05-lore-docs-persistent-league.md) |
+| E23.5 | Lore and docs for the persistent league *(added)* | 2 | Done | [E23-05-lore-docs-persistent-league.md](E23-05-lore-docs-persistent-league.md) |
 
 ### E24 — Pressure & Form (M5, engine)
 | ID | Story | Pts | Status | File |

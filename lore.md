@@ -81,7 +81,7 @@ the brand (*OmniDyne Ironclads*), which is reference enough.
 
 | | |
 |---|---|
-| **Year** | 2187 ("Season 63 of the Accords") |
+| **Year** | 2187 (the Accords' 45th year; seasons are numbered from the Founding Shuffle) |
 | **Setting** | **The Sprawl**: a continent-sized megacity of arcologies, neon canyons, sky-highways and sunken old towns |
 | **Who's in charge** | Six megacorporations, held in check by the Diamond Accords |
 | **How disputes are settled** | **Baseball.** Seriously. By treaty. |
@@ -154,28 +154,34 @@ The Accords created the **Accord League** and built **C.O.M.M.I.S.S.I.O.N.E.R.**
 corp sponsors teams. Every game is a tiny piece of diplomacy. A pennant can win you a city district.
 A walk-off homer once transferred ownership of the moon (it's complicated, see §4.4).
 
-### 2.6 The Superteam Crisis and The Shuffle (2151)
+### 2.6 The Superteam Crisis, The Shuffle and the Founding Shuffle (2151–2187)
 
 At first, corps built their teams the obvious way: they engineered, cybered and bribed together
 unstoppable super-squads. OmniDyne's 2150 **Ironclad Juggernauts** went 162–0 and annexed four
 districts. The other five corps nearly restarted the war.
 
 C.O.M.M.I.S.S.I.O.N.E.R. solved it with **The Shuffle**. Before every season every registered
-player in the Sprawl goes into the **Great Hopper** (a literal, cathedral-sized lottery drum full of
-glowing player capsules) and is assigned to a team **completely at random**. Your corp doesn't
-choose its players. It gets whoever the Hopper spits out, and it is legally obligated to love them.
+player in the Sprawl went into the **Great Hopper** (a literal, cathedral-sized lottery drum full of
+glowing player capsules) and was assigned to a team **completely at random**. Your corp didn't
+choose its players. It got whoever the Hopper spat out, and it was legally obligated to love them.
 
-The Hopper doesn't only spin on Shuffle Day. Whenever a player leaves a roster during the season
-(see §3.5), the COMMISSIONER orders a **Mid-Season Draw**. The Hopper rumbles to life, one glowing
-capsule drops into a pneumatic tube, and a brand-new player arrives at the team's clubhouse,
-usually still holding whatever they were doing when the capsule popped (a fry basket, a welding
-torch, half a sandwich). The Hopper isn't required to send anyone who looks like the player who left.
+For thirty-six seasons the Hopper spun before every season. Then, in 2187, the COMMISSIONER ran it
+one last time, the **Founding Shuffle**, and sealed the rosters: **"THE NINE ARE BOUND."** Since
+then a team keeps its nine. They grow, get strange and hold grudges, season after season.
+
+The Hopper still turns, just less often. It takes back **dynasties**: a team that wins its third
+Diamond Scepter goes back into the drum (Article XXIX, §3.4), and nine new capsules come out. The
+old nine wait in their glowing capsules, perfectly fine and mildly bored. Whenever the league needs a
+new player, the Hopper may send one of them back out instead, to any team, looking exactly as they
+did when they left. The Hopper isn't required to send anyone who looks like the player who left.
 A team that loses its catcher may get an Aurelian debutante who has never seen a mitt. That's the
 Hopper's will.
 
 > **Game connection:** This is why all player generation is fully random, why there are no
-> archetypes, and why teams aren't optimized. In-world, any attempt to "optimize" a roster is a
-> treaty violation. Corporations *hate* the Shuffle and *love* complaining about it on air.
+> archetypes, and why teams aren't optimized. Since the Founding Shuffle, rosters only change
+> through the Hopper: a third crown (M5) and, later, exiles. In-world, any attempt to "optimize" a
+> roster is a treaty violation. Corporations *hate* the Hopper and *love* complaining about it on
+> air.
 
 ### 2.7 Article IX: "The Nine Who Start Are the Nine Who Finish" (2153)
 
@@ -194,9 +200,10 @@ them onto the mound mid-at-bat), the Accords were amended:
 > **Game connection:** Explains the fixed 9-player lineup, pitcher batting, no substitutions and no
 > manager AI.
 
-### 2.8 The Present Day: Season 63 (2187)
+### 2.8 The Present Day (2187)
 
-The Accords have held for 45 years. The corps still scheme constantly, but their schemes now
+The Accords have held for 45 years, and the season count started again at the Founding Shuffle: the
+COMMISSIONER numbers seasons from it, and everything before is the Old Ledger. The corps still scheme constantly, but their schemes now
 look like: rigging a hot-dog cannon, hacking a scoreboard, breeding a faster shortstop, buying the
 wind (it can't be done; see §7.6) or sending a robot to steal the other team's lucky socks.
 
@@ -210,15 +217,26 @@ The Sprawl is peaceful in the way a cartoon is peaceful: constant chaos, no perm
 
 - **The Accord League** is the only legal professional sport in the Sprawl. Underground leagues
   exist (§5.4), and they are thrilling and illegal.
-- Every team is **sponsored** by a megacorp, a subsidiary or (rarely) a licensed independent
-  faction. A team's name usually combines a sponsor and a mascot: the *OmniDyne Ironclads*, the
-  *Gulp City Snackhawks*, the *Helios Blackout*.
+- Every team is **sponsored** by a megacorp, a subsidiary, a minor signatory (§4.8) or (rarely) a
+  licensed independent faction. A team's name usually combines a sponsor and a mascot: the
+  *OmniDyne Ironclads*, the *Gulp City Snackhawks*, the *Helios Blackout*.
 - Each game has **Stakes** filed with the COMMISSIONER before first pitch: a city block, a patent,
-  a snack recipe, the right to put a billboard on a specific cloud. Most stakes are tiny. Playoff
-  stakes are enormous.
-- The championship is the **Accord Series**, played at neutral **Accord Field** (§9.1). The winning
-  corp gets the **Diamond Scepter**, a glowing trophy that grants a seat at the head of the Accord
-  Table for a year, plus the right to choose the official color of next season's sky.
+  a snack recipe, the right to put a billboard on a specific cloud. Most stakes are tiny.
+- Each season, every team also files one **Grievance** against a division rival (drafted, as often
+  as not, by Litigrate). The season series between them decides it. A Grievance names something
+  absurd and specific ("the rights to the color teal") and never says why.
+- **The week.** Games run Monday to Friday, and all week **THE LEDGER IS SEALED**: the season's
+  numbers are kept from everyone. Friday's close locks the standings. On Saturday comes **the
+  Audit**, when the COMMISSIONER opens the ledger, publishes every number, hands
+  out awards nobody asked for, rules on the Grievances and names three candidate changes for every
+  team. On Sunday comes **the Reveal**: every team receives one change at once, winning plaintiffs
+  collect their **Settlements**, and gear changes hands. **"THE ACCORDS ARE OBSERVED."** On Monday,
+  the next season begins.
+- The **Accord Series** is the regular season itself; nobody remembers when it last had extra
+  games. The best record at Friday's close wins the **Diamond Scepter**, a glowing trophy that
+  grants a seat at the head of the Accord Table for a year, a **crown** on the team's banner, and
+  the right to choose the official color of next season's sky. The runner-up gets a **grudge**; the
+  last-place team gets nothing to lose.
 
 ### 3.2 C.O.M.M.I.S.S.I.O.N.E.R.
 
@@ -250,16 +268,18 @@ red visor-eye and a strike-zone laser grid they project in front of the plate.
 | Article | Name | Summary |
 |---|---|---|
 | I | The Diamond Is Sovereign | Nothing on the field can be claimed by any corp during play. |
-| III | The Hopper Is Final | Whatever the Hopper gives you (on Shuffle Day or in a mid-season Draw) cannot be appealed, traded, refused or "accidentally misplaced." When a roster spot opens after a game, the Hopper fills it before the next first pitch. |
+| III | The Hopper Is Final | Whatever the Hopper gives you (at the Founding Shuffle, after a third crown, or in a Draw) cannot be appealed, traded, refused or "accidentally misplaced." When a roster spot opens, the Hopper fills it before the next first pitch. The Hopper may send back any capsule it holds. |
 | VI | No Weapons on the Field | Bats are not weapons. Arms are not weapons, even the cannon ones. Especially the cannon ones. |
 | IX | Nine Who Start | No subs, no bullpen, no managers. Pitcher bats. |
 | XII | The Play Goes On | Games are never stopped for weather. (Rain is banned anyway.) |
 | XIV | The Static Clause | A game swallowed by the Static is recorded as **failed**, its cause published publicly, and it may be replayed from the first pitch by order of the COMMISSIONER. |
 | XX | Mascot Rights | Sentient mascots may not be traded, deactivated or used as collateral. |
 | XXIII | Fair Snacks | Visiting teams must be offered the same nachos as the home team. (Hotly disputed.) |
+| XXIX | The Third Crown | A team that wins its third Diamond Scepter is returned to the Hopper at the next Reveal: its nine go back into the drum and nine new capsules come out. The titles stay on the banner; the crowns do not. Slogan: *"Three Crowns, Back to the Drum."* |
 
 > **Game connection:** Article XII and XIV map to the "no rain, every game finishes, broken games
-> are `failed` and replayable" design.
+> are `failed` and replayable" design. Article XXIX maps to the Hopper reset (M5): in-game, only its
+> name and slogan are ever used.
 
 ### 3.5 Leaving the Roster (and Coming Back)
 
@@ -288,14 +308,23 @@ might later be recalled, re-enter the Hopper and land on a completely different 
 way back through a NovaCast challenge. A returning player is big news: Chet Spectrum calls it
 "**The Comeback Capsule**," and fans of the old team may be thrilled or furious.
 
-**In-world rule of thumb:** a departure is always followed by a Mid-Season Draw (§2.6). The roster
+**In-world rule of thumb:** a departure is always followed by a Draw from the Hopper (§2.6). The roster
 is back to nine before the next first pitch, and Article III means the new arrival can't be
 refused.
 
 > **Game connection:** Players may be removed **only after a game ends** and replaced by a newly
 > generated random player before the team's next game. Removal triggers and the return of removed
 > players are undecided mechanics. Use the destinations above as flavor for whatever triggers we
-> add later.
+> add later. M5 (the persistent league) sends nobody away: the only roster change is a Hopper reset
+> after a third crown, and Hopper returns come through the Hopper Draw. Sent Away events, recalls and
+> the Comeback Capsule are a later milestone.
+
+### 3.6 The Lost & Found
+
+Gear doesn't belong to a team; it belongs to whoever is holding it. A bat left behind by a Hoppered
+player, or pushed out of a full kit bag, goes to the COMMISSIONER's Lost & Found, a warehouse under
+the Accord Table where things wait, labelled and serialized, to be claimed. Nobody knows who sorts
+it.
 
 ---
 
@@ -1122,14 +1151,16 @@ works as your passport, ID, wallet and loyalty card.
   everyone wears colors.
 - **Stakes boards** in every plaza show what's on the line in tonight's game ("TONIGHT: 3 BLOCKS OF
   THE RUSTLINE + THE RIGHTS TO THE COLOR TEAL").
-- **Betting** is legal, corporate-run and everywhere. Shuffle Day (when the Hopper is drawn) is
-  the biggest gambling day of the year.
+- **Betting** is legal, corporate-run and everywhere. Reveal Sunday (when every team's change is
+  announced) is the biggest gambling day of the year.
 - **Players are celebrities**, heroes and diplomats all at once. A home run can mean a park for a
-  neighborhood. A star becomes a household name for one season, then the Shuffle sends them
-  somewhere else, and the fans of their old team either mourn them or call them a traitor.
-- **Shuffle Day** is a festival. Families gather to watch the Hopper spin. Cheers and wails follow
-  each capsule. Children trade Shuffle Cards (holographic player cards with stats, a goofy pose and
-  a catchphrase).
+  neighborhood. Since the Founding Shuffle a star stays with their team, season after season, until
+  a third crown sends the whole nine back into the Hopper, and the fans either mourn them or call
+  them a traitor when they come back out somewhere else.
+- **The weekend** is a festival. Families gather on Saturday for the Audit and on Sunday for the
+  Reveal; when a dynasty takes its third crown, they watch the Hopper spin again. Cheers and wails
+  follow each capsule. Children still trade Shuffle Cards (holographic player cards with stats, a
+  goofy pose and a catchphrase), and a Founding Shuffle card is worth a fortune.
 - **The Seventh-Inning Stretch** is a sacred moment. Everyone stands. Wars have literally ended
   because of it.
 
@@ -1289,7 +1320,7 @@ beyond those are noted as *future*.
 
 ### 9.1 Accord Field (Neutral)
 
-Home of the Accord Series. Built on the crater of the Seventh-Inning Ceasefire. Perfectly symmetrical,
+Where the Diamond Scepter is presented. Built on the crater of the Seventh-Inning Ceasefire. Perfectly symmetrical,
 standard dimensions, a giant COMMISSIONER head floats over center field. A memorial plaque at
 second base marks where the ceasefire baseball landed. Open air, moderate wind.
 
