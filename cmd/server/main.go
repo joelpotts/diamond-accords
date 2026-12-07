@@ -51,6 +51,7 @@ type app struct {
 	flavor        *flavor.Catalog         // content/flavor, validated at start (E10.4)
 	categories    *offseason.CategoryPool // content/categories, validated at start (E18.3); the Audit (E18.4) draws from it
 	sky           []league.SkyColor       // content/sky/colors.yaml, validated at start (E18.2); the close picks next season's sky
+	stakes        []string                // content/grievances/stakes.txt, validated at start (E21.1); each new season files its Grievances with them
 	items         *offseason.Registry     // content/items and the code items, validated at start (E19.1); the Audit draws from them, the Reveal applies them
 	gear          *gear.Catalog           // content/gear, validated at start (E20.1); its types are upserted at every boot
 	gearConfig    gear.Config             // config/gear.yaml (embedded)
@@ -149,13 +150,14 @@ func newGameServices(a app, st *store.Store) gameServices {
 		Store: st, Games: manager, Setups: league.BuilderSetups{Builder: builder}, Recovery: recoverer, Hub: hub,
 		Poll: cfg.SchedulerPollInterval, CatchUp: cfg.SchedulerCatchUpThreshold, Logger: a.logger,
 	})
-	seasons := &league.Admin{Store: st, Scheduler: scheduler, Generate: schedule.Games, Logger: a.logger}
+	seasons := &league.Admin{Store: st, Scheduler: scheduler, Generate: schedule.Games, Stakes: a.stakes, Logger: a.logger}
 	gs := gameServices{hub: hub, manager: manager, games: svc, recoverer: recoverer, scheduler: scheduler, seasons: seasons, draining: &draining{}}
 	if a.league.Mode.Persistent() {
 		// The weekly cycle (E16.4). Steps plug in here as their stories land:
-		// Close (E18.2), Audit (E18.4), Reveal (E19.6), NewSeason (E21.1, E21.3).
+		// Close (E18.2), Audit (E18.4), Reveal (E19.6); Grievances are filed
+		// with each new season (E21.1, Stakes).
 		gs.cycle = league.NewCycle(league.CycleDeps{
-			Store: st, Scheduler: scheduler, Generate: schedule.Games, Config: a.cycle,
+			Store: st, Scheduler: scheduler, Generate: schedule.Games, Config: a.cycle, Stakes: a.stakes,
 			Steps: league.CycleSteps{
 				Close: league.CloseDeps{Sky: a.sky, Log: a.logger}.Step(), // E18.2
 				Audit: (&weekend.Auditor{ // E18.4
@@ -243,8 +245,13 @@ func setup(logOut io.Writer) (app, error) {
 	if err != nil {
 		return app{}, fmt.Errorf("startup: %w", err)
 	}
+	// Grievance stakes (E21.1): a broken list stops the server too.
+	stakes, err := league.LoadStakes(os.DirFS(cfg.ContentDir))
+	if err != nil {
+		return app{}, fmt.Errorf("startup: %w", err)
+	}
 	a := app{cfg: cfg, logger: logger, constants: constants, engineVersion: engine.Version(constants),
-		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog, categories: categories, sky: sky, items: items, weights: weights,
+		narration: narration.NewReloader(narrationDir, lib), abilities: abilityRegistry, flavor: flavorCatalog, categories: categories, sky: sky, stakes: stakes, items: items, weights: weights,
 		gear: gearCatalog, gearConfig: gear.DefaultConfig()}
 
 	// The persistent league (E16.2): names and the league file, validated

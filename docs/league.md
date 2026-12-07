@@ -121,6 +121,7 @@ A persistent-league season's **cumulative** numbers are sealed until its Audit: 
 1. inserts the `seasons` row, status `draft`, with the fully resolved config as JSON (`GetSeason` and `LoadConfig` read it back), and an id like `2026-S1`;
 2. copies each team's nine roster entries and its fixed lineup from `opts.RosterFrom` (default `exhibition`, the season `cmd/seed` fills);
 3. runs `opts.Scheduler`, if there is one, in the same transaction. `league.ScheduleWith(schedule.Games, logger)` is the real one: it generates the games (E11.2), gives them IDs, start times and seeds and stores them (E11.3), moves the season to `scheduled` and logs the schedule report.
+4. files the season's Grievances when `opts.Stakes` is set ([Grievances](#grievances-e211)).
 
 A failure anywhere leaves nothing behind. Statuses are `draft`, `scheduled`, `running`, `paused`, `completed` (`league.SetStatus`; the lifecycle is E11.7's). The public part of a season's config (`teams`, `gamesPerTeam`, `slotLength`, `ruleset`) is what `GET /seasons/{id}` shows ([api.md](api.md#league-pages-e126)).
 
@@ -148,7 +149,7 @@ Season 3's seed is above 2^63: it is a negative `INTEGER` in `games.seed` and th
 | `candidates` | the Audit's candidates (E18.4) |
 | `reveal`, `items` | the Reveal and offseason items (E19.x) |
 | `gear` | gear (E20.x) |
-| `grievances` | Grievance pairings (E21.1) |
+| `grievances`, `grievances:stakes` | Grievance pairings and their stakes (E21.1) |
 | `underdog` | the Underdog (E21.5) |
 | `hopper` | the Hopper (E22.1) |
 
@@ -206,6 +207,15 @@ A whole dev season (60 games, fast mode, a restart halfway) runs in about 1.5 s 
 ## Team ability grants (E21.3)
 
 The next-season step (`CreateNextSeasonTx`) awards team abilities for the closed season (`AwardTeamAbilities`, idempotent: the Reveal already ran it) and copies every `team_ability_grants` row for the new season number into its config's `teamAbilities`, validated against the league's teams. From then on the config is the truth, and each game stores its own copy ([abilities.md](abilities.md#team-abilities-e213)).
+
+## Grievances (E21.1)
+
+When a season is created with `CreateOptions.Stakes` (the server's cycle and admin create, and `cmd/season`, pass `content/grievances/stakes.txt`; tests that leave it nil file none), every team files a **Grievance** against a team in its own division, in the creation transaction after the schedule (`league.FileGrievances`, pure):
+
+- **Pairing:** for each division in structure order, its teams sorted by ID are shuffled (Fisher-Yates) with the season seed's `grievances` stream, and team *k* of the shuffled order sues team *k*+1, the last the first. Every team is a plaintiff once and a defendant once; two teams sue each other; a division of one files none.
+- **Stakes:** one per Grievance, in the same order, a partial Fisher-Yates over the line indexes with the `grievances:stakes` stream, so none repeats in a season (more Grievances than stakes is an error). The text is copied into the row (`grievances.stakes`, with `stakes_index`), so editing the file never changes an old season. Neither stream is the schedule's: the games are identical with and without Grievances.
+- **The file:** one stake per line, `#` comments, order matters. `league.LoadStakes` checks 40-200 lines, unique, lower-case start, at most 80 characters, no final full stop, no double quotes and no lore character name (`gen.BannedWord`); a test checks no sponsor key, prefix or mascot (`content/names/teams.yaml`, `config/league.yaml`) appears as whole words. The server and `cmd/season` load it at start; a broken file stops them.
+- **The series:** `store.SeasonGrievances` gives each Grievance's head-to-head wins (`HeadToHead`: final games only) and `remaining` (the pair's scheduled or in-progress games). `GET /seasons/{id}/grievances`, standings rows and team detail carry it ([api.md](api.md)); it stays open while the season's stats are sealed. The verdict (`upheld` / `dismissed`) is the Audit's (E21.2).
 
 ## The Hopper (E22.1)
 

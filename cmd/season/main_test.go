@@ -93,6 +93,7 @@ func seededDB(t *testing.T, teams, leagues, divisions int) string {
 	st.Close()
 	t.Setenv("APP_ENV", "test")
 	t.Setenv("DATABASE_PATH", path)
+	t.Setenv("CONTENT_DIR", "../../content")
 	return path
 }
 

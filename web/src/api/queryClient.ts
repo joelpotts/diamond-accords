@@ -40,6 +40,7 @@ export const qk = {
   schedule: (seasonId: string, params: object = {}) => ['schedule', seasonId, params] as const,
   standings: (seasonId: string) => ['standings', seasonId] as const,
   headToHead: (seasonId: string) => ['headToHead', seasonId] as const,
+  grievances: (seasonId: string) => ['grievances', seasonId] as const,
   leaders: (seasonId: string, stat: string, limit = 10) =>
     ['leaders', seasonId, stat, limit] as const,
   runners: () => ['admin', 'runners'] as const,

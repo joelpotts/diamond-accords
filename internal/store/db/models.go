@@ -152,6 +152,16 @@ type GearType struct {
 	Definition  string `json:"definition"`
 }
 
+type Grievance struct {
+	SeasonID    string  `json:"season_id"`
+	PlaintiffID string  `json:"plaintiff_id"`
+	DefendantID string  `json:"defendant_id"`
+	Stakes      string  `json:"stakes"`
+	StakesIndex int64   `json:"stakes_index"`
+	Verdict     *string `json:"verdict"`
+	DecidedAt   *string `json:"decided_at"`
+}
+
 type HopperPool struct {
 	PlayerID      string `json:"player_id"`
 	LeftTeamID    string `json:"left_team_id"`

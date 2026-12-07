@@ -92,7 +92,10 @@ type TeamDetail struct {
 	Lineup       []LineupEntry `json:"lineup"`
 	// TeamAbilities are the team's abilities for the season (E21.3).
 	TeamAbilities []TeamAbilityDTO `json:"teamAbilities"`
-	PitcherID     string           `json:"pitcherId,omitempty"`
+	// Grievances are the team's this season (E21.1): the one it filed and
+	// the one against it. Absent when the season has none.
+	Grievances *TeamGrievances `json:"grievances,omitempty"`
+	PitcherID  string          `json:"pitcherId,omitempty"`
 	// Stats are absent while the season's stats are sealed (E17.1), and so
 	// are the lineup's season lines; Sealed and UnsealsAt say so.
 	Stats     *TeamStats `json:"stats,omitempty"`
@@ -406,6 +409,9 @@ type StandingsRow struct {
 	Last10 []string `json:"last10"`
 	// TeamAbilities are the team's abilities for the season (E21.3).
 	TeamAbilities []TeamAbilityDTO `json:"teamAbilities"`
+	// Grievance is the team's own filing this season (E21.1); absent when
+	// the season has none.
+	Grievance *StandingsGrievance `json:"grievance,omitempty"`
 }
 
 // StandingsDivision is a division's teams, best first.
@@ -439,6 +445,8 @@ type StandingsOptions struct {
 	// team's full name, for the badges.
 	TeamAbilities []teamabilities.Grant
 	TeamNames     map[string]string
+	// Grievances are the season's (E21.1): each row shows its own filing.
+	Grievances []store.GrievanceRow
 }
 
 // HeadToHeadOf is the store's pair records as a standings.HeadToHead.
@@ -541,6 +549,12 @@ func NewStandings(season string, rows []store.StandingRow, opts StandingsOptions
 				row.Last10 = []string{}
 			}
 			row.TeamAbilities = TeamAbilityBadges(opts.TeamAbilities, r.Team.ID, opts.TeamNames)
+			for _, gr := range opts.Grievances {
+				if gr.Plaintiff.ID == r.Team.ID {
+					s := NewGrievance(gr)
+					row.Grievance = &StandingsGrievance{Defendant: s.Defendant, GrievanceSeries: s.Series}
+				}
+			}
 			div.Teams = append(div.Teams, row)
 		}
 		if n := len(out.Leagues); n == 0 || out.Leagues[n-1].Name != g[0].LeagueName {

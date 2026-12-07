@@ -9,13 +9,25 @@
 | **Blocks** | E21.2, E23.3 |
 | **Plan refs** | M5 plan §1 (Grievances), §2 (Monday), §3.3, §5 (Grievance tracker), §9, §12 (`grievances`) |
 | **Area** | backend / frontend / content |
-| **Status** | To do |
+| **Status** | Done |
 
 ## User story
 
 As a fan, I want every team to file a Grievance against a division rival at the start of each season, with something silly at stake and a running series score I can follow all week, so that the regular season has a second story running through it.
 
 ## Context
+
+**Revised 2026-12-07 (implemented):** differences from the text below.
+- `FileGrievances(layout, seed, stakes)` returns `([]Grievance, error)` (more Grievances than stakes is an error, as the scope says). `Grievance` is `{Plaintiff, Defendant, Stakes, StakesIndex}`. Both streams come from one `rng.New(seed)`; the stakes are drawn after all the pairs.
+- `LoadStakes(fsys)` reads `grievances/stakes.txt` from the **content directory** (like `LoadSkyColors`); `LoadStakesDir(dir)` takes the content directory too. The file has a `#` header comment. Rules checked on load: 40-200 lines, unique, lower-case start, at most 80 characters, no final full stop, no double quotes, no lore character name. The sponsor check is a test (`TestStakesNameNoSponsor`: sponsor keys, prefixes and mascots from `teams.yaml` and `config/league.yaml`, whole words in any case); all 200 lines pass.
+- **Callers:** `cmd/server` (the cycle's `CycleDeps.Stakes` → `NextSeasonSpec.Stakes`, and `league.Admin.Stakes`) and `cmd/season` (the dev tool that creates random-league seasons) load the stakes. `cmd/seed` doesn't: it never creates a season.
+- `remaining` counts the pair's **scheduled or in-progress** games (not aborted ones either, which never play).
+- **API:** `SeasonGrievances` is on `LeagueReader` (no separate reader). Standings and team detail read it on every request (one small query). DTOs in `internal/api/dto/grievances.go`; `StandingsGrievance` embeds the series (`{defendant, plaintiffWins, defendantWins, remaining}`).
+- **Standings UI:** the column only appears when the division has Grievances (a random-league season without them shows no column of dashes). It shows **"vs [LGV badge] 3-2"**: the badge is the abbreviation, so the text abbreviation is dropped to fit the table into 1280 px without scrolling (column 136 px, table min-width 1200 px; Team keeps about 230 px). Screen readers get "vs LGV 3-2". The column also shows **while the season is sealed** (head-to-head stays open), and sealed phone rows, which have no details panel, carry "Grievance: vs LGV 3-2" under the team name. The phone details' Grievance entry spans the row so it never wraps.
+- **Team page:** `TeamGrievances.vue`, a framed block under the hero, shown only when the team has Grievances. The named line puts the team's own wins first ("Series 2-4."), and either line ends "N to play." while games are left, "Upheld." / "Dismissed." once decided. Helpers in `grievanceText.ts`.
+- `getGrievances` and `qk.grievances` exist in the web client; no page fetches the endpoint yet (standings and team detail carry the data). E23.1 can use it.
+- Screenshots checked at 375 and 1280 px (standings sealed and open, team page): no horizontal scroll.
+- **200 stakes, not 60:** after review the list was extended to the loader's maximum. The 60 below stay first, in order, followed by 140 new ones. Appending moves no old season (each Grievance keeps its copied text); future seasons draw from all 200.
 
 A Grievance is a season-long grudge match inside a division: the plaintiff "wins" if it wins the head-to-head series. This story files the Grievances, writes the stakes, stores them and shows the series score. The Saturday verdict and the Sunday Settlement are E21.2.
 
@@ -49,8 +61,8 @@ A Grievance is a season-long grudge match inside a division: the plaintiff "wins
 
 ### 1. Stakes content
 
-- [ ] `content/grievances/stakes.txt`, one stake per line, lower case, no final full stop, at most 80 characters, no double quotes. Loader `league.LoadStakes(fs.FS)` / `LoadStakesDir(dir)` validates: 40-200 lines, unique, length, no double quotes, no lore character name (`gen.BannedWord(s, false)`), no sponsor name or team prefix (a test checks every sponsor name, prefix and mascot in `content/names/teams.yaml` and `config/league.yaml`, as whole words, any case). `cmd/server` and `cmd/seed` load it at start.
-- [ ] Ship exactly these 60 lines, in this order:
+- [x] `content/grievances/stakes.txt`, one stake per line, lower case, no final full stop, at most 80 characters, no double quotes. Loader `league.LoadStakes(fs.FS)` / `LoadStakesDir(dir)` validates: 40-200 lines, unique, length, no double quotes, no lore character name (`gen.BannedWord(s, false)`), no sponsor name or team prefix (a test checks every sponsor name, prefix and mascot in `content/names/teams.yaml` and `config/league.yaml`, as whole words, any case). `cmd/server` and `cmd/seed` load it at start.
+- [x] Ship exactly these 60 lines, in this order:
 
 ```text
 the rights to the color teal
@@ -118,9 +130,9 @@ the right to name the next pothole
 
 ### 2. Pairing and filing
 
-- [ ] `league.FileGrievances(layout Structure, seed uint64, stakes []string) []Grievance` (pure). For each division in `Structure` order, its teams sorted by ID, shuffled with `r := rng.New(seed).Stream("grievances")` (Fisher-Yates, `r.IntN`); team `k` of the shuffled order sues team `(k+1) mod n`. Then stakes: one draw per Grievance, in the same order, from `rng.New(seed).Stream("grievances:stakes")`, as a partial Fisher-Yates over the line indexes, so no stake repeats in a season (a league needs at most `len(stakes)` Grievances; more is an error).
-- [ ] **Worked example.** A division with teams `[a, b, c, d, e]` shuffles to `[c, a, e, b, d]`: c v a, a v e, e v b, b v d, d v c. Each team is plaintiff once and defendant once. With two teams, they sue each other; with one, none.
-- [ ] Migration (`make migrate-new name=grievances`):
+- [x] `league.FileGrievances(layout Structure, seed uint64, stakes []string) []Grievance` (pure). For each division in `Structure` order, its teams sorted by ID, shuffled with `r := rng.New(seed).Stream("grievances")` (Fisher-Yates, `r.IntN`); team `k` of the shuffled order sues team `(k+1) mod n`. Then stakes: one draw per Grievance, in the same order, from `rng.New(seed).Stream("grievances:stakes")`, as a partial Fisher-Yates over the line indexes, so no stake repeats in a season (a league needs at most `len(stakes)` Grievances; more is an error).
+- [x] **Worked example.** A division with teams `[a, b, c, d, e]` shuffles to `[c, a, e, b, d]`: c v a, a v e, e v b, b v d, d v c. Each team is plaintiff once and defendant once. With two teams, they sue each other; with one, none.
+- [x] Migration (`make migrate-new name=grievances`):
 
 ```sql
 CREATE TABLE grievances (
@@ -137,12 +149,12 @@ CREATE TABLE grievances (
 ) STRICT;
 ```
 
-- [ ] `CreateOptions.Stakes []string`; `CreateSeason` inserts the Grievances in its transaction. E16.3's next-season step and the admin `POST /admin/seasons` path pass the loaded stakes.
+- [x] `CreateOptions.Stakes []string`; `CreateSeason` inserts the Grievances in its transaction. E16.3's next-season step and the admin `POST /admin/seasons` path pass the loaded stakes.
 
 ### 3. The series score
 
-- [ ] `store.SeasonGrievances(ctx, season) ([]GrievanceRow, error)`: each Grievance with its series from `store.HeadToHead` (plaintiff wins, defendant wins; final games only) and `remaining`: the pair's games in the season not yet final or failed (a query in `queries/grievances.sql`).
-- [ ] `GET /api/v1/seasons/{id}/grievances` →
+- [x] `store.SeasonGrievances(ctx, season) ([]GrievanceRow, error)`: each Grievance with its series from `store.HeadToHead` (plaintiff wins, defendant wins; final games only) and `remaining`: the pair's games in the season not yet final or failed (a query in `queries/grievances.sql`).
+- [x] `GET /api/v1/seasons/{id}/grievances` →
 
 ```json
 {"season": "2026-S1", "grievances": [
@@ -152,18 +164,18 @@ CREATE TABLE grievances (
 ```
 
   in division order, plaintiff by name. `cached(w, 15)` like standings. A season without Grievances returns an empty list.
-- [ ] `dto.StandingsRow` gains `grievance` (omitempty): the row team's own filing, `{"defendant": TeamRef, "plaintiffWins", "defendantWins", "remaining"}`.
-- [ ] `dto.TeamDetail` gains `grievances` (omitempty): `{"filed": Grievance|null, "named": Grievance|null}`, the one the team filed and the one filed against it, in the shape above.
-- [ ] `docs/api.md`, the exact-key tests and `web/src/types/api.ts` updated.
+- [x] `dto.StandingsRow` gains `grievance` (omitempty): the row team's own filing, `{"defendant": TeamRef, "plaintiffWins", "defendantWins", "remaining"}`.
+- [x] `dto.TeamDetail` gains `grievances` (omitempty): `{"filed": Grievance|null, "named": Grievance|null}`, the one the team filed and the one filed against it, in the shape above.
+- [x] `docs/api.md`, the exact-key tests and `web/src/types/api.ts` updated.
 
 ### 4. UI
 
-- [ ] **Standings:** a last, non-sortable "Grievance" column (header text "Grievance", abbr `GRV`, no sort button) on the desktop table: the defendant's `TeamBadge` and abbreviation and the series, e.g. "vs LGV · 3-2". In the phone list's details panel, one more entry "Grievance: vs LGV 3-2". Rows without one show "–".
-- [ ] **Team page:** a "Grievances" block (a `Frame` under the hero in `TeamView.vue`) with up to two lines, team names as links (pointer cursor):
+- [x] **Standings:** a last, non-sortable "Grievance" column (header text "Grievance", abbr `GRV`, no sort button) on the desktop table: the defendant's `TeamBadge` and abbreviation and the series, e.g. "vs LGV · 3-2". In the phone list's details panel, one more entry "Grievance: vs LGV 3-2". Rows without one show "–".
+- [x] **Team page:** a "Grievances" block (a `Frame` under the hero in `TeamView.vue`) with up to two lines, team names as links (pointer cursor):
   - "Grievance vs. the Litigrate Gavels: the rights to the color teal. Series 3-2, 7 to play."
   - "Named by the Maglev Commuters: a pigeon that may or may not be a drone. Series 2-4."
   Once E21.2 records a verdict, "Upheld" or "Dismissed" replaces "N to play".
-- [ ] Wording helpers in `web/src/components/team/grievanceText.ts` with unit tests (series text, "to play", verdict text). Vitest for the column and the block; screenshots at 375 and 1280 px with no horizontal scroll.
+- [x] Wording helpers in `web/src/components/team/grievanceText.ts` with unit tests (series text, "to play", verdict text). Vitest for the column and the block; screenshots at 375 and 1280 px with no horizontal scroll.
 
 ## Out of scope
 
@@ -179,11 +191,11 @@ CREATE TABLE grievances (
 
 ## Acceptance criteria
 
-- [ ] For the 20-team league, every season files 20 Grievances: each team is a plaintiff once and a defendant once, always within its division, never against itself; the same seed gives the same pairs and stakes; no stake repeats in a season. A property test checks it over 1,000 seeds and division sizes 1-8.
-- [ ] `stakes.txt` passes the loader: 60 lines, no sponsor names, prefixes or mascots, no lore character names, no double quotes.
-- [ ] `GET /seasons/{id}/grievances` shows series scores that match `store.HeadToHead`, and `remaining` counts the pair's unfinished games; standings rows and team detail carry the same numbers.
-- [ ] The Standings table shows the Grievance column; the team page shows both Grievances with links; both are static and pass the 375 px check.
-- [ ] Schedules and every game are unchanged by filing Grievances (the schedule for a seed is identical with and without `Stakes`).
+- [x] For the 20-team league, every season files 20 Grievances: each team is a plaintiff once and a defendant once, always within its division, never against itself; the same seed gives the same pairs and stakes; no stake repeats in a season. A property test checks it over 1,000 seeds and division sizes 1-8.
+- [x] `stakes.txt` passes the loader: 200 lines, no sponsor names, prefixes or mascots, no lore character names, no double quotes.
+- [x] `GET /seasons/{id}/grievances` shows series scores that match `store.HeadToHead`, and `remaining` counts the pair's unfinished games; standings rows and team detail carry the same numbers.
+- [x] The Standings table shows the Grievance column; the team page shows both Grievances with links; both are static and pass the 375 px check.
+- [x] Schedules and every game are unchanged by filing Grievances (the schedule for a seed is identical with and without `Stakes`).
 
 ## Test plan
 

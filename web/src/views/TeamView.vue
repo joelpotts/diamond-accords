@@ -13,6 +13,7 @@ import StatTile from '@/components/ds/StatTile.vue'
 import GlossarySection from '@/components/ds/GlossarySection.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import TeamHero from '@/components/team/TeamHero.vue'
+import TeamGrievances from '@/components/team/TeamGrievances.vue'
 import PitcherCard from '@/components/team/PitcherCard.vue'
 import LineupCard from '@/components/team/LineupCard.vue'
 import LineupList from '@/components/team/LineupList.vue'
@@ -131,6 +132,12 @@ const glossary = computed(() => (tab.value === 'lineup' ? GLOSSARY_LINEUP : GLOS
 
     <template v-else-if="t">
       <TeamHero :team="t" :streak="streak" />
+      <TeamGrievances
+        v-if="t.grievances"
+        :filed="t.grievances.filed"
+        :named="t.grievances.named"
+        data-test="team-grievances"
+      />
 
       <div class="flex flex-wrap items-center justify-between gap-3">
         <ToggleGroup

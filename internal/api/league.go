@@ -24,6 +24,7 @@ type LeagueReader interface {
 	SeasonGameDays(ctx context.Context, season, now string) (current, total int, err error)
 	SeasonStandings(ctx context.Context, season string) ([]store.StandingRow, error)
 	HeadToHead(ctx context.Context, season string) ([]store.PairRecord, error)
+	SeasonGrievances(ctx context.Context, season string) ([]store.GrievanceRow, error)
 	SeasonSchedule(ctx context.Context, season string, f store.ScheduleFilter, limit, offset int) ([]store.ScheduleGame, int, error)
 	Leaders(ctx context.Context, season, stat string, limit int) (store.LeaderStat, []store.LeaderRow, error)
 	TeamPage(ctx context.Context, id, season string) (store.TeamPage, error)
@@ -51,6 +52,7 @@ func (s *server) leagueRoutes() {
 	s.handle("GET /api/v1/seasons/{id}/schedule", s.getSchedule)
 	s.handle("GET /api/v1/seasons/{id}/standings", s.getStandings)
 	s.handle("GET /api/v1/seasons/{id}/head-to-head", s.getHeadToHead)
+	s.handle("GET /api/v1/seasons/{id}/grievances", s.getGrievances)
 	s.handle("GET /api/v1/seasons/{id}/leaders", s.getLeaders)
 	if s.deps.Offseason != nil {
 		s.handle("GET /api/v1/seasons/{id}/offseason", s.getOffseason)
@@ -236,6 +238,12 @@ func (s *server) getTeam(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	grievances, err := s.deps.League.SeasonGrievances(r.Context(), season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	out.Grievances = dto.TeamGrievancesOf(grievances, tp.ID)
 	// Short: the stats change with every game (the lineup doesn't).
 	s.cached(w, 15)
 	httpx.WriteJSON(w, http.StatusOK, out)
@@ -516,9 +524,30 @@ func (s *server) getStandings(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	grievances, err := s.deps.League.SeasonGrievances(r.Context(), season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	s.cached(w, 15)
 	httpx.WriteJSON(w, http.StatusOK, dto.NewStandings(season, rows,
-		dto.StandingsOptions{Sealed: sealed, UnsealsAt: unsealsAt, H2H: dto.HeadToHeadOf(recs), TeamAbilities: grants, TeamNames: names}))
+		dto.StandingsOptions{Sealed: sealed, UnsealsAt: unsealsAt, H2H: dto.HeadToHeadOf(recs), TeamAbilities: grants, TeamNames: names, Grievances: grievances}))
+}
+
+// getGrievances is the season's Grievances with their series (E21.1):
+// wins and losses only, so they stay visible while stats are sealed.
+func (s *server) getGrievances(w http.ResponseWriter, r *http.Request) {
+	season, ok := s.pathSeason(w, r)
+	if !ok {
+		return
+	}
+	rows, err := s.deps.League.SeasonGrievances(r.Context(), season)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	s.cached(w, 15)
+	httpx.WriteJSON(w, http.StatusOK, dto.NewGrievances(season, rows))
 }
 
 // getHeadToHead is every pair's record this season (E17.2): wins and losses

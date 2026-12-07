@@ -1,0 +1,207 @@
+# Grievance stakes (E21.1): what a plaintiff sues a division rival for.
+# One per line, lower case, no final full stop, at most 80 characters, no
+# double quotes, no sponsor names, team prefixes or mascots, and no lore
+# character names. Each season picks distinct lines by index (order
+# matters), and the text is copied into each Grievance, so editing a line
+# never changes an old season. Rules (checked when loading): see
+# docs/league.md, "Grievances".
+the rights to the color teal
+a parking space on the 40th floor
+naming rights to a Tuesday
+the last good booth at the noodle bar on Level 9
+a billboard on a specific cloud
+custody of a lucky foul ball
+the recipe for a nacho cheese that glows faintly
+one city block, slightly used
+the patent on the left-handed spork
+the echo in the old underpass
+who gets to stand closest to the hot-dog cannon
+the jingle everyone has had stuck in their head since spring
+a lifetime supply of mildly expired energy gel
+the third-best view of the sunset
+ownership of the word clutch
+a streetlight that hums in B-flat
+the right to go first at the karaoke machine
+the exclusive rights to the high five
+a mascot costume nobody admits to wearing
+a vending machine that sometimes gives two
+the official spelling of nacho
+the corner office in a building that hasn't been built
+a pigeon that may or may not be a drone
+the right to put a logo on the far side of the moon
+the good extension cord
+visitation rights to a retired scoreboard
+the copyright on a very specific shade of beige
+a slightly haunted batting helmet
+the 4:15 monorail and everyone on it
+the seat nearest the snacks at the next Accord Table dinner
+the last working payphone in the Sprawl
+the second verse of the seventh-inning stretch song
+a sandwich left in the clubhouse fridge
+a cloud shaped like a trophy
+the left half of a rooftop garden
+the official mood of next Thursday
+a crate of foam fingers, mostly left-handed
+the wind chime on the stadium gate
+naming rights to an unnamed alley
+a fountain that only runs on Sundays
+the sole right to say back, back, back
+one umbrella, never opened
+the trademark on the word tremendous
+a souvenir cup with a mysterious hum
+the dental records of a robot dog
+the light switch for the 12th floor
+a thirty-second slot between two other thirty-second slots
+the route of a parade nobody scheduled
+a lost-and-found box and everything in it
+the elevator music in a ninety-story elevator
+a framed photo of a very good catch
+the hot water on Wednesdays
+one bleacher seat with a view of another bleacher seat
+the official sound of a vending machine
+the exclusive right to wear striped socks
+a potted plant with a loyalty program
+the formula for an extra-crunchy pretzel
+a postcode with two zeros in it
+the window seat on the team blimp
+the right to name the next pothole
+the good stapler
+the thermostat in the shared lobby
+a bench with a plaque that just says reserved
+the last slice of anniversary cake
+the rights to the sound a turnstile makes
+a rooftop antenna that picks up one radio station
+the exclusive use of the phrase let's go
+a ficus that has outlived three managers
+custody of the office karaoke microphone
+the only shady spot in the parking lot
+the password to the clubhouse wi-fi
+first dibs on the leftover sunflower seeds
+the right to clap first after the anthem
+a gumball machine that only takes old coins
+the sunrise, weekdays only
+the official knock for the dugout door
+the north-facing side of a mural
+a revolving door, one full rotation per day
+the remote for the clubhouse television
+an escalator that goes slightly faster than the others
+the scent of fresh-cut grass, bottled
+a sidewalk crack shaped like a home plate
+the rights to the wave, as performed in section 112
+a single cobblestone of historical interest
+the last word in a meeting that ended early
+a coupon book for a store that closed in 2019
+the stadium's second-loudest seat
+the exclusive right to say walk-off
+the ice machine on the third floor
+a jar of buttons that no one remembers sewing
+the honor of being thanked in a press release
+a goat that wandered into spring training
+the mustard dispenser that always works
+the rights to every left turn on Main Street
+the parking validation stamp
+a bag of baseballs signed by someone named Gary
+the snooze button on the stadium alarm
+naming rights to a cloud that has since dispersed
+the hand dryer that actually dries
+a fortune cookie fortune that came true
+one perfectly broken-in glove
+the official start time of happy hour
+the subway car with the working air conditioning
+the secret menu at the concession stand
+a rubber duck of unknown origin
+the tallest stool at the sports bar
+the rights to the scoreboard font
+a seat on the board of a board game club
+the comfortable side of the bullpen
+a bridge that only goes halfway
+the first warm day of the year
+the ringtone everyone mistakes for their own
+a trophy for a contest nobody remembers entering
+the long-term lease on a short wall
+the hum of a refrigerator at three in the morning
+the right to adjust the office blinds
+a box seat in a stadium on another continent
+the shopping cart with four working wheels
+the moral high ground, one square meter
+the email address of a famous umpire
+the inside track on the company picnic
+the instructions to a microwave nobody can use
+a slightly larger locker
+the rights to a dance move from the 1990s
+a punch card one punch away from a free coffee
+the rain check from a game that was never rained out
+the lucky penny from the fountain on Level 4
+a single, unused vacation day
+the corner booth at the all-night diner
+the only pen in the building that writes
+the official height of the pitcher's mound, in feet and feelings
+an asterisk next to a record
+the right to call heads
+a seat at the head of a round table
+the warm side of the radiator
+a speedboat that only goes in circles
+the last copy of the season preview magazine
+a lighthouse in a landlocked district
+the right to wear sunglasses indoors
+a key to a door that was bricked over
+the official team handshake, all eleven steps
+a set of stadium steps, numbers 40 through 60
+the crunchy end of the baguette
+the echo of a home run from 1987
+the patent on the reusable paper towel
+an entire Thursday afternoon
+the favorite chair in the waiting room
+the rights to the color of the infield dirt
+a fire hydrant with sentimental value
+the honor of cutting the ribbon on the new parking garage
+a seagull that steals only from one team
+the official snack of the seventh inning
+the mailbox at the end of a very long hallway
+the floor plan of a maze garden
+a jar of pennies from the dugout floor
+the rights to the clap-clap-stomp
+the comfortable wristband
+the shortcut through the loading dock
+a phone number with all sevens
+the umbrella stand by the front entrance
+custody of the team's emotional support cactus
+the rights to the phrase see you next year
+the shadow cast by a tall building at noon
+the reading lamp in the quiet car
+the last pickle in the jar
+a road sign pointing to nowhere in particular
+the seat beside the heater on the team bus
+a trophy case with one empty shelf
+the best acoustics in the parking garage
+the exclusive right to the slow clap
+the lid that fits the good container
+a swivel chair that swivels the full way
+the honorary key to an unnamed district
+the leftover confetti from a parade
+a balloon that never lost its helium
+the first sip of coffee on a Monday
+the back nine of a mini golf course
+the noise a bat makes when it means it
+an extra minute at the end of lunch
+the right to choose the walk-up song for everyone
+the bottom drawer of a filing cabinet
+a slightly better view of the scoreboard
+the official stadium sneeze
+custody of a sourdough starter named Kevin
+the satellite dish pointed at the wrong satellite
+the rights to the whistle the groundskeeper uses
+a monorail station with no monorail
+the second-to-last train home
+the scrap of paper with the winning lineup on it
+the dimples on a golf ball, specifically the 300th
+a sunbeam that lands on the third-base line at four in the afternoon
+the right to break a tie with rock-paper-scissors
+the clubhouse waffle iron
+an apology letter, still sealed
+the official count of how many hot dogs is too many
+the last unbroken pencil sharpener
+the corner of a map that says here be dragons
+a footnote in a very long contract
+the space under the bleachers, including what's in it
+the right to the final out, retroactively

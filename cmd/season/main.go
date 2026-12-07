@@ -194,7 +194,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, now func(
 	} else if meta.Source == store.SourceFile {
 		return errors.New("this league runs on the weekly cycle (config/league.yaml); seasons are created by the server")
 	}
-	id, err := league.CreateSeason(ctx, st, cfg, league.CreateOptions{Scheduler: league.ScheduleWith(schedule.Games, logger)})
+	stakes, err := league.LoadStakesDir(pc.ContentDir) // Grievances (E21.1)
+	if err != nil {
+		return err
+	}
+	id, err := league.CreateSeason(ctx, st, cfg, league.CreateOptions{Scheduler: league.ScheduleWith(schedule.Games, logger), Stakes: stakes})
 	if errors.Is(err, league.ErrInvalidConfig) {
 		// The config validated above, so the stored league has another shape.
 		return fmt.Errorf("%w (seed the league with --teams %d --leagues %d --divisions %d)", err, f.teams, f.leagues, f.divisions)
