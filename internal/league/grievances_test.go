@@ -27,10 +27,12 @@ func loadStakes(t *testing.T) []string {
 	return stakes
 }
 
-// The shipped list passes the loader: 60 lines, in the story's order.
+// The shipped list passes the loader: 200 lines (the most it allows), the
+// story's 60 first, in order.
 func TestShippedStakes(t *testing.T) {
 	stakes := loadStakes(t)
-	if len(stakes) != 60 || stakes[0] != "the rights to the color teal" || stakes[59] != "the right to name the next pothole" {
+	if len(stakes) != league.MaxStakes || stakes[0] != "the rights to the color teal" || stakes[59] != "the right to name the next pothole" ||
+		stakes[199] != "the right to the final out, retroactively" {
 		t.Fatalf("%d stakes, first %q, last %q", len(stakes), stakes[0], stakes[len(stakes)-1])
 	}
 }
