@@ -1,6 +1,6 @@
 # simcli
 
-`simcli` plays baseball games in your terminal. It needs no database, server or browser. It generates two teams, runs the real engine, and prints a narrated play-by-play, the raw event stream, or a summary of many games.
+`simcli` plays baseball games in your terminal. It needs no database, server or browser (`simcli seasons` makes its own temporary database). It generates two teams, runs the real engine, and prints a narrated play-by-play, the raw event stream, or a summary of many games.
 
 Use it to watch the engine play, to reproduce and debug a game from its seed, to record event fixtures for the frontend, and to sanity-check tuning changes.
 
@@ -16,6 +16,7 @@ Use it to watch the engine play, to reproduce and debug a game from its seed, to
 - [simcli schedule](#simcli-schedule)
 - [simcli items](#simcli-items)
 - [simcli offseason](#simcli-offseason)
+- [simcli seasons](#simcli-seasons)
 - [simcli version](#simcli-version)
 - [Reproducibility](#reproducibility)
 - [Recipes](#recipes)
@@ -432,7 +433,7 @@ Use `--mode average` here so player randomness doesn't hide the effect. A bad va
 | `1` | Runtime error: bad config or content, or an engine error. |
 | `2` | Usage error: unknown command, bad flag, `--away` equal to `--home`, and so on. |
 
-`calibrate` has its own codes for CI: 1 means a metric failed with `--fail-on-tolerance`, and an engine error exits 2 ([simcli calibrate](#simcli-calibrate)).
+`calibrate` and `seasons` have their own codes for CI: 1 means a metric failed with `--fail-on-tolerance` (or the gate failed with `--fail-on-gate`), and an engine error exits 2 ([simcli calibrate](#simcli-calibrate), [simcli seasons](#simcli-seasons)).
 
 If the engine fails mid-game, simcli prints the seed to reproduce it and the last event before the failure:
 
@@ -461,7 +462,7 @@ Both paths are relative, which is why simcli runs from the repository root. To r
 SIM_CONFIG_PATH=$HOME/go-project/config/sim.yaml CONTENT_DIR=$HOME/go-project/content bin/simcli game
 ```
 
-simcli never opens a database and ignores `DATABASE_PATH`.
+simcli ignores `DATABASE_PATH`. Only `simcli seasons` opens a database, a new one of its own (also `RATINGS_CONFIG_PATH`, `LEAGUE_CONFIG_PATH` and `CYCLE_CONFIG_PATH` give its defaults).
 
 ## simcli items
 
@@ -509,3 +510,40 @@ The Reveal (last place first)
   3. T04 (rank 4) drew slot 2: The Glove Blessing
      seq 12 attributes t04p1 (t04p1) Hands +6, Reaction +2
 ```
+
+## simcli seasons
+
+Plays N back-to-back seasons of the persistent league with the full offseason and judges whether the league stays sane (E22.2): the multi-season version of `calibrate`, and the gate for tuning item sizes. [docs/calibration.md](../../docs/calibration.md#multi-season-balance-e222) explains the gate and how to tune against it.
+
+```sh
+simcli seasons [flags]
+```
+
+It seeds a new temporary SQLite database from the league file and runs the server's own code on it: the weekly cycle's close, Audit and Reveal steps on a fake clock, the scheduler's setup builder, and `store.FinishGame`. Only the playing differs: games run in memory, without narration or pacing. The database is removed afterwards unless `--keep-db` names a path; `DATABASE_PATH` is never opened.
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--n` | `20` | Seasons to play. |
+| `--league` | `config/league.yaml` | The league file (`config/league.dev.yaml` is the 6-team one). |
+| `--seed` | the file's | Overrides the league seed. |
+| `--offseason` | `on` | `off` is the baseline: the closes (crowns, titles) and the Hopper only; no Audit categories, items, Settlements, gear moves or team abilities. |
+| `--season-config` | none | YAML merged over `config/season.default.yaml` for every season, in place of the cycle file's `season:` overrides (e.g. `gamesPerTeam: 10` for quick runs). |
+| `--cycle` | `config/cycle.default.yaml` | The week's offsets. An `anchor: now` file starts on 2026-01-05, so the wall clock never matters. |
+| `--workers` | `0` (all CPUs) | Games of one game-day played at once. Changes the speed, never the results. |
+| `--gate` | `config/multiseason.yaml` | The gate file. |
+| `--targets` | `config/calibration.yaml` | Shown as a reference column only: a generated league isn't expected to hit the all-average targets. |
+| `--json` | none | Also write the report as JSON. Same flags, same JSON, apart from `elapsedMs`. |
+| `--format` | `text` | `text` or `markdown` (the CI summary). |
+| `--from file.json` | none | With `--format markdown`, render a saved `--json` report without running. |
+| `--fail-on-gate` | off | Exit 1 if the gate fails. |
+| `--keep-db path` | none | Keep the run's database at `path` (it must not exist yet), to look at with `sqlite3`. |
+
+The text report has a header line, a table of seasons (champion, offense, spread, Hopper), then Offense drift, Crowns and the Hopper, Spread, Firing (items, categories, gear, team abilities, Settlements, the Lost & Found), Caps and the gate's verdict with every warning and failure. Progress goes to stderr. About 7 seconds a season of the 20-team league on an M1.
+
+```sh
+make seasons          # 20 seasons, about 2.5 minutes
+make seasons-smoke    # the CI gate: 10 seasons, seed 20260101
+go run ./cmd/simcli seasons --n 3 --league config/league.dev.yaml --season-config <(echo 'gamesPerTeam: 10')
+```
+
+Exit codes as `calibrate`'s: 0 = done (even with a FAIL, unless `--fail-on-gate`), 1 = the gate failed with `--fail-on-gate`, 2 = an engine error (naming the game and its seed) or a usage error.

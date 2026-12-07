@@ -102,7 +102,81 @@ Since E24.2 (Rattled) the pitchers' Control and Movement move with their rattle 
 
 That's the fully random generation, not the constants: each team has one pitcher who throws every inning (Article IX), so 8 or 30 random pitchers decide a league's run environment, and the generated parks have random fences and factors. Random leagues also lean high-scoring, because a bad pitcher gives up more than a good one saves. The constants are tuned on the average league, where none of that applies. If a seeded league should be closer to the targets, that's a generation decision (or picking the league seed), not a calibration one.
 
+## Multi-season balance (E22.2)
+
+`simcli seasons` plays N back-to-back seasons of the persistent league (`config/league.yaml`, 20 teams × 114 games) with the full offseason, and `config/multiseason.yaml` judges whether the league stays sane. It is the gate for tuning item sizes, gear and team abilities: the multi-season version of `calibrate`.
+
+```sh
+make seasons          # 20 seasons, about 2.5 minutes on an M1
+make seasons-smoke    # the CI gate (multiseason-smoke): 10 seasons, seed 20260101
+go run ./cmd/simcli seasons --n 20 --offseason off --seed 2    # the baseline at another seed
+```
+
+The run is the server's own code on a new temporary SQLite database: `league.Boot` seeds the league; the weekly cycle (E16.4) creates, closes, audits and reveals each season with the server's step functions, on a fake clock; each game's setup is built and stored as the scheduler does it and finished with `store.FinishGame`. Only the playing differs: games run in memory with the engine (no runner, narration or pacing). Within a game-day the setups are built first, the games played in parallel and finished in game ID order, so `--workers` never changes the report (a test compares 1 and 4 workers). The flags are in the [simcli README](../cmd/simcli/README.md#simcli-seasons).
+
+### What the gate checks
+
+A generated league doesn't hit the all-average targets ([The generated league](#the-generated-league)), so offense is shown against `config/calibration.yaml` for reference only and judged against itself: the mean of the last `window` seasons against the first `window` (5, at most half the run). That isolates what the offseason does from what the random league is.
+
+| Rule | What | Fails |
+|---|---|---|
+| drift | runs/team/game, BA, OBP, SLG, HR/PA, K%, BB%: \|last − first\| | above `fail` (warns above `warn`) |
+| bounds | runs/team/game in every season | outside [3.5, 6.5] |
+| spread | SD of win%, SD of team quality: last / first; best − worst quality: last − first | above the ratio or increase |
+| hopper | Hopper resets per 20 seasons, scaled to the run | above `maxResets.fail`; warns below `minResets.warn` (runs of 20+) |
+| firing | an item's no-effect share (drawn but changed nothing) for items drawn ≥ 10 times; an item or category never drawn (warn); a team ability that had games but never triggered | above the share; `teamAbilitySilent: fail` |
+| caps | any attribute raised above min(generated + 15, max), a player over 3 abilities or 5 pitches, two pieces in one slot | always |
+
+Team quality is the mean visible overall of a team's nine as the game sees them (gear included), from its first game of the season. Firing rules only apply with the offseason on. `--offseason off` (the baseline) runs the closes and the Hopper only: an empty Audit, a Hopper-only Reveal (`weekend.Revealer.HopperOnly`), no Grievances, and no team abilities in the new season.
+
+### How to tune
+
+1. **Measure the noise floor.** Run the baseline, `--offseason off --n 20`, at seed 20260101 and at league seeds 2 and 3, and record each drift and spread value. The baseline still has Hopper resets (nine new random players), so it moves by itself.
+2. **Check the thresholds against it.** Every fail threshold must be at least 2× the largest baseline value of the three runs, every warn threshold at least 1.25×. Raise any that aren't, and write the numbers and the reason here.
+3. **Run with the offseason** at the same seeds. If it fails:
+   - offense drifts up (or down): the item pool is lopsided. Shrink the hitting items' numbers (E19.2's item content), add or enlarge pitching and defence items, or change which tags the goofy categories map to (E18.3), so weaknesses get fixed instead of strengths;
+   - spread grows: the catch-up isn't catching up. Check how often thefts and Settlements fire, and whether the best teams draw the biggest items;
+   - too many resets: dynasties are too easy; too few with `--n 40`: titles spread so evenly nobody reaches three (a warning only);
+   - an item has a high no-effect share: its targets are always capped; change its targeting or size.
+
+   Gear bonuses (E20.1's catalog) and `hopper.returnChance` are knobs too. The Grudge's numbers are tuned by E21.4's A/B run, not here.
+4. **Never change the seed to make it pass.** A threshold change needs a reason written here, as for `config/calibration.yaml`.
+
+### The noise floor and the thresholds (2026-12-07)
+
+Engine `0.11.0+1a762f013a9a`, 20 seasons. Drift is \|mean of seasons 16-20 − mean of seasons 1-5\|; spread ratios are last/first.
+
+| run | R/G | BA | OBP | SLG | HR/PA | K% | BB% | win% SD | quality SD | gap + | resets | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20260101 off | 0.277 | .0059 | .0072 | .0160 | .0023 | .0046 | .0027 | 0.87 | 1.09 | 0.47 | 5 | PASS |
+| 2 off | 0.042 | .0013 | .0008 | .0007 | .0000 | .0028 | .0001 | 0.79 | 0.79 | −0.09 | 5 | PASS |
+| 3 off | 0.119 | .0050 | .0021 | .0119 | .0017 | .0003 | .0031 | 0.87 | 1.06 | 1.33 | 3 | PASS |
+| 20260101 on | **0.637** | .0148 | .0124 | **.0394** | .0060 | .0069 | .0004 | 0.87 | 1.19 | 0.56 | 4 | **FAIL** |
+| 2 on | 0.213 | .0062 | .0046 | .0164 | .0030 | .0045 | .0006 | 0.86 | 0.92 | −0.22 | 5 | WARN |
+| 3 on | 0.098 | .0028 | .0000 | .0107 | .0023 | .0014 | .0027 | 0.93 | 0.99 | 0.31 | 5 | WARN |
+
+Three thresholds the story proposed were below the 2× rule and were raised: runs/team/game drift fail 0.40 → **0.56**, warn 0.25 → **0.35** (baseline 0.277); SLG drift fail 0.030 → **0.032** (baseline 0.016; warn 0.020 is exactly 1.25×); Hopper resets per 20 seasons fail 5 → **10**, warn 4 → **7** (the baseline has 3 to 5: a fully random league makes dynasties by itself, so the Hopper fires about every four seasons with no offseason at all). Every other proposed number already had the margin; the spread ratios are below 1 in every baseline run.
+
+**What the offseason does.** It pushes offense up at every seed: the signed runs/team/game drift, offseason on minus off, is +0.36, +0.26 and +0.22 over 15 seasons, with SLG and HR/PA following, while the spread doesn't grow (win% SD and quality SD ratios stay near or below 1). Boons only, so the league's quality rises (the best team's 49.8 → 51.4 at the CI seed against 50.6 without the offseason). At seed 20260101 that fails the 20-season gate on runs and SLG drift: by the procedure above the hitting items are too generous next to the pitching and defence ones. That tuning is its own change, recorded here when it's made. The 10-season CI run is WARN (below).
+
+The other warnings are items never drawn in 20 seasons: `hostile_takeover` at all three seeds, `capsule_gift` at two, `heirloom`, `gene_polish` and `talent_subpoena` at one, and the category `most_wild_pitches` at seed 20260101 (Settlement items aren't candidates, so they're counted under Settlements, not here). No item reached the no-effect warning (the worst: 0 of 24 draws), no team ability with games was silent, and no cap was broken.
+
+### Latest report (the CI run)
+
+`simcli seasons --n 10 --seed 20260101`, 80 s on an M1 with the offseason (71 s without). Its ten seasons are the first ten of the 20-season run above, exactly.
+
+| run | R/G | BA | OBP | SLG | HR/PA | K% | BB% | win% SD | quality SD | gap + | resets | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20260101 off, 10 seasons | 0.175 | .0050 | .0054 | .0114 | .0013 | .0027 | .0013 | 0.87 | 1.00 | 0.00 | 2 | PASS |
+| 20260101 on, 10 seasons | 0.309 | .0077 | .0075 | .0188 | .0026 | .0034 | .0010 | 0.92 | 1.00 | −0.33 | 2 | WARN |
+
+With the offseason: three champions in ten seasons, novacast-primetimers (seasons 1-3, Hoppered), deepcore-drillers (4-6, Hoppered, then 8 and 9 again) and synthexa-chimeras (7 and 10); runs/team/game 5.04 → 5.55; the warnings are the never-drawn items and category.
+
 ## Changelog
+
+### 2026-12-07: the multi-season gate (E22.2)
+
+`config/multiseason.yaml` added, with three thresholds raised over the story's proposal to keep a 2× margin over the offseason-off noise floor: runs/team/game drift 0.56/0.35, SLG drift 0.032, Hopper resets 10/7 per 20 seasons ([the numbers](#the-noise-floor-and-the-thresholds-2026-12-07)). No engine constant or item changed: the gate found the offseason inflates offense (the 20-season run at the CI seed fails), and that tuning is a later entry.
 
 ### 2026-12-04: daily form (E24.3)
 

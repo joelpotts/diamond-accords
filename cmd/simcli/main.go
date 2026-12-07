@@ -1,10 +1,12 @@
-// Command simcli plays games headlessly: no database, server or browser.
+// Command simcli plays games headlessly: no server or browser, and no
+// database except the temporary one `seasons` makes for itself.
 //
 //	simcli game --seed 42 --box          one game, narrated, with a box score
 //	simcli game --seed 42 --format ndjson  the event stream (golden files, fixtures)
 //	simcli games --n 1000 --workers 8    many games and a summary
 //	simcli calibrate --games 20000       league rates against targets (E13.1)
 //	simcli schedule --seed 7             a season's schedule and how it measures (E11.2)
+//	simcli seasons --n 20                N seasons of the persistent league, judged (E22.2)
 //	simcli version                       engine version and sim config hash
 //
 // Same flags, same output, byte for byte (the games summary's timing lines
@@ -49,6 +51,7 @@ commands:
   schedule          generate a season schedule and report on it
   items             apply offseason items to a fixture league's last-place team
   offseason         run an Audit and a Reveal on a fixture league
+  seasons           play N seasons of the persistent league with the offseason and judge its balance
   version           print the engine version and sim config hash
 
 run "simcli <command> -h" for a command's flags`
@@ -58,7 +61,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, usage)
 		return exitUsage
 	}
-	// simcli never touches the database, so it requires no DB settings.
+	// simcli never touches DATABASE_PATH, so it requires no DB settings
+	// (seasons opens only its own temporary database).
 	cfg, err := config.Load(config.Requirements{})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -86,6 +90,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		cmd = cmdItems
 	case "offseason":
 		cmd = cmdOffseason
+	case "seasons":
+		cmd = cmdSeasons
 	case "version":
 		cmd = cmdVersion
 	case "-h", "--help", "help":
