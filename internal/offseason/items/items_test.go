@@ -65,14 +65,35 @@ func TestEveryItem(t *testing.T) {
 			c := offseasontest.Context(t, seed, 6)
 			c.Abilities, c.Hopper = abs, fakeHopper{}
 			withGear(t, c, seed)
-			for _, team := range c.League.Teams {
+			if it.Meta().Pool == offseason.PoolSettlement {
+				withAbilities(t, c, seed) // Intellectual Property copies one
+			}
+			for i, team := range c.League.Teams {
+				// A Settlement (E21.2) needs its defendant: the next team.
+				if it.Meta().Pool == offseason.PoolSettlement {
+					c.Defendant, c.Items = c.League.Teams[(i+1)%len(c.League.Teams)].ID, r
+				}
 				applied[id] += len(offseasontest.Apply(t, c, it, team.ID))
+				c.Defendant, c.Items = "", nil
 			}
 		}
 	}
 	for _, id := range r.IDs() {
 		if applied[id] == 0 {
 			t.Errorf("%s never changed anything", id)
+		}
+	}
+}
+
+// withAbilities gives every team's leadoff batter one receivable ability.
+func withAbilities(t testing.TB, c *offseason.Context, seed uint64) {
+	t.Helper()
+	for k, team := range c.League.Teams {
+		id := c.LineupOrder(team.ID)[0]
+		if rc := c.AllReceivable(id); len(rc) > 0 {
+			if _, err := c.GiveAbility(id, rc[(int(seed)+k)%len(rc)], "test"); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 }
