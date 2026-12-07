@@ -11,6 +11,8 @@
 | **Area** | frontend / backend (one read endpoint) |
 | **Status** | To do |
 
+> **Revised 2026-12-07 (planned):** From E23.3 (implemented): `web/src/components/ds/CrownBadge.vue` exists (`crowns`, `size 'sm'|'md'`; nothing for 0; sr-only "2 crowns"); use it in the Champions table. `SeasonDTO.sky {name, color}` is on `GET /seasons` and `GET /seasons/{id}` (the season's own sky, chosen at the previous Reveal), and `SkyDTO` is in `web/src/types/api.ts`. A season's sky row can read it from there instead of a new field. `TeamDetail` has `crowns`, `titles` and `allTime {w, l, pct, seasons}`; `store.TeamHonours` and `store.TeamAllTime` (summing `season_results`) back them, so the all-time table can reuse both. Per-team history is the Team page's History tab (`/teams/{id}?tab=history`); a row can link there. The history fixtures are `web/src/test/historyFixtures.ts`.
+
 > **Revised 2026-12-07 (planned):** From E23.1 (implemented): `/offseason?season=<id>` shows any completed season's Audit and Reveal, so a History row can link there rather than repeat them. `getOffseason`, `getCycle` (`GET /cycle`, public: `{enabled, state?, seasonId?, seasonNumber?, auditAt?, revealAt?, nextSeasonAt?}`) and the Reveal types are in place; `components/offseason/` has `TeamLine`, `PlayerLink` and the Reveal and Audit sections. The desktop nav has six links at `md:px-3`; a seventh (History) won't fit at 1280 px next to the live status: put History somewhere other than the main nav, or rework the nav.
 
 ## User story

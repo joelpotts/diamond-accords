@@ -5,6 +5,7 @@ import type { PlayerDetailDTO } from '@/types/api'
 import Frame from '@/components/ds/Frame.vue'
 import StatTile from '@/components/ds/StatTile.vue'
 import TeamBadge from '@/components/ds/TeamBadge.vue'
+import Tag from '@/components/ds/Tag.vue'
 import { readableTextColor } from '@/utils/color'
 import { handsLine } from '@/components/team/teamSummary'
 import { keyStats, positionName, positionsLine } from './playerSummary'
@@ -16,7 +17,8 @@ defineOptions({ name: 'PlayerHero' })
 // the page's H1, the team (to its page), positions and hands, then four
 // tiles of the season at a glance (a pitcher's or a batter's). While the
 // season is sealed (E17.3) one "This season: sealed" tile takes their place,
-// at the same height.
+// at the same height. E23.3: a player in the Hopper's pool has no team;
+// "In the Hopper" stands where the team link would be.
 const props = defineProps<{ player: PlayerDetailDTO; season?: string }>()
 
 const pos = computed(() => props.player.positions[0] ?? '')
@@ -86,6 +88,9 @@ const sealed = computed(() => props.player.season.sealed === true)
           <TeamBadge :abbrev="player.team.abbrev" :color="player.team.colors[0]" size="sm" ring />
           {{ player.team.city }} {{ player.team.name }}
         </RouterLink>
+        <Tag v-else-if="player.hopper?.inPool" variant="quiet" data-test="in-hopper"
+          >In the Hopper</Tag
+        >
         <span data-test="positions">{{ positionsLine(player.positions) }}</span>
         <span data-test="bats-throws">{{ handsLine(player) }}</span>
       </div>

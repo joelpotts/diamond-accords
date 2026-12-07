@@ -134,6 +134,7 @@ func New(d Deps) http.Handler {
 	s.gameReadRoutes()
 	s.teamRoutes()
 	s.leagueRoutes()
+	s.historyRoutes()
 	s.gearRoutes()
 	s.hopperRoutes()
 	s.statsRoutes()

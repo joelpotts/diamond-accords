@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import Frame from '@/components/ds/Frame.vue'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
 import Tag from '@/components/ds/Tag.vue'
+import CrownBadge from '@/components/ds/CrownBadge.vue'
 import { crownLine, THIRD_CROWN, verdictWord } from '@/offseason/copy'
 import { seriesOf } from '@/components/team/grievanceText'
 import type { AuditDTO, AuditResultDTO } from '@/types/api'
@@ -49,9 +50,10 @@ const crowns = (n: number) => (n === 1 ? '1 crown' : `${n} crowns`)
           <span class="label-mono text-muted">{{ label }}</span>
           <TeamLine :team="r.team" size="md" />
           <span class="font-mono text-lg font-bold">{{ r.w }}-{{ r.l }}</span>
-          <span class="text-[15px] font-semibold text-muted" data-test="crowns">{{
-            crowns(r.crowns)
-          }}</span>
+          <span class="flex items-center gap-2 text-[15px] font-semibold text-muted">
+            <CrownBadge :crowns="r.crowns" aria-hidden="true" />
+            <span data-test="crowns">{{ crowns(r.crowns) }}</span>
+          </span>
           <p
             v-if="label === 'Champion' && crown"
             class="m-0 text-[17px] font-semibold"

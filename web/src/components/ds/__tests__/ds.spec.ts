@@ -22,6 +22,7 @@ import MonoTag from '../MonoTag.vue'
 import ToggleGroup from '../ToggleGroup.vue'
 import RatingDetailRow from '../RatingDetailRow.vue'
 import AbilityItem from '../AbilityItem.vue'
+import CrownBadge from '../CrownBadge.vue'
 
 const router = () => ({ global: { plugins: [createAppRouter(createMemoryHistory())] } })
 
@@ -394,5 +395,25 @@ describe('Game page pieces', () => {
     expect(dense.get('button').classes()).toEqual(
       expect.arrayContaining(['px-2', 'md:px-5', 'whitespace-nowrap']),
     )
+  })
+})
+
+describe('DsCrownBadge', () => {
+  it('draws nothing for 0, one crown per crown, and names them for screen readers', () => {
+    expect(
+      mount(CrownBadge, { props: { crowns: 0 } })
+        .find('[data-test="crown-badge"]')
+        .exists(),
+    ).toBe(false)
+    const one = mount(CrownBadge, { props: { crowns: 1 } })
+    expect(one.findAll('svg')).toHaveLength(1)
+    expect(one.get('.sr-only').text()).toBe('1 crown')
+    const two = mount(CrownBadge, { props: { crowns: 2, size: 'md' } })
+    expect(two.findAll('svg')).toHaveLength(2)
+    expect(two.findAll('svg').every((s) => s.attributes('aria-hidden') === 'true')).toBe(true)
+    expect(two.get('.sr-only').text()).toBe('2 crowns')
+    expect(two.get('svg').classes()).toContain('h-[18px]')
+    // static, and no tooltip saying what crowns lead to
+    expect(two.html()).not.toMatch(/animate-|transition|title=/)
   })
 })

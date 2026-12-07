@@ -7,6 +7,10 @@ import Button from '@/components/ds/Button.vue'
 import SectionTitle from '@/components/ds/SectionTitle.vue'
 import NumberChip from '@/components/ds/NumberChip.vue'
 import Pill from '@/components/ds/Pill.vue'
+import AbilityTag from '@/components/ds/AbilityTag.vue'
+import CrownBadge from '@/components/ds/CrownBadge.vue'
+import Tag from '@/components/ds/Tag.vue'
+import { crownsText, teamAbilitySummary } from '@/components/team/teamAbility'
 import StatBar from '@/components/ds/StatBar.vue'
 import LastTenPips from './LastTenPips.vue'
 import type { StandingsRowDTO } from '@/types/api'
@@ -108,7 +112,12 @@ const leader = (r: StandingsRowDTO) => !props.sealed && gbNumber(r.gb) === 0
 const diffShare = (r: StandingsRowDTO) => (props.maxDiff ? (r.diff ?? 0) / props.maxDiff : 0)
 const streakWin = (r: StandingsRowDTO) => r.streak.startsWith('W')
 const rowLabel = (r: StandingsRowDTO) => {
-  const base = `${rank.value.get(r.team.id)}. ${teamName(r)}, ${r.w} wins, ${r.l} losses`
+  // E23.3: the crowns and the team's abilities, which sit beside the name
+  const extra = [crownsText(r.crowns), ...r.teamAbilities.map((a) => a.name)]
+    .filter(Boolean)
+    .map((x) => `, ${x}`)
+    .join('')
+  const base = `${rank.value.get(r.team.id)}. ${teamName(r)}${extra}, ${r.w} wins, ${r.l} losses`
   if (props.sealed) return base
   return `${base}, ${leader(r) ? 'division leader' : gbLine(r)}`
 }
@@ -237,6 +246,15 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
                   class="focus-ring truncate text-[17px] leading-tight font-bold text-text no-underline after:absolute after:inset-0"
                   >{{ teamName(r) }}</RouterLink
                 >
+                <!-- E23.3: crowns and the team ability, above the row link -->
+                <CrownBadge :crowns="r.crowns" aria-hidden="true" />
+                <span
+                  v-for="a in r.teamAbilities"
+                  :key="a.id"
+                  class="relative z-10 shrink-0"
+                  data-test="team-ability"
+                  ><AbilityTag :ability="teamAbilitySummary(a)"
+                /></span>
               </span>
             </th>
             <td class="text-center font-display text-xl" data-col="w">{{ r.w }}</td>
@@ -323,7 +341,16 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
           <NumberChip :size="26" tone="plain">{{ rank.get(r.team.id) }}</NumberChip>
           <TeamBadge :abbrev="r.team.abbrev" :color="r.team.colors[0]" size="sm" />
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="truncate text-base leading-tight font-bold">{{ teamName(r) }}</span>
+            <!-- the badges wrap under a long name rather than cut it -->
+            <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+              <span class="max-w-full truncate text-base leading-tight font-bold">{{
+                teamName(r)
+              }}</span>
+              <CrownBadge :crowns="r.crowns" aria-hidden="true" />
+              <Tag v-for="a in r.teamAbilities" :key="a.id" variant="next" size="sm">{{
+                a.name
+              }}</Tag>
+            </span>
             <span
               v-if="r.grievance"
               class="text-[13px] font-medium text-muted"
@@ -352,7 +379,16 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
           }}</NumberChip>
           <TeamBadge :abbrev="r.team.abbrev" :color="r.team.colors[0]" size="sm" />
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="truncate text-base leading-tight font-bold">{{ teamName(r) }}</span>
+            <!-- the badges wrap under a long name rather than cut it -->
+            <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+              <span class="max-w-full truncate text-base leading-tight font-bold">{{
+                teamName(r)
+              }}</span>
+              <CrownBadge :crowns="r.crowns" />
+              <Tag v-for="a in r.teamAbilities" :key="a.id" variant="next" size="sm">{{
+                a.name
+              }}</Tag>
+            </span>
             <span class="text-[13px] font-medium text-muted">{{ gbLine(r) }}</span>
           </span>
           <span class="flex flex-col items-end gap-0.5">
@@ -384,6 +420,10 @@ const slug = computed(() => props.division.toLowerCase().replace(/[^a-z0-9]+/g, 
               <dd class="m-0 font-display text-xl leading-none text-text">{{ d.value }}</dd>
             </div>
           </dl>
+          <div v-if="r.teamAbilities.length" class="flex flex-wrap items-center gap-2">
+            <span class="text-[13px] font-semibold text-muted">Team ability</span>
+            <AbilityTag v-for="a in r.teamAbilities" :key="a.id" :ability="teamAbilitySummary(a)" />
+          </div>
           <div class="flex flex-col gap-1.5">
             <span class="text-[13px] font-semibold text-muted"
               >Last 10 games · {{ lastTen(r).text }}</span

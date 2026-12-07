@@ -44,6 +44,9 @@ type SeasonInfo struct {
 	// Audit, for display only (RFC3339 UTC, nil when unknown).
 	StatsSealed bool
 	UnsealsAt   *string
+	// Sky is the season's sky (E23.3): the one the previous season's
+	// champion chose at its close (E18.2); nil when there is none.
+	Sky *Sky
 }
 
 func scanSeason(row interface{ Scan(...any) error }) (SeasonInfo, error) {
@@ -51,8 +54,12 @@ func scanSeason(row interface{ Scan(...any) error }) (SeasonInfo, error) {
 	var cfg string
 	var number *int64
 	var sealed int64
-	if err := row.Scan(&s.ID, &s.Name, &s.Status, &cfg, &s.StartsAt, &s.EndsAt, &number, &s.PreviousID, &sealed, &s.UnsealsAt); err != nil {
+	var skyName, skyHex *string
+	if err := row.Scan(&s.ID, &s.Name, &s.Status, &cfg, &s.StartsAt, &s.EndsAt, &number, &s.PreviousID, &sealed, &s.UnsealsAt, &skyName, &skyHex); err != nil {
 		return SeasonInfo{}, err
+	}
+	if skyName != nil && skyHex != nil {
+		s.Sky = &Sky{Name: *skyName, Hex: *skyHex}
 	}
 	if number != nil {
 		n := int(*number)
@@ -63,7 +70,11 @@ func scanSeason(row interface{ Scan(...any) error }) (SeasonInfo, error) {
 	return s, nil
 }
 
-const seasonCols = `id, name, status, config, starts_at, ends_at, number, previous_season_id, stats_sealed, unseals_at`
+// seasonCols are a season's columns, then its sky: the previous season's
+// sky_name and sky_hex (chosen at that season's close).
+const seasonCols = `id, name, status, config, starts_at, ends_at, number, previous_season_id, stats_sealed, unseals_at,
+	(SELECT p.sky_name FROM seasons p WHERE p.id = seasons.previous_season_id),
+	(SELECT p.sky_hex FROM seasons p WHERE p.id = seasons.previous_season_id)`
 
 // Seasons lists every season, newest first.
 func (s *Store) Seasons(ctx context.Context) ([]SeasonInfo, error) {

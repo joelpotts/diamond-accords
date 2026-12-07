@@ -311,6 +311,14 @@ export interface SeasonDTO {
   statsSealed: boolean
   /** the planned Audit, RFC 3339 UTC, when known */
   unsealsAt?: string
+  /** the season's sky, chosen at the previous season's close (E23.3) */
+  sky?: SkyDTO
+}
+
+/** A sky colour (E18.2). */
+export interface SkyDTO {
+  name: string
+  color: string
 }
 
 /** GET /seasons */
@@ -458,6 +466,8 @@ export interface StandingsRowDTO {
   streak: string
   /** "W"/"L", newest first */
   last10: string[]
+  /** the team's crowns now (E23.3) */
+  crowns: number
   /** the team's abilities for the season (E21.3); [] for none */
   teamAbilities: TeamAbilityDTO[]
   /** the team's own Grievance this season (E21.1); absent when there is none */
@@ -623,6 +633,11 @@ export interface TeamDetailDTO extends TeamRef {
   lineup: LineupEntryDTO[]
   /** the team's abilities for the season (E21.3); [] for none */
   teamAbilities: TeamAbilityDTO[]
+  /** its crowns now and its championships ever (E23.3) */
+  crowns: number
+  titles: number
+  /** its record over the closed seasons (E23.3) */
+  allTime: { w: number; l: number; pct: string; seasons: number }
   /** the Grievance it filed and the one against it (E21.1); absent when the season has none */
   grievances?: { filed: GrievanceDTO | null; named: GrievanceDTO | null }
   pitcherId?: string
@@ -847,7 +862,7 @@ export interface RevealHopperDTO {
 export interface RevealDTO {
   publishedAt: string
   /** next season's sky (E18.2); absent when the close set none */
-  sky?: { name: string; color: string }
+  sky?: SkyDTO
   /** reveal order: last place first, the champion last */
   teams: RevealTeamDTO[]
   hopper: RevealHopperDTO | null
@@ -1043,4 +1058,40 @@ export interface TeamAbilityDTO {
   name: string
   /** with the opponent's full name filled in */
   description: string
+}
+
+/** One season in a team's history (E23.3): its place and its part of the Reveal. */
+export interface TeamHistorySeasonDTO {
+  seasonId: string
+  number: number
+  rank: number
+  w: number
+  l: number
+  champion: boolean
+  item: RevealChangeDTO | null
+  settlement: SettlementDTO | null
+  gear: GearChangeDTO[]
+  teamAbility: TeamAbilityDTO | null
+  /** only when that Reveal's Hopper reset was this team's */
+  hopper?: { departed: number; arrived: number; returns: number }
+}
+
+/** GET /teams/{id}/history: newest first. */
+export interface TeamHistoryDTO {
+  seasons: TeamHistorySeasonDTO[]
+}
+
+/** GET /players/{id}/history: oldest first. */
+export interface PlayerHistoryDTO {
+  changes: {
+    seasonId: string
+    seasonNumber: number
+    /** the team whose Reveal made the change */
+    team: TeamRef
+    itemId: string
+    /** the item, or the Settlement */
+    itemName: string
+    change: ChangeDTO
+  }[]
+  gear: { seasonId: string; seasonNumber: number; change: GearChangeDTO }[]
 }

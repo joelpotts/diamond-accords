@@ -11,8 +11,10 @@ import type {
   LeadersDTO,
   OffseasonDTO,
   PlayerDetailDTO,
+  PlayerHistoryDTO,
   PublicCycleDTO,
   TeamDetailDTO,
+  TeamHistoryDTO,
   Page,
   ScheduleGameDTO,
   SeasonDetailDTO,
@@ -97,6 +99,16 @@ export function getLostAndFound(limit = 50, offset = 0): Promise<Page<GearDTO>> 
   return apiGet<Page<GearDTO>>('/gear/lost-and-found', { limit, offset })
 }
 
+/** getTeamHistory reads a team's offseason history, newest first (E23.3). */
+export function getTeamHistory(id: string): Promise<TeamHistoryDTO> {
+  return apiGet<TeamHistoryDTO>(`/teams/${encodeURIComponent(id)}/history`)
+}
+
+/** getPlayerHistory reads a player's offseason history, oldest first (E23.3). */
+export function getPlayerHistory(id: string): Promise<PlayerHistoryDTO> {
+  return apiGet<PlayerHistoryDTO>(`/players/${encodeURIComponent(id)}/history`)
+}
+
 /** getCycle reads where the weekly cycle is (E23.1). */
 export function getCycle(): Promise<PublicCycleDTO> {
   return apiGet<PublicCycleDTO>('/cycle')
@@ -121,4 +133,6 @@ export const STALE = {
   cycle: 15_000,
   /** an Audit and a Reveal never change once published */
   offseason: 60_000,
+  /** a team's or player's history only changes at the Reveal (E23.3) */
+  history: 5 * 60_000,
 } as const

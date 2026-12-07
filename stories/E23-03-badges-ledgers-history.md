@@ -9,7 +9,18 @@
 | **Blocks** | — |
 | **Plan refs** | M5 plan §3.2 (the ledger is the history pages), §5 (crowns badge, team ability badge), §11.1, §11.2, §13 (Standings, Team page, Player page), §14 (the sky as text) |
 | **Area** | frontend / backend (read endpoints and fields) |
-| **Status** | To do |
+| **Status** | Done |
+
+> **Revised 2026-12-07 (implemented):** What was built, where it differs from the text below:
+> - **Fields.** `crowns` on standings rows; `crowns`, `titles` and `allTime {w, l, pct, seasons}` on `GET /teams/{id}` (titles from `store.TeamHonours`, all-time summed from `season_results` by the new `store.TeamAllTime`). The team abilities stay E21.3's arrays (`teamAbilities`), not the singular `teamAbility` the table names.
+> - **The sky lives on the season.** `sky {name, color}` is on `SeasonDTO`, so it is on `GET /seasons` and `GET /seasons/{id}`. It is the previous season's stored `sky_name`/`sky_hex`, read through `seasons.previous_season_id`. `RevealDTO.sky` and the footer share the web's `SkyDTO`.
+> - **History shapes.** The history endpoints are built from each published Reveal (`OffseasonReveal` and `dto.NewRevealDTO`, then filtered), not from raw ledger rows, so they word everything as the Offseason page does and carry no hidden data. `GET /teams/{id}/history` is `{seasons: [{seasonId, number, rank, w, l, champion, item, settlement, gear, teamAbility, hopper?}]}`: the Reveal's own `item`/`settlement` blocks instead of a flat `changes`, and no `team` key (the page knows the team). `GET /players/{id}/history` entries also carry `seasonId`. A change's `team` is the team whose Reveal made it: a player who lost something to a Hostile Takeover finds it under the receiver's Reveal. Both endpoints 404 for an unknown id, are `max-age=300`, and are tested to hold no `attrs`, `faction` or `origin` keys.
+> - **Shared card body.** The Reveal card's body moved into `components/offseason/RevealEntryBody.vue` (rare gear, item, Settlement, Standard gear, team ability), used by the Offseason page's `RevealTeamCard` and the Team page's `TeamHistory`. A History card for a Hopper reset shows `THIRD_CROWN` and `newFacesLine(...)` ("Nine new faces for the … Two of them are back from the Hopper."), not "Nine new players, 2 from the Hopper", and no second "No item this week. The Hopper calls.".
+> - **Standings.** On the wide table, `CrownBadge` (aria-hidden there, since the row link's `aria-label` carries "2 crowns" and the ability names) and the team ability's `AbilityTag` sit in a `relative z-10` wrapper above the row link, so hover and tap open the description. Phone rows are buttons or links themselves, so their name line has static `Tag`s with the ability name. The `AbilityTag` with its description is in the opened details ("Team ability"). The name line wraps the badges under a long name instead of cutting it.
+> - **Team header.** The `CrownBadge` sits beside the `h1`, not inside it, so the heading's text stays the team's name. On phones, Titles and All-time are full-width tiles ("412-386" doesn't fit half of 375 px).
+> - **Player page.** `PlayerHistory.vue` reads `GET /players/{id}/history` with the page and merges it with `hopper.events` (pure helpers in `web/src/offseason/history.ts`: `seasonHeading`, `ownChangeLine`, `playerHistoryLines`). A line drops the player's own name ("Season 2: Remedial Batting Clinic, Contact +5", "Season 2: Capsule Gift, forgets Night Owl"). Gear lines use `rarePieceLine` and link to the piece. Hopper lines come first, then the Reveal's changes and gear in that season.
+> - **Offseason page.** The Audit's result cards show `CrownBadge` next to the "3 crowns" text.
+> - **Fixtures.** The history fixtures are `web/src/test/historyFixtures.ts`, since E23.2 hasn't created a file. `teamFixtures.ts` has an in-pool player (`p_pool`).
 
 > **Revised 2026-12-07 (planned):** From E21.1 (implemented): the Standings Grievance column is the last column, 136 px, "vs [badge] 3-2", shown only when the division has Grievances, sealed or not; with it the table's min-width is 1200 px so it fits 1280 px with Team at about 230 px. Crowns and ability badges must fit in the Team cell or the phone name line without widening the table. Sealed phone rows carry "Grievance: vs LGV 3-2" under the name.
 
@@ -74,21 +85,21 @@ As a fan, I want the Standings, Team and Player pages to show each team's crowns
 
 ## Scope
 
-- [ ] **API (Go):**
+- [x] **API (Go):**
   - `crowns` on standings rows (`internal/api/league.go` standings handler, `dto`), `crowns`, `titles` and `allTime` on `GET /teams/{id}` (`allTime` sums `standings` over completed seasons; `seasons` counts them).
   - `GET /teams/{id}/history` and `GET /players/{id}/history` (`max-age=300`; 404 for an unknown id). Change rows are converted with E19.6's public-form function, so the Offseason page and these pages say the same thing.
   - `sky` on `GET /seasons` items and `GET /seasons/{id}`.
   - Every new field: DTO, exact-key tests (delete optional keys before comparing), `docs/api.md`, `web/src/types/api.ts`. Cache headers unchanged elsewhere.
-- [ ] **`web/src/components/ds/CrownBadge.vue`:** props `crowns: number`, `size: 'sm' | 'md'`. Renders nothing for 0; otherwise that many small inline-SVG crowns (`aria-hidden`) and a visually hidden "1 crown"/"2 crowns". Theme colour token for the fill (`accent-2`), never animated. Added to `ds/README.md`. (If E23.2 created it first, reuse it.)
-- [ ] **Standings** (`StandingsTable.vue`): the `CrownBadge` after the team name in the wide table's team cell and in the phone row's name line; the team ability as an `AbilityTag` (its description on hover, focus and tap) after it. Neither is a column, so sorting is unchanged. `rowLabel` (line 92) adds "2 crowns" and the ability name for screen readers. The "Reading the standings" glossary gets **no** entry for crowns or team abilities (they are lore terms).
-- [ ] **Team page:**
+- [x] **`web/src/components/ds/CrownBadge.vue`:** props `crowns: number`, `size: 'sm' | 'md'`. Renders nothing for 0; otherwise that many small inline-SVG crowns (`aria-hidden`) and a visually hidden "1 crown"/"2 crowns". Theme colour token for the fill (`accent-2`), never animated. Added to `ds/README.md`. (If E23.2 created it first, reuse it.)
+- [x] **Standings** (`StandingsTable.vue`): the `CrownBadge` after the team name in the wide table's team cell and in the phone row's name line; the team ability as an `AbilityTag` (its description on hover, focus and tap) after it. Neither is a column, so sorting is unchanged. `rowLabel` (line 92) adds "2 crowns" and the ability name for screen readers. The "Reading the standings" glossary gets **no** entry for crowns or team abilities (they are lore terms).
+- [x] **Team page:**
   - `TeamHero.vue`: the `CrownBadge` (size `md`) beside the name; tiles gain **Titles** (all-time) and **All-time** ("412-386"); the current team ability as an `AbilityTag` under the name.
   - A third tab **History** (`?tab=history`) in `TeamView.vue`: newest Reveal first, one `Frame` per season: "Season 9 · 3rd · 68-46" (a "Champion" `Tag` when it won), then each change as a line ("Remedial Batting Clinic: Rex Calloway, Contact +5"; "Settlement: …"; gear lines with rarity tags; "Grudge"/Underdog ability; for a Hopper reset: "Nine new players, 2 from the Hopper" with `THIRD_CROWN` from E23.4's copy module). Lines use E23.4's `changeLine(...)`. An empty history: "No offseason changes yet."
-- [ ] **Player page** (`PlayerView.vue`):
+- [x] **Player page** (`PlayerView.vue`):
   - A **History** section after the abilities: one line per ledger change, oldest first, "Season 3: Remedial Batting Clinic, Contact +5", "Season 5: Capsule Gift, Moonshot", "Season 7: forgets Night Owl", gear lines ("Season 4: the Piston Bat, stolen from the Helios Blackout"), and the Hopper events from `hopper.events` ("Season 9: entered the Hopper from the Dreamdeck Snoozers", "Season 12: back from the Hopper with the OmniDyne Ironclads"), merged by season. Empty: the section is not shown.
   - `PlayerHero.vue`: when `hopper.inPool` is true (and the player has no team), the team link is replaced by a `Tag` "In the Hopper".
-- [ ] **App shell** (`AppLayout.vue`): the footer gets "Sky: <name>" with a swatch when the current season (from `useCurrentSeason`) has a `sky`; nothing otherwise. One `GET /seasons` request (already cached by the season picker's query key `qk.seasons()`).
-- [ ] **Fixtures and tests:** extend `web/src/test/leagueFixtures.ts` and `teamFixtures.ts` (crowns, team ability, sky, allTime), add `historyFixtures` for the two history endpoints (reuse E23.2's file name if it exists, else `ledgerFixtures.ts`); update `web/e2e/team-player.spec.ts` and `league.spec.ts` for the badges, the History tab and section, and the footer sky.
+- [x] **App shell** (`AppLayout.vue`): the footer gets "Sky: <name>" with a swatch when the current season (from `useCurrentSeason`) has a `sky`; nothing otherwise. One `GET /seasons` request (already cached by the season picker's query key `qk.seasons()`).
+- [x] **Fixtures and tests:** extend `web/src/test/leagueFixtures.ts` and `teamFixtures.ts` (crowns, team ability, sky, allTime), add `historyFixtures` for the two history endpoints (reuse E23.2's file name if it exists, else `ledgerFixtures.ts`); update `web/e2e/team-player.spec.ts` and `league.spec.ts` for the badges, the History tab and section, and the footer sky.
 
 ## Out of scope
 
@@ -108,14 +119,14 @@ As a fan, I want the Standings, Team and Player pages to show each team's crowns
 
 ## Acceptance criteria
 
-- [ ] Standings show a crown badge (one crown per crown, none for 0) and the team ability tag next to the team name, wide and on phones; sorting and ranks are unchanged; each row's accessible name includes the crowns.
-- [ ] The team page header shows crowns, a Titles tile, an All-time tile and the current team ability; the History tab lists the team's Reveals newest first with every change, Settlement, gear move, team ability and Hopper reset, in E23.4's wording.
-- [ ] The player page lists the player's upgrades, abilities (including "forgets …"), gear changes and Hopper events by season; a player in the pool shows "In the Hopper" instead of a team link.
-- [ ] The footer shows "Sky: <name>" for a season with a sky and nothing otherwise.
-- [ ] The new API fields and the two history endpoints have exact-key tests and are documented; no response holds attribute values, factions or origins.
-- [ ] No glossary entry, tooltip or text explains crowns, the Hopper or a team ability's origin; no animation classes; pointer cursor on the new tab and links.
-- [ ] At 375 px no page scrolls sideways; the History tab's list is in the main column.
-- [ ] No request goes to `/admin/`.
+- [x] Standings show a crown badge (one crown per crown, none for 0) and the team ability tag next to the team name, wide and on phones; sorting and ranks are unchanged; each row's accessible name includes the crowns.
+- [x] The team page header shows crowns, a Titles tile, an All-time tile and the current team ability; the History tab lists the team's Reveals newest first with every change, Settlement, gear move, team ability and Hopper reset, in E23.4's wording.
+- [x] The player page lists the player's upgrades, abilities (including "forgets …"), gear changes and Hopper events by season; a player in the pool shows "In the Hopper" instead of a team link.
+- [x] The footer shows "Sky: <name>" for a season with a sky and nothing otherwise.
+- [x] The new API fields and the two history endpoints have exact-key tests and are documented; no response holds attribute values, factions or origins.
+- [x] No glossary entry, tooltip or text explains crowns, the Hopper or a team ability's origin; no animation classes; pointer cursor on the new tab and links.
+- [x] At 375 px no page scrolls sideways; the History tab's list is in the main column.
+- [x] No request goes to `/admin/`.
 
 ## Test plan
 

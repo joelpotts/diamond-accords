@@ -91,6 +91,8 @@ describe('pages with sealed stats (E17.3)', () => {
     expect(w.findAll('[data-test="career-batting"] [data-test="career-row"]')).toHaveLength(2)
     expect(calls.filter((u) => u.includes('/players/'))).toEqual([
       '/api/v1/players/p_ss?gameLogLimit=20&gameLogOffset=0',
+      // the offseason History section's own read (E23.3)
+      '/api/v1/players/p_ss/history',
     ])
     expect(calls.some((u) => u.includes('/admin/'))).toBe(false)
     w.unmount()

@@ -4,6 +4,9 @@ import { RouterLink } from 'vue-router'
 import type { TeamDetailDTO } from '@/types/api'
 import Frame from '@/components/ds/Frame.vue'
 import StatTile from '@/components/ds/StatTile.vue'
+import AbilityTag from '@/components/ds/AbilityTag.vue'
+import CrownBadge from '@/components/ds/CrownBadge.vue'
+import { teamAbilitySummary } from './teamAbility'
 import { readableTextColor } from '@/utils/color'
 import { ordinal } from '@/utils/format'
 import { divisionShort, signed } from './teamSummary'
@@ -14,7 +17,9 @@ defineOptions({ name: 'TeamHero' })
 // colour (TeamRef.colors, generated per team), the name as the page's H1,
 // its league and division (to the standings) and home park, then the
 // record, division place, streak and run differential. The streak comes
-// from the standings, which the page reads; without it a dash.
+// from the standings, which the page reads; without it a dash. E23.3 adds
+// the crowns beside the name, the team's abilities under it, and the
+// all-time titles and record as tiles.
 const props = defineProps<{ team: TeamDetailDTO; streak?: string }>()
 
 const color = computed(() => props.team.colors[0])
@@ -48,6 +53,14 @@ const tiles = computed(() => {
       // sealed until the Audit (E17.1, E17.3): no stats
       value: t.sealed ? 'Sealed' : t.stats ? signed(t.stats.rs - t.stats.ra) : '—',
     },
+    // full width on phones: "412-386" doesn't fit half of a 375px screen
+    { key: 'titles', label: 'Titles', value: String(t.titles ?? 0), wide: true },
+    {
+      key: 'all-time',
+      label: 'All-time',
+      value: t.allTime?.seasons ? `${t.allTime.w}-${t.allTime.l}` : '–',
+      wide: true,
+    },
   ]
 })
 </script>
@@ -73,12 +86,22 @@ const tiles = computed(() => {
     </div>
 
     <div class="flex min-w-0 flex-[1_1_320px] flex-col justify-center gap-3">
-      <h1
-        id="team-name"
-        class="m-0 font-display text-[30px] leading-[1.05] font-normal [text-shadow:3px_3px_0_var(--shadow-ink)] md:text-[46px] md:[text-shadow:4px_4px_0_var(--shadow-ink)]"
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1
+          id="team-name"
+          class="m-0 font-display text-[30px] leading-[1.05] font-normal [text-shadow:3px_3px_0_var(--shadow-ink)] md:text-[46px] md:[text-shadow:4px_4px_0_var(--shadow-ink)]"
+        >
+          {{ team.city }} {{ team.name }}
+        </h1>
+        <CrownBadge :crowns="team.crowns ?? 0" size="md" />
+      </div>
+      <div
+        v-if="team.teamAbilities.length"
+        class="flex flex-wrap items-center gap-2"
+        data-test="team-abilities"
       >
-        {{ team.city }} {{ team.name }}
-      </h1>
+        <AbilityTag v-for="a in team.teamAbilities" :key="a.id" :ability="teamAbilitySummary(a)" />
+      </div>
       <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-base font-semibold text-muted">
         <RouterLink
           :to="{ name: 'standings', query: { league: league || undefined, season: team.season } }"
@@ -100,6 +123,7 @@ const tiles = computed(() => {
         :label="k.label"
         :value="k.value"
         variant="highlight"
+        :class="{ 'col-span-2 md:col-span-1': 'wide' in k && k.wide }"
         :data-test="`team-${k.key}`"
       />
     </dl>

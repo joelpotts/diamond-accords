@@ -5,7 +5,7 @@ import { createAppRouter } from '@/router'
 import TeamView from '../TeamView.vue'
 import PlayerView from '../PlayerView.vue'
 import { queryPlugin } from '@/test/queryPlugin'
-import { playerId, teamFetch } from '@/test/teamFixtures'
+import { POOL_ID, playerId, teamFetch } from '@/test/teamFixtures'
 
 let calls: string[]
 beforeEach(() => {
@@ -150,6 +150,72 @@ describe('TeamView', () => {
     const { w } = await mountAt(TeamView, '/teams/nope', 'nope')
     expect(w.get('h1').text()).toBe('Team not found')
     expect(w.get('[data-test="not-found"] a').attributes('href')).toBe('/standings')
+    w.unmount()
+  })
+
+  it('E23.3: the header has the crowns, the team ability, Titles and All-time', async () => {
+    const { w } = await mountAt(TeamView, '/teams/t_1', 't_1')
+    const header = w.get('[data-test="team-header"]')
+    const badge = header.get('[data-test="crown-badge"]')
+    expect(badge.attributes('data-crowns')).toBe('2')
+    expect(badge.findAll('svg')).toHaveLength(2)
+    expect(badge.text()).toBe('2 crowns') // the visually hidden name
+    expect(header.get('h1').text()).toBe('Barcelona Comets') // the badge sits beside it
+    expect(header.get('[data-test="team-abilities"]').text()).toContain('Grudge')
+    const tile = (k: string) => header.get(`[data-test="team-${k}"]`)
+    expect(tile('titles').get('dd').text()).toBe('3')
+    expect(tile('all-time').get('dd').text()).toBe('412-386')
+    w.unmount()
+  })
+
+  it("E23.3: the History tab reads the team's Reveals on demand, newest first", async () => {
+    const { w } = await mountAt(TeamView, '/teams/t_1', 't_1')
+    expect(calls.some((c) => c.endsWith('/history'))).toBe(false)
+    await w.get('[data-value="history"]').trigger('click')
+    await settle()
+    expect(calls).toContain('/api/v1/teams/t_1/history')
+    const cards = w.findAll('[data-history]')
+    expect(cards.map((c) => c.attributes('data-history'))).toEqual(['S3', 'S2'])
+
+    const [s3, s2] = cards
+    expect(s3!.get('h3').text()).toMatch(/^Season 3 · 1st · 68-46\s*Champion$/)
+    const hopper = s3!.get('[data-test="history-hopper"]').text()
+    expect(hopper).toContain('Third crown. The Hopper calls.')
+    expect(hopper).toContain(
+      'Nine new faces for the Barcelona Comets. Two of them are back from the Hopper.',
+    )
+    // the third-crown line says it once: no second "The Hopper calls."
+    expect(s3!.find('[data-test="hopper-skips"]').exists()).toBe(false)
+    expect(s3!.text().match(/The Hopper calls\./g)).toHaveLength(1)
+
+    expect(s2!.get('h3').text()).toBe('Season 2 · 3rd · 60-54')
+    expect(s2!.find('[data-test="champion"]').exists()).toBe(false)
+    expect(s2!.get('[data-test="item"]').text()).toContain('Remedial Batting Clinic')
+    expect(s2!.findAll('[data-test="item"] [data-test="change"]').map((c) => c.text())).toEqual([
+      'Sam Rivera: Contact +5',
+      'Ada Abe learns Moonshot',
+      'Ada Abe forgets Night Owl.',
+    ])
+    expect(s2!.get('[data-test="settlement"]').text()).toContain(
+      'Seized Property against the Porto Pilots',
+    )
+    expect(s2!.get('[data-test="rare-gear"]').text()).toContain(
+      "A CUSTOM PIECE: the Barcelona Comets' Sam Rivera steals Piston Bat from the Pilots.",
+    )
+    expect(s2!.get('[data-test="gear"] a').attributes('href')).toBe('/gear/kit-0007')
+    expect(s2!.get('[data-test="team-ability"]').text()).toContain('Grudge')
+    // no glossary on the History tab: nothing explains the lore
+    expect(w.find('[data-test="glossary"]').exists()).toBe(false)
+    expect(w.html()).not.toMatch(HIDDEN)
+    expect(w.html()).not.toMatch(/animate-|transition/)
+    expect(calls.some((c) => c.includes('/admin/'))).toBe(false)
+    w.unmount()
+  })
+
+  it('E23.3: opens the History tab from ?tab=history', async () => {
+    const { w } = await mountAt(TeamView, '/teams/t_1?tab=history', 't_1')
+    expect(w.get('[data-value="history"]').attributes('aria-pressed')).toBe('true')
+    expect(w.findAll('[data-history]')).toHaveLength(2)
     w.unmount()
   })
 
@@ -304,6 +370,38 @@ describe('PlayerView', () => {
       expect(t.find('[data-test="career-total"]').exists()).toBe(false)
     }
     expect(w.get('[data-test="career-pitching"] [data-col="wl"]').text()).toBe('11-9')
+  })
+
+  it('E23.3: the History section merges upgrades, abilities, gear and the Hopper by season', async () => {
+    const { w } = await mountAt(PlayerView, '/players/p_ss', 'p_ss')
+    expect(calls).toContain('/api/v1/players/p_ss/history')
+    const lines = w.findAll('[data-test="player-history"] [data-test="history-line"]')
+    expect(lines.map((l) => l.text())).toEqual([
+      'Season 1: entered the Hopper from the Porto Pilots',
+      'Season 2: Remedial Batting Clinic, Contact +5',
+      'Season 2: Capsule Gift, forgets Night Owl',
+      "Season 2: A CUSTOM PIECE: the Barcelona Comets' Sam Rivera steals Piston Bat from the Pilots.",
+      'Season 2: back from the Hopper with the Barcelona Comets',
+    ])
+    expect(lines[3]!.get('a').attributes('href')).toBe('/gear/piston-bat-0042')
+    w.unmount()
+  })
+
+  it('E23.3: no History section without history', async () => {
+    const { w } = await mountAt(PlayerView, '/players/p_c', 'p_c')
+    expect(w.find('[data-test="player-history"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('E23.3: a player in the pool shows "In the Hopper" instead of a team link', async () => {
+    const { w } = await mountAt(PlayerView, `/players/${POOL_ID}`, POOL_ID)
+    const bio = w.get('[data-test="player-bio"]')
+    expect(bio.find('[data-test="team-link"]').exists()).toBe(false)
+    expect(bio.get('[data-test="in-hopper"]').text()).toBe('In the Hopper')
+    expect(w.get('[data-test="player-history"]').text()).toContain(
+      'Season 3: entered the Hopper from the Barcelona Comets',
+    )
+    w.unmount()
   })
 
   it('says when the player is not found', async () => {

@@ -78,6 +78,10 @@ for (const { name, width, phone } of [
       await page.keyboard.press('Tab')
       await expect(card).toHaveCSS('outline-style', 'solid')
       await expect(card).toHaveCSS('outline-width', '3px')
+      // E23.3: the Hopper's comings and goings in the History section
+      await expect(page.getByTestId('player-history')).toContainText(
+        'Season 1: entered the Hopper from the Porto Pilots',
+      )
       await noPageScroll(page)
 
       // The team page
@@ -86,6 +90,13 @@ for (const { name, width, phone } of [
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Barcelona Comets')
       await expect(page.getByTestId('team-streak')).toContainText('W') // from the standings
       await expect(page.getByTestId('team-pitcher')).toContainText('9th in the batting order')
+      // E23.3: crowns, the team ability and the all-time tiles
+      await expect(page.getByTestId('team-header').getByTestId('crown-badge')).toHaveAttribute(
+        'data-crowns',
+        '2',
+      )
+      await expect(page.getByTestId('team-abilities')).toContainText('Grudge')
+      await expect(page.getByTestId('team-all-time')).toContainText('412-386')
       if (phone) {
         // the nine as rows that open; the cards are for wider screens
         await expect(page.locator('[data-player-row]')).toHaveCount(9)
@@ -110,6 +121,18 @@ for (const { name, width, phone } of [
         ? page.locator('[data-stat-row="totals"]')
         : page.getByTestId('team-totals')
       await expect(totals).toContainText('.268')
+      await noPageScroll(page)
+
+      // E23.3: the History tab, newest Reveal first
+      await view.getByRole('button', { name: 'History' }).click()
+      await expect(page).toHaveURL('/teams/t_1?tab=history')
+      const seasons = page.locator('[data-history]')
+      await expect(seasons).toHaveCount(2)
+      await expect(seasons.first()).toContainText('Season 3 · 1st · 68-46')
+      await expect(seasons.first()).toContainText('Third crown. The Hopper calls.')
+      await expect(seasons.nth(1)).toContainText('Remedial Batting Clinic')
+      const gearLink = seasons.nth(1).getByRole('link').first()
+      expect(await gearLink.evaluate((el) => getComputedStyle(el).cursor)).toBe('pointer')
       await noPageScroll(page)
 
       // Back to a player from the lineup
