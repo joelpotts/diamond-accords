@@ -9,7 +9,14 @@
 | **Blocks** | — |
 | **Plan refs** | M5 plan §1, §2, §3, §9, §11, §14 |
 | **Area** | content / docs |
-| **Status** | To do |
+| **Status** | Done |
+
+> **Revised 2026-12-07 (implemented):** Shipped as written, with these differences:
+> - **Leftovers fixed beyond the listed sections** (the acceptance criterion's search): §1's year row ("Season 63 of the Accords" → "the Accords' 45th year; seasons are numbered from the Founding Shuffle"), and §7.4's Shuffle Day lines (betting's biggest day is now Reveal Sunday; a star stays with their team until a third crown; the festival is the weekend, and a Founding Shuffle card is worth a fortune). §2.6's first paragraph about the Shuffle is now in the past tense, so it no longer says the Hopper spins "before every season". §3.5's rule of thumb says "a Draw from the Hopper" instead of the Mid-Season Draw §2.6 no longer describes. Left alone on purpose: §4.4's "the 2160 Accord Series" (Old Ledger history, and still the regular season's name) and the "every season" in a character's description.
+> - **§2.6's Game connection** keeps its last two sentences ("any attempt to 'optimize' a roster is a treaty violation"; corps now complain about the Hopper rather than the Shuffle) after the new sentence.
+> - **`docs/league.md`** already had a section called "The persistent league (E16.2)" (the league file and boot). The new closing section, "The persistent league (M5)", is the overview the story gives, with links to the sections that hold each part's detail (E16.2, E16.3, E16.4, E17.1, E18.2, E21.1, E21.3, E22.1, `offseason.md`), the caps written out, and a line on what the site shows (the Offseason and History pages, the badges and history on Standings, Team and Player).
+> - **`stories/README.md`:** the working assumptions' intro now reads "These hold until the product owner decides otherwise. For M5 stories, the persistent-league plan is the source of truth, alongside the exceptions recorded below and in each story's Revised notes:".
+> - No new character names; `go test ./internal/domain/gen` passes unchanged. E16.1 had already added §4.8 (Litigrate included), so §3.1 cross-references it.
 
 ## User story
 
@@ -41,7 +48,7 @@ M5 changes how the world works: the Shuffle happened once, teams keep their play
 
 ### 1. `lore.md`
 
-- [ ] **§2.6:** retitle "The Superteam Crisis, The Shuffle and the Founding Shuffle (2151–2187)". Keep the first two paragraphs (the 2150 Ironclad Juggernauts, the Great Hopper). Replace the rest of the section, up to the Game connection, with:
+- [x] **§2.6:** retitle "The Superteam Crisis, The Shuffle and the Founding Shuffle (2151–2187)". Keep the first two paragraphs (the 2150 Ironclad Juggernauts, the Great Hopper). Replace the rest of the section, up to the Game connection, with:
 
 ```markdown
 For thirty-six seasons the Hopper spun before every season. Then, in 2187, the COMMISSIONER ran it
@@ -58,8 +65,8 @@ Hopper's will.
 ```
 
   Update the Game connection: *"This is why all player generation is fully random, why there are no archetypes, and why teams aren't optimized. Since the Founding Shuffle, rosters only change through the Hopper: a third crown (M5) and, later, exiles."*
-- [ ] **§2.8:** retitle "The Present Day (2187)". First sentence: *"The Accords have held for 45 years, and the season count started again at the Founding Shuffle: the COMMISSIONER numbers seasons from it, and everything before is the Old Ledger."* Keep the rest.
-- [ ] **§3.1:** replace the Stakes and championship bullets with:
+- [x] **§2.8:** retitle "The Present Day (2187)". First sentence: *"The Accords have held for 45 years, and the season count started again at the Founding Shuffle: the COMMISSIONER numbers seasons from it, and everything before is the Old Ledger."* Keep the rest.
+- [x] **§3.1:** replace the Stakes and championship bullets with:
 
 ```markdown
 - Every team is **sponsored** by a megacorp, a subsidiary, a minor signatory (§4.8) or (rarely) a
@@ -83,26 +90,26 @@ Hopper's will.
   last-place team gets nothing to lose.
 ```
 
-- [ ] **§3.4:** change Article III's summary to: *"Whatever the Hopper gives you (at the Founding Shuffle, after a third crown, or in a Draw) cannot be appealed, traded, refused or 'accidentally misplaced.' When a roster spot opens, the Hopper fills it before the next first pitch. The Hopper may send back any capsule it holds."* Add a row after XXIII:
+- [x] **§3.4:** change Article III's summary to: *"Whatever the Hopper gives you (at the Founding Shuffle, after a third crown, or in a Draw) cannot be appealed, traded, refused or 'accidentally misplaced.' When a roster spot opens, the Hopper fills it before the next first pitch. The Hopper may send back any capsule it holds."* Add a row after XXIII:
 
 ```markdown
 | XXIX | The Third Crown | A team that wins its third Diamond Scepter is returned to the Hopper at the next Reveal: its nine go back into the drum and nine new capsules come out. The titles stay on the banner; the crowns do not. Slogan: *"Three Crowns, Back to the Drum."* |
 ```
 
   Add to the Game connection under the table: *"Article XXIX maps to the Hopper reset (M5): in-game, only its name and slogan are ever used."*
-- [ ] **§3.5:** add to the Game connection: *"M5 (the persistent league) sends nobody away: the only roster change is a Hopper reset after a third crown, and Hopper returns come through the Hopper Draw. Sent Away events, recalls and the Comeback Capsule are a later milestone."*
-- [ ] **§3.6 (new) "The Lost & Found":** one short paragraph: *"Gear doesn't belong to a team; it belongs to whoever is holding it. A bat left behind by a Hoppered player, or pushed out of a full kit bag, goes to the COMMISSIONER's Lost & Found, a warehouse under the Accord Table where things wait, labelled and serialized, to be claimed. Nobody knows who sorts it."*
-- [ ] **§9.1:** "Home of the Accord Series." becomes "Where the Diamond Scepter is presented."
+- [x] **§3.5:** add to the Game connection: *"M5 (the persistent league) sends nobody away: the only roster change is a Hopper reset after a third crown, and Hopper returns come through the Hopper Draw. Sent Away events, recalls and the Comeback Capsule are a later milestone."*
+- [x] **§3.6 (new) "The Lost & Found":** one short paragraph: *"Gear doesn't belong to a team; it belongs to whoever is holding it. A bat left behind by a Hoppered player, or pushed out of a full kit bag, goes to the COMMISSIONER's Lost & Found, a warehouse under the Accord Table where things wait, labelled and serialized, to be claimed. Nobody knows who sorts it."*
+- [x] **§9.1:** "Home of the Accord Series." becomes "Where the Diamond Scepter is presented."
 
 ### 2. `stories/README.md` working assumptions
 
-- [ ] Replace the last sentence of assumption 1 ("Sundays and Saturdays are reserved for something else, still to be defined.") with: *"The weekend is the offseason (M5, [persistent-league-plan.md](../persistent-league-plan.md) §2): Friday's close locks the standings, Saturday 00:00 UTC is the Audit (stats unseal, awards, Grievance verdicts, candidates), Sunday 12:00 UTC the Reveal (every team's change at once), and the next season starts Monday 00:00 UTC. Times are configurable (E16.4)."*
-- [ ] Replace assumption 3 with: *"**The persistent league** (M5, decided 2026-11-26, [persistent-league-plan.md](../persistent-league-plan.md)): the same 20 teams from `config/league.yaml` play season after season. Teams change only through the weekly offseason: one item per team (boons for the receiver; items may take from teams that finished above), Settlements, gear, team abilities (the Grudge, the Underdog), with caps (+15 per attribute over generated, 3 abilities, 5 pitches). A third title sends a team into the Hopper (nine new players). There is still no aging, no injuries, no automatic removals and no player trades. Cumulative season stats are sealed until the Audit."*
-- [ ] Add a short note under the working assumptions' intro that the M5 plan is the source of truth for M5 stories, alongside the existing exceptions.
+- [x] Replace the last sentence of assumption 1 ("Sundays and Saturdays are reserved for something else, still to be defined.") with: *"The weekend is the offseason (M5, [persistent-league-plan.md](../persistent-league-plan.md) §2): Friday's close locks the standings, Saturday 00:00 UTC is the Audit (stats unseal, awards, Grievance verdicts, candidates), Sunday 12:00 UTC the Reveal (every team's change at once), and the next season starts Monday 00:00 UTC. Times are configurable (E16.4)."*
+- [x] Replace assumption 3 with: *"**The persistent league** (M5, decided 2026-11-26, [persistent-league-plan.md](../persistent-league-plan.md)): the same 20 teams from `config/league.yaml` play season after season. Teams change only through the weekly offseason: one item per team (boons for the receiver; items may take from teams that finished above), Settlements, gear, team abilities (the Grudge, the Underdog), with caps (+15 per attribute over generated, 3 abilities, 5 pitches). A third title sends a team into the Hopper (nine new players). There is still no aging, no injuries, no automatic removals and no player trades. Cumulative season stats are sealed until the Audit."*
+- [x] Add a short note under the working assumptions' intro that the M5 plan is the source of truth for M5 stories, alongside the existing exceptions.
 
 ### 3. `docs/league.md`, "The persistent league (M5)"
 
-- [ ] Add a section at the end. Ship this text (later stories add their details under it when they land):
+- [x] Add a section at the end. Ship this text (later stories add their details under it when they land):
 
 ```markdown
 ## The persistent league (M5)
@@ -155,10 +162,10 @@ This is the overview; each part's detail is in its own section or doc.
 
 ## Acceptance criteria
 
-- [ ] `lore.md` §2.6, §2.8, §3.1, §3.4, §3.5, §3.6 and §9.1 read as above; no other section contradicts them (search for "every season", "Shuffle Day", "Accord Series", "Season 63" and fix any leftover).
-- [ ] `stories/README.md` assumptions 1 and 3 are replaced as above.
-- [ ] `docs/league.md` ends with "The persistent league (M5)".
-- [ ] `go test ./internal/domain/gen -count=1` still passes (the banned-name list is unchanged).
+- [x] `lore.md` §2.6, §2.8, §3.1, §3.4, §3.5, §3.6 and §9.1 read as above; no other section contradicts them (search for "every season", "Shuffle Day", "Accord Series", "Season 63" and fix any leftover).
+- [x] `stories/README.md` assumptions 1 and 3 are replaced as above.
+- [x] `docs/league.md` ends with "The persistent league (M5)".
+- [x] `go test ./internal/domain/gen -count=1` still passes (the banned-name list is unchanged).
 
 ## Test plan
 
