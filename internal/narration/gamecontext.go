@@ -35,12 +35,15 @@ type GameContext struct {
 	lastPitch     PitchInfo
 
 	story story // the milestone detectors' memory (E4b.5)
+
+	batted map[domain.PlayerID]bool // who has had a plate appearance (E23.4's batter_returned)
 }
 
 // NewGameContext starts a game's context.
 func NewGameContext(dir Directory) *GameContext {
 	return &GameContext{
 		dir: dir, playerHits: map[domain.PlayerID]int{}, pitcherKs: map[domain.PlayerID]int{}, story: newStory(),
+		batted: map[domain.PlayerID]bool{},
 	}
 }
 
@@ -62,6 +65,7 @@ func (gc *GameContext) Observe(ev events.Event) {
 	case events.PlateAppearanceStart:
 		gc.decidingCount, gc.ball, gc.ballWind, gc.margins = nil, nil, "", nil
 		gc.paStartScore = ev.State.Score
+		gc.batted[p.BatterID] = true
 	case events.Pitch:
 		gc.lastPitchKind = snake(p.PitchKind.String())
 		gc.lastPitch = PitchInfo{Kind: PitchName(p.PitchKind.String()), Mph: p.Velocity, Result: string(p.Result)}

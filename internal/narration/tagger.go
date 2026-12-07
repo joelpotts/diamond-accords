@@ -22,7 +22,7 @@ type Tagger struct{ funcs []TagFunc }
 
 // NewTagger returns the standard tagger plus any extra tag functions.
 func NewTagger(extra ...TagFunc) *Tagger {
-	funcs := []TagFunc{tagBall, tagCount, tagPitch, tagOuts, tagInning, tagSituation, tagResult, tagMilestones, tagEnd, tagCustom, tagWind, tagMargin, tagStory, tagEvent}
+	funcs := []TagFunc{tagBall, tagCount, tagPitch, tagOuts, tagInning, tagSituation, tagResult, tagMilestones, tagEnd, tagCustom, tagWind, tagMargin, tagStory, tagEvent, tagLegacy}
 	return &Tagger{funcs: append(funcs, extra...)}
 }
 
@@ -507,6 +507,49 @@ func tagCustom(ev events.Event, _ events.StateSnapshot, _ *GameContext, t Tags) 
 		}
 		if fe.Phase == "start" || fe.Phase == "end" {
 			t.Add("flavor_phase", fe.Phase)
+		}
+	}
+}
+
+// ---------------------------------------------------------------- legacy (E23.4)
+
+// legacyTags are the legacy tag's values: what a team's history lets a
+// line say. Never copied into the event's tags.
+var legacyTags = []string{"home_defending", "away_defending", "home_crowned", "away_crowned",
+	"home_new_faces", "away_new_faces", "batter_returned"}
+
+// tagLegacy: the teams' history, frozen into the setup (domain.Team.Legacy).
+// On game_start, the defending champion and a two-time champion; on
+// lineups_announced, nine new faces (when the team's colour has a word);
+// on plate_appearance_start, a batter back from the Hopper, on their first
+// plate appearance of the game only (when the batting team's colour has a
+// word).
+func tagLegacy(ev events.Event, _ events.StateSnapshot, gc *GameContext, t Tags) {
+	sides := [2]string{"away", "home"}
+	switch ev.Type {
+	case events.TypeGameStart:
+		for i, sd := range sides {
+			team := gc.dir.Team(i)
+			if team.Defending {
+				t.Add("legacy", sd+"_defending")
+			}
+			if team.Crowns == 2 {
+				t.Add("legacy", sd+"_crowned")
+			}
+		}
+	case events.TypeLineupsAnnounced:
+		for i, sd := range sides {
+			if team := gc.dir.Team(i); team.NewFaces && team.Color != "" {
+				t.Add("legacy", sd+"_new_faces")
+			}
+		}
+	case events.TypePlateAppearanceStart:
+		p, ok := ev.Payload.(events.PlateAppearanceStart)
+		if !ok || gc.batted[p.BatterID] {
+			return
+		}
+		if b := gc.dir.Person(p.BatterID); b != nil && b.Returned && gc.dir.Team(side(ev.State)).Color != "" {
+			t.Add("legacy", "batter_returned")
 		}
 	}
 }

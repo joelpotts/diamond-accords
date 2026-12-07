@@ -24,6 +24,10 @@ The game is set in a world with its own history ([lore.md](../../lore.md)), but 
 - **Hints, not explanations:** a flavor event or ability line may hint at who's behind it ("for a priority customer"), never spell out the world's factions or history.
 - **Never:** named broadcast characters, real-world brands, people or teams, and in-jokes only the lore bible explains.
 
+## The persistent league
+
+The same teams play season after season (E23.4, `league.yaml`). Lines may say a team is the defending champion or a two-time champion, that a team has nine new faces, or that a player is back from the Hopper ("now in Snoozers lavender"). State it, never the reason: no "because they won three titles", no word on what the Hopper is or why it called. "The Hopper" and "capsules" are fine as colour.
+
 ## Article IX: how the league works
 
 - Nine players a side: no bench, no bullpen, no managers. The pitcher pitches the whole game, and bats.

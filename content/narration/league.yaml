@@ -1,0 +1,56 @@
+# Style guide: README.md in this directory.
+#
+# The persistent league (E23.4): champions, crowns and the Hopper. The facts
+# come from the game's setup (domain.Team.Legacy), frozen when the game was
+# built. State, never explain: no reasons, no backstory.
+
+- key: game_start
+  when: { legacy: [home_defending] }
+  text:
+    - "Welcome to {{.Home.Park}}, home of the defending champion {{.Home.Name}}. The {{.Away.Name}} are in town."
+    - "The defending champion {{.Home.Name}} are at home to the {{.Away.Name}} tonight."
+    - "{{.Home.Park}} hosts the champs: the {{.Home.Name}} against the {{.Away.Name}}."
+
+- key: game_start
+  when: { legacy: [away_defending] }
+  text:
+    - "The defending champion {{.Away.Name}} visit {{.Home.Park}} to take on the {{.Home.Name}}."
+    - "The champs are in town: the {{.Away.Name}} at {{.Home.Park}} against the {{.Home.Name}}."
+    - "The {{.Home.Name}} get their shot at the defending champion {{.Away.Name}} tonight."
+
+- key: game_start
+  when: { legacy: [home_crowned] }
+  text:
+    - "Welcome to {{.Home.Park}}, where the two-time champion {{.Home.Name}} host the {{.Away.Name}}."
+    - "Two crowns and counting for the {{.Home.Name}}, at home tonight against the {{.Away.Name}}."
+    - "The two-time champion {{.Home.Name}} take the field at {{.Home.Park}}. The {{.Away.Name}} are the visitors."
+
+- key: game_start
+  when: { legacy: [away_crowned] }
+  text:
+    - "The two-time champion {{.Away.Name}} are at {{.Home.Park}} to face the {{.Home.Name}}."
+    - "Two crowns in the visitors' dugout tonight: the {{.Away.Name}} take on the {{.Home.Name}}."
+    - "The {{.Home.Name}} welcome the two-time champion {{.Away.Name}} to {{.Home.Park}}."
+
+- key: lineups_announced
+  when: { legacy: [home_new_faces], inning_phase: [early] }
+  text:
+    - "Nine brand-new faces in {{.Home.Name}} {{.Home.Color}} today."
+    - "The {{.Home.Name}} lineup is all new: nine fresh faces in {{.Home.Color}} at {{.Home.Park}}."
+    - "New capsules, new {{.Home.Name}}. Nine players in {{.Home.Color}} take on the {{.Away.Name}}."
+
+- key: lineups_announced
+  when: { legacy: [away_new_faces], inning_phase: [early] }
+  text:
+    - "Nine brand-new faces in {{.Away.Name}} {{.Away.Color}} today."
+    - "The {{.Away.Name}} lineup is all new: nine fresh faces in {{.Away.Color}} visit the {{.Home.Name}}."
+    - "New capsules, new {{.Away.Name}}. Nine players in {{.Away.Color}} take on the {{.Home.Name}}."
+
+- key: color
+  when: { legacy: [batter_returned], event: [plate_appearance_start] }
+  text:
+    - "{{.Batter}} is back from the Hopper, now in {{.BattingTeam.Name}} {{.BattingTeam.Color}}."
+    - "A familiar face: {{.Batter.Last}}, back out of the Hopper and batting for the {{.BattingTeam.Name}}."
+    - "Back from the Hopper: {{.Batter}}, in {{.BattingTeam.Color}} now."
+    - "The Hopper sent {{.Batter.Last}} back out this week, and the {{.BattingTeam.Name}} got the capsule."
+    - "{{.Batter.Last}} steps in, back from the Hopper and wearing {{.BattingTeam.Name}} {{.BattingTeam.Color}}."

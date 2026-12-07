@@ -245,6 +245,14 @@ var contentMinimums = []coverageRow{
 	{"weather_report", map[string][]string{"wind": {"strong"}}, 1},
 	{"color", map[string][]string{"wind": {"blowing_out"}, "hit_type": {"fly"}}, 2},
 	{"color", map[string][]string{"wind": {"blowing_in"}, "hit_type": {"fly"}}, 2},
+	// E23.4: the persistent league.
+	{"game_start", map[string][]string{"legacy": {"home_defending"}}, 3},
+	{"game_start", map[string][]string{"legacy": {"away_defending"}}, 3},
+	{"game_start", map[string][]string{"legacy": {"home_crowned"}}, 3},
+	{"game_start", map[string][]string{"legacy": {"away_crowned"}}, 3},
+	{"lineups_announced", map[string][]string{"legacy": {"home_new_faces"}, "inning_phase": {"early"}}, 3},
+	{"lineups_announced", map[string][]string{"legacy": {"away_new_faces"}, "inning_phase": {"early"}}, 3},
+	{"color", map[string][]string{"legacy": {"batter_returned"}, "event": {"plate_appearance_start"}}, 5},
 }
 
 // The wind report has at least 10 lines in all (E4b.6).

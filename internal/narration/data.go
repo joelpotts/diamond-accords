@@ -14,6 +14,9 @@ import (
 // name; {{.Batter.Last}} the last name.
 type Person struct {
 	ID, First, Last, Full, Nick, Pos, Bats, Throws string
+	// Returned: back from the Hopper at the last Reveal, for their whole
+	// first season back (E23.4, from the setup's Team.Legacy).
+	Returned bool
 }
 
 func (p *Person) String() string { return p.Full }
@@ -25,6 +28,15 @@ type Team struct {
 	// Lines that need a place use Park.
 	City, Name, Abbrev string
 	Park               string // the home park's name, e.g. "The Foundry"
+	// Color is the plain word for the team's first colour ("grey"), from
+	// colourWord; "" when it can't be read (E23.4).
+	Color string
+	// The team's history, frozen into the game's setup (E23.4,
+	// domain.Team.Legacy): crowns (0-2), the previous season's champion,
+	// and nine new faces after a Hopper reset (its first three game-days).
+	Crowns    int
+	Defending bool
+	NewFaces  bool
 }
 
 // PitchInfo describes the pitch on pitch events.
@@ -131,10 +143,14 @@ func NewDirectory(away, home engine.TeamSnapshot) *TeamDirectory {
 	d := &TeamDirectory{people: map[domain.PlayerID]*Person{}}
 	for side, ts := range []engine.TeamSnapshot{away, home} {
 		t := ts.Team
-		d.teams[side] = Team{City: t.City, Name: t.Name, Abbrev: t.Abbrev, Park: t.Park.Name}
+		d.teams[side] = Team{City: t.City, Name: t.Name, Abbrev: t.Abbrev, Park: t.Park.Name, Color: colourWord(t.Colors[0])}
+		if l := t.Legacy; l != nil {
+			d.teams[side].Crowns, d.teams[side].Defending, d.teams[side].NewFaces = l.Crowns, l.Defending, l.NewFaces
+		}
 		for _, slot := range ts.Lineup() {
 			p := ts.Players[slot.PlayerID]
 			person := NewPerson(p, slot.Position)
+			person.Returned = t.Legacy.Returns(p.ID)
 			d.people[p.ID] = person
 			if slot.Position == domain.PosC {
 				d.catcher[side] = person
@@ -356,9 +372,9 @@ func (fixtureDirectory) Person(id domain.PlayerID) *Person {
 
 func (fixtureDirectory) Team(side int) Team {
 	if side == 0 {
-		return Team{City: "OmniDyne", Name: "Ironclads", Abbrev: "ODI", Park: "The Foundry"}
+		return Team{City: "OmniDyne", Name: "Ironclads", Abbrev: "ODI", Park: "The Foundry", Color: "grey"}
 	}
-	return Team{City: "Gulp City", Name: "Snackhawks", Abbrev: "GCS", Park: "The Snack Bowl"}
+	return Team{City: "Gulp City", Name: "Snackhawks", Abbrev: "GCS", Park: "The Snack Bowl", Color: "orange"}
 }
 
 func (d fixtureDirectory) Catcher(int) *Person { return d.Person("p_4499") }
