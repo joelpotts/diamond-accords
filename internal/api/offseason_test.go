@@ -243,3 +243,93 @@ func TestOffseasonRevealEndpoint(t *testing.T) {
 		}
 	}
 }
+
+// Verdicts in the Audit and Settlements in the Reveal (E21.2): teams 0
+// and 1 sue each other, so do 2 and 3; each pair played once, so one of
+// each pair is upheld and gets a Settlement.
+func TestOffseasonSettlementsEndpoint(t *testing.T) {
+	e := newLeagueEnv(t)
+	e.h = New(Deps{Logger: discardLogger(), Teams: e.st, League: e.st, Offseason: e.st, Config: config.Config{AdminToken: adminToken}})
+	path := "/api/v1/seasons/" + storetest.Season + "/offseason"
+	stakes := map[string]string{}
+	for i, p := range [][2]int{{0, 1}, {1, 0}, {2, 3}, {3, 2}} {
+		s := []string{"the good stapler", "the corner office", "naming rights to Tuesday", "the parking space"}[i]
+		stakes[e.teams[p[0]]] = s
+		if _, err := e.st.WriteDB().Exec(`INSERT INTO grievances (season_id, plaintiff_id, defendant_id, stakes, stakes_index) VALUES (?, ?, ?, ?, ?)`,
+			storetest.Season, e.teams[p[0]], e.teams[p[1]], s, i); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.audit(t)
+	audit := raw(t, e, path)["audit"].(map[string]any)
+	verdicts := audit["verdicts"].([]any)
+	if len(verdicts) != 4 {
+		t.Fatalf("%d verdicts", len(verdicts))
+	}
+	upheld := map[string]string{} // plaintiff -> defendant
+	for _, v := range verdicts {
+		vm := v.(map[string]any)
+		if k := keys(vm); k != "defendant,plaintiff,series,stakes,verdict" {
+			t.Errorf("verdict keys %s", k)
+		}
+		if k := keys(vm["series"].(map[string]any)); k != "defendantWins,plaintiffWins,remaining" {
+			t.Errorf("series keys %s", k)
+		}
+		p := vm["plaintiff"].(map[string]any)["id"].(string)
+		s := vm["series"].(map[string]any)
+		won := s["plaintiffWins"].(float64) > s["defendantWins"].(float64)
+		if want := map[bool]string{true: "upheld", false: "dismissed"}[won]; vm["verdict"] != want || vm["stakes"] != stakes[p] {
+			t.Errorf("verdict %v, want %s", vm, want)
+		}
+		if won {
+			upheld[p] = vm["defendant"].(map[string]any)["id"].(string)
+		}
+	}
+	if len(upheld) != 2 {
+		t.Fatalf("upheld %v, want one per pair", upheld)
+	}
+	gr := raw(t, e, "/api/v1/seasons/"+storetest.Season+"/grievances")
+	for _, g := range gr["grievances"].([]any) {
+		if g.(map[string]any)["verdict"] == nil {
+			t.Errorf("a grievance without its verdict: %v", g)
+		}
+	}
+
+	if err := e.revealer.Run(context.Background(), storetest.Season); err != nil {
+		t.Fatal(err)
+	}
+	rec := e.get(path)
+	rev := raw(t, e, path)["reveal"].(map[string]any)
+	for _, tm := range rev["teams"].([]any) {
+		tmm := tm.(map[string]any)
+		id := tmm["team"].(map[string]any)["id"].(string)
+		def, won := upheld[id]
+		if !won {
+			if tmm["settlement"] != nil {
+				t.Errorf("%s lost but got %v", id, tmm["settlement"])
+			}
+			continue
+		}
+		s, ok := tmm["settlement"].(map[string]any)
+		if !ok {
+			t.Errorf("%s won but has no settlement", id)
+			continue
+		}
+		if k := keys(s); k != "changes,defendant,description,itemId,name,stakes" {
+			t.Errorf("settlement keys %s", k)
+		}
+		if s["stakes"] != stakes[id] || s["defendant"].(map[string]any)["id"] != def || s["name"] == "" {
+			t.Errorf("%s's settlement %v", id, s)
+		}
+		for _, ch := range s["changes"].([]any) {
+			if ch.(map[string]any)["label"] == "" {
+				t.Errorf("a change without a label: %v", ch)
+			}
+		}
+	}
+	for _, bad := range []string{"faction", "origin", "Litigrate", "targets", `"before"`, `"after"`} {
+		if strings.Contains(rec.Body.String(), bad) {
+			t.Errorf("the response has %q", bad)
+		}
+	}
+}

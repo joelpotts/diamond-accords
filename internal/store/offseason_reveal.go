@@ -88,7 +88,13 @@ type RevealView struct {
 	AbilityNames map[string]string
 	// Hopper is the Reveal's Hopper reset (E22.1), or nil.
 	Hopper *HopperResetView
+	// Items are every offseason item's public name and description, by ID
+	// (a Settlement's item, E21.2).
+	Items map[string]ItemName
 }
+
+// ItemName is an item's public name and description.
+type ItemName struct{ Name, Description string }
 
 // Sky is a season's sky colour.
 type Sky struct{ Name, Hex string }
@@ -104,14 +110,17 @@ type RevealTeamView struct {
 	FallbackFrom              string   // the drawn item's name, when a different candidate applied
 	DrawnFrom                 []string // the team's candidates' names, slot order
 	Changes                   []offseason.Change
+	// Settlement is the block's Settlement ledger rows (E21.2): the
+	// Settlement's changes, or one settlement_skipped row; nil for none.
+	Settlement []offseason.Change
 	// TeamAbilities are the team's grants for the next season (E21.3).
 	TeamAbilities []teamabilities.Grant
 }
 
 // OffseasonReveal reads a season's published Reveal: nil before it ran,
-// ErrNotFound for an unknown season. Only the item's own ledger rows are
-// in Changes; other sources (Settlements, team abilities, the Hopper)
-// get their own fields when their stories land.
+// ErrNotFound for an unknown season. The item's own ledger rows are in
+// Changes and the Settlement's (E21.2) in Settlement; the Hopper's and
+// team abilities' have their own fields.
 func (s *Store) OffseasonReveal(ctx context.Context, season string) (*RevealView, error) {
 	var v *RevealView
 	err := s.readTx(ctx, func(q *db.Queries) error {
@@ -136,7 +145,14 @@ func (s *Store) OffseasonReveal(ctx context.Context, season string) (*RevealView
 		if err != nil {
 			return err
 		}
-		v = &RevealView{PublishedAt: rev.RevealedAt, TeamsByID: teams, AbilityNames: map[string]string{}}
+		v = &RevealView{PublishedAt: rev.RevealedAt, TeamsByID: teams, AbilityNames: map[string]string{}, Items: map[string]ItemName{}}
+		items, err := q.ListOffseasonItems(ctx)
+		if err != nil {
+			return err
+		}
+		for _, it := range items {
+			v.Items[it.ID] = ItemName{Name: it.Name, Description: it.Description}
+		}
 		closed, err := q.GetSeasonClose(ctx, season)
 		if err != nil {
 			return err
@@ -183,7 +199,7 @@ func (s *Store) OffseasonReveal(ctx context.Context, season string) (*RevealView
 			return err
 		}
 		for _, r := range ledger {
-			if r.Source != string(offseason.SourceItem) {
+			if r.Source != string(offseason.SourceItem) && r.Source != string(offseason.SourceSettlement) {
 				continue
 			}
 			// By block, not team: a takeover's loss (E19.5) is on the
@@ -203,7 +219,11 @@ func (s *Store) OffseasonReveal(ctx context.Context, season string) (*RevealView
 					return fmt.Errorf("change %d: %w", r.Seq, err)
 				}
 			}
-			v.Teams[i].Changes = append(v.Teams[i].Changes, c)
+			if c.Source == offseason.SourceSettlement {
+				v.Teams[i].Settlement = append(v.Teams[i].Settlement, c)
+			} else {
+				v.Teams[i].Changes = append(v.Teams[i].Changes, c)
+			}
 		}
 		if n := seasonNumber; n > 0 {
 			grants, err := TeamAbilityGrants(ctx, q, n+1)
