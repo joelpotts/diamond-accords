@@ -772,8 +772,85 @@ export interface CycleRetriedDTO {
 export interface OffseasonDTO {
   season: { id: string; number: number | null }
   audit: AuditDTO | null
-  /** the Reveal (E19.6, served; see docs/api.md); null until it has run. Typed by E23.1. */
-  reveal: unknown | null
+  /** the Reveal (E19.6); null until it has run */
+  reveal: RevealDTO | null
+}
+
+/** GET /cycle (E23.1): where the weekly cycle is. Only `enabled` without a cycle. */
+export interface PublicCycleDTO {
+  enabled: boolean
+  /** absent before season 1 */
+  state?: CycleState
+  seasonId?: string
+  seasonNumber?: number
+  /** the season's step times, RFC 3339 UTC */
+  auditAt?: string
+  revealAt?: string
+  nextSeasonAt?: string
+}
+
+/** The item a team got in the Reveal (E19.6, `RevealChangeDTO`). */
+export interface RevealChangeDTO {
+  itemId: string
+  name: string
+  description: string
+  /** the team's candidates' names, in slot order */
+  drawnFrom: string[]
+  /** the drawn item's name, when it couldn't apply and this one did */
+  fallbackFrom?: string
+  changes: ChangeDTO[]
+}
+
+/** A plaintiff's Settlement (E21.2). A Hoppered plaintiff's has `skipped` and no item. */
+export interface SettlementDTO {
+  stakes: string
+  defendant: TeamRef
+  itemId?: string
+  name?: string
+  description?: string
+  skipped?: 'hopper'
+  changes: ChangeDTO[]
+  /** the ability it granted for next season (the Injunction) */
+  teamAbility?: TeamAbilityDTO
+}
+
+/** One team in the Reveal (E19.6). */
+export interface RevealTeamDTO {
+  team: TeamRef
+  /** the final rank */
+  rank: number
+  /** null for a team the Hopper takes */
+  item: RevealChangeDTO | null
+  settlement: SettlementDTO | null
+  /** the item's and the Settlement's gear changes, in ledger order */
+  gear: GearChangeDTO[]
+  /** the team's ability for next season (E21.3) */
+  teamAbility: TeamAbilityDTO | null
+}
+
+/** One of the nine who left in a Hopper reset (E22.1). */
+export interface HopperDepartureDTO {
+  player: PlayerRef
+  order: number
+  position: string
+}
+
+/** The Reveal's Hopper reset (E22.1); both lists in batting order. */
+export interface RevealHopperDTO {
+  team: TeamRef
+  crownsBefore: number
+  departed: HopperDepartureDTO[]
+  arrived: HopperArrivalDTO[]
+}
+
+/** Sunday's published Reveal (E19.6). */
+export interface RevealDTO {
+  publishedAt: string
+  /** next season's sky (E18.2); absent when the close set none */
+  sky?: { name: string; color: string }
+  /** reveal order: last place first, the champion last */
+  teams: RevealTeamDTO[]
+  hopper: RevealHopperDTO | null
 }
 
 /** One of the close's places (E18.2): crowns after the close. */

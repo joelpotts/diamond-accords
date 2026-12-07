@@ -10,6 +10,7 @@ const links = [
   { to: '/schedule', label: 'Schedule' },
   { to: '/standings', label: 'Standings' },
   { to: '/leaders', label: 'Leaders' },
+  { to: '/offseason', label: 'Offseason' },
   { to: '/admin', label: 'Admin' },
 ]
 
@@ -79,7 +80,7 @@ const redesigned = computed(() => route.meta.redesigned === true)
             <li v-for="link in links" :key="link.to" class="focus-ring-wrap shrink-0">
               <RouterLink
                 :to="link.to"
-                class="flex min-h-11 items-center px-3 text-[15px] font-semibold tracking-[0.06em] text-muted uppercase no-underline md:px-4 md:text-base aria-[current=page]:cut-md aria-[current=page]:bg-accent aria-[current=page]:font-bold aria-[current=page]:text-on-accent"
+                class="flex min-h-11 items-center px-3 text-[15px] font-semibold tracking-[0.06em] text-muted uppercase no-underline md:px-3 md:text-base aria-[current=page]:cut-md aria-[current=page]:bg-accent aria-[current=page]:font-bold aria-[current=page]:text-on-accent"
               >
                 {{ link.label }}
               </RouterLink>

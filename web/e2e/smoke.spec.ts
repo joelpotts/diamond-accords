@@ -4,6 +4,7 @@ const pages = [
   { link: 'Schedule', path: '/schedule', heading: 'Schedule' },
   { link: 'Standings', path: '/standings', heading: 'Standings' },
   { link: 'Leaders', path: '/leaders', heading: 'Leaders' },
+  { link: 'Offseason', path: '/offseason', heading: 'Offseason' },
   { link: 'Admin', path: '/admin', heading: 'Admin' },
   { link: 'Live', path: '/', heading: 'Live' },
 ]

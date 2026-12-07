@@ -15,6 +15,7 @@ describe('router', () => {
       ['/teams/t_1', 'team'],
       ['/players/p_1', 'player'],
       ['/leaders', 'leaders'],
+      ['/offseason', 'offseason'],
       ['/gear', 'lost-and-found'],
       ['/gear/piston-bat-0042', 'gear'],
       ['/admin', 'admin'],

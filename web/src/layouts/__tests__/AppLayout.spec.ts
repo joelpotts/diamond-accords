@@ -41,7 +41,7 @@ describe('AppLayout', () => {
   it('has the nav links, the skip link and the status slot', async () => {
     const { wrapper } = await mountAt('/')
     const labels = wrapper.findAll('#main-nav a').map((a) => a.text())
-    expect(labels).toEqual(['Live', 'Schedule', 'Standings', 'Leaders', 'Admin'])
+    expect(labels).toEqual(['Live', 'Schedule', 'Standings', 'Leaders', 'Offseason', 'Admin'])
     expect(wrapper.find('a[href="#main"]').text()).toBe('Skip to content')
     expect(wrapper.find('main#main').exists()).toBe(true)
     expect(wrapper.find('[data-test="status"]').exists()).toBe(true)
