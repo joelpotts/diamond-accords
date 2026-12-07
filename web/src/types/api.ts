@@ -858,6 +858,54 @@ export interface GearDTO {
   provenance: string
 }
 
+/** Where a Reveal change came from or went to (E19.5, E20.2). */
+export interface ChangeSrcDTO {
+  team: TeamRef
+  player?: PlayerRef
+}
+
+/**
+ * One public change in a Reveal (E19.6, `ChangeDTO`): a label and a delta
+ * or detail, never an attribute value.
+ */
+export interface ChangeDTO {
+  kind: 'attribute' | 'ability' | 'forget' | 'pitch' | 'bats' | 'position' | 'lineup' | 'none'
+  player?: PlayerRef
+  /** the team (and player) taken or copied from */
+  from?: ChangeSrcDTO
+  /** an attribute key ("contact"), an ability or pitch name, "Bats", "Batting order", "No change" */
+  label: string
+  /** attribute changes, and a pitch grade's rise */
+  delta?: number
+  /** "grade 52", "from SS", the new batting order */
+  detail?: string
+}
+
+/** One gear change in a Reveal (E20.2, `GearChangeDTO`). Public facts only. */
+export interface GearChangeDTO {
+  kind:
+    | 'granted'
+    | 'crafted'
+    | 'upgraded'
+    | 'claimed'
+    | 'stolen'
+    | 'seized'
+    | 'repossessed'
+    | 'handed_down'
+    | 'lost'
+  serial: string
+  name: string
+  rarity: GearRarity
+  slot: GearSlot
+  /** the holder after */
+  to?: ChangeSrcDTO
+  /** the holder before, when it changed */
+  from?: ChangeSrcDTO
+  /** largest first */
+  bonuses: { label: string; delta: number }[]
+  ability?: { id: string; name: string }
+}
+
 /** One entry of a piece's history, oldest first. */
 export interface GearEventDTO {
   seq: number

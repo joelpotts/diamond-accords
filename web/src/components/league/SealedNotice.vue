@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { auditTime } from '@/utils/format'
-import { SEALED_LABEL, sealedLine } from './sealedCopy'
+import { LEDGER_SEALED, sealedLine } from '@/offseason/copy'
 
 defineOptions({ name: 'SealedNotice' })
 
@@ -41,7 +41,7 @@ const line = computed(() => sealedLine(props.what, opens.value, props.singular))
     class="flex flex-col gap-1.5 border-2 border-line bg-raised px-4 py-3.5"
     data-test="sealed"
   >
-    <span class="label-mono">{{ SEALED_LABEL }}</span>
+    <span class="label-mono">{{ LEDGER_SEALED }}</span>
     <p class="m-0 text-base font-semibold text-text">{{ line }}</p>
   </div>
 </template>

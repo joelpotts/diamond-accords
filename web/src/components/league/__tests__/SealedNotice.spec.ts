@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import SealedNotice from '../SealedNotice.vue'
-import { sealedLine } from '../sealedCopy'
+import { sealedLine } from '@/offseason/copy'
 import noticeSrc from '../SealedNotice.vue?raw'
 import careerSrc from '@/components/player/CareerTable.vue?raw'
 

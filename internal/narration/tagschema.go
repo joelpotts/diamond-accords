@@ -82,6 +82,7 @@ func TagSchema() map[string][]string {
 		"flavor_kind":  flavorKinds,
 		"flavor_phase": {"start", "end"},
 		"error_kind":   {"fielding", "throwing"},
+		"legacy":       legacyTags,
 	}
 }
 

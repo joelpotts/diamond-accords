@@ -11,7 +11,7 @@ import AbilityTag from '@/components/ds/AbilityTag.vue'
 import StatBar from '@/components/ds/StatBar.vue'
 import StatTile from '@/components/ds/StatTile.vue'
 import { pitchLabel } from '@/game/ratings'
-import { SEALED_SHORT } from '@/components/league/sealedCopy'
+import { SEALED_UNTIL_AUDIT } from '@/offseason/copy'
 import { pitcherLine, two } from './teamSummary'
 
 defineOptions({ name: 'PitcherCard' })
@@ -102,7 +102,7 @@ const season = computed(() => {
       </dl>
     </div>
     <p v-else class="m-0 flex-[0_1_280px] self-center text-muted" data-test="pitcher-season">
-      {{ sealed ? SEALED_SHORT : 'No games yet this season.' }}
+      {{ sealed ? SEALED_UNTIL_AUDIT : 'No games yet this season.' }}
     </p>
   </Frame>
 </template>
