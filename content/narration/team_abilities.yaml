@@ -52,3 +52,11 @@
     - "The {{.Team.Name}} are down, and {{.Player.Last}} has taken it personally."
     - "{{.Player.Last}} bears down. The {{.Team.Name}} aren't going quietly."
     - "There's a chip on the shoulder of {{.Player.Last}} now, and the pitches show it."
+
+# The Injunction (E21.2): a Settlement's pitcher bonus against the
+# defendant, before first pitch. States a fact, explains nothing.
+- key: team_ability.injunction.active
+  text:
+    - "An injunction is in effect for the {{.Team.City}} {{.Team.Name}} today."
+    - "{{.Player.Last}} takes the mound against the {{.Opponent.Name}} with an injunction in hand."
+    - "The paperwork is in order. The {{.Team.Name}} have an injunction against the {{.Opponent.Name}}."

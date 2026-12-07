@@ -10,6 +10,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"baseball-sim/internal/domain/gen"
@@ -167,4 +168,25 @@ func fileGrievancesTx(ctx context.Context, q *db.Queries, season SeasonID, layou
 		}
 	}
 	return nil
+}
+
+// Grievance verdicts (E21.2).
+const (
+	VerdictUpheld    = "upheld"
+	VerdictDismissed = "dismissed"
+)
+
+// DecideGrievances is the Audit's verdicts (E21.2), in the caller's
+// transaction: every undecided Grievance of season is upheld when the
+// plaintiff won more of the pair's final season games than the defendant,
+// else dismissed (a tied series too; failed games count for neither), and
+// decided_at is now. Idempotent: decided rows are left alone. It returns
+// how many it decided.
+func DecideGrievances(ctx context.Context, q *db.Queries, season SeasonID, now time.Time) (int, error) {
+	at := now.UTC().Format(time.RFC3339)
+	n, err := q.DecideGrievances(ctx, db.DecideGrievancesParams{DecidedAt: &at, SeasonID: season})
+	if err != nil {
+		return 0, fmt.Errorf("league: grievance verdicts of %s: %w", season, err)
+	}
+	return int(n), nil
 }

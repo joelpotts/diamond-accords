@@ -158,6 +158,11 @@ func (r *Revealer) RunTx(ctx context.Context, q *db.Queries, season string) erro
 			return wrap(err)
 		}
 	}
+	if steps.Settlement == nil {
+		if steps.Settlement, err = settlementStep(ctx, q, season, r.Items); err != nil {
+			return wrap(err)
+		}
+	}
 	res, err := offseason.Reveal(c, r.Items, cands, steps)
 	if err != nil {
 		return wrap(err)
@@ -177,9 +182,13 @@ func (r *Revealer) RunTx(ctx context.Context, q *db.Queries, season string) erro
 		return wrap(err)
 	}
 	// Next season's team abilities (E21.3), so the Reveal can list them;
-	// the next-season step awards again and gets the same rows.
+	// the next-season step awards again and gets the same rows. Then the
+	// Injunctions the Settlements paid (E21.2).
 	if c.SeasonNumber > 0 {
 		if _, err := league.AwardTeamAbilities(ctx, q, c.SeasonNumber); err != nil {
+			return wrap(err)
+		}
+		if err := grantSettlementAbilities(ctx, q, c.SeasonNumber+1, res.Changes); err != nil {
 			return wrap(err)
 		}
 	}

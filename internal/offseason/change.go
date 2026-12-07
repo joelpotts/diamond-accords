@@ -25,11 +25,18 @@ const (
 	ChangeHopperReset ChangeKind = "hopper_reset" // a team went into the Hopper (E22.1)
 	ChangeHopperOut   ChangeKind = "hopper_out"   // one of its players entered the pool
 	ChangeHopperIn    ChangeKind = "hopper_in"    // one arrival in its lineup
+	// ChangeTeamAbility grants a team ability for next season (E21.2's
+	// Injunction): Targets.Ability is its ID, Targets.Params its grant
+	// params; the Revealer writes the grant.
+	ChangeTeamAbility ChangeKind = "team_ability"
+	// ChangeSettlementSkipped: an upheld plaintiff about to be Hoppered
+	// gets no Settlement (E21.2); Targets.Params["reason"] is "hopper".
+	ChangeSettlementSkipped ChangeKind = "settlement_skipped"
 )
 
 // ChangeKinds are the known kinds; later stories append.
 var ChangeKinds = []ChangeKind{ChangeAttributes, ChangeAbility, ChangePitch, ChangeBats, ChangePositions, ChangeLineup, ChangeNone, ChangeGear,
-	ChangeHopperReset, ChangeHopperOut, ChangeHopperIn}
+	ChangeHopperReset, ChangeHopperOut, ChangeHopperIn, ChangeTeamAbility, ChangeSettlementSkipped}
 
 // Valid reports whether k is a known kind.
 func (k ChangeKind) Valid() bool { return slices.Contains(ChangeKinds, k) }

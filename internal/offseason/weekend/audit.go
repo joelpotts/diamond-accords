@@ -66,11 +66,11 @@ func (a *Auditor) Step() league.StepFunc {
 // the stats unseal; an error it returns aborts the transaction.
 var fault func() error
 
-// RunTx audits season on the caller's transaction: draws the week's
-// categories, ranks every team, picks each team's known-for categories
-// and candidates (offseason.RunAudit), stores them with the item registry
-// (SaveAudit, UpsertOffseasonItems) and unseals the season's stats
-// (E17.1). Idempotent: an audited season returns nil and changes nothing.
+// RunTx audits season on the caller's transaction: decides its
+// Grievances (E21.2), draws the week's categories, ranks every team, picks
+// each team's known-for categories and candidates (offseason.RunAudit),
+// stores them with the item registry (SaveAudit, UpsertOffseasonItems)
+// and unseals the season's stats (E17.1). Idempotent: an audited season returns nil and changes nothing.
 // A season that isn't closed returns ErrNotClosed.
 func (a *Auditor) RunTx(ctx context.Context, q *db.Queries, season string) error {
 	start := time.Now()
@@ -165,6 +165,10 @@ func (a *Auditor) RunTx(ctx context.Context, q *db.Queries, season string) error
 	if err != nil {
 		return wrap(err)
 	}
+	verdicts, err := league.DecideGrievances(ctx, q, season, now())
+	if err != nil {
+		return wrap(err)
+	}
 	if err := store.UpsertOffseasonItems(ctx, q, a.Items); err != nil {
 		return wrap(err)
 	}
@@ -192,6 +196,6 @@ func (a *Auditor) RunTx(ctx context.Context, q *db.Queries, season string) error
 	if short > 0 {
 		log.Warn("audit: teams with fewer than 3 candidates (a small item pool)", "season", season, "teams", short)
 	}
-	log.Info("season audited", "season", season, "categories", drawn, "teams", len(audit.Teams), "took", time.Since(start))
+	log.Info("season audited", "season", season, "categories", drawn, "teams", len(audit.Teams), "verdicts", verdicts, "took", time.Since(start))
 	return nil
 }

@@ -22,7 +22,7 @@ type AuditDTO struct {
 	PublishedAt string             `json:"publishedAt"`
 	Results     AuditResults       `json:"results"`
 	Categories  []AuditCategoryDTO `json:"categories"`
-	Verdicts    []any              `json:"verdicts"` // [] until E21.2
+	Verdicts    []Grievance        `json:"verdicts"` // the decided Grievances (E21.2), division order
 	Teams       []AuditTeamDTO     `json:"teams"`
 }
 
@@ -84,13 +84,19 @@ type CandidateDTO struct {
 }
 
 // NewOffseasonDTO builds the response; v nil means not audited yet, rv
-// nil not revealed yet.
-func NewOffseasonDTO(si store.SeasonInfo, v *store.AuditView, rv *store.RevealView, names map[string]store.PlayerName) OffseasonDTO {
+// nil not revealed yet. grievances are the season's (E21.2); the Audit
+// lists the decided ones.
+func NewOffseasonDTO(si store.SeasonInfo, v *store.AuditView, rv *store.RevealView, grievances []store.GrievanceRow, names map[string]store.PlayerName) OffseasonDTO {
 	out := OffseasonDTO{Season: OffseasonSeason{ID: si.ID, Number: si.Number}, Reveal: NewRevealDTO(rv, names)}
 	if v == nil {
 		return out
 	}
-	a := &AuditDTO{PublishedAt: v.PublishedAt, Categories: []AuditCategoryDTO{}, Verdicts: []any{}, Teams: []AuditTeamDTO{}}
+	a := &AuditDTO{PublishedAt: v.PublishedAt, Categories: []AuditCategoryDTO{}, Verdicts: []Grievance{}, Teams: []AuditTeamDTO{}}
+	for _, g := range grievances {
+		if g.Verdict != nil {
+			a.Verdicts = append(a.Verdicts, NewGrievance(g))
+		}
+	}
 	place := func(r store.AuditResult) *AuditResultDTO {
 		if !r.Available {
 			return nil

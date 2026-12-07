@@ -30,6 +30,13 @@ const revealSeason = "S1"
 // closed and audited. before runs before the Audit (gear, E20.2).
 func newRevealEnv(t *testing.T, before ...func(*env)) (*env, *Revealer) {
 	t.Helper()
+	return newRevealEnvWith(t, nil, before...)
+}
+
+// newRevealEnvWith is newRevealEnv with played run after S1's games and
+// before the Audit (E21.2 files Grievances there).
+func newRevealEnvWith(t *testing.T, played func(*env), before ...func(*env)) (*env, *Revealer) {
+	t.Helper()
 	ctx := context.Background()
 	e := newEnv(t)
 	for _, f := range before {
@@ -53,6 +60,9 @@ func newRevealEnv(t *testing.T, before ...func(*env)) (*env, *Revealer) {
 	}
 	for i, p := range [][2]int{{0, 1}, {2, 3}, {0, 2}, {1, 3}, {0, 3}, {1, 2}} {
 		storetest.SeasonGame(t, e.st, fmt.Sprintf("R%d", i+1), revealSeason, e.teams[p[0]], e.teams[p[1]], uint64(60+i), int64(1+i/2))
+	}
+	if played != nil {
+		played(e)
 	}
 	e.closeSeason(t, revealSeason)
 	if err := e.a.Run(ctx, revealSeason); err != nil {

@@ -803,8 +803,8 @@ export interface AuditDTO {
     /** "41", ".287", "463 ft" */
     value: string
   }[]
-  /** Grievance verdicts: [] until E21.2 */
-  verdicts: unknown[]
+  /** the decided Grievances (E21.2), division order; verdict is set */
+  verdicts: GrievanceDTO[]
   /** standings order, champion first */
   teams: {
     team: TeamRef

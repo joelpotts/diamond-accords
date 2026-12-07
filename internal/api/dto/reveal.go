@@ -33,8 +33,8 @@ type RevealTeamDTO struct {
 	Team        TeamRef          `json:"team"`
 	Rank        int              `json:"rank"`
 	Item        *RevealChangeDTO `json:"item"`        // null for a Hoppered team
-	Settlement  *RevealChangeDTO `json:"settlement"`  // null until E21.2
-	Gear        []GearChangeDTO  `json:"gear"`        // the item's gear changes (E20.2), in ledger order
+	Settlement  *SettlementDTO   `json:"settlement"`  // the won Grievance's Settlement (E21.2), or null
+	Gear        []GearChangeDTO  `json:"gear"`        // the item's and the Settlement's gear changes (E20.2), in ledger order
 	TeamAbility *TeamAbilityDTO  `json:"teamAbility"` // the team's ability for next season (E21.3), or null
 }
 
@@ -48,6 +48,22 @@ type RevealChangeDTO struct {
 	// and another candidate did.
 	FallbackFrom string      `json:"fallbackFrom,omitempty"`
 	Changes      []ChangeDTO `json:"changes"`
+}
+
+// SettlementDTO is an upheld Grievance's Settlement (E21.2): the item and
+// what it changed, or, for a plaintiff the Hopper takes, Skipped "hopper"
+// and no item.
+type SettlementDTO struct {
+	Stakes      string      `json:"stakes"`
+	Defendant   TeamRef     `json:"defendant"`
+	ItemID      string      `json:"itemId,omitempty"`
+	Name        string      `json:"name,omitempty"`
+	Description string      `json:"description,omitempty"`
+	Skipped     string      `json:"skipped,omitempty"` // hopper
+	Changes     []ChangeDTO `json:"changes"`
+	// TeamAbility is the team ability it granted for next season (the
+	// Injunction), or absent.
+	TeamAbility *TeamAbilityDTO `json:"teamAbility,omitempty"`
 }
 
 // ChangeDTO is one public change: a label and a delta or detail, never a
@@ -150,7 +166,7 @@ func RevealPlayerIDs(v *store.RevealView) []string {
 		return nil
 	}
 	for _, t := range v.Teams {
-		for _, c := range t.Changes {
+		for _, c := range slices.Concat(t.Changes, t.Settlement) {
 			if c.PlayerID != "" {
 				ids = append(ids, string(c.PlayerID))
 			}
@@ -181,8 +197,9 @@ func NewRevealDTO(v *store.RevealView, names map[string]store.PlayerName) *Revea
 		out.Sky = &SkyDTO{Name: v.Sky.Name, Color: v.Sky.Hex}
 	}
 	for _, t := range v.Teams {
-		td := RevealTeamDTO{Team: NewTeamRef(t.Team), Rank: t.Rank, Gear: GearChanges(t.Changes, v.TeamsByID, v.AbilityNames, names)}
+		td := RevealTeamDTO{Team: NewTeamRef(t.Team), Rank: t.Rank, Gear: GearChanges(slices.Concat(t.Changes, t.Settlement), v.TeamsByID, v.AbilityNames, names)}
 		td.TeamAbility = revealTeamAbility(t.TeamAbilities, v.TeamsByID)
+		td.Settlement = newSettlement(t, v, names)
 		if !t.Hoppered && t.ItemID != "" {
 			td.Item = &RevealChangeDTO{ItemID: t.ItemID, Name: t.Name, Description: t.Description,
 				DrawnFrom: append([]string{}, t.DrawnFrom...), FallbackFrom: t.FallbackFrom,
@@ -321,6 +338,39 @@ func grade(ps []domain.PitchType, kind string) int {
 // order (positions aside).
 func sameOrder(a, b []domain.LineupSlot) bool {
 	return slices.EqualFunc(a, b, func(x, y domain.LineupSlot) bool { return x.PlayerID == y.PlayerID })
+}
+
+// newSettlement is a team's Settlement in its Reveal entry, nil for none.
+// Every Settlement row carries the Grievance's stakes and defendant.
+func newSettlement(t store.RevealTeamView, v *store.RevealView, names map[string]store.PlayerName) *SettlementDTO {
+	if len(t.Settlement) == 0 {
+		return nil
+	}
+	first := t.Settlement[0]
+	stakes, _ := first.Targets.Params[offseason.ParamStakes].(string)
+	def, _ := first.Targets.Params[offseason.ParamDefendant].(string)
+	out := &SettlementDTO{Stakes: stakes, Defendant: NewTeamRef(v.TeamsByID[def]), Changes: []ChangeDTO{}}
+	if first.Kind == offseason.ChangeSettlementSkipped {
+		out.Skipped, _ = first.Targets.Params[offseason.ParamReason].(string)
+		return out
+	}
+	it := v.Items[first.ItemID]
+	out.ItemID, out.Name, out.Description = first.ItemID, it.Name, it.Description
+	out.Changes = OffseasonChanges(t.Settlement, v.TeamsByID, v.AbilityNames, names)
+	teamNames := map[string]string{}
+	for id, tm := range v.TeamsByID {
+		teamNames[id] = tm.City + " " + tm.Name
+	}
+	for _, g := range t.TeamAbilities {
+		if g.Source != string(offseason.SourceSettlement) {
+			continue
+		}
+		if d, ok := TeamAbilityBadge(g, teamNames); ok {
+			out.TeamAbility = &d
+			break
+		}
+	}
+	return out
 }
 
 // revealTeamAbility is a team's ability for next season in its Reveal

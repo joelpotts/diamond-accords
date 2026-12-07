@@ -20,7 +20,10 @@ type Context struct {
 	Weights      ratings.Weights
 	Caps         Caps
 	Defendant    domain.TeamID // set only while applying a Settlement (E21.2)
-	Hopper       HopperHistory // the latest Hopper reset (E22.1); nil: none yet (Heirloom, E19.3)
+	// Items is the item registry, set only while applying a Settlement
+	// (E21.2's Out-of-Court Settlement applies an upgrade item).
+	Items  *Registry
+	Hopper HopperHistory // the latest Hopper reset (E22.1); nil: none yet (Heirloom, E19.3)
 	// Polished is how much Pitch Polish (E19.4) already raised each
 	// pitcher's pitch grades in earlier offseasons, by kind, from the
 	// ledger (store.PitchPolished); nil: none.

@@ -43,6 +43,13 @@ type TeamStep interface {
 	Apply(c *Context, team domain.TeamID, r *rand.Rand) ([]Change, error)
 }
 
+// Skipper is a TeamStep that records, for a Hoppered team it doesn't run
+// for, why it skipped (E21.2: an upheld plaintiff's settlement_skipped
+// row). The changes get the step's Source.
+type Skipper interface {
+	Skipped(c *Context, team domain.TeamID) []Change
+}
+
 // HopperStep is the Hopper (E22.1).
 type HopperStep interface {
 	// Hoppered lists the teams reset this Reveal, sorted; they skip their
@@ -132,6 +139,12 @@ func Reveal(c *Context, reg *Registry, cands []TeamCandidates, steps Steps) (Rev
 				}
 				block = append(block, changes...)
 			}
+		} else if sk, ok := steps.Settlement.(Skipper); ok {
+			skipped := sk.Skipped(c, t.ID)
+			for j := range skipped {
+				skipped[j].Source = SourceSettlement
+			}
+			block = append(block, skipped...)
 		}
 		if steps.TeamAbility != nil {
 			changes, err := runStep(c, steps.TeamAbility, t.ID, streamTeamAbility, SourceTeamAbility)
