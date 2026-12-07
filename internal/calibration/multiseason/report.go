@@ -49,6 +49,7 @@ type Report struct {
 	TeamAbilities []TeamAbilityFiring `json:"teamAbilities"`
 	Settlements   []Count             `json:"settlements"`
 	CapViolations []string            `json:"capViolations"`
+	Raises        []Raise             `json:"raises,omitempty"` // offseason on only (E22.3)
 	Gate          []Row               `json:"gate"`
 	Verdict       string              `json:"verdict"` // pass, warn or fail
 	Pass          bool                `json:"pass"`    // no fail
@@ -83,6 +84,22 @@ type Season struct {
 	QualityGap   float64 `json:"qualityGap"`   // best minus worst team quality
 	QualityBest  float64 `json:"qualityBest"`  // the best team's quality
 	QualityWorst float64 `json:"qualityWorst"` // the worst team's
+
+	// As played (E22.3): the league's mean attributes as the game sees
+	// them (gear included), from each team's first setup of the season.
+	// Zero in a report from before E22.3.
+	BatHitting  float64 `json:"batHitting,omitempty"`  // position players' Contact, Power, Eye, AvoidK, Gap
+	BatFielding float64 `json:"batFielding,omitempty"` // position players' Range, Reaction, Hands, ArmStrength, ArmAccuracy
+	Pitching    float64 `json:"pitching,omitempty"`    // pitchers' Velocity, Movement, Control
+}
+
+// Raise is the run's attribute raises in one group (E22.3): the sum of
+// the ledger's positive attribute deltas, split by who received them in
+// the audited season's lineup.
+type Raise struct {
+	Group    string `json:"group"` // Hitting, Running, Fielding, Pitching, General
+	Batters  int    `json:"batters"`
+	Pitchers int    `json:"pitchers"`
 }
 
 // ItemFiring is one candidate-pool item over the run (Settlement items
@@ -148,6 +165,7 @@ func (s *Season) Round() {
 	}
 	s.WinPctSD, s.QualitySD, s.QualityGap = round(s.WinPctSD), round(s.QualitySD), round(s.QualityGap)
 	s.QualityBest, s.QualityWorst = round(s.QualityBest), round(s.QualityWorst)
+	s.BatHitting, s.BatFielding, s.Pitching = round(s.BatHitting), round(s.BatFielding), round(s.Pitching)
 }
 
 // SD is the population standard deviation (0 for fewer than two values).

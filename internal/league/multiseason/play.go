@@ -47,6 +47,7 @@ func (d *driver) playSeason(ctx context.Context, season string, n int, f *firing
 	}
 	var total calibration.Accumulator
 	quality := map[domain.TeamID]float64{}
+	var played asPlayed
 	for _, day := range days {
 		preps := make([]games.Prepared, len(day))
 		for i, g := range day {
@@ -56,6 +57,7 @@ func (d *driver) playSeason(ctx context.Context, season string, n int, f *firing
 			for _, ts := range []engine.TeamSnapshot{preps[i].Setup.Away, preps[i].Setup.Home} {
 				if _, seen := quality[ts.Team.ID]; !seen {
 					quality[ts.Team.ID] = d.quality(ts)
+					played.add(ts)
 				}
 			}
 		}
@@ -114,7 +116,60 @@ func (d *driver) playSeason(ctx context.Context, season string, n int, f *firing
 		out.QualityBest, out.QualityWorst = slices.Max(qs), slices.Min(qs)
 		out.QualityGap = out.QualityBest - out.QualityWorst
 	}
+	out.BatHitting, out.BatFielding, out.Pitching = played.means()
 	return out, nil
+}
+
+// The as-played attribute sets (E22.3): what drives scoring on each side
+// of the ball. Clutch, Composure and the catchers' Framing and Blocking
+// are left out: they count only in some plate appearances or for one
+// position.
+var (
+	coreHitting  = []domain.AttrID{domain.Contact, domain.Power, domain.Eye, domain.AvoidK, domain.Gap}
+	coreFielding = []domain.AttrID{domain.Range, domain.Reaction, domain.Hands, domain.ArmStrength, domain.ArmAccuracy}
+	corePitching = []domain.AttrID{domain.Velocity, domain.Movement, domain.Control}
+)
+
+// asPlayed sums a season's lineups as the game sees them: position
+// players' core hitting and fielding, pitchers' core pitching.
+type asPlayed struct {
+	hit, field, pitch float64
+	batters, pitchers int
+}
+
+func mean(a domain.Attributes, ids []domain.AttrID) float64 {
+	sum := 0
+	for _, id := range ids {
+		sum += a.Get(id)
+	}
+	return float64(sum) / float64(len(ids))
+}
+
+func (p *asPlayed) add(ts engine.TeamSnapshot) {
+	for _, slot := range ts.Lineup() {
+		pl, ok := ts.Players[slot.PlayerID]
+		if !ok {
+			continue
+		}
+		if slot.Position == domain.PosP {
+			p.pitch += mean(pl.Attrs, corePitching)
+			p.pitchers++
+			continue
+		}
+		p.hit += mean(pl.Attrs, coreHitting)
+		p.field += mean(pl.Attrs, coreFielding)
+		p.batters++
+	}
+}
+
+func (p asPlayed) means() (hit, field, pitch float64) {
+	if p.batters > 0 {
+		hit, field = p.hit/float64(p.batters), p.field/float64(p.batters)
+	}
+	if p.pitchers > 0 {
+		pitch = p.pitch / float64(p.pitchers)
+	}
+	return hit, field, pitch
 }
 
 // quality is a team's mean visible overall as the game sees its nine

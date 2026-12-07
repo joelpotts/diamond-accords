@@ -127,7 +127,7 @@ A generated league doesn't hit the all-average targets ([The generated league](#
 | firing | an item's no-effect share (drawn but changed nothing) for items drawn ≥ 10 times; an item or category never drawn (warn); a team ability that had games but never triggered | above the share; `teamAbilitySilent: fail` |
 | caps | any attribute raised above min(generated + 15, max), a player over 3 abilities or 5 pitches, two pieces in one slot | always |
 
-Team quality is the mean visible overall of a team's nine as the game sees them (gear included), from its first game of the season. Firing rules only apply with the offseason on. `--offseason off` (the baseline) runs the closes and the Hopper only: an empty Audit, a Hopper-only Reveal (`weekend.Revealer.HopperOnly`), no Grievances, and no team abilities in the new season.
+Team quality is the mean visible overall of a team's nine as the game sees them (gear included), from its first game of the season. The same setups give the **as-played** columns (E22.3): position players' mean Contact, Power, Eye, AvoidK and Gap (`bat hit`), their Range, Reaction, Hands, ArmStrength and ArmAccuracy (`bat fld`), and pitchers' Velocity, Movement and Control (`pitch`). The **Raises** section sums the ledger's positive attribute deltas by group, split by whether the receiver was the audited season's pitcher. Neither is a gate rule: they show which side of the ball the offseason is feeding. Firing rules only apply with the offseason on. `--offseason off` (the baseline) runs the closes and the Hopper only: an empty Audit, a Hopper-only Reveal (`weekend.Revealer.HopperOnly`), no Grievances, and no team abilities in the new season.
 
 ### How to tune
 

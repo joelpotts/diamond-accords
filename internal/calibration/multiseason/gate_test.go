@@ -2,6 +2,7 @@ package multiseason
 
 import (
 	"flag"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -86,6 +87,8 @@ func fixture() *Report {
 		TeamAbilities: []TeamAbilityFiring{{ID: "grudge", SeasonsHeld: 9, GamesActive: 60, Triggers: 300, Announced: 60, Silent: []string{}, Inactive: []string{}}},
 		Settlements:   []Count{{ID: "damages_awarded", N: 3}},
 		CapViolations: []string{},
+		Raises: []Raise{{Group: "Hitting", Batters: 120, Pitchers: 4}, {Group: "Running", Batters: 30}, {Group: "Fielding", Batters: 25},
+			{Group: "Pitching", Batters: 2, Pitchers: 18}, {Group: "General", Batters: 10, Pitchers: 1}},
 	}
 	for i := range 10 {
 		s := Season{Number: i + 1, Games: 6, Offense: map[string]float64{}, Champion: "a", ChampionW: 4, ChampionL: 2,
@@ -94,6 +97,7 @@ func fixture() *Report {
 			s.Offense[m] = 0.3
 		}
 		s.Offense["runs_per_team_game"] = 4.5
+		s.BatHitting, s.BatFielding, s.Pitching = 50+0.2*float64(i), 50, 48+0.1*float64(i)
 		r.PerSeason = append(r.PerSeason, s)
 	}
 	return r
@@ -220,6 +224,35 @@ func TestEvaluateDriftFail(t *testing.T) {
 		if row.Rule == "drift" && row.Subject == "runs_per_team_game" && !strings.Contains(row.Detail, "fail off") {
 			t.Errorf("detail %q", row.Detail)
 		}
+	}
+}
+
+// The as-played change is season 1 against the last min(5, n/2) seasons;
+// a report from before E22.3 (no as-played means, no raises) renders with
+// "-" columns and no Raises section.
+func TestAsPlayed(t *testing.T) {
+	first, last, w, ok := fixture().AsPlayed()
+	if !ok || w != 5 || first != [3]float64{50, 50, 48} || math.Abs(last[0]-51.4) > 1e-9 || last[1] != 50 || math.Abs(last[2]-48.7) > 1e-9 {
+		t.Errorf("AsPlayed: %v %v %d %v", first, last, w, ok)
+	}
+	if out := fixture().Text(); !strings.Contains(out, "\nRaises\n") ||
+		!strings.Contains(out, "as played, pitchers' pitching: season 1 48.00, last 5 48.70 (+0.70)") {
+		t.Errorf("text:\n%s", out)
+	}
+
+	old := fixture()
+	old.Raises = nil
+	for i := range old.PerSeason {
+		old.PerSeason[i].BatHitting, old.PerSeason[i].BatFielding, old.PerSeason[i].Pitching = 0, 0, 0
+	}
+	if _, _, _, ok := old.AsPlayed(); ok {
+		t.Error("AsPlayed on an old report")
+	}
+	if out := old.Text(); strings.Contains(out, "\nRaises\n") || !strings.Contains(out, "  -  ") {
+		t.Errorf("old report:\n%s", out)
+	}
+	if md := Markdown(*old); strings.Contains(md, "| raises |") || !strings.Contains(md, " | - | - | - | ") {
+		t.Errorf("old markdown:\n%s", md)
 	}
 }
 

@@ -538,7 +538,7 @@ It seeds a new temporary SQLite database from the league file and runs the serve
 | `--fail-on-gate` | off | Exit 1 if the gate fails. |
 | `--keep-db path` | none | Keep the run's database at `path` (it must not exist yet), to look at with `sqlite3`. |
 
-The text report has a header line, a table of seasons (champion, offense, spread, Hopper), then Offense drift, Crowns and the Hopper, Spread, Firing (items, categories, gear, team abilities, Settlements, the Lost & Found), Caps and the gate's verdict with every warning and failure. Progress goes to stderr. About 7 seconds a season of the 20-team league on an M1.
+The text report has a header line, a table of seasons (champion, offense, spread, the league's attributes as played, Hopper), then Offense drift, Crowns and the Hopper, Spread, Firing (items, categories, gear, team abilities, Settlements, the Lost & Found), Raises (E22.3: the ledger's attribute raise points by group, to position players and to pitchers, and how the as-played means moved), Caps and the gate's verdict with every warning and failure. Progress goes to stderr. About 7 seconds a season of the 20-team league on an M1.
 
 ```sh
 make seasons          # 20 seasons, about 2.5 minutes
