@@ -9,6 +9,37 @@ import (
 	"context"
 )
 
+const decideGrievances = `-- name: DecideGrievances :execrows
+UPDATE grievances SET
+    verdict = CASE WHEN
+        (SELECT count(*) FROM games gm WHERE gm.season_id = grievances.season_id AND gm.kind = 'season' AND gm.status = 'final'
+            AND ((gm.away_team_id = grievances.plaintiff_id AND gm.home_team_id = grievances.defendant_id AND gm.away_score > gm.home_score)
+              OR (gm.home_team_id = grievances.plaintiff_id AND gm.away_team_id = grievances.defendant_id AND gm.home_score > gm.away_score)))
+        >
+        (SELECT count(*) FROM games gm WHERE gm.season_id = grievances.season_id AND gm.kind = 'season' AND gm.status = 'final'
+            AND ((gm.away_team_id = grievances.defendant_id AND gm.home_team_id = grievances.plaintiff_id AND gm.away_score > gm.home_score)
+              OR (gm.home_team_id = grievances.defendant_id AND gm.away_team_id = grievances.plaintiff_id AND gm.home_score > gm.away_score)))
+        THEN 'upheld' ELSE 'dismissed' END,
+    decided_at = ?1
+WHERE grievances.season_id = ?2 AND grievances.verdict IS NULL
+`
+
+type DecideGrievancesParams struct {
+	DecidedAt *string `json:"decided_at"`
+	SeasonID  string  `json:"season_id"`
+}
+
+// The Audit's verdicts (E21.2): upheld when the plaintiff won more of the
+// pair's final season games than the defendant, else dismissed (a tie
+// too). Failed games count for neither side. Decided rows stay as they are.
+func (q *Queries) DecideGrievances(ctx context.Context, arg DecideGrievancesParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, decideGrievances, arg.DecidedAt, arg.SeasonID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const insertGrievance = `-- name: InsertGrievance :exec
 
 INSERT INTO grievances (season_id, plaintiff_id, defendant_id, stakes, stakes_index) VALUES (?, ?, ?, ?, ?)
@@ -93,6 +124,41 @@ func (q *Queries) ListSeasonGrievances(ctx context.Context, seasonID string) ([]
 			&i.DColors,
 			&i.Remaining,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUpheldGrievances = `-- name: ListUpheldGrievances :many
+SELECT plaintiff_id, defendant_id, stakes FROM grievances
+WHERE season_id = ? AND verdict = 'upheld' ORDER BY plaintiff_id
+`
+
+type ListUpheldGrievancesRow struct {
+	PlaintiffID string `json:"plaintiff_id"`
+	DefendantID string `json:"defendant_id"`
+	Stakes      string `json:"stakes"`
+}
+
+// A season's upheld Grievances, by plaintiff (the Reveal's Settlements).
+func (q *Queries) ListUpheldGrievances(ctx context.Context, seasonID string) ([]ListUpheldGrievancesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listUpheldGrievances, seasonID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUpheldGrievancesRow
+	for rows.Next() {
+		var i ListUpheldGrievancesRow
+		if err := rows.Scan(&i.PlaintiffID, &i.DefendantID, &i.Stakes); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

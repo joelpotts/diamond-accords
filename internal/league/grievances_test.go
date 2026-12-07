@@ -3,18 +3,21 @@ package league_test
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 	"unicode"
 
 	"baseball-sim/internal/domain/gen"
 	"baseball-sim/internal/league"
 	"baseball-sim/internal/league/schedule"
 	"baseball-sim/internal/store"
+	"baseball-sim/internal/store/db"
 	"baseball-sim/internal/store/storetest"
 )
 
@@ -345,5 +348,97 @@ func TestCreateSeasonFilesGrievances(t *testing.T) {
 	}
 	if none, err := without.SeasonGrievances(ctx, id2); err != nil || len(none) != 0 {
 		t.Errorf("without stakes: %d grievances (%v)", len(none), err)
+	}
+}
+
+// The Audit's verdicts (E21.2): upheld only when the plaintiff won more of
+// the pair's final season games; a 6-6 series is dismissed, failed and
+// unplayed games count for neither side, and deciding twice changes
+// nothing.
+func TestDecideGrievances(t *testing.T) {
+	ctx := context.Background()
+	st := storetest.New(t)
+	teams := storetest.LeagueShaped(t, st, 4, 1, 1)
+	a, b, c, d := teams[0], teams[1], teams[2], teams[3]
+	w := st.WriteDB()
+	if _, err := w.Exec(`INSERT INTO seasons (id, name, config, status, number) VALUES ('S1', 'Season 1', '{}', 'running', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	for i, g := range [][2]string{{a, b}, {b, a}, {c, d}, {d, c}} {
+		if _, err := w.Exec(`INSERT INTO grievances (season_id, plaintiff_id, defendant_id, stakes, stakes_index) VALUES ('S1', ?, ?, 'the good stapler', ?)`, g[0], g[1], i); err != nil {
+			t.Fatal(err)
+		}
+	}
+	n := 0
+	game := func(away, home, status string, as, hs int) {
+		n++
+		if _, err := w.Exec(`INSERT INTO games (id, season_id, kind, away_team_id, home_team_id, status, seed, engine_version, schema_version, setup_snapshot, away_score, home_score)
+VALUES (?, 'S1', 'season', ?, ?, ?, 1, 't', 1, '{}', ?, ?)`, fmt.Sprintf("G%03d", n), away, home, status, as, hs); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// a beats b 7-6 (wins home and away); b's failed and scheduled games
+	// would make it 7-8 if they counted.
+	for i := range 7 {
+		if i%2 == 0 {
+			game(a, b, "final", 5, 2)
+		} else {
+			game(b, a, "final", 1, 3)
+		}
+	}
+	for range 6 {
+		game(b, a, "final", 4, 0)
+	}
+	game(b, a, "failed", 9, 0)
+	game(a, b, "scheduled", 0, 9)
+	// c and d split 6-6.
+	for range 6 {
+		game(c, d, "final", 3, 1)
+		game(c, d, "final", 1, 3)
+	}
+	// A game against another team doesn't count.
+	game(a, c, "final", 9, 0)
+
+	at := time.Date(2026, 12, 19, 9, 0, 0, 0, time.UTC)
+	verdicts := func() map[string]string {
+		out := map[string]string{}
+		rows, err := st.ReadDB().Query(`SELECT plaintiff_id, verdict, decided_at FROM grievances WHERE season_id = 'S1'`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var p, v, when string
+			if err := rows.Scan(&p, &v, &when); err != nil {
+				t.Fatal(err)
+			}
+			out[p] = v + " " + when
+		}
+		return out
+	}
+	decide := func(now time.Time) int {
+		var got int
+		if err := st.WriteTx(ctx, func(q *db.Queries) error {
+			var err error
+			got, err = league.DecideGrievances(ctx, q, "S1", now)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if got := decide(at); got != 4 {
+		t.Errorf("decided %d, want 4", got)
+	}
+	when := " 2026-12-19T09:00:00Z"
+	want := map[string]string{a: "upheld" + when, b: "dismissed" + when, c: "dismissed" + when, d: "dismissed" + when}
+	if got := verdicts(); !maps.Equal(got, want) {
+		t.Errorf("verdicts %v, want %v", got, want)
+	}
+	if got := decide(at.Add(time.Hour)); got != 0 {
+		t.Errorf("deciding again decided %d", got)
+	}
+	if got := verdicts(); !maps.Equal(got, want) {
+		t.Errorf("after deciding again %v, want %v", got, want)
 	}
 }
