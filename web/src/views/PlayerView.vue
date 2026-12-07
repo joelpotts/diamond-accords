@@ -20,6 +20,7 @@ import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import PlayerHero from '@/components/player/PlayerHero.vue'
 import PlayerLogCard from '@/components/player/PlayerLogCard.vue'
 import CareerTable from '@/components/player/CareerTable.vue'
+import PlayerHistory from '@/components/player/PlayerHistory.vue'
 import SealedNotice from '@/components/league/SealedNotice.vue'
 import { careerTables } from '@/components/player/careerRows'
 import {
@@ -46,7 +47,8 @@ defineOptions({ name: 'PlayerView' })
 // season. Visible ratings only: never hidden attributes, never /admin/.
 // E17.3: a sealed season's lines and game log give way to the sealed
 // notice, and the career by season and team (unsealed seasons only, from
-// the same response) follows the season.
+// the same response) follows the season. E23.3: the offseason History
+// (upgrades, abilities, gear and the Hopper) follows the abilities.
 const props = defineProps<{ id: string }>()
 
 const PAGE = 20
@@ -317,6 +319,8 @@ const canGoBack = computed(() => typeof window !== 'undefined' && !!window.histo
           </li>
         </ul>
       </section>
+
+      <PlayerHistory :player-id="p.id" :hopper="p.hopper" />
 
       <section
         v-for="s in seasons"

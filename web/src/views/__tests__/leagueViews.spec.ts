@@ -221,6 +221,33 @@ describe('StandingsView', () => {
     expect(div2.findAll('[data-col="rank"]').map((r) => r.text())).toEqual(['3', '2', '1'])
   })
 
+  it('E23.3: crowns and the team ability beside the name, in the accessible name, sorting unchanged', async () => {
+    const { w } = await mountAt(StandingsView, '/standings')
+    const table = w.get('table[data-division]')
+    const row = (id: string) => table.get(`tbody tr[data-team="${id}"]`)
+    const bcn = row('t_1')
+    expect(bcn.get('[data-test="crown-badge"]').attributes('data-crowns')).toBe('2')
+    expect(bcn.get('[data-test="crown-badge"]').findAll('svg')).toHaveLength(2)
+    expect(bcn.get('[data-test="team-ability"]').text()).toContain('Underdog')
+    expect(bcn.get('a').attributes('aria-label')).toMatch(/, 2 crowns, Underdog, /)
+    // none for 0 crowns, and no ability tag
+    expect(row('t_2').find('[data-test="crown-badge"]').exists()).toBe(false)
+    expect(row('t_2').find('[data-test="team-ability"]').exists()).toBe(false)
+    expect(row('t_2').get('a').attributes('aria-label')).not.toMatch(/crown/)
+    // not a column: the headers are the same
+    expect(table.findAll('thead th').map((th) => th.text())).not.toContain('Crowns')
+
+    // phones: in the name line, and the ability's description in the details
+    const phone = w.get('[data-team-row="t_1"]')
+    expect(phone.get('[data-test="crown-badge"]').text()).toBe('2 crowns')
+    expect(phone.text()).toContain('Underdog')
+    await phone.get('button').trigger('click')
+    expect(phone.get('[data-test=row-details]').text()).toContain('Team ability')
+    // the glossary says nothing about crowns or team abilities
+    expect(w.get('[data-test="glossary"]').text()).not.toMatch(/crown|underdog|grudge/i)
+    expect(w.html()).not.toMatch(/faction|origin|animate-/i)
+  })
+
   it('opens one row at a time on phones, with the rest of the line and the team link', async () => {
     const { w } = await mountAt(StandingsView, '/standings')
     const row = (id: string) => w.get(`[data-team-row="${id}"]`)

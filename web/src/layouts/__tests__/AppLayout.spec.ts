@@ -4,6 +4,7 @@ import { createMemoryHistory } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { FakeEventSource } from '@/test/fakeEventSource'
+import { leagueFetch } from '@/test/leagueFixtures'
 import AppLayout from '../AppLayout.vue'
 import { createAppRouter } from '@/router'
 
@@ -91,5 +92,29 @@ describe('AppLayout', () => {
     await router.push('/leaders') // the Leaders page is redesigned
     await flushPromises()
     expect(wrapper.find('[data-test="legacy-page"]').exists()).toBe(false)
+  })
+
+  it("E23.3: the footer shows the current season's sky, from the one GET /seasons", async () => {
+    const calls: string[] = []
+    vi.stubGlobal('fetch', leagueFetch(calls))
+    const { wrapper } = await mountAt('/standings')
+    for (let i = 0; i < 4; i++) await flushPromises()
+    const sky = wrapper.get('[data-test="footer-sky"]')
+    expect(sky.text()).toBe('Sky: Warning-Light Red')
+    const swatch = sky.get('[aria-hidden="true"]')
+    expect(swatch.attributes('style')).toContain('background-color: rgb(200, 16, 46)')
+    expect(calls.filter((c) => c === '/api/v1/seasons')).toHaveLength(1)
+    expect(calls.some((c) => c.includes('/admin/'))).toBe(false)
+  })
+
+  it('E23.3: no sky, no sky line', async () => {
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(JSON.stringify({ seasons: [{ id: 'S1', name: 'Dev', status: 'running' }] })),
+    )
+    const { wrapper } = await mountAt('/nope')
+    for (let i = 0; i < 4; i++) await flushPromises()
+    expect(wrapper.find('[data-test="footer-sky"]').exists()).toBe(false)
   })
 })

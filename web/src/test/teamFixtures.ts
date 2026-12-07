@@ -17,6 +17,7 @@ import type {
 } from '../types/api'
 import type { AbilitySummary } from '../types/abilities'
 import { heldGear } from './gearFixtures'
+import { playerHistory, teamHistory } from './historyFixtures'
 
 export const TEAM_REF = {
   id: 't_1',
@@ -129,12 +130,23 @@ export function lineup(): LineupEntryDTO[] {
   }))
 }
 
+/** the Comets' team ability this season (E21.3) */
+export const GRUDGE = {
+  id: 'grudge',
+  family: 'Grudge',
+  name: 'Grudge',
+  description: 'Every hitter is sharper against the Porto Pilots.',
+}
+
 export function teamDetail(): TeamDetailDTO {
   return {
     ...TEAM_REF,
     league: 'L1',
     division: 'D1',
-    teamAbilities: [],
+    teamAbilities: [GRUDGE],
+    crowns: 2,
+    titles: 3,
+    allTime: { w: 412, l: 386, pct: '.516', seasons: 7 },
     leagueName: 'Atlantic League',
     divisionName: 'North',
     record: { w: 7, l: 3 },
@@ -262,6 +274,31 @@ export function playerDetail(id: string, offset = 0, limit = 20): PlayerDetailDT
     },
     gameLog: { items, limit, offset, total: LOG_TOTAL },
     career: career(entry),
+    // the shortstop went into the Hopper and came back (E22.1)
+    hopper:
+      entry.position === 'SS'
+        ? {
+            inPool: false,
+            events: [
+              { seasonNumber: 1, kind: 'entered', team: OTHER_TEAM },
+              { seasonNumber: 2, kind: 'returned', team: TEAM_REF },
+            ],
+          }
+        : undefined,
+  }
+}
+
+/** a player in the Hopper pool: no team (E22.1) */
+export const POOL_ID = 'p_pool'
+
+export function poolPlayer(): PlayerDetailDTO {
+  const base = playerDetail(playerId('C'))!
+  const { team: _team, ...rest } = base
+  return {
+    ...rest,
+    id: POOL_ID,
+    gameLog: { items: [], limit: 20, offset: 0, total: 0 },
+    hopper: { inPool: true, events: [{ seasonNumber: 3, kind: 'entered', team: TEAM_REF }] },
   }
 }
 
@@ -301,6 +338,8 @@ export function teamFetch(calls: string[] = []) {
                     diff: 22,
                     streak: 'W2',
                     last10: [],
+                    crowns: 2,
+                    teamAbilities: [GRUDGE],
                   },
                 ],
               },
@@ -308,6 +347,13 @@ export function teamFetch(calls: string[] = []) {
           },
         ],
       })
+    if (path === `/teams/${TEAM_REF.id}/history`) return json(teamHistory())
+    const h = /^\/players\/([^/]+)\/history$/.exec(path)
+    if (h) {
+      const id = decodeURIComponent(h[1]!)
+      return id === POOL_ID || playerDetail(id) ? json(playerHistory(id)) : notFound()
+    }
+    if (path === `/players/${POOL_ID}`) return json(poolPlayer())
     const m = /^\/players\/([^/]+)$/.exec(path)
     if (m) {
       const p = playerDetail(

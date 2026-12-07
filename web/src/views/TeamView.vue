@@ -14,6 +14,7 @@ import GlossarySection from '@/components/ds/GlossarySection.vue'
 import SeasonPicker from '@/components/league/SeasonPicker.vue'
 import TeamHero from '@/components/team/TeamHero.vue'
 import TeamGrievances from '@/components/team/TeamGrievances.vue'
+import TeamHistory from '@/components/team/TeamHistory.vue'
 import PitcherCard from '@/components/team/PitcherCard.vue'
 import LineupCard from '@/components/team/LineupCard.vue'
 import LineupList from '@/components/team/LineupList.vue'
@@ -31,7 +32,8 @@ defineOptions({ name: 'TeamView' })
 // order as cards, or rows that open on phones; ?sort= orders them by a
 // rating) and the season Stats (batting with the team's totals, then the
 // pitcher's line). ?season= picks the season (the server's current one by
-// default). Visible ratings only.
+// default). Visible ratings only. E23.3: a third tab, History, lists the
+// team's Reveals, newest first.
 const props = defineProps<{ id: string }>()
 
 const { set, param } = useQueryParams()
@@ -66,10 +68,12 @@ const pitcher = computed(() => t.value?.lineup.find((e) => e.player.id === t.val
 const tabs = [
   { value: 'lineup', label: 'Lineup' },
   { value: 'stats', label: 'Stats' },
+  { value: 'history', label: 'History' },
 ] as const
+type Tab = (typeof tabs)[number]['value']
 const tab = computed({
-  get: () => (param('tab').value === 'stats' ? 'stats' : 'lineup'),
-  set: (v: 'lineup' | 'stats') => set({ tab: v === 'lineup' ? undefined : v }),
+  get: (): Tab => tabs.find((x) => x.value === param('tab').value)?.value ?? 'lineup',
+  set: (v: Tab) => set({ tab: v === 'lineup' ? undefined : v }),
 })
 
 const sortParam = param('sort')
@@ -188,6 +192,9 @@ const glossary = computed(() => (tab.value === 'lineup' ? GLOSSARY_LINEUP : GLOS
         </section>
       </template>
 
+      <!-- History (E23.3): read only while the tab is open -->
+      <TeamHistory v-else-if="tab === 'history'" :team="t" />
+
       <!-- Stats -->
       <template v-else>
         <section aria-labelledby="bat-stats" class="flex flex-col gap-3.5">
@@ -235,7 +242,7 @@ const glossary = computed(() => (tab.value === 'lineup' ? GLOSSARY_LINEUP : GLOS
         </section>
       </template>
 
-      <GlossarySection :key="tab" :items="glossary" />
+      <GlossarySection v-if="tab !== 'history'" :key="tab" :items="glossary" />
     </template>
   </section>
 </template>

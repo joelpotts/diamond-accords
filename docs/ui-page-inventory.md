@@ -11,7 +11,7 @@ The frame around every page.
 - **Site title** "Baseball Sim" with the diamond mark, which links to the Live page.
 - **Main navigation:** Live, Schedule, Standings, Leaders, Offseason, Admin. On phones it scrolls sideways under the title row.
 - **Theme picker:** one colour theme per corpo (Accord Arcade, OmniDyne, Synthexa, NovaCast, Aurelian, Gulp, Helios), remembered in the browser.
-- **Footer:** the chosen theme's corpo name and slogan.
+- **Footer:** the chosen theme's corpo name and slogan, then the current season's sky ("Sky: Warning-Light Red" with a small swatch) when the season has one (E23.3).
 - **Connection status:** shows Live, Connecting… or Reconnecting… for the live feed.
 - **Skip to content link** for keyboard users.
 - **Browser tab title** in the form "Page · Baseball Sim".
@@ -105,8 +105,8 @@ The full league table, one league at a time.
 - **Season picker** (when there is more than one season).
 - **League tabs:** one league shows at a time; the choice is in the URL (`?league=`).
 - **A panel per division:** the league and division name, and who leads by how many games (or "Tied at the top").
-- **Large screens:** a table with Rank, Team (badge and full name), Wins, Losses, Win % (with a bar), Games back, Runs scored, Runs allowed, Run differential (with a bar either side of zero), Streak (tag) and Last 10 (squares, oldest on the left, and the record). The leader's row is highlighted. Click any column header to sort; the rank stays the standing. The whole row links to the team page.
-- **Phones and tablets:** one row per team (rank, badge, name, games back, W-L); tapping opens Win %, Games back, Streak, Runs scored, Runs allowed, Run diff., the last 10 and a Team page link. One row opens at a time.
+- **Large screens:** a table with Rank, Team (badge and full name), Wins, Losses, Win % (with a bar), Games back, Runs scored, Runs allowed, Run differential (with a bar either side of zero), Streak (tag) and Last 10 (squares, oldest on the left, and the record). The leader's row is highlighted. Click any column header to sort; the rank stays the standing. The whole row links to the team page. After the team name: the crowns (one small crown each, none for 0) and the team ability tag (its description on hover, focus or tap); the row's accessible name includes them (E23.3).
+- **Phones and tablets:** one row per team (rank, badge, name, games back, W-L); the crowns and team ability sit in the name line (wrapping under a long name); tapping opens Win %, Games back, Streak, Runs scored, Runs allowed, Run diff., the last 10, the team ability's description and a Team page link. One row opens at a time.
 - **"Reading the standings":** what every column means, folded away behind "Show all" until opened.
 
 ---
@@ -132,7 +132,7 @@ Saturday's Audit and Sunday's Reveal for the whole league, built from the design
 
 - **Title and summary:** "Offseason" with "Season 2 · The Reveal: Sunday at 12:00 UTC" before the Reveal, "Season 2 · THE ACCORDS ARE OBSERVED." after. **Season picker** of the completed seasons (`?season=`); by default the latest season with an Audit.
 - **Audit / Reveal** toggle (`?view=`), only once the Reveal is out; the Reveal is the default then.
-- **Audit:** Results (champion, runner-up and last place: badge, W-L, crowns; the champion's crown line, with "Third crown. The Hopper calls." on a third), Categories (the eight awards: award, category, a Goofy tag, the winner, the value), Verdicts (plaintiff vs defendant, stakes, series, Upheld or Dismissed), Candidates (a card per team in standings order: rank, "Known for: …", the three candidates; a team the Hopper calls shows "Third crown. The Hopper calls.").
+- **Audit:** Results (champion, runner-up and last place: badge, W-L, crowns as crown icons and text; the champion's crown line, with "Third crown. The Hopper calls." on a third), Categories (the eight awards: award, category, a Goofy tag, the winner, the value), Verdicts (plaintiff vs defendant, stakes, series, Upheld or Dismissed), Candidates (a card per team in standings order: rank, "Known for: …", the three candidates; a team the Hopper calls shows "Third crown. The Hopper calls.").
 - **Reveal:** next season's sky (a swatch and "Next season's sky: …"), then a card per team from last place to the champion: Custom and Prototype gear first (rarity tag and "A CUSTOM PIECE: …"), the item ("Drawn from: …" and a line per change), the Settlement, Standard gear lines, the team ability for next season; a team the Hopper takes reads "No item this week. The Hopper calls.". **The Hopper** last: the nine who left and the nine who arrived, "From the Hopper" tags and "FROM THE HOPPER: … last seen with the … in Season N." lines.
 - **Empty state:** "No offseason yet", with the Audit's time when the cycle knows it.
 - No glossary and no tooltips on lore terms; names link to player, team and gear pages.
@@ -143,8 +143,8 @@ Saturday's Audit and Sunday's Reveal for the whole league, built from the design
 
 One team's identity, lineup and season stats. Redesigned to the Diamond Accords design (themed).
 
-- **Header panel:** the team code on the team's colour, the name, league and division (links to that league's standings) and home park; tiles for the win-loss record, division place, current streak (from the standings) and run differential.
-- **Lineup and Stats views** (`?tab=`), and the **season picker** (`?season=`, shown when there is more than one season).
+- **Header panel:** the team code on the team's colour, the name with its crowns beside it, the team ability tags, league and division (links to that league's standings) and home park; tiles for the win-loss record, division place, current streak (from the standings), run differential, Titles and All-time record (the last two full width on phones).
+- **Lineup, Stats and History views** (`?tab=`), and the **season picker** (`?season=`, shown when there is more than one season).
 - **Lineup view:**
   - **On the mound:** the team's pitcher: batting-order slot and position, name (links to the player page), hands and place in the order, Overall, Pitching and Batting rating bars against the league average, ability tags, the repertoire with each pitch's grade, and season tiles (W-L, ERA, SO, IP, WHIP, BB).
   - **Batting order:** the nine as cards (order, position, name, hands, Overall, Batting/Power/Running/Fielding bars, ability tags whose descriptions open on hover, focus or tap). On phones, a row per player that opens to the ratings, each ability's description and a Player page link.
@@ -152,7 +152,8 @@ One team's identity, lineup and season stats. Redesigned to the Diamond Accords 
 - **Stats view:**
   - **Batting:** a table in batting order (H, HR, RBI, R, SB, BB, AVG, OBP, OPS) with the team's totals; on phones, rows with AVG and OPS that open to the rest.
   - **Pitching:** the pitcher's season as tiles (W-L, ERA, WHIP, IP, SO, BB, H, ER, HR).
-- **Reading this page:** a glossary for each view, folded away behind "Show all" until opened.
+- **History view** (E23.3): every Reveal the team was in, newest first: a card per season ("Season 3 · 1st · 68-46", a Champion tag), then what it got in the Offseason page's wording (rare gear, the item and its changes, the Settlement, Standard gear, the team ability); a Hopper reset reads "Third crown. The Hopper calls." and "Nine new faces for the …". Read only when the tab opens; grey blocks while loading; "No offseason changes yet." when empty. No glossary on this view.
+- **Reading this page:** a glossary for the Lineup and Stats views, folded away behind "Show all" until opened.
 - **Loading, errors and not found:** a loading line, an error with Retry, and a themed "Team not found" panel.
 
 ---
@@ -162,10 +163,11 @@ One team's identity, lineup and season stats. Redesigned to the Diamond Accords 
 One player's profile and season (redesigned).
 
 - **Back link:** "← Back" to where they came from, or "← Leaders" on a direct visit. **Season picker** when there is more than one season.
-- **Header:** the position name and code with Overall on the team's colour; name with nickname; team badge and link, positions, bats/throws; four season tiles (AVG, OPS, H, SB for batters; ERA, SO, W-L, WHIP for pitchers).
+- **Header:** the position name and code with Overall on the team's colour; name with nickname; team badge and link ("In the Hopper" instead for a player in the Hopper's pool), positions, bats/throws; four season tiles (AVG, OPS, H, SB for batters; ERA, SO, W-L, WHIP for pitchers).
 - **Ratings:** one row per visible rating (a pitcher's Pitching second): what it covers, a bar against the league average of 50, a verdict (Great … Poor) and the number. No radar chart any more.
 - **Repertoire** (pitchers only): each pitch with what it is, a bar, verdict and grade.
 - **Abilities:** count, then each ability's name, when it applies (At bat, Pitching, Fielding, Baserunning) and description; beside the ratings, or in their own row of boxes on wider screens when there are more than 4 (7 for a pitcher). "No special abilities" when none.
+- **History** (E23.3): one line per offseason change, gear move and Hopper event, oldest first ("Season 2: Remedial Batting Clinic, Contact +5", "Season 2: Capsule Gift, forgets Night Owl", "Season 1: entered the Hopper from the …", "Season 2: back from the Hopper with the …"); gear lines link to the piece. Not shown when there is nothing to list.
 - **Season stats:** rate tiles (AVG/OBP/SLG/OPS or ERA/WHIP/K9/W-L) and count tiles, with games and plate appearances (or starts and innings). Pitchers show pitching first.
 - **Game log:** cards (game day, result, home/away and opponent badge, the line and chips for extra events); good games are highlighted and poor ones dimmed. A form line ("Last 10: 15 for 35 (.429) · 3-game hit streak"). Pitchers switch between Pitching and Batting (`?log=`). "Load more" for older games.
 - **"Reading this page":** a glossary of the terms, folded away behind "Show all" until opened.

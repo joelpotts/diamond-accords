@@ -4,6 +4,7 @@ import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { APP_NAME } from '@/router'
 import { useTheme } from '@/composables/useTheme'
 import SelectField from '@/components/ds/SelectField.vue'
+import { useCurrentSeason } from '@/composables/useSeason'
 
 const links = [
   { to: '/', label: 'Live' },
@@ -22,6 +23,11 @@ const themeModel = computed({ get: () => themeId.value, set: (id: string) => set
 // own redesign, so a theme never leaves them unreadable.
 const route = useRoute()
 const redesigned = computed(() => route.meta.redesigned === true)
+
+// The current season's sky (E23.3), as text in the footer all season: the
+// same GET /seasons read as the season picker's.
+const { seasons, current } = useCurrentSeason()
+const sky = computed(() => seasons.data.value?.seasons.find((s) => s.id === current.value)?.sky)
 </script>
 
 <template>
@@ -118,6 +124,17 @@ const redesigned = computed(() => route.meta.redesigned === true)
       data-test="footer"
     >
       <span class="font-display text-text">{{ theme.org }}</span> · “{{ theme.slogan }}”
+      <template v-if="sky">
+        ·
+        <span class="inline-flex items-center gap-1.5" data-test="footer-sky">
+          <span
+            class="inline-block size-3 border border-line"
+            :style="{ backgroundColor: sky.color }"
+            aria-hidden="true"
+          />
+          Sky: {{ sky.name }}
+        </span>
+      </template>
     </footer>
   </div>
 </template>

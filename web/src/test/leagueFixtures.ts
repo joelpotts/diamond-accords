@@ -75,7 +75,19 @@ const row = (
   diff: w - l,
   streak,
   last10: Array.from({ length: w + l }, (_, k) => (k < w ? 'W' : 'L')),
-  teamAbilities: [],
+  // BCN has two crowns and an Underdog, OSL one crown (E23.3)
+  crowns: i === 0 ? 2 : i === 3 ? 1 : 0,
+  teamAbilities:
+    i === 0
+      ? [
+          {
+            id: 'underdog',
+            family: 'Underdog',
+            name: 'Underdog',
+            description: 'Every hitter gets a little lift when trailing late.',
+          },
+        ]
+      : [],
 })
 
 export const STANDINGS: StandingsDTO = {
@@ -158,6 +170,8 @@ export function leagueFetch(calls: string[] = [], days = 20) {
     statsSealed: false,
     gameDays: 20,
     currentGameDay: 3,
+    // the season's sky, chosen at the last Reveal (E23.3)
+    sky: { name: 'Warning-Light Red', color: '#C8102E' },
   }
   return async (u: string): Promise<Response> => {
     const url = new URL(u, 'http://x')

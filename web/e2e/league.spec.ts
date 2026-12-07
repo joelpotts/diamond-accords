@@ -182,6 +182,12 @@ test.describe('on a phone', () => {
     // Phones get the standings as rows that open, not the table.
     await page.goto('/standings')
     await expect(page.locator('table').first()).toBeHidden()
+    // E23.3: the crowns and the ability in the name line
+    const leader = page.locator('[data-team-row="t_1"]')
+    await expect(leader.getByTestId('crown-badge')).toHaveText('2 crowns')
+    await expect(leader).toContainText('Underdog')
+    await expect(page.getByTestId('footer-sky')).toHaveText('Sky: Warning-Light Red')
+    await noSideScroll(page)
     const row = page.locator('[data-team-row="t_2"]')
     await row.getByRole('button').click()
     await expect(row.getByText('Last 10 games · 1-1')).toBeVisible()
@@ -206,6 +212,8 @@ test.describe('on a phone', () => {
       gb: '-',
       streak: 'W1',
       last10: [],
+      crowns: 0,
+      teamAbilities: [],
     }))
     const records = ids.flatMap((a) =>
       ids.filter((b) => b !== a).map((b) => ({ team: a, opponent: b, w: 1, l: 1 })),
@@ -263,6 +271,20 @@ test.describe('on a desktop', () => {
     await noSideScroll(page)
     await link.click()
     await expect(page).toHaveURL('/teams/t_2')
+  })
+
+  test('E23.3: crowns and the team ability sit in the team cell; the footer has the sky', async ({
+    page,
+  }) => {
+    await page.goto('/standings')
+    const row = page.locator('table[data-division] tbody tr[data-team="t_1"]')
+    await expect(row.getByTestId('crown-badge')).toHaveAttribute('data-crowns', '2')
+    await expect(row.getByRole('link', { name: /, 2 crowns, Underdog, / })).toBeVisible()
+    // the ability tag sits above the row link: its description opens on hover
+    await row.getByTestId('team-ability').hover()
+    await expect(page.getByRole('tooltip')).toContainText('trailing late')
+    await expect(page.getByTestId('footer-sky')).toHaveText('Sky: Warning-Light Red')
+    await noSideScroll(page)
   })
 
   test('the leader cards sit three or more to a row', async ({ page }) => {
