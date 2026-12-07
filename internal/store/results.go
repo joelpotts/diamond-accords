@@ -115,3 +115,18 @@ func (s *Store) PreviousSeasonPlaces(ctx context.Context, season string) (p Plac
 	}
 	return p, true, nil
 }
+
+// AllTime is a team's record over its closed seasons (E23.3).
+type AllTime struct{ W, L, Seasons int }
+
+// TeamAllTime sums a team's wins and losses over the closed seasons
+// (season_results); zero for a team that hasn't finished one.
+func (s *Store) TeamAllTime(ctx context.Context, team string) (AllTime, error) {
+	var a AllTime
+	err := s.reader.QueryRowContext(ctx,
+		`SELECT COALESCE(SUM(w), 0), COALESCE(SUM(l), 0), COUNT(*) FROM season_results WHERE team_id = ?`, team).Scan(&a.W, &a.L, &a.Seasons)
+	if err != nil {
+		return AllTime{}, fmt.Errorf("store: all-time record of %s: %w", team, err)
+	}
+	return a, nil
+}

@@ -92,6 +92,11 @@ type TeamDetail struct {
 	Lineup       []LineupEntry `json:"lineup"`
 	// TeamAbilities are the team's abilities for the season (E21.3).
 	TeamAbilities []TeamAbilityDTO `json:"teamAbilities"`
+	// Crowns are the team's current crowns and Titles its championships
+	// ever; AllTime its record over closed seasons (E23.3).
+	Crowns  int        `json:"crowns"`
+	Titles  int        `json:"titles"`
+	AllTime AllTimeDTO `json:"allTime"`
 	// Grievances are the team's this season (E21.1): the one it filed and
 	// the one against it. Absent when the season has none.
 	Grievances *TeamGrievances `json:"grievances,omitempty"`
@@ -338,6 +343,9 @@ type SeasonDTO struct {
 	// UnsealsAt is the planned Audit, when known.
 	StatsSealed bool    `json:"statsSealed"`
 	UnsealsAt   *string `json:"unsealsAt,omitempty"`
+	// Sky is the season's sky (E23.3), chosen at the previous season's
+	// close; absent when there is none.
+	Sky *SkyDTO `json:"sky,omitempty"`
 }
 
 // SeasonDetail is GET /seasons/{id}: the season, how many game-days it has
@@ -364,8 +372,12 @@ func NewSeasonDTO(s store.SeasonInfo) SeasonDTO {
 		}
 	}
 	cfg, _ := json.Marshal(pub)
-	return SeasonDTO{ID: s.ID, Name: s.Name, Status: s.Status, StartsAt: s.StartsAt, EndsAt: s.EndsAt, Config: cfg, Number: s.Number,
+	out := SeasonDTO{ID: s.ID, Name: s.Name, Status: s.Status, StartsAt: s.StartsAt, EndsAt: s.EndsAt, Config: cfg, Number: s.Number,
 		StatsSealed: s.StatsSealed, UnsealsAt: s.UnsealsAt}
+	if s.Sky != nil {
+		out.Sky = &SkyDTO{Name: s.Sky.Name, Color: s.Sky.Hex}
+	}
+	return out
 }
 
 // ScheduleGame is a game of a season's schedule.
@@ -407,6 +419,8 @@ type StandingsRow struct {
 	Diff   *int     `json:"diff,omitempty"`
 	Streak string   `json:"streak"` // "W3", "L2", or ""
 	Last10 []string `json:"last10"`
+	// Crowns are the team's current crowns (E18.2; shown by E23.3).
+	Crowns int `json:"crowns"`
 	// TeamAbilities are the team's abilities for the season (E21.3).
 	TeamAbilities []TeamAbilityDTO `json:"teamAbilities"`
 	// Grievance is the team's own filing this season (E21.1); absent when
@@ -447,6 +461,8 @@ type StandingsOptions struct {
 	TeamNames     map[string]string
 	// Grievances are the season's (E21.1): each row shows its own filing.
 	Grievances []store.GrievanceRow
+	// Honours are every team's crowns and titles, by team ID (E23.3).
+	Honours map[string]store.Honours
 }
 
 // HeadToHeadOf is the store's pair records as a standings.HeadToHead.
@@ -549,6 +565,7 @@ func NewStandings(season string, rows []store.StandingRow, opts StandingsOptions
 				row.Last10 = []string{}
 			}
 			row.TeamAbilities = TeamAbilityBadges(opts.TeamAbilities, r.Team.ID, opts.TeamNames)
+			row.Crowns = opts.Honours[r.Team.ID].Crowns
 			for _, gr := range opts.Grievances {
 				if gr.Plaintiff.ID == r.Team.ID {
 					s := NewGrievance(gr)
@@ -601,4 +618,17 @@ func orderDivision(rows []store.StandingRow, h2h standings.HeadToHead) []store.S
 		out = append(out, byID[p.ID])
 	}
 	return out
+}
+
+// AllTimeDTO is a team's record over its closed seasons.
+type AllTimeDTO struct {
+	W       int    `json:"w"`
+	L       int    `json:"l"`
+	Pct     string `json:"pct"`
+	Seasons int    `json:"seasons"`
+}
+
+// NewAllTime converts a store.AllTime.
+func NewAllTime(a store.AllTime) AllTimeDTO {
+	return AllTimeDTO{W: a.W, L: a.L, Pct: pct(a.W, a.L), Seasons: a.Seasons}
 }

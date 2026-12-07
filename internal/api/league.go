@@ -36,6 +36,11 @@ type LeagueReader interface {
 	PlayerGameLog(ctx context.Context, player, season string, limit, offset int) ([]store.GameLogRow, int, error)
 	PlayerCareer(ctx context.Context, player string) ([]store.CareerRow, error)
 	AdminAttributes(ctx context.Context, id string) (store.AdminAttributes, error)
+	// TeamHonours, TeamAllTime and SeasonResults are the persistent
+	// league's history (E18.2; read by E23.3).
+	TeamHonours(ctx context.Context) (map[string]store.Honours, error)
+	TeamAllTime(ctx context.Context, team string) (store.AllTime, error)
+	SeasonResults(ctx context.Context, season string) ([]store.SeasonResult, error)
 }
 
 var _ LeagueReader = (*store.Store)(nil)
@@ -158,10 +163,21 @@ func (s *server) getTeam(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	honours, err := s.deps.League.TeamHonours(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	allTime, err := s.deps.League.TeamAllTime(r.Context(), tp.ID)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	out := dto.TeamDetail{
 		TeamSummary: dto.TeamSummary{TeamRef: dto.NewTeamRef(tp.TeamRef), League: tp.LeagueID, Division: tp.DivisionID},
 		Park:        tp.Park, Season: season, Lineup: []dto.LineupEntry{},
 		Sealed: sealed, UnsealsAt: unsealsAt, TeamAbilities: dto.TeamAbilityBadges(grants, tp.ID, names),
+		Crowns: honours[tp.ID].Crowns, Titles: honours[tp.ID].Titles, AllTime: dto.NewAllTime(allTime),
 	}
 	if !sealed {
 		bt, pt, err := s.deps.League.TeamSeasonLines(r.Context(), tp.ID, season)
@@ -529,9 +545,15 @@ func (s *server) getStandings(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	honours, err := s.deps.League.TeamHonours(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	s.cached(w, 15)
 	httpx.WriteJSON(w, http.StatusOK, dto.NewStandings(season, rows,
-		dto.StandingsOptions{Sealed: sealed, UnsealsAt: unsealsAt, H2H: dto.HeadToHeadOf(recs), TeamAbilities: grants, TeamNames: names, Grievances: grievances}))
+		dto.StandingsOptions{Sealed: sealed, UnsealsAt: unsealsAt, H2H: dto.HeadToHeadOf(recs), TeamAbilities: grants, TeamNames: names,
+			Grievances: grievances, Honours: honours}))
 }
 
 // getGrievances is the season's Grievances with their series (E21.1):

@@ -57,7 +57,7 @@ func TestTeamAbilityBadges(t *testing.T) {
 				delete(r, "rs")
 				delete(r, "ra")
 				delete(r, "diff")
-				if got := keys(r); got != "gb,l,last10,pct,streak,team,teamAbilities,w" {
+				if got := keys(r); got != "crowns,gb,l,last10,pct,streak,team,teamAbilities,w" {
 					t.Errorf("standings row keys %s", got)
 				}
 				if r["team"].(map[string]any)["id"] == e.teams[1] {

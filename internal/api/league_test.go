@@ -566,7 +566,7 @@ func TestLeagueResponseKeys(t *testing.T) {
 	team := getJSON[dto.TeamDetail](t, e, "/api/v1/teams/"+e.teams[0])
 	tm := raw(t, e, "/api/v1/teams/"+e.teams[0])
 	delete(tm, "divisionName") // only a named division
-	if got := keys(tm); got != "abbrev,city,colors,division,divisionRank,id,league,leagueName,lineup,name,park,pitcherId,record,season,stats,teamAbilities" {
+	if got := keys(tm); got != "abbrev,allTime,city,colors,crowns,division,divisionRank,id,league,leagueName,lineup,name,park,pitcherId,record,season,stats,teamAbilities,titles" {
 		t.Errorf("team keys %s", got)
 	}
 	player := tm["lineup"].([]any)[0].(map[string]any)
@@ -696,7 +696,7 @@ func TestSealedSeason(t *testing.T) {
 
 	tm := raw(t, e, "/api/v1/teams/"+team)
 	delete(tm, "divisionName") // only a named division
-	if got := keys(tm); got != "abbrev,city,colors,division,divisionRank,id,league,leagueName,lineup,name,park,pitcherId,record,sealed,season,teamAbilities,unsealsAt" {
+	if got := keys(tm); got != "abbrev,allTime,city,colors,crowns,division,divisionRank,id,league,leagueName,lineup,name,park,pitcherId,record,sealed,season,teamAbilities,titles,unsealsAt" {
 		t.Errorf("sealed team keys %s", got)
 	}
 	if tm["sealed"] != true || tm["stats"] != nil || tm["record"] == nil || tm["divisionRank"] == nil {
