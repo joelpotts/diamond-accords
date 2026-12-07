@@ -24,9 +24,13 @@ var e192 = []string{
 	"gene_polish", "patch_notes_v2",
 }
 
+// e223 are E22.3's run-prevention items: offense tags, pitching or
+// fielding raises.
+var e223 = []string{"moonshot_insurance", "strike_zone_firmware", "ground_ball_bootcamp"}
+
 func TestE192ItemsShip(t *testing.T) {
 	r := repoRegistry(t)
-	for _, id := range e192 {
+	for _, id := range append(slices.Clone(e192), e223...) {
 		it, ok := r.Get(id)
 		if !ok {
 			t.Errorf("%s missing", id)
@@ -37,8 +41,51 @@ func TestE192ItemsShip(t *testing.T) {
 			t.Errorf("%s: %+v", id, m)
 		}
 	}
-	if got, want := len(r.IDs()), len(e192)+len(e193)+len(e194)+len(e195)+len(e202)+len(e212); got != want {
+	if got, want := len(r.IDs()), len(e192)+len(e193)+len(e194)+len(e195)+len(e202)+len(e212)+len(e223); got != want {
 		t.Errorf("%d items in the registry, want %d", got, want)
+	}
+}
+
+// E22.3's items sit behind the common offense tags and raise only the
+// pitching or the fielding: on 20 seeds of a 6-team league, every raise
+// they make is to a Pitching or Fielding attribute, the pitching ones to
+// the lineup's pitcher.
+func TestE223ItemsRaiseRunPrevention(t *testing.T) {
+	r := repoRegistry(t)
+	offense := []string{"power", "contact", "eye", "clutch"}
+	for _, id := range e223 {
+		it, ok := r.Get(id)
+		if !ok {
+			t.Fatalf("%s missing", id)
+		}
+		if !slices.ContainsFunc(it.Meta().Tags, func(tag string) bool { return slices.Contains(offense, tag) }) {
+			t.Errorf("%s: tags %v, want an offense tag", id, it.Meta().Tags)
+		}
+		raised := 0
+		for seed := range uint64(20) {
+			c := offseasontest.Context(t, seed, 6)
+			for _, team := range c.League.Teams {
+				pitcher := team.Pitcher()
+				for _, ch := range offseasontest.Apply(t, c, it, team.ID) {
+					for key, v := range ch.After.Attrs {
+						def, _ := domain.AttrByKey(key)
+						if v <= ch.Before.Attrs[key] {
+							continue
+						}
+						raised++
+						switch {
+						case def.Group == domain.GroupPitching && ch.PlayerID == pitcher:
+						case def.Group == domain.GroupFielding && ch.PlayerID != pitcher:
+						default:
+							t.Errorf("%s seed %d: %s raised on %s (pitcher %s)", id, seed, key, ch.PlayerID, pitcher)
+						}
+					}
+				}
+			}
+		}
+		if raised == 0 {
+			t.Errorf("%s never raised anything", id)
+		}
 	}
 }
 

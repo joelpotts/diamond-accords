@@ -203,6 +203,9 @@ Every problem is reported as `file:line id: message`: unknown keys (top level, `
 | Batting Cage Arcade Pass | upgrade | two random players | Contact +3, Gap +3 | contact, power |
 | Deep Core Sample | upgrade | the most warning-track flyouts, else random | Power +6 | power |
 | Framing Seminar | upgrade | the catcher | Framing +5, Blocking +3 | pitching, defense |
+| Moonshot Insurance *(E22.3)* | upgrade | the pitcher | Movement +3, Velocity +2 | power, pitching |
+| Strike-Zone Firmware *(E22.3)* | upgrade | the pitcher | Control +3, Movement +2 | contact, eye, control |
+| Ground Ball Bootcamp *(E22.3)* | upgrade | the two position players with the lowest Range | Range +4, Reaction +3 | contact, defense, underdog |
 | Gene Polish (code) | upgrade | a random player | +3 to their three lowest attributes (no platoon; Composure only for the pitcher; Leadership/Stamina/Durability only with a scaling ability) | underdog, oddity |
 | Patch Notes v2.0 (code) | upgrade | a random player | +2 to every attribute of one random group (Hitting, Running, Fielding or Pitching; the group is recorded) | team, oddity |
 | Team-Building Retreat | team | everyone; the pitcher | Clutch +2; Composure +3 | team, composure |
@@ -210,7 +213,7 @@ Every problem is reported as `file:line id: message`: unknown keys (top level, `
 | Commuter Rail Pass | team | everyone | BaseRunning +2 | speed, team |
 | The Pep Talk Hologram | team | everyone; the Leadership-ability holder with the most Leadership | Clutch +2; Leadership +6 | team, clutch |
 
-Until E24.1 and E24.3 land, the Clutch and Consistency raises do nothing on the field.
+Until E24.1 and E24.3 land, the Clutch and Consistency raises do nothing on the field. The three E22.3 items carry offense tags on purpose: the category pool's tags are mostly offensive, so without them a team's candidates were mostly hitting raises and the league's scoring climbed season after season ([calibration.md](calibration.md#balancing-the-item-pool-e223-2026-12-07)).
 
 ### Ability perks (E19.3)
 
