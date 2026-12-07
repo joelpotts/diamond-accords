@@ -5,6 +5,7 @@ const pages = [
   { link: 'Standings', path: '/standings', heading: 'Standings' },
   { link: 'Leaders', path: '/leaders', heading: 'Leaders' },
   { link: 'Offseason', path: '/offseason', heading: 'Offseason' },
+  { link: 'History', path: '/history', heading: 'History' },
   { link: 'Admin', path: '/admin', heading: 'Admin' },
   { link: 'Live', path: '/', heading: 'Live' },
 ]

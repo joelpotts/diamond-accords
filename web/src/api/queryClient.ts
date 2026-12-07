@@ -31,6 +31,7 @@ export const qk = {
   teams: () => ['teams'] as const,
   team: (id: string) => ['teams', id] as const,
   player: (id: string) => ['players', id] as const,
+  history: () => ['history'] as const,
   teamHistory: (id: string) => ['teams', id, 'history'] as const,
   playerHistory: (id: string) => ['players', id, 'history'] as const,
   gear: (serial: string) => ['gear', serial] as const,

@@ -12,6 +12,7 @@ const links = [
   { to: '/standings', label: 'Standings' },
   { to: '/leaders', label: 'Leaders' },
   { to: '/offseason', label: 'Offseason' },
+  { to: '/history', label: 'History' },
   { to: '/admin', label: 'Admin' },
 ]
 
@@ -41,7 +42,7 @@ const sky = computed(() => seasons.data.value?.seasons.find((s) => s.id === curr
 
     <header class="border-b-3 border-line bg-surface">
       <div
-        class="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-9 gap-y-1.5 px-4 pt-2.5 md:px-6 md:py-3.5"
+        class="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-9 gap-y-1.5 lg:gap-x-6 px-4 pt-2.5 md:px-6 md:py-3.5"
       >
         <RouterLink
           to="/"
@@ -82,11 +83,11 @@ const sky = computed(() => seasons.data.value?.seasons.find((s) => s.id === curr
           aria-label="Main"
           class="-mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 pb-2.5 md:mx-0 md:w-auto md:flex-1 md:overflow-visible md:p-0"
         >
-          <ul class="flex gap-1 whitespace-nowrap md:flex-wrap md:gap-1.5">
+          <ul class="flex gap-1 whitespace-nowrap md:flex-wrap">
             <li v-for="link in links" :key="link.to" class="focus-ring-wrap shrink-0">
               <RouterLink
                 :to="link.to"
-                class="flex min-h-11 items-center px-3 text-[15px] font-semibold tracking-[0.06em] text-muted uppercase no-underline md:px-3 md:text-base aria-[current=page]:cut-md aria-[current=page]:bg-accent aria-[current=page]:font-bold aria-[current=page]:text-on-accent"
+                class="flex min-h-11 items-center px-3 text-[15px] font-semibold tracking-[0.06em] text-muted uppercase no-underline md:px-2 md:text-base aria-[current=page]:cut-md aria-[current=page]:bg-accent aria-[current=page]:font-bold aria-[current=page]:text-on-accent"
               >
                 {{ link.label }}
               </RouterLink>

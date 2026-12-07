@@ -9,7 +9,7 @@ A list of every page in the current frontend and the features on each one, as a 
 The frame around every page.
 
 - **Site title** "Baseball Sim" with the diamond mark, which links to the Live page.
-- **Main navigation:** Live, Schedule, Standings, Leaders, Offseason, Admin. On phones it scrolls sideways under the title row.
+- **Main navigation:** Live, Schedule, Standings, Leaders, Offseason, History, Admin (one row at 1280 px, even with the live status showing). On phones it scrolls sideways under the title row.
 - **Theme picker:** one colour theme per corpo (Accord Arcade, OmniDyne, Synthexa, NovaCast, Aurelian, Gulp, Helios), remembered in the browser.
 - **Footer:** the chosen theme's corpo name and slogan, then the current season's sky ("Sky: Warning-Light Red" with a small swatch) when the season has one (E23.3).
 - **Connection status:** shows Live, Connecting… or Reconnecting… for the live feed.
@@ -136,6 +136,20 @@ Saturday's Audit and Sunday's Reveal for the whole league, built from the design
 - **Reveal:** next season's sky (a swatch and "Next season's sky: …"), then a card per team from last place to the champion: Custom and Prototype gear first (rarity tag and "A CUSTOM PIECE: …"), the item ("Drawn from: …" and a line per change), the Settlement, Standard gear lines, the team ability for next season; a team the Hopper takes reads "No item this week. The Hopper calls.". **The Hopper** last: the nine who left and the nine who arrived, "From the Hopper" tags and "FROM THE HOPPER: … last seen with the … in Season N." lines.
 - **Empty state:** "No offseason yet", with the Audit's time when the cycle knows it.
 - No glossary and no tooltips on lore terms; names link to player, team and gear pages.
+
+---
+
+## History (`/history`) — redesigned (E23.2)
+
+The league's past in one place, built from the design-system components (no design of its own yet).
+
+- **Title and summary:** "History" with "6 seasons · 1 Hopper reset". Only seasons whose Audit is out.
+- **Champions:** a row per season, newest first: Season N, the champion (badge, name linking to the team in that season, W-L, its crowns after the close), the runner-up, last place, and the sky the champion chose (a swatch and its name, once the Reveal announced it; "–" before). A season whose Reveal sent a team to the Hopper has a "Hopper: <team>" tag. Phones: a card per season.
+- **Teams:** every team's titles, crowns, all-time W-L (and %), seasons, last places and its Hopper seasons ("Season 3" tags). The headers sort it (titles, most first, by default). Phones: a row per team (crowns, titles) that opens to the rest and a Team page link.
+- **Records:** seven tiles (best and worst record, most titles, most last-place finishes, most runs and fewest runs allowed in a season, biggest title margin), each with its team and, for one season's record, the season.
+- **The Hopper:** one line per reset, newest first ("Season 3: Barcelona Comets · 2 returns", linking to the team's History tab), then "In the Hopper: 17".
+- **Empty league:** "No seasons completed yet", with a link to the standings.
+- No glossary and no tooltips on lore terms.
 
 ---
 
