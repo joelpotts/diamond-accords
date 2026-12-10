@@ -1,12 +1,12 @@
 ---
 name: feature-development
-description: Implement a backlog story from stories/ (e.g. E11.4 or stories/E11-04-scheduler-service.md) end to end in this repo - on a feature branch with Conventional Commits, following the project's Go and Vue conventions, validated with the same checks as CI (tests, race, lint, sqlc, determinism, golden files, calibration), with the story, docs and backlog updated. Also covers writing a new story for the backlog. Use when the user asks to "implement E11.4", "build this story", "do the next story", "write a story for X", or similar. Not for writing a tutorial the user types themselves (that is story-to-guide).
+description: Implement a backlog story from stories/ (e.g. E11.4 or stories/E11-04-scheduler-service.md) end to end in this repo - on a feature branch with Conventional Commits, following the project's Go and Vue conventions, validated with the project's local checks (tests, race, lint, sqlc, determinism, golden files, calibration), with the story, docs and backlog updated. Also covers writing a new story for the backlog. Use when the user asks to "implement E11.4", "build this story", "do the next story", "write a story for X", or similar. Not for writing a tutorial the user types themselves (that is story-to-guide).
 argument-hint: <story file or ID, e.g. E11-04 or stories/E11-04-...md>
 ---
 
 # Implement a story
 
-You implement one story completely: code, tests, docs and backlog bookkeeping, verified with the same checks CI runs. The user reviews the result; they don't type it.
+You implement one story completely: code, tests, docs and backlog bookkeeping, verified with the project's local checks (there is no hosted CI). The user reviews the result; they don't type it.
 
 ## 1. Understand the story before writing code
 
@@ -65,7 +65,7 @@ Refs: E11.4
 Co-Authored-By: <the attribution line the session gives you>
 ```
 
-- **Types:** `feat` (new behaviour), `fix` (bug), `refactor` (no behaviour change), `perf`, `test` (tests only), `docs` (docs/stories only), `build` (Makefile, Docker, deps), `ci` (workflows), `chore` (other housekeeping), `style` (formatting only).
+- **Types:** `feat` (new behaviour), `fix` (bug), `refactor` (no behaviour change), `perf`, `test` (tests only), `docs` (docs/stories only), `build` (Makefile, Docker, deps), `chore` (other housekeeping), `style` (formatting only).
 - **Scope:** the package or area: `league`, `schedule`, `engine`, `gen`, `store`, `api`, `narration`, `realtime`, `runner`, `simcli`, `web`, `live-board`, `stories`, ... Keep it short.
 - **Breaking changes:** `feat(league)!: ...` plus a `BREAKING CHANGE:` footer (e.g. a config key removed, an API field renamed, a stored format changed).
 - Small, coherent commits that **each build and pass tests**. Typical: `feat(api): ...`, then `feat(web): ...`, then `docs(stories): mark E12.4 done`. If goldens depend on two changes at once (say generator names and narration templates), keep both in one commit rather than leave a red commit.
@@ -125,7 +125,7 @@ go vet ./...
 go build ./...
 go test ./... -count=1         # full suite, includes slow tests (over 10 minutes: run it in the background)
 go test -race -short -count=1 ./...
-make lint                      # golangci-lint (purity rules) + web lint + prettier check, as CI
+make lint                      # golangci-lint (purity rules) + web lint + prettier check
 ```
 
 - **The full suite takes over 10 minutes** (more after a story adds big property tests): start it with `run_in_background` and wait for the notification, rather than a foreground command that hits the 10-minute tool limit.
@@ -136,9 +136,9 @@ make lint                      # golangci-lint (purity rules) + web lint + prett
 
 | Area | Run | Notes |
 |---|---|---|
-| `queries/`, `migrations/` | `make sqlc`, then `make sqlc-check` | CI fails on a stale `internal/store/db`. |
+| `queries/`, `migrations/` | `make sqlc`, then `make sqlc-check` | Fails on a stale `internal/store/db`. |
 | `internal/engine/**`, `config/sim.yaml`, hooks, abilities, flavor | `go test ./internal/engine/... -run 'Determinism|Golden|Invariants' -count=1` | Same seed, same game; 10,000 random games with invariant checks. |
-| Anything that changes how games play | `make calibrate-smoke` (CI gate: 2,000 games, seed 20260101); `make calibrate` (20,000) for the full report | Never change the seed to get a pass. |
+| Anything that changes how games play | `make calibrate-smoke` (the gate: 2,000 games, seed 20260101); `make calibrate` (20,000) for the full report | Never change the seed to get a pass. |
 | Something that must **not** change play | Compare `calibrate-smoke` with `main`'s: `git worktree add <scratchpad>/main-wt main`, run the same command in both, `diff` the tables, `git worktree remove --force` | "Passes" isn't "unchanged"; identical output is. |
 | Engine behaviour on purpose | The checklist "Changing how games play" below | Bump `engine.CodeVersion` if code (not just `sim.yaml`) changed play. |
 | Generated names or other text in events | engine and narration goldens, plus `go test ./internal/games -run TestWebFixture -update` (regenerates `web/src/test/fixtures/game.ndjson`, which the web replay tests use) | See "Reviewing golden diffs" below. |
@@ -149,7 +149,7 @@ make lint                      # golangci-lint (purity rules) + web lint + prett
 | Golden files elsewhere | `go test ./<pkg> -run Golden -update` | Review the diff before keeping it. |
 | A single game | `go run ./cmd/simcli game --seed 42 --box` | Every failure names a seed to reproduce. |
 | Season / schedule | `go run ./cmd/simcli schedule --seed 7` | Balance, streaks, matchups. |
-| `web/` | `npm --prefix web run type-check`, `test:unit -- --run`, `check:lint`, `check:format`, `build-only`, `test:e2e` | The same as CI's web job. |
+| `web/` | `npm --prefix web run type-check`, `test:unit -- --run`, `check:lint`, `check:format`, `build-only`, `test:e2e` | The full web check. |
 | UI behaviour | Look at the page (below) | Don't just trust the tests. |
 | SSE / realtime | `go test ./internal/realtime ./internal/api -count=1` | |
 | Docker / deploy | `docker build -f deploy/Dockerfile.server .` | Catches language features newer than Go 1.23. |

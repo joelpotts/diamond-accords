@@ -20,7 +20,7 @@ make cycle   # the weekly cycle in half an hour: the 6-team dev league, /admin s
 make test    # Go + Vitest
 make sim     # play one narrated game in the terminal, with a box score
 make generate  # after changing internal/engine/events: regenerates docs/events.md and web/src/types/events.ts
-make lint    # the same lint and format checks as CI
+make lint    # lint and format checks
 make loadtest  # 500 Live + 100 game stream viewers against 15 live games for 10 minutes (E5.6)
 ```
 
@@ -157,18 +157,14 @@ An invalid configuration stops the process with one error listing every problem.
 - `web/` — Vue 3 + Vite + TypeScript app (see [web/README.md](web/README.md))
 - `docs/`, `deploy/` — documentation and [ADRs](docs/adr/README.md); Dockerfile, Compose stack, proxy samples
 
-## How CI works
+## Checks
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`:
+There is no hosted CI. Run the checks locally before merging:
 
-- **go**: build, vet, golangci-lint (`.golangci.yml`, including the `engine-purity` rules: nothing in `internal/engine` may do I/O, read the clock, use global randomness or import server-side packages), `sqlc diff`, tests with the race detector, the determinism/golden/invariant suites, and the full test suite.
-- **web**: lint and format checks (no autofix), `vue-tsc`, Vitest, production build, Playwright smoke tests (Chromium).
-- **docker**: builds `deploy/Dockerfile.server`.
-- **calibration-smoke** (E13.3): `simcli calibrate` over 2,000 games on a fixed seed must pass `config/calibration.yaml`; the report table is in the job summary and `calibration.json` is attached. `make calibrate-smoke` reproduces it. See [docs/calibration.md](docs/calibration.md).
-- **ci**: passes only when all four pass. This is the check to require.
+- `make lint`: golangci-lint (`.golangci.yml`, including the `engine-purity` rules: nothing in `internal/engine` may do I/O, read the clock, use global randomness or import server-side packages), web lint and the format check (no autofix).
+- `make test`: the Go and web unit tests. `go test -race -short ./...` adds the race detector; `npm --prefix web run test:e2e` runs the Playwright smoke tests.
+- `make sqlc-check`: the generated `internal/store/db` matches `queries/` and `migrations/`.
+- `make calibrate-smoke` (E13.3): `simcli calibrate` over 2,000 games on a fixed seed must pass `config/calibration.yaml`. `make calibrate` runs the full 20,000. See [docs/calibration.md](docs/calibration.md).
+- `make seasons-smoke` (E22.2): ten seasons with the full offseason must pass `config/multiseason.yaml`. `make seasons` runs twenty.
 
-`.github/workflows/calibration-nightly.yml` runs the full 20,000-game calibration every night (and on demand from the Actions tab) and opens or updates an issue labelled `calibration` when it fails.
-
-`make lint` and `make test` run the same checks locally. See [docs/testing.md](docs/testing.md) for the engine suites and golden files.
-
-**Branch protection (one-time setup, needs repo admin):** in GitHub, Settings → Branches → add a rule for `main`: require a pull request, require status checks to pass, and select the **ci** check (it covers go, web, docker and calibration-smoke).
+See [docs/testing.md](docs/testing.md) for the engine suites and golden files.
