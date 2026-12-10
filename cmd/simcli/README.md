@@ -319,7 +319,7 @@ simcli calibrate [flags]
 | `--fail-on-tolerance` | off | Exit 1 if any metric fails. |
 | `--set key=value` | none | Override a `sim.yaml` key in memory, repeatable (E13.2): `--set pitch.zoneRate.base=0.48`, `--set bip.outcomes[16].hr=0.3`, `--set bip.battedBall.quality.barrelLA=[25,31]`. The values go through the same parsing and checks as the file, so the reported engine version is what the edited file would give. The header and the JSON (`overrides`) list them. |
 | `--sweep key=from:to:step` | none | One run per value (2,000 games each unless `--games` is given, no extremes), one row per value with every metric: `!` fails, `~` warns. Combine with `--set`. |
-| `--format` | `text` | `text` or `markdown` (a table for CI summaries and docs). |
+| `--format` | `text` | `text` or `markdown` (a table for docs). |
 | `--from file.json` | none | With `--format markdown`, render a saved `--json` report instead of running games. |
 
 ```
@@ -433,7 +433,7 @@ Use `--mode average` here so player randomness doesn't hide the effect. A bad va
 | `1` | Runtime error: bad config or content, or an engine error. |
 | `2` | Usage error: unknown command, bad flag, `--away` equal to `--home`, and so on. |
 
-`calibrate` and `seasons` have their own codes for CI: 1 means a metric failed with `--fail-on-tolerance` (or the gate failed with `--fail-on-gate`), and an engine error exits 2 ([simcli calibrate](#simcli-calibrate), [simcli seasons](#simcli-seasons)).
+`calibrate` and `seasons` have their own codes for scripts: 1 means a metric failed with `--fail-on-tolerance` (or the gate failed with `--fail-on-gate`), and an engine error exits 2 ([simcli calibrate](#simcli-calibrate), [simcli seasons](#simcli-seasons)).
 
 If the engine fails mid-game, simcli prints the seed to reproduce it and the last event before the failure:
 
@@ -533,7 +533,7 @@ It seeds a new temporary SQLite database from the league file and runs the serve
 | `--gate` | `config/multiseason.yaml` | The gate file. |
 | `--targets` | `config/calibration.yaml` | Shown as a reference column only: a generated league isn't expected to hit the all-average targets. |
 | `--json` | none | Also write the report as JSON. Same flags, same JSON, apart from `elapsedMs`. |
-| `--format` | `text` | `text` or `markdown` (the CI summary). |
+| `--format` | `text` | `text` or `markdown` (a table). |
 | `--from file.json` | none | With `--format markdown`, render a saved `--json` report without running. |
 | `--fail-on-gate` | off | Exit 1 if the gate fails. |
 | `--keep-db path` | none | Keep the run's database at `path` (it must not exist yet), to look at with `sqlite3`. |
@@ -542,7 +542,7 @@ The text report has a header line, a table of seasons (champion, offense, spread
 
 ```sh
 make seasons          # 20 seasons, about 2.5 minutes
-make seasons-smoke    # the CI gate: 10 seasons, seed 20260101
+make seasons-smoke    # the gate: 10 seasons, seed 20260101
 go run ./cmd/simcli seasons --n 3 --league config/league.dev.yaml --season-config <(echo 'gamesPerTeam: 10')
 ```
 

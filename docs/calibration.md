@@ -1,6 +1,6 @@
 # Calibration
 
-The engine should play realistic baseball when everyone is average: an all-average league (every attribute 50, neutral parks, no abilities) has to hit MLB-like rates (plan section 17). `simcli calibrate` measures that (E13.1), `config/sim.yaml` holds the constants that move it (E13.2), and CI checks it on every pull request (E13.3).
+The engine should play realistic baseball when everyone is average: an all-average league (every attribute 50, neutral parks, no abilities) has to hit MLB-like rates (plan section 17). `simcli calibrate` measures that (E13.1), `config/sim.yaml` holds the constants that move it (E13.2), and `make calibrate-smoke` is the gate to run before merging (E13.3).
 
 - **Targets:** `config/calibration.yaml`. Each metric has a target (or a range), a fail tolerance and a warn band. They're a product decision, not engine constants: editing them doesn't change the engine version.
 - **Constants:** `config/sim.yaml`. Any change changes the engine version, so golden files change with it.
@@ -8,18 +8,18 @@ The engine should play realistic baseball when everyone is average: an all-avera
 
 ```sh
 make calibrate          # 20,000 games, seed 1: the number to quote
-make calibrate-smoke    # exactly the CI gate: 2,000 games, seed 20260101, --fail-on-tolerance
+make calibrate-smoke    # the gate: 2,000 games, seed 20260101, --fail-on-tolerance
 ```
 
-## The CI gate (E13.3)
+## The gate (E13.3)
 
-The `calibration-smoke` job in `.github/workflows/ci.yml` runs
+`make calibrate-smoke` runs
 
 ```sh
-simcli calibrate --games 2000 --seed 20260101 --workers 0 --json calibration.json --fail-on-tolerance
+simcli calibrate --games 2000 --seed 20260101 --fail-on-tolerance
 ```
 
-then writes the report table to the job summary, attaches `calibration.json` as an artifact, and checks `jq -e '.pass' calibration.json` (it doesn't rely on the exit code alone). The aggregate `ci` check needs it, so it's required wherever `ci` is (README, branch protection). It takes a few seconds after the build.
+There is no hosted CI (the GitHub Actions jobs were removed 2026-12-10), so run it before merging any change that moves how games play. It takes a few seconds after the build. Add `--json calibration.json` for the report file, and `--format markdown --from calibration.json` to print it as a table.
 
 The seed is fixed, so the result is the same on every run (for any number of workers) and only changes when the engine or `sim.yaml` does. That's exactly what the gate is for.
 
@@ -28,7 +28,7 @@ The seed is fixed, so the result is the same on every run (for any number of wor
 2. If your change was meant to move the numbers, **re-tune** (below) and update this page's changelog, or **justify a target change** in `config/calibration.yaml` with the reason here.
 3. **Never change the seed** to make it pass. A seed that passes by luck hides a real drift.
 
-`.github/workflows/calibration-nightly.yml` runs the full 20,000 games at the same seed every night and from the Actions tab (`workflow_dispatch`). When it fails it opens an issue labelled `calibration`, or comments on the open one, with the table and a link to the run.
+For a bigger sample at the same seed: `go run ./cmd/simcli calibrate --games 20000 --seed 20260101 --fail-on-tolerance`.
 
 ## Abilities (E13.4)
 
@@ -108,7 +108,7 @@ That's the fully random generation, not the constants: each team has one pitcher
 
 ```sh
 make seasons          # 20 seasons, about 2.5 minutes on an M1
-make seasons-smoke    # the CI gate (multiseason-smoke): 10 seasons, seed 20260101
+make seasons-smoke    # the gate: 10 seasons, seed 20260101
 go run ./cmd/simcli seasons --n 20 --offseason off --seed 2    # the baseline at another seed
 ```
 

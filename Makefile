@@ -3,7 +3,7 @@
 # sqlc is a build tool, run at a pinned version with `go run pkg@version`
 # so it never adds dependencies (or a newer go directive) to go.mod.
 SQLC_VERSION := v1.31.1
-# golangci-lint, pinned like sqlc; keep in step with .github/workflows/ci.yml.
+# golangci-lint, pinned like sqlc.
 GOLANGCI_VERSION := v2.15.0
 GOLANGCI := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_VERSION)
 SQLC := go run github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION)
@@ -215,7 +215,7 @@ test:
 	go test ./...
 	npm --prefix web run test:unit -- --run
 
-# Same checks as CI (.github/workflows/ci.yml), without autofixing.
+# Lint and format checks, without autofixing.
 lint:
 	$(GOLANGCI) run ./...
 	npm --prefix web run check:lint
@@ -275,8 +275,8 @@ sim:
 
 # Calibration (E13.1): an average league against config/calibration.yaml.
 # Prints the report; add --json/--fail-on-tolerance by hand (simcli README).
-# calibrate-smoke is exactly the CI gate (E13.3): reproduce a failing
-# calibration-smoke check with it. Tuning: docs/calibration.md.
+# calibrate-smoke is the gate (E13.3): 2,000 games on a fixed seed.
+# Tuning: docs/calibration.md.
 calibrate:
 	go run ./cmd/simcli calibrate --games 20000
 
@@ -285,7 +285,7 @@ calibrate-smoke:
 
 # Multi-season balance (E22.2): 20 seasons of the persistent league with the
 # full offseason in a temporary database, judged by config/multiseason.yaml
-# (about 2.5 minutes). seasons-smoke is exactly the CI gate. Tuning:
+# (about 2.5 minutes). seasons-smoke is the gate (10 seasons). Tuning:
 # docs/calibration.md "Multi-season balance".
 seasons:
 	go run ./cmd/simcli seasons --n 20

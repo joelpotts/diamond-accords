@@ -1,8 +1,8 @@
 # Testing
 
-`make test` runs the Go and web tests; `make lint` runs the same lint and
-format checks as CI. CI (`.github/workflows/ci.yml`) runs everything below
-on every pull request.
+`make test` runs the Go and web tests; `make lint` runs the lint and
+format checks. There is no hosted CI: run the checks below locally before
+merging (README, "Checks").
 
 ## The engine suites (E2.9)
 
@@ -34,7 +34,7 @@ harder a Power-90 batter hits the ball than a Power-30 one.
 
 ```sh
 make calibrate         # 20,000 games, about 10 s on an M1
-make calibrate-smoke   # the CI gate: 2,000 games, seed 20260101
+make calibrate-smoke   # the gate: 2,000 games, seed 20260101
 go run ./cmd/simcli calibrate --games 2000 --json out.json --fail-on-tolerance
 ```
 
@@ -52,16 +52,16 @@ apart from `elapsedMs`; its shape is in
 rates and compares them (`Compare`). A test checks its counts against the
 box scores (`stats.FromEvents`). The older `TestCalibrationSmoke` in
 `internal/engine` checks wider bands over 2,000 games in `go test`, plus
-the double-play rate. CI's `calibration-smoke` job is the gate (E13.3);
+the double-play rate. `make calibrate-smoke` is the gate (E13.3);
 [calibration.md](calibration.md) covers the gate, how to tune, and each
 tuning pass.
 
-CI's `multiseason-smoke` job (E22.2) is the second gate: `simcli seasons`
+`make seasons-smoke` (E22.2) is the second gate: `simcli seasons`
 plays ten seasons of `config/league.yaml` with the full offseason in a
 temporary database and judges them with `config/multiseason.yaml`
-(offense drift, spread, Hopper resets, item firing, the caps). It is
-required by `ci`; the nightly workflow runs forty seasons. Reproduce it
-with `make seasons-smoke`. Its tests: `internal/calibration/multiseason`
+(offense drift, spread, Hopper resets, item firing, the caps). For a
+longer run: `go run ./cmd/simcli seasons --n 40 --seed 20260101
+--fail-on-gate`. Its tests: `internal/calibration/multiseason`
 (the gate's rules, each threshold just inside and outside, and golden
 text and Markdown with `-update`), `internal/league/multiseason` (a
 4-season dev-league run, 1 and 4 workers giving the same JSON, the
