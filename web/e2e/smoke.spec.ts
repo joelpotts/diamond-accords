@@ -12,7 +12,7 @@ const pages = [
 
 test('the nav reaches every page', async ({ page }) => {
   await page.goto('/')
-  await expect(page).toHaveTitle('Live · Baseball Sim')
+  await expect(page).toHaveTitle('Live · Diamond Accords')
   const nav = page.getByRole('navigation', { name: 'Main' })
   for (const p of pages) {
     await nav.getByRole('link', { name: p.link, exact: true }).click()

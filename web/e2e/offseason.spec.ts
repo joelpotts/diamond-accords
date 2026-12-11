@@ -36,7 +36,7 @@ for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 900 })
     await mock(page)
     await page.goto('/offseason')
-    await expect(page).toHaveTitle('Offseason · Baseball Sim')
+    await expect(page).toHaveTitle('Offseason · Diamond Accords')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Offseason')
     const cards = page.locator('[data-reveal]')
     await expect(cards).toHaveCount(20)

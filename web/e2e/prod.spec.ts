@@ -16,7 +16,7 @@ test('the app loads from the server, under its CSP, and the live stream sends a 
 
   const res = await page.goto('/')
   expect(res?.headers()['content-security-policy']).toContain("default-src 'self'")
-  await expect(page).toHaveTitle('Live · Baseball Sim')
+  await expect(page).toHaveTitle('Live · Diamond Accords')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Live')
 
   // The Live Board's own stream reaches the page: a snapshot arrives.

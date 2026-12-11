@@ -1,7 +1,52 @@
-# Baseball Sim
+# Diamond Accords
 
 Real-time baseball simulation: Go backend (engine, runner, SSE), Vue 3 frontend, SQLite.
 See `baseball-sim-architecture-plan.md` for the architecture and `stories/` for the backlog.
+
+## Motives & Goals
+
+> **TL;DR:** I built this project to test what an LLM (Claude) can do when I leave most of the development to it, and to develop my own workflow with AI tools. The game is my own take on Blaseball, which I've missed since it shut down. Below I go through my approach, what came out of it and what I would do differently next time.
+
+Software development has changed a lot in the last few years, and it is still changing quickly. My day-to-day work as a developer is not the same as it was five years ago. I have been bringing LLMs and agentic practices into my workflow at work, but I haven't had the opportunity to fully develop a workflow or to test the many tips and tricks I read about.
+
+This project is where I do that. It has two goals:
+
+- **Test the capabilities of an LLM** (in this case Claude) on a project of real scale, where I leave most of the development to it.
+- **Experiment with and develop a workflow** for working with LLMs, skills and other AI tools.
+
+### Inspiration
+
+This project is inspired by [Blaseball](https://en.wikipedia.org/wiki/Blaseball), created by The Game Band: a baseball league simulation with a touch of cosmic horror and bizarre twists. Ever since the game shut down, I have wanted something like it. Diamond Accords is my own take on that idea, not a clone. The world, lore, teams and rules are all original, but the spirit of a strange, ever-running baseball league comes straight from Blaseball, and the credit for that belongs to its creators.
+
+Building it myself would have been possible, but given time constraints and other limitations it never seemed feasible. As LLMs have grown more capable, starting and finishing a project of this scale has started to feel realistic.
+
+### Approach
+
+1. I gave Claude the idea and the main goals of the project and had it come up with an implementation plan.
+2. Claude divided the work in the plan into epics and stories.
+3. I worked through the stories with Claude, developing skills for it to use along the way.
+
+### Outcome
+
+Together with Claude, I have completed more than 140 stories across 26 epics. The result is a working game: a Go engine that simulates games pitch by pitch and streams them live to a Vue frontend, with generated play-by-play narration, procedurally generated players and teams, abilities, wind and other flavor events. On top of that sits a persistent league that plays a game every hour on weekdays, with seasons, standings, stat leaders and an offseason where teams earn perks. It also comes with the less visible parts of a real project: deterministic tests, balance tooling, crash recovery, Docker deployment and backups.
+
+### What I would do differently
+
+**Plan collaboratively.** My initial description of the project was not detailed enough, so Claude invented many features I didn't want, and others needed tweaking. I could have taken a much more collaborative approach while it made the plan: having it ask me questions about features so that I made the decisions, and having it challenge my thinking on implementation strategies.
+
+**Plan one milestone at a time.** Because I generated all of the stories up front, making adjustments halfway through the project was quite disruptive. A better approach would be to generate the stories for one milestone, complete and test it, adjust the plan based on those tests, and only then generate the next batch.
+
+**Match the model to the task.** I used Opus 5.5 for most of the work, but some tasks didn't need it and could have been done with Sonnet or even Haiku. An approach I'd like to test is having Claude estimate the complexity of each story it writes and recommend the model best suited to implement it.
+
+**Create skills early.** I created a few skills along the way, but mainly relied on a single `feature-development` skill. After a large batch of work I had Claude update that skill, so future agents wouldn't have to re-learn what it had learned. Still, I often found I would have benefited from a skill I never made. Next time I would create the skills I might need at the start of the project. They can keep evolving as they are used, and the ones that turn out to be unnecessary can simply be discarded. It is better to have a skill you never use than to miss one that would have helped, and Claude is perfectly capable of predicting which skills it will need from the stories it is going to implement.
+
+**Explore specialized agents.** I never really made use of agents in this project. I have discussed with others using dedicated agents for different pipelines (development, code review, 3D modeling, audio creation), but the scale of this project never warranted it. On a larger project I would like to explore agents for different types of tasks.
+
+### Closing thoughts
+
+People have very different opinions about LLMs: when, or whether, they should be used, and the ethics behind them. I have mixed feelings myself, from how training data is acquired to the environmental impact of the data centers that run these models. But whether we like it or not, Pandora's box has been opened. My profession is changing and will continue to change. The goal of this project was to grow as a developer and to adapt to the tools now available to us as well as I can, and I think it has been a good step in testing and experimenting with what they can do.
+
+<sub>This project isn't about the ethics of LLMs, but if you would like a book recommendation, I recommend <a href="https://ifanyonebuildsit.com/"><i>If Anyone Builds It, Everyone Dies</i></a> by Eliezer Yudkowsky and Nate Soares.</sub>
 
 ## Prerequisites
 
