@@ -1,7 +1,10 @@
-# Baseball Sim
+# Diamond Accords
 
 Real-time baseball simulation: Go backend (engine, runner, SSE), Vue 3 frontend, SQLite.
 See `baseball-sim-architecture-plan.md` for the architecture and `stories/` for the backlog.
+
+## Motives & Goals
+
 
 ## Prerequisites
 

@@ -2,7 +2,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw, type RouterHistory
 
 declare module 'vue-router' {
   interface RouteMeta {
-    /** the page title, before " · Baseball Sim" */
+    /** the page title, before " · Diamond Accords" */
     title?: string
     /**
      * built to the Diamond Accords redesign: the page sits on the themed
@@ -12,7 +12,7 @@ declare module 'vue-router' {
   }
 }
 
-export const APP_NAME = 'Baseball Sim'
+export const APP_NAME = 'Diamond Accords'
 
 // Every view is lazy-loaded. Views owned by later stories are placeholders
 // until then (plan §15.1).

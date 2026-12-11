@@ -38,8 +38,8 @@ describe('router', () => {
 
   it('sets the page title', async () => {
     await router.push('/standings')
-    expect(document.title).toBe('Standings · Baseball Sim')
+    expect(document.title).toBe('Standings · Diamond Accords')
     await router.push('/nope')
-    expect(document.title).toBe('Not found · Baseball Sim')
+    expect(document.title).toBe('Not found · Diamond Accords')
   })
 })
